@@ -2,44 +2,91 @@
 title: Chapter 2 · Modular monolith and DDD building blocks
 track: Design Patterns
 date: 2026-12-02
-summary: How NexusCommerce turned one shared codebase into strictly bounded modules with their own models, aggregates, domain events and honest repositories, and how one module was later extracted to Container Apps and Service Bus.
+summary: How NexusCommerce turned one shared codebase into strictly bounded modules with their own models, aggregates, domain events and honest repositories, and how one module was later moved out to Container Apps and Service Bus.
 ---
 
 ## In short
 
-A **modular monolith** is one deployable made of modules with real walls: public contracts, internal everything else, a schema each, and a build that fails when someone climbs over. **Bounded contexts** decide where the walls go. Inside each module, **aggregates** guard the rules that must always be true, **domain events** announce what happened, and **repositories** with a **unit of work** save it all in one honest transaction. Get these right in one process, where the compiler helps you, and extracting a service later is a transport change, not a rewrite.
+A **modular monolith** is one deployable (released unit) made of modules with real walls:
+
+- a public contract (the official way in), and everything else internal (hidden);
+- one database schema for each module;
+- a build that fails when someone breaks a wall.
+
+**Bounded contexts** (areas where words have one meaning) decide where the walls go. Inside each module:
+
+- **aggregates** protect the rules that must always be true;
+- **domain events** announce what happened;
+- **repositories** with a **unit of work** save everything in one transaction.
+
+Do this well in one process, where the compiler helps you. Then moving a service out later is only a change of transport (how messages travel), not a rewrite.
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Module | A part of the app with its own code and data, behind a public contract |
+| Public contract | The only things other modules may use |
+| Schema | A named group of tables inside a database |
+| Bounded context | The area where a word has exactly one meaning |
+| Aggregate | Objects that are always saved together and follow the same rules |
+| Aggregate root | The one object that others use to change the aggregate |
+| Invariant | A rule that must always be true |
+| Value object | An object known by its values, not by an ID |
+| Domain event | A fact inside one module, such as "order submitted" |
+| Integration event | A message that other modules or services receive |
+| Repository | A class that loads and saves one kind of aggregate |
+| Unit of work | All changes are saved together in one step |
+| Outbox | A table that keeps messages until they are sent |
+| Eventual consistency | Data becomes correct after a short delay |
 
 ## The architectural crisis
 
-It's **month 8**. NexusCommerce has 64 buyers, about 1,100 suppliers and **14 developers**. The pricing core from [Chapter 1](#dp-layered-hexagonal-clean) is clean and tested. Everything else still shares one `NexusDbContext` with **96** `DbSet` properties, one migrations folder and one class called `Customer` with **71 properties**.
+It is **month 8**. NexusCommerce has 64 buyers, about 1,100 suppliers and **14 developers**. The pricing core from [Chapter 1](#dp-layered-hexagonal-clean) is clean and tested. Everything else still shares:
 
-**Monday, 08:40.** Ritesh Dutta joined three weeks ago. He's a junior .NET developer, quietly thorough, and this is his first real ticket, from the fulfilment side: *"Make delivery address required for customers. ShipWise rejects labels without one."*
+- one `NexusDbContext` with **96** `DbSet` properties;
+- one migrations folder;
+- one class called `Customer` with **71 properties**.
 
-Ritesh does it properly. He adds `[Required]` to `Customer.DeliveryAddress`, writes a migration that backfills blanks and makes the column `NOT NULL`, and runs the Orders tests. All green. Darshan Rane reviews it between two meetings and approves.
+**Monday, 08:40.** Ritesh Dutta joined three weeks ago. He is a junior .NET developer, quiet and careful. This is his first real ticket, from the delivery side: *"Make delivery address required for customers. ShipWise rejects labels without one."*
 
-**Monday, 11:20.** The main branch build goes red after **38 minutes**. An Invoicing test fails: bill-to parties imported from LedgerPro, the 15-year-old ERP, have no delivery address. They're finance entities, not shipping destinations. Someone on Slack suggests defaulting the address to the head office. It goes green.
+Ritesh does it properly. He adds `[Required]` to `Customer.DeliveryAddress`. He writes a migration that fills the empty values and makes the column `NOT NULL`. He runs the Orders tests. All pass. Darshan Rane reviews it between two meetings and approves.
 
-**Tuesday, 10:15.** Production. **23** credit applications from new buyers fail with a validation error. The credit application flow creates a `Customer` row before the buyer has given any delivery site, because Credit vets a company before it's allowed to order anything. Ritesh never opened a Credit file in his life.
+**Monday, 11:20.** After **38 minutes**, the main branch build fails. An Invoicing test fails. Bill-to parties (who receives the invoice) come from LedgerPro, the 15-year-old ERP, and they have no delivery address. They are finance records, not places to deliver to. Someone on Slack suggests using the head office as the default address. Then the build passes.
 
-He messages Darshan privately: "I broke credit. I'm really sorry."
+**Tuesday, 10:15.** Production. **23** credit applications from new buyers fail with a validation error. The credit application flow creates a `Customer` row before the buyer has given any delivery site. This is because Credit checks a company before it may order anything. Ritesh never opened a Credit file in his life.
 
-Darshan walks over instead of typing. "You changed a class that four teams share, and nothing told you. That's not your mistake. That's ours."
+He sends Darshan a private message: "I broke credit. I'm really sorry."
 
-**Wednesday, 09:00.** Trisha, procurement manager at the national hardware-store chain, places an order for **2,400 tins** of Prerna's trade emulsion. Orders accepts it. Fulfilment can ship **900**. The Orders code checks stock with a raw SQL join straight onto `inventory.StockLevels.QtyOnHand`. Last week the Inventory team moved reservations into a new table, so `QtyOnHand` now means *physical* stock, not *available* stock. Inventory had no idea Orders was reading its tables.
+Darshan walks to his desk instead of typing. "You changed a class that four teams share, and nothing warned you. That is not your mistake. It is ours."
 
-**Thursday, 16:30.** Himani Ranade, the CFO, forwards a spreadsheet. **312 invoices** went out without VAT. The Pricing team had changed `PriceQuote.Total` to be net of tax, because TaxCalc is now applied at invoicing time. The Invoicing code read `pricing.Quotes.TotalAmount` directly and assumed it was gross.
+**Wednesday, 09:00.** Trisha, buying manager at the national hardware-store chain, orders **2,400 tins** of Prerna's trade emulsion. Orders accepts it. Fulfilment can send only **900**.
+
+- The Orders code checks stock with a raw SQL join directly on `inventory.StockLevels.QtyOnHand`.
+- Last week the Inventory team moved reservations into a new table.
+- So `QtyOnHand` now means stock *in the warehouse*, not stock *free to sell*.
+- Inventory did not know that Orders was reading its tables.
+
+**Thursday, 16:30.** Himani Ranade, the CFO, sends on a spreadsheet. **312 invoices** went out without VAT (tax). The Pricing team had changed `PriceQuote.Total` to be without tax, because TaxCalc now works at invoicing time. The Invoicing code read `pricing.Quotes.TotalAmount` directly and believed it included tax.
 
 "Which number is right?" Himani asks. "And who decides?"
 
 **Friday, 10:00.** Lavanya Kamath, head of product, takes the marker before you can. She writes **CUSTOMER** in the middle of the whiteboard and draws four arrows out of it.
 
-"When Orders says customer, they mean the **buyer**: a retail chain with delivery sites and staff who place orders. When Credit says customer, they mean a **credit account**: a limit, payment terms, an exposure. When Invoicing says customer, they mean a **bill-to party**: a legal entity with a VAT number and a LedgerPro code. When Identity says customer, they mean a **person** who signs in." She caps the pen. "That's four things. You've built one class."
+"The word customer has four meanings," she says.
 
-Vaibhav Kulshreshtha, the CTO, has seen the Slack thread titled *"microservices?"*. He shakes his head.
+- "In Orders, it means the **buyer**: a shop chain with delivery sites and staff who order."
+- "In Credit, it means a **credit account**: a limit, payment terms, and how much is owed."
+- "In Invoicing, it means a **bill-to party**: a company with a VAT number and a LedgerPro code."
+- "In Identity, it means a **person** who signs in."
 
-"Not yet. If we can't keep a boundary inside one process, where the compiler helps us, we won't keep it across a network, where nothing does."
+She closes the pen. "That is four things. You have built one class."
 
-You draw the picture of the week:
+Vaibhav Kulshreshtha, the CTO, has seen the Slack thread called *"microservices?"*. He shakes his head.
+
+"Not yet. If we cannot keep a boundary inside one process, where the compiler helps us, we will not keep it across a network, where nothing helps."
+
+You draw a picture of the week:
 
 ```mermaid
 flowchart LR
@@ -64,9 +111,9 @@ flowchart LR
   bil -.->|"reads TotalAmount, assumes gross"| quotes
 ```
 
-"Every dotted line is a dependency nobody agreed to," you say. "Every shared table is a meeting nobody had. We're going to fix both, without a rewrite and without microservices."
+"Every dotted line is a dependency that nobody agreed to," you say. "Every shared table is a discussion that nobody had. We will fix both, without a rewrite and without microservices."
 
-Here's the plan, and the shape of this chapter:
+This is the plan, and also the plan of this chapter:
 
 ```mermaid
 mindmap
@@ -93,52 +140,57 @@ mindmap
         DbContext as unit of work
 ```
 
-> 🔗 **Deep dive:** The basics of DDD (ubiquitous language, subdomains, bounded contexts, aggregates and context mapping) are introduced in [Services · Ch 2 · Breaking the monolith — Domain-Driven Design, made simple](#services-breaking-monolith/h-domain-driven-design-made-simple), and the workshop for finding seams in [Event storming: how SwiftBite found its seams](#services-breaking-monolith/h-event-storming-how-swiftbite-found-its-seams). This chapter assumes those and goes deeper into boundaries, translation, aggregate sizing and event timing.
+> 🔗 **Deep dive:** [Services · Ch 2 · Breaking the monolith — Domain-Driven Design, made simple](#services-breaking-monolith/h-domain-driven-design-made-simple) introduces the basics of DDD: ubiquitous language, subdomains, bounded contexts, aggregates and context mapping. [Event storming: how SwiftBite found its seams](#services-breaking-monolith/h-event-storming-how-swiftbite-found-its-seams) shows the workshop for finding split points. This chapter expects you to know those. It goes deeper into boundaries, translation, aggregate size and event timing.
 
 ## Pattern: Modular monolith
 
 ### The core mechanics
 
-A **modular monolith** is a single deployable application divided into **modules**, where each module:
+A **modular monolith** is one deployable application divided into **modules**. Each module:
 
-- maps to one **bounded context** (one business capability with its own model);
-- exposes a small **public contract** (interfaces, request and response records, integration events) and keeps everything else `internal`;
+- matches one **bounded context** (one business capability with its own model);
+- offers a small **public contract** (interfaces, request and response records, integration events) and keeps everything else `internal`;
 - owns its **own data**, in its own database schema, and no other module touches those tables;
-- talks to other modules only through their contracts, either by **calling** a public interface in-process or by **publishing** an integration event;
+- talks to other modules only through their contracts. It either **calls** a public interface in the same process or **publishes** an integration event;
 - is protected by **architecture tests** that fail the build when a rule is broken.
 
-> **Aha!** Think of an office building with several companies as tenants. They share the lifts, the fire exits and the post room (the host process, the runtime, the database server). Each company has its own locked suite (internal code) and its own filing room (schema). If you need something from another company, you go to their **reception desk** (public contract) and ask. You don't walk into their filing room, even if the door happens to be unlocked. And a building inspector (the architecture tests) checks the locks every night.
+> **Aha!** Think of an office building shared by several companies. They share the lifts, the fire exits and the mail room (the host process, the runtime, the database server).
+>
+> - Each company has its own locked rooms (internal code) and its own file room (schema).
+> - If you need something from another company, you ask at their **front desk** (public contract).
+> - You do not walk into their file room, even if the door is unlocked.
+> - A building inspector (the architecture tests) checks the locks every night.
 
-The idea is introduced in Services; here's the part that teams get wrong in practice: **what may cross a module boundary, and how.**
+The Services track introduces the idea. Here is the part that teams get wrong in practice: **what may cross a module boundary, and how.**
 
 | May cross the boundary | Must never cross |
 |---|---|
 | A module's public interface, such as `IInventoryModule` | Another module's entities or aggregates |
-| Request and response records made of primitives and shared-kernel value types | Another module's `DbContext`, repositories or EF Core configurations |
-| Versioned integration events, such as `OrderSubmittedV1` | Another module's domain events (those are internal memos) |
+| Request and response records made of simple types and shared-kernel value types (small types that all modules agree to share) | Another module's `DbContext`, repositories or EF Core configurations |
+| Versioned integration events, such as `OrderSubmittedV1` | Another module's domain events (those are private notes) |
 | Identifiers, such as `BuyerId` or `Sku` | Direct SQL against another module's schema |
-| Read-only query results built for a specific consumer | Shared mutable static state, shared caches keyed by another module's internals |
+| Read-only query results built for one known user of them | Shared static data that changes, or shared caches built on another module's internal details |
 
-There are exactly **three** ways modules may communicate, and each has a job:
+Modules may talk in exactly **three** ways, and each way has its own job:
 
 | Mechanism | Use it when | NexusCommerce example | Cost |
 |---|---|---|---|
-| **Synchronous call** through the public interface | You need an answer **now** to continue | Orders asks Inventory "how many units of these SKUs are available?" | Temporal coupling: if Inventory throws, Orders fails |
-| **Integration event** through an outbox | Something happened and others may react, later | Orders publishes `OrderSubmittedV1`; Inventory reserves, Credit holds | Eventual consistency; idempotent handlers needed |
-| **Local copy** maintained from events | You need another module's data often, for joins or lists | Orders keeps a `ProductNames` table updated from Catalogue's `ProductRenamedV1` | Duplicated data, briefly stale |
+| **Synchronous call** (wait for the answer) through the public interface | You need an answer **now** to continue | Orders asks Inventory "how many units of these SKUs are available?" | The two must work at the same time: if Inventory fails, Orders fails |
+| **Integration event** through an outbox | Something happened and others may react later | Orders publishes `OrderSubmittedV1`. Inventory reserves and Credit holds. | Data is correct only after a short delay. Handlers must be idempotent. |
+| **Local copy** kept up to date from events | You often need another module's data, for joins or lists | Orders keeps a `ProductNames` table updated from Catalogue's `ProductRenamedV1` | Data is stored twice and can be a little old |
 
-What's missing from that table is the fourth option everyone reaches for first: **reading the other module's tables**. That's what broke Trisha's order.
+The table does not include the fourth way that everyone tries first: **reading the other module's tables**. That is what broke Trisha's order.
 
-**The plain-English algorithm:**
+**The steps in plain English:**
 
-1. Find the bounded contexts (event storming, the language test in the next section). Each becomes a module.
+1. Find the bounded contexts (use event storming and the language test in the next section). Each one becomes a module.
 2. Give each module two projects: `Contracts` (public) and the module itself (internal).
-3. Make every type in the module `internal` by default. Only the module's registration class is visible to the host; it registers the internal classes that implement the contracts.
+3. Make every type in the module `internal` by default. The host sees only the module's registration class. That class registers the internal classes that implement the contracts.
 4. Give each module its own `DbContext`, its own schema and its own migrations history table.
-5. Replace every cross-module table read with one of the three mechanisms above.
-6. Give each module its own database user with rights on its own schema only.
-7. Add architecture tests for project references, namespaces and schemas, and make them block merges.
-8. Measure coupling over time: cross-module calls, shared files in pull requests, build time per module.
+5. Replace every read of another module's table with one of the three ways above.
+6. Give each module its own database user, with rights on its own schema only.
+7. Add architecture tests for project references, namespaces and schemas. A failing test must block the merge.
+8. Measure coupling (how tied parts are) over time: calls between modules, shared files in pull requests, build time per module.
 
 ```mermaid
 flowchart TB
@@ -172,7 +224,7 @@ flowchart TB
   oi --> sk
 ```
 
-And here's a buyer submitting an order across three modules, all inside one process:
+Here is a buyer sending an order that uses three modules, all in one process:
 
 ```mermaid
 sequenceDiagram
@@ -196,53 +248,53 @@ sequenceDiagram
   N->>N: reserve stock
 ```
 
-Notice that the availability check is a **synchronous call**, because Orders wants to warn the buyer before submitting. The reservation and the credit hold happen **after** the order is saved, through an integration event. That split matters later: when Inventory leaves the process, the call becomes HTTP and the event goes over Service Bus, with the same contract.
+Notice that the stock check is a **synchronous call**, because Orders wants to warn the buyer before the order is sent. The reservation and the credit hold happen **after** the order is saved, through an integration event. This split matters later. When Inventory moves out of the process, the call becomes HTTP and the event goes over Service Bus, with the same contract.
 
-> **Watch out!** A synchronous availability check is a **hint**, not a guarantee. Between the check and the reservation, someone else can take the stock. The real guarantee is the reservation, and the business decides what happens when it fails. That's a saga, and it's [Chapter 3](#dp-saga).
+> **Watch out!** A synchronous stock check is a **hint**, not a promise. Between the check and the reservation, someone else can take the stock. The real promise is the reservation. The business decides what happens when it fails. That is a saga, in [Chapter 3](#dp-saga).
 
 ### Pattern boundaries
 
 | Architectural trigger | Modular monolith fits? | Why |
 |---|---|---|
-| 5 to roughly 50 engineers, one product | **Yes** | Clear ownership without distribution costs |
-| Domain still shifting, boundaries uncertain | **Yes** | Moving a boundary is a refactor, not a data migration across services |
-| Strong consistency needed across capabilities | **Yes** | One database server, local transactions where truly needed |
-| Low operational maturity: no tracing, no on-call rota | **Yes** | One thing to deploy, monitor and debug |
-| One module needs 20 times the compute of the others | **Weak** | You scale everything to scale one thing |
-| Teams in different time zones need independent daily releases | **Weak** | One deployment pipeline becomes the bottleneck |
-| A module needs a separate compliance boundary (card data, health data) | **No** | Isolation must be physical, not just logical |
-| Three developers and one small app | **No** | Folders are enough; modules are ceremony |
+| 5 to roughly 50 engineers, one product | **Yes** | Clear ownership without the costs of distribution |
+| Domain still changing, boundaries not certain | **Yes** | Moving a boundary is a code change, not a data move between services |
+| Strong consistency needed across capabilities | **Yes** | One database server, local transactions where really needed |
+| Little operations experience: no tracing, no on-call list | **Yes** | One thing to deploy, watch and debug |
+| One module needs 20 times more computing power than the others | **Weak** | You must scale everything to scale one thing |
+| Teams in different time zones need to release every day on their own | **Weak** | One deployment pipeline becomes the slow point |
+| A module needs a separate legal boundary (card data, health data) | **No** | The separation must be physical, not only logical |
+| Three developers and one small app | **No** | Folders are enough. Modules add work for nothing. |
 
 **When to use it:**
 
-- **By default** for a growing product with more than one team. Martin Fowler's "MonolithFirst" argument is that you rarely know the right service boundaries early, and boundaries are far cheaper to move inside one codebase.
-- When **Conway's Law** is starting to bite: teams form around capabilities and need ownership, but the business doesn't need independent scaling yet.
-- As the **stepping stone** to services. Each module is a candidate service with its seam already cut.
+- **By default** for a growing product with more than one team. Martin Fowler's "MonolithFirst" argument: you rarely know the right service boundaries early. Boundaries are much cheaper to move inside one codebase.
+- When **Conway's Law** (software copies the team structure) starts to hurt. Teams form around capabilities and need ownership, but the business does not yet need each part to scale alone.
+- As a **step towards** services. Each module could become a service, and its split line is already cut.
 
 **When NOT to use it:**
 
-- **Tiny apps.** If three developers can hold the whole thing in their heads, feature folders from [Services · Ch 1](#services-monolith) are enough.
-- **"Modules in name only."** Folders called `Modules/Orders` that still share one `DbContext` and reference each other's internals give you the ceremony without the protection.
-- **When isolation must be physical.** If one capability needs its own network boundary, keys, scaling or failure domain today, a module won't provide it.
+- **Tiny apps.** If three developers can keep the whole app in their heads, the feature folders in [Services · Ch 1](#services-monolith) are enough.
+- **"Modules in name only."** Folders called `Modules/Orders` that still share one `DbContext` and use each other's internal code. You get the extra work without the protection.
+- **When the separation must be physical.** One capability may need its own network boundary, keys, scaling or failure area today. A module cannot give that.
 
 **Hard boundaries and trade-offs:**
 
-- **Shared fate.** One process means one memory space and one thread pool. A memory leak in Supplier Onboarding's PDF parser can still take down checkout. Bulkheads inside a process are limited.
-- **One runtime, one release.** Every module moves to .NET 10 together and deploys together. Feature flags help; they don't remove the coupling.
-- **Shared database server.** Separate schemas stop *logical* coupling, not *resource* contention. A heavy Inventory import can still starve Orders of CPU and log I/O.
-- **Discipline erodes without automation.** The boundary is only as strong as the build that enforces it.
-- **In-process calls hide latency assumptions.** Code that calls `IInventoryModule` 200 times in a loop is fine at nanoseconds and fatal at 20 milliseconds. Design the contracts as if they were remote from day one.
+- **Shared fate.** One process means one memory and one thread pool. A memory leak in Supplier Onboarding's PDF reader can still stop checkout. Bulkheads inside one process are limited.
+- **One runtime, one release.** All modules move to .NET 10 together and are released together. Feature flags help, but they do not remove the tie.
+- **Shared database server.** Separate schemas stop *logical* coupling, not the fight for *resources*. A heavy Inventory import can still take CPU and log I/O away from Orders.
+- **Discipline fades without automatic checks.** The boundary is only as strong as the build that enforces it.
+- **Calls in one process hide delay problems.** Code that calls `IInventoryModule` 200 times in a loop is fine when each call takes nanoseconds. It is a disaster at 20 milliseconds. Design contracts from the first day as if they were remote.
 
-> **Boundary check:** A modular monolith stops being enough when a module needs a different **scaling**, **release cadence**, **failure domain** or **compliance boundary** from the rest. Until then, it's usually the cheapest architecture that keeps teams out of each other's way.
+> **Boundary check:** A modular monolith is no longer enough when one module needs different **scaling**, **release timing**, **failure area** or **legal boundary** from the rest. Until then, it is usually the cheapest design that keeps teams out of each other's way.
 
-How do you know a module is **ready** to leave? NexusCommerce uses this checklist, and only extracts when most boxes are ticked:
+How do you know that a module is **ready** to leave? NexusCommerce uses this checklist. It moves a module out only when most boxes are ticked:
 
-- [ ] Its contract has been stable for at least two release cycles.
-- [ ] It already owns its data: zero cross-schema queries, and its own database user.
-- [ ] Most of its interactions are **events**, not synchronous calls.
-- [ ] It has a **different** scaling profile, release cadence or failure-isolation need.
-- [ ] One team owns it end to end, including on-call.
-- [ ] The platform basics exist: CI/CD per service, tracing, Service Bus, secrets, dashboards.
+- [ ] Its contract has not changed for at least two release cycles.
+- [ ] It already owns its data: no queries across schemas, and its own database user.
+- [ ] It mostly works through **events**, not synchronous calls.
+- [ ] It has a **different** need for scaling, release timing or failure separation.
+- [ ] One team owns it completely, including on-call duty.
+- [ ] The platform basics exist: CI/CD (automatic build and release) for each service, tracing, Service Bus, secrets, dashboards.
 
 ```mermaid
 quadrantChart
@@ -263,24 +315,29 @@ quadrantChart
   Catalogue admin: [0.6, 0.2]
 ```
 
-Inventory sits top right: it's already event-driven, and warehouse stock feeds arrive in spiky bursts that have nothing to do with checkout traffic. Invoicing has a strong reason (LedgerPro's batch windows) but is still tangled, so it must be decoupled first, which is part of [Chapter 6](#dp-strangler-acl).
+Inventory is top right. It already works with events, and warehouse stock data arrives in sudden bursts that have nothing to do with checkout traffic. Invoicing has a strong reason to move (LedgerPro's batch times) but it is still tangled. So it must be separated first, which is part of [Chapter 6](#dp-strangler-acl).
 
-> 🔗 **Deep dive:** A scored approach to picking the first module to extract is in [Services · Ch 2 · Breaking the monolith — Step 3: decide which module to extract first](#services-breaking-monolith/h-step-3-decide-which-module-to-extract-first).
+> 🔗 **Deep dive:** [Services · Ch 2 · Breaking the monolith — Step 3: decide which module to extract first](#services-breaking-monolith/h-step-3-decide-which-module-to-extract-first) gives a scoring method for choosing the first module to move out.
 
-> **Production war story:** Two well-known public examples bracket this pattern. Shopify kept its very large Rails monolith and spent years **componentizing** it into a modular monolith instead of splitting into microservices, and built a static analysis tool (Packwerk, open-sourced in 2020) to enforce component boundaries in CI. In the other direction, Amazon's Prime Video team wrote in 2023 that it moved one audio/video monitoring service from a distributed, serverless design into a **single process**, cutting that service's infrastructure cost by over 90%. Neither is an argument against services in general. Both are arguments for choosing the process boundary **deliberately**.
+> **Production war story:** Two well-known public examples show both sides of this pattern.
+>
+> - Shopify kept its very large Rails monolith. It spent years **componentizing** it (cutting it into modules) into a modular monolith, instead of splitting it into microservices. It built a code-checking tool (Packwerk, open-sourced in 2020) to enforce module boundaries in CI.
+> - In the other direction, Amazon's Prime Video team wrote in 2023 about one audio/video monitoring service. They moved it from a distributed, serverless design into a **single process**. This cut that service's infrastructure cost by over 90%.
+>
+> Neither story says services are bad. Both say: choose the process boundary **on purpose**.
 
 ### Monolith vs distributed
 
-Every element of a well-built module has a direct counterpart when it becomes a service. That's the point: if the mapping is one to one, extraction is mostly mechanical.
+Every part of a well-built module has a matching part when it becomes a service. That is the point. If each part matches one to one, moving it out is mostly simple mechanical work.
 
 | In the modular monolith | After extraction to a service |
 |---|---|
-| `Inventory.Contracts` project | An HTTP API contract and versioned event schemas |
-| In-process call to `IInventoryModule` | An HTTP or gRPC call through an adapter that implements the same interface |
-| In-process integration event via the outbox relay | A message on a Service Bus topic, sent by the same outbox relay |
+| `Inventory.Contracts` project | An HTTP API contract and versioned event message shapes |
+| Direct call to `IInventoryModule` | An HTTP or gRPC call through an adapter that implements the same interface |
+| Integration event in the same process through the outbox relay | A message on a Service Bus topic, sent by the same outbox relay |
 | `inventory` schema in the shared database | Its own Azure SQL database |
-| A database user per module | A managed identity per service |
-| Architecture tests blocking cross-module references | Separate repositories or pipelines, plus network rules and API Management |
+| A database user for each module | A managed identity for each service |
+| Architecture tests that block references between modules | Separate repositories or pipelines, plus network rules and API Management |
 | A module's `Register` method | The same method, called by a new host project |
 
 ```mermaid
@@ -297,18 +354,18 @@ flowchart LR
   BEFORE -->|"swap adapters and transport"| AFTER
 ```
 
-> 🔗 **Deep dive:** The basics of the modular monolith as a middle path are in [Services · Ch 2 · Breaking the monolith — The middle path: the modular monolith](#services-breaking-monolith/h-the-middle-path-the-modular-monolith). Why shared tables make every split painful is in [Services · Ch 3 · Who owns the data? — The shared-database trap](#services-data/h-the-shared-database-trap).
+> 🔗 **Deep dive:** [Services · Ch 2 · Breaking the monolith — The middle path: the modular monolith](#services-breaking-monolith/h-the-middle-path-the-modular-monolith) covers the basics. [Services · Ch 3 · Who owns the data? — The shared-database trap](#services-data/h-the-shared-database-trap) explains why shared tables make every split painful.
 
 ### Azure and C# implementation
 
-**The plain-English algorithm:**
+**The steps in plain English:**
 
-1. Lay out the solution with one folder per module, each holding a `Contracts` project and an internal implementation project.
-2. Give contracts their own namespace root, so architecture rules can tell "contract" from "internals" by prefix.
+1. Make one folder for each module. Each folder holds a `Contracts` project and an internal project with the real code.
+2. Give contracts their own namespace root, so architecture rules can tell "contract" from "internal code" by the start of the name.
 3. Give every module a registration class with the same shape, and let the host loop over them.
 4. Give each module its own `DbContext`, schema, migrations history table and database identity.
 5. Write architecture tests at three levels: project references, type dependencies and database permissions.
-6. Later, extract a module by reusing its registration in a new host, swapping the in-process adapter for an HTTP one, and pointing the outbox relay at Service Bus.
+6. Later, move a module out. Use its registration in a new host, swap the in-process adapter for an HTTP one, and point the outbox relay at Service Bus.
 
 #### The solution layout
 
@@ -338,11 +395,11 @@ tests/
   ...
 ```
 
-Two deliberate choices are hiding in there.
+There are two deliberate choices in this layout.
 
-**Contracts live under `NexusCommerce.Contracts.*`, internals under `NexusCommerce.Modules.*`.** If contracts were `NexusCommerce.Inventory.Contracts`, a rule like "Orders must not depend on `NexusCommerce.Inventory`" would also forbid the contract, because dependency rules match by namespace prefix. Separate roots make the rules simple and exact.
+**Contracts are under `NexusCommerce.Contracts.*`, and internal code is under `NexusCommerce.Modules.*`.** Dependency rules match by the start of a namespace. Suppose contracts were `NexusCommerce.Inventory.Contracts`. Then a rule such as "Orders must not depend on `NexusCommerce.Inventory`" would also forbid the contract. Separate roots make the rules simple and exact.
 
-**Each module chooses its internal style.** Pricing keeps Chapter 1's clean layering. Orders and Credit use `Domain/`, `Application/` and `Infrastructure/` folders inside one project, with architecture tests guarding the folders. Supplier Onboarding is plain layered CRUD. The module wall is mandatory; what's inside is the owning team's call.
+**Each module chooses its inside style.** Pricing keeps Chapter 1's clean layers. Orders and Credit use `Domain/`, `Application/` and `Infrastructure/` folders inside one project, with architecture tests that guard the folders. Supplier Onboarding is simple layered CRUD. The module wall is required. What is inside is the owning team's choice.
 
 #### A module's public contract
 
@@ -364,7 +421,7 @@ public sealed record StockReservedV1(Guid OrderId, Guid ReservationId, DateTimeO
 public sealed record StockReservationFailedV1(Guid OrderId, string Sku, int Requested, int Available);
 ```
 
-Notice what the contract does **not** contain: no `StockItem` entity, no `InventoryDbContext`, no "reserve" method. Reservation is triggered by Orders' `OrderSubmittedV1` event, so Inventory decides **when** and **how** to reserve, and Orders can't couple itself to Inventory's internal workflow.
+Notice what is **not** in the contract: no `StockItem` entity, no `InventoryDbContext`, no "reserve" method. Orders' `OrderSubmittedV1` event starts the reservation. So Inventory decides **when** and **how** to reserve, and Orders cannot tie itself to Inventory's internal steps.
 
 #### The module's internals and registration
 
@@ -418,7 +475,7 @@ internal sealed class InventoryModuleFacade(InventoryDbContext db, TimeProvider 
 }
 ```
 
-`internal` is the wall. The test project still needs to see inside, so the module grants that one exception explicitly:
+`internal` is the wall. The test project still needs to see inside, so the module allows that one exception openly:
 
 ```xml
 <!-- src/Modules/Inventory/NexusCommerce.Modules.Inventory/NexusCommerce.Modules.Inventory.csproj (excerpt) -->
@@ -431,7 +488,7 @@ internal sealed class InventoryModuleFacade(InventoryDbContext db, TimeProvider 
 </ItemGroup>
 ```
 
-The host knows only the module list:
+The host knows only the list of modules:
 
 ```csharp
 // src/NexusCommerce.Host/Program.cs
@@ -466,7 +523,7 @@ app.Run();
 
 #### Schema per module in Azure SQL, with an identity per module
 
-Separate schemas stop accidental joins in code review. Separate **database identities** stop them at runtime. NexusCommerce gives the container app one **user-assigned managed identity per module**, and each module's connection string selects its own:
+Separate schemas help to stop accidental joins in code review. Separate **database identities** stop them while the program runs. NexusCommerce gives the container app one **user-assigned managed identity for each module**. Each module's connection string chooses its own identity:
 
 ```text
 ConnectionStrings__Orders    = Server=tcp:sql-nexus-prod.database.windows.net;Database=nexus;Authentication=Active Directory Managed Identity;User Id=<client id of id-nexus-orders>;Encrypt=True;
@@ -484,18 +541,18 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::orders TO [id-nexus-orders];
 -- Deliberately no grants on inventory for Orders. A raw join now fails with a permission error.
 ```
 
-Two details make this hold up in production:
+Two details make this work in production:
 
-- **Runtime identities get data rights only.** Migrations run in the pipeline under a separate identity with `ALTER` rights, so a module can't change another module's tables even through a stray migration.
-- **One migrations history table per schema** (`inventory.__EFMigrationsHistory`), so each module's migrations are independent and can later move with it.
+- **Identities used while running get data rights only.** Migrations run in the pipeline under a separate identity with `ALTER` rights. So a module cannot change another module's tables, even through a wrong migration.
+- **One migrations history table for each schema** (`inventory.__EFMigrationsHistory`). So each module's migrations are independent and can later move with it.
 
-> 🔗 **Deep dive:** The trade-offs between a database per service, a schema per service and a shared database are laid out in [Services · Ch 3 · Who owns the data? — Database per service vs schema per service vs shared database](#services-data/h-database-per-service-vs-schema-per-service-vs-shared-database).
+> 🔗 **Deep dive:** [Services · Ch 3 · Who owns the data? — Database per service vs schema per service vs shared database](#services-data/h-database-per-service-vs-schema-per-service-vs-shared-database) sets out the trade-offs between these three choices.
 
 #### Architecture tests that fail the build
 
-The Services track shows the basic NetArchTest rule. NexusCommerce runs three layers of checks, because each catches a different shortcut.
+The Services track shows the basic NetArchTest rule. NexusCommerce runs three layers of checks, because each one catches a different shortcut.
 
-**Layer 1: project references.** This catches the shortcut before a single type is written:
+**Layer 1: project references.** This catches the shortcut before anyone writes a single type:
 
 ```csharp
 // tests/NexusCommerce.ArchitectureTests/ProjectReferenceTests.cs
@@ -537,7 +594,7 @@ public class ProjectReferenceTests
 }
 ```
 
-**Layer 2: type dependencies.** This catches reflection tricks, copied types and anything that sneaks in through a shared package:
+**Layer 2: type dependencies.** This catches reflection tricks (code that reads types while running), copied types and anything that gets in through a shared package:
 
 ```csharp
 // tests/NexusCommerce.ArchitectureTests/ModuleDependencyTests.cs
@@ -599,24 +656,24 @@ public class ModuleDependencyTests
 }
 ```
 
-**Layer 3: the database.** The per-module identities above turn a cross-schema query into a runtime permission error, which the integration tests hit long before production does.
+**Layer 3: the database.** Because each module has its own identity, a query across schemas fails with a permission error. Integration tests hit this error long before production does.
 
-> **Aha!** The `The_shared_kernel_stays_small` test looks petty. It isn't. Every team that shares a kernel eventually finds it has quietly become a second, smaller monolith that everyone depends on. A hard cap forces the conversation "does `CustomerAddress` really belong to everyone?" at the moment someone tries to add it.
+> **Aha!** The `The_shared_kernel_stays_small` test looks fussy. It is not. Teams that share a kernel often find that it has slowly become a second, smaller monolith that everyone depends on. A firm size limit forces a talk at the moment someone tries to add something: "does `CustomerAddress` really belong to everyone?"
 
-> 🔗 **Deep dive:** The first NetArchTest rule, and the trick of freezing the violation count and lowering it each sprint, are in [Services · Ch 2 · Breaking the monolith — Step 2: enforce the boundaries with architecture tests](#services-breaking-monolith/h-step-2-enforce-the-boundaries-with-architecture-tests).
+> 🔗 **Deep dive:** [Services · Ch 2 · Breaking the monolith — Step 2: enforce the boundaries with architecture tests](#services-breaking-monolith/h-step-2-enforce-the-boundaries-with-architecture-tests) shows the first NetArchTest rule. It also shows a trick: freeze the number of violations and lower it each sprint.
 
 #### Year 1: extracting Inventory to Container Apps with Service Bus
 
-Four months after the walls went up, Inventory ticks every box on the readiness checklist. Warehouse stock feeds arrive as bursts of thousands of updates every 15 minutes, and they're making checkout latency spiky. Here's how it left, without a big bang.
+Four months after the walls were built, Inventory ticks every box on the readiness checklist. Warehouse stock data arrives in bursts of thousands of updates every 15 minutes, and this makes checkout delay jump up and down. This is how Inventory left, without a big bang.
 
-**The plain-English algorithm:**
+**The steps in plain English:**
 
-1. Freeze and version the contract: `IInventoryModule` and the `V1` events become the published API.
-2. Switch the **outbox transport** for Orders' events from in-process to a Service Bus topic, while the monolith still consumes its own events from a subscription. Nothing else changes yet.
-3. Create `Inventory.Host`, a tiny new host that calls the **same** `InventoryModule.Register` method, plus a Service Bus consumer.
-4. Deploy it to Container Apps beside the monolith, in shadow mode: it consumes events into a copy of the data, and the results are compared.
-5. Move the `inventory` schema to its own Azure SQL database, then cut over: the monolith's `IInventoryModule` registration is replaced by an HTTP adapter, and its Service Bus subscription for Inventory handlers is removed.
-6. Delete the in-process Inventory code from the monolith's module list.
+1. Freeze and version the contract. `IInventoryModule` and the `V1` events become the published API.
+2. Change the **outbox transport** for Orders' events from in-process to a Service Bus topic. The monolith still reads its own events from a subscription. Nothing else changes yet.
+3. Create `Inventory.Host`, a very small new host. It calls the **same** `InventoryModule.Register` method and adds a Service Bus consumer.
+4. Deploy it to Container Apps next to the monolith, in shadow mode. It reads events into a copy of the data, and the team compares the results.
+5. Move the `inventory` schema to its own Azure SQL database. Then switch over. Replace the monolith's `IInventoryModule` registration with an HTTP adapter, and remove its Service Bus subscription for Inventory handlers.
+6. Delete the old Inventory code from the monolith's module list.
 
 ```mermaid
 timeline
@@ -631,7 +688,7 @@ timeline
     Week 9 : In-process Inventory removed from the monolith : Runbook and alerts handed to the team
 ```
 
-The new host is almost empty, because the module was already self-contained:
+The new host is almost empty, because the module already had everything it needed:
 
 ```csharp
 // src/Inventory.Host/Program.cs
@@ -664,7 +721,7 @@ app.MapHealthChecks("/healthz");
 app.Run();
 ```
 
-In the monolith, only the registration of the contract changes. Orders still depends on `IInventoryModule`; it just gets a different implementation:
+In the monolith, only the registration of the contract changes. Orders still depends on `IInventoryModule`. It only gets a different version of it:
 
 ```csharp
 // src/NexusCommerce.Host/RemoteModules/InventoryHttpClient.cs
@@ -685,9 +742,9 @@ builder.Services.AddHttpClient<IInventoryModule, InventoryHttpClient>(c =>
     .AddStandardResilienceHandler();
 ```
 
-> **Watch out!** The interface survived extraction, but its **behaviour** didn't. An in-process call that never failed is now a network call that can time out. Orders' checkout must decide what to show when availability is unknown ("we'll confirm stock by email"), which is a product decision as much as a technical one. [Chapter 9](#dp-resilience) covers the timeouts and circuit breakers.
+> **Watch out!** The interface stayed the same after the move, but its **behaviour** did not. A call inside one process never failed. Now it is a network call that can time out. Orders' checkout must decide what to show when stock is unknown ("we'll confirm stock by email"). This is a product decision as much as a technical one. [Chapter 9](#dp-resilience) covers timeouts and circuit breakers.
 
-The Azure picture after extraction:
+This is the Azure picture after the move:
 
 ```mermaid
 flowchart LR
@@ -709,7 +766,7 @@ flowchart LR
   invsvc -.-> ai
 ```
 
-On Container Apps, the inventory service scales on the **backlog** of its subscription rather than on CPU, using a KEDA scale rule:
+On Container Apps, the inventory service scales on the **backlog** (waiting messages) of its subscription, not on CPU. It uses a KEDA scale rule:
 
 ```bicep
 // infra/inventory.bicep (excerpt; identity-based scale rules need a recent API version, check the docs)
@@ -736,45 +793,49 @@ template: {
 }
 ```
 
-The service's managed identity gets the *Azure Service Bus Data Receiver* role on the `inventory` subscription, and the monolith's identity gets *Azure Service Bus Data Sender* on the `orders` topic. No connection strings anywhere.
+The service's managed identity gets the *Azure Service Bus Data Receiver* role on the `inventory` subscription. The monolith's identity gets *Azure Service Bus Data Sender* on the `orders` topic. There are no connection strings anywhere.
 
-> 🔗 **Deep dive:** Moving a module's data into its own database safely is covered in [Services · Ch 3 · Who owns the data? — Migrating data out of the monolith safely](#services-data/h-migrating-data-out-of-the-monolith-safely). Routing traffic gradually from old to new is [Services · Ch 2 · Breaking the monolith — Step 4: the Strangler Fig pattern](#services-breaking-monolith/h-step-4-the-strangler-fig-pattern), with the pattern boundaries in [Chapter 6](#dp-strangler-acl). KEDA on Container Apps is in [Messaging · Ch 9 · Dapr, KEDA and cloud-native consumers — 8. KEDA on Azure Container Apps](#messaging-dapr-keda/h-8-keda-on-azure-container-apps).
+> 🔗 **Deep dive:**
+>
+> - [Services · Ch 3 · Who owns the data? — Migrating data out of the monolith safely](#services-data/h-migrating-data-out-of-the-monolith-safely) shows how to move a module's data into its own database safely.
+> - [Services · Ch 2 · Breaking the monolith — Step 4: the Strangler Fig pattern](#services-breaking-monolith/h-step-4-the-strangler-fig-pattern) shows how to move traffic slowly from old to new. The pattern's limits are in [Chapter 6](#dp-strangler-acl).
+> - [Messaging · Ch 9 · Dapr, KEDA and cloud-native consumers — 8. KEDA on Azure Container Apps](#messaging-dapr-keda/h-8-keda-on-azure-container-apps) covers KEDA.
 
 ## Pattern: Bounded contexts and context mapping
 
 ### The core mechanics
 
-A **bounded context** is a boundary inside which one model, and one vocabulary, is consistent. Inside the Credit context, "customer" means a credit account with a limit, and every class, table, test and conversation uses it that way. Cross the boundary into Invoicing and the same word means a legal entity that receives bills. Neither is wrong. They're different models of different concerns that happen to share a word.
+A **bounded context** is a boundary inside which one model and one set of words stay consistent. Inside the Credit context, "customer" means a credit account with a limit. Every class, table, test and talk uses it that way. Cross into Invoicing and the same word means a company that receives bills. Neither is wrong. They are different models of different things that happen to use the same word.
 
-> **Aha!** Say "football" in Manchester, Melbourne and Miami, and you'll get three different sports, three sets of rules and three shapes of ball. Nobody thinks one city is wrong. They're bounded contexts. Trouble starts only when you try to write one rulebook for all three.
+> **Aha!** Say "football" in Manchester, Melbourne and Miami. You will get three different sports, three sets of rules and three shapes of ball. Nobody thinks one city is wrong. They are bounded contexts. Trouble starts only when you try to write one rule book for all three.
 
-The Services track teaches the definition and the context-map relationships. Here we go deeper into the two things that actually go wrong: **where** to draw the boundary, and **how** to translate across it.
+The Services track teaches the definition and the context-map relationships. Here we go deeper into the two things that really go wrong: **where** to draw the boundary, and **how** to translate across it.
 
 #### Finding the boundary: seven tests
 
-No single test is decisive. When several agree, you've found a seam.
+No single test decides it. When several tests agree, you have found a split point.
 
-1. **The language test.** Does the same word mean different things to different experts? "Customer" failed this four ways at NexusCommerce. Equally, if two teams use different words for the same thing ("SKU" vs "product code"), they may belong in one context.
-2. **The invariant test.** Which rules must be true at the same moment? Credit's "exposure never exceeds the limit" has nothing to do with Orders' "at most 200 lines". Rules that never need to be checked together can live apart.
-3. **The rate-of-change test.** Pricing rules change monthly. Identity rules change yearly. Putting them together means the slow one is redeployed for the fast one's changes.
-4. **The expert test.** Who would you ask? Lavanya for pricing and contracts, Himani's finance team for invoicing, Kailash Gupta for anything touching LedgerPro. Different experts often mean different contexts.
-5. **The lifecycle test.** Does the "same" thing exist at different times in different places? A buyer exists in Credit, being vetted, **weeks** before it exists in Orders. That's why Ritesh's "required delivery address" broke Credit.
-6. **The pivotal-event test.** In event storming, some events mark a hand-over between groups of people: "Order submitted", "Credit approved", "Invoice issued". Boundaries often sit at these events.
-7. **The conversation test.** If two parts of the system must exchange data synchronously on nearly every request, the boundary between them is probably in the wrong place.
+1. **The language test.** Does the same word mean different things to different experts? "Customer" had four meanings at NexusCommerce. Also, if two teams use different words for the same thing ("SKU" and "product code"), they may belong in one context.
+2. **The invariant test.** Which rules must be true at the same moment? Credit's rule "exposure (money owed) never goes above the limit" has nothing to do with Orders' rule "at most 200 lines". Rules that are never checked together can live apart.
+3. **The rate-of-change test.** Pricing rules change every month. Identity rules change once a year. If you keep them together, the slow one is released again for every change in the fast one.
+4. **The expert test.** Who would you ask? Lavanya for pricing and contracts, Himani's finance team for invoicing, Kailash Gupta for anything about LedgerPro. Different experts often mean different contexts.
+5. **The lifecycle test.** Does the "same" thing exist at different times in different places? A buyer exists in Credit, while being checked, **weeks** before it exists in Orders. That is why Ritesh's "required delivery address" broke Credit.
+6. **The pivotal-event test.** In event storming, some events mark a hand-over between groups of people: "Order submitted", "Credit approved", "Invoice issued". Boundaries are often at these events.
+7. **The conversation test.** Suppose two parts must exchange data, waiting for the answer, on almost every request. Then the boundary between them is probably in the wrong place.
 
-And the smells that tell you a boundary is wrong:
+These signs tell you that a boundary is wrong:
 
 | Smell | What it usually means |
 |---|---|
-| A class with 70 properties edited by four teams | Several contexts squeezed into one model |
-| Services named after nouns: `CustomerService`, `ProductService` | Boundaries drawn around **entities** instead of **capabilities**; every workflow touches all of them |
-| Two modules that must always be deployed together | They're one context, or the contract between them is leaking |
-| A "shared" table everyone writes to | Nobody owns the concept, so nobody protects it |
-| Constant chatty calls in both directions | The boundary cuts through the middle of one capability |
+| A class with 70 properties that four teams edit | Several contexts pushed into one model |
+| Services named after things: `CustomerService`, `ProductService` | Boundaries drawn around **entities** instead of **capabilities** (things the business does). Every flow touches all of them. |
+| Two modules that must always be released together | They are one context, or the contract between them is leaking |
+| A "shared" table that everyone writes to | Nobody owns the idea, so nobody protects it |
+| Many small calls in both directions all the time | The boundary cuts through the middle of one capability |
 
 #### NexusCommerce's four customers
 
-After the Friday whiteboard, the single `Customer` class became four models in four contexts, linked only by a shared identifier, `BuyerId`:
+After the Friday whiteboard session, the single `Customer` class became four models in four contexts. The only link between them is a shared ID, `BuyerId`:
 
 ```mermaid
 classDiagram
@@ -812,20 +873,20 @@ classDiagram
   BuyerUser ..> Buyer : belongs to
 ```
 
-Each model carries only what its context needs:
+Each model keeps only what its context needs:
 
-- **Orders' `Buyer`** has delivery sites and ordering staff. It doesn't know the credit limit.
-- **Credit's `CreditAccount`** has a limit, exposure, payment terms and a risk rating. It can exist with no delivery site at all, which fixes Ritesh's bug for good.
-- **Invoicing's `BillToParty`** has a legal name, a VAT number and the LedgerPro three-letter code. That code never leaves Invoicing, translated at the anti-corruption layer covered in [Chapter 6](#dp-strangler-acl).
-- **Identity's `BuyerUser`** is a person who signs in. Most of that model is owned by Microsoft Entra External ID; NexusCommerce keeps only the link to a buyer and the roles.
+- **Orders' `Buyer`** has delivery sites and ordering staff. It does not know the credit limit.
+- **Credit's `CreditAccount`** has a limit, exposure, payment terms and a risk rating. It can exist with no delivery site at all. This fixes Ritesh's bug for good.
+- **Invoicing's `BillToParty`** has a legal name, a VAT number and the LedgerPro three-letter code. That code never leaves Invoicing. It is translated at the anti-corruption layer in [Chapter 6](#dp-strangler-acl).
+- **Identity's `BuyerUser`** is a person who signs in. Microsoft Entra External ID owns most of that model. NexusCommerce keeps only the link to a buyer and the roles.
 
-The shared `BuyerId` is the only thing all four agree on. It's the **correlation identity**: it lets you follow one real-world company across contexts without sharing a model.
+The shared `BuyerId` is the only thing that all four agree on. It is the **correlation identity** (the linking ID). It lets you follow one real company across contexts without sharing a model.
 
-> **Watch out!** Don't let "shared ID" become "shared table". The temptation is to keep `dbo.Customers` with just an ID column "for referential integrity". Then someone adds a name column for convenience. Then a status. Six months later you have the 71-column class again. Each context owns its own table keyed by `BuyerId`, and there's no foreign key between schemas.
+> **Watch out!** Do not let "shared ID" become "shared table". It is tempting to keep `dbo.Customers` with only an ID column "for referential integrity" (so links stay correct). Then someone adds a name column to make things easier. Then a status. Six months later you have the 71-column class again. Each context owns its own table, keyed by `BuyerId`. There is no foreign key between schemas.
 
 #### The context map
 
-A **context map** shows the contexts and, more importantly, the **relationships** between them: who's upstream (their model flows to others), who's downstream, and what kind of agreement holds.
+A **context map** shows the contexts and, more important, the **relationships** between them. It shows who is upstream (their model flows to others), who is downstream (they receive it), and what kind of agreement they have.
 
 ```mermaid
 flowchart TB
@@ -849,65 +910,65 @@ flowchart TB
   sup -.->|"separate ways · own supplier list"| bil
 ```
 
-What the labels mean in NexusCommerce terms, beyond the textbook definitions:
+This is what the labels mean at NexusCommerce, beyond the textbook definitions:
 
 | Relationship | At NexusCommerce | What it obliges people to do |
 |---|---|---|
-| **Customer–supplier** | Pricing (upstream) supplies quotes to Orders (downstream) | Pricing's planning includes Orders' needs; Orders gets a say in Pricing's roadmap |
-| **Open host service** | Credit offers `ICreditModule` to anyone who needs a credit decision | Credit keeps one general-purpose, documented contract rather than custom endpoints per caller |
-| **Published language** | Orders publishes `OrderSubmittedV1` and friends | Events are versioned and documented like a public API; breaking changes need a new version |
-| **Conformist** | Orders accepts Entra's token claims as they are; Pricing accepts PayRail's API | No point negotiating with a vendor; conform, but isolate behind an adapter |
-| **Anti-corruption layer** | Invoicing translates LedgerPro's "7Z" statuses and codes | All translation in one layer; LedgerPro's model never enters Invoicing's domain |
-| **Shared kernel** | `Money`, `Sku`, `BuyerId` in `SharedKernel` | Changes need agreement from every team that uses it, which is exactly why it must stay tiny |
-| **Separate ways** | Supplier Onboarding keeps its own supplier contact list | Duplication is accepted because integration would cost more than it saves |
+| **Customer–supplier** | Pricing (upstream) supplies quotes to Orders (downstream) | Pricing's plans include Orders' needs. Orders has a voice in Pricing's future work. |
+| **Open host service** | Credit offers `ICreditModule` to anyone who needs a credit decision | Credit keeps one general, documented contract, not a special endpoint for each caller |
+| **Published language** | Orders publishes `OrderSubmittedV1` and similar events | Events have versions and documents, like a public API. A breaking change needs a new version. |
+| **Conformist** (accept their model) | Orders accepts Entra's token claims as they are. Pricing accepts PayRail's API. | You cannot negotiate with a vendor. Accept it, but keep it behind an adapter. |
+| **Anti-corruption layer** | Invoicing translates LedgerPro's "7Z" statuses and codes | All translation is in one layer. LedgerPro's model never enters Invoicing's domain. |
+| **Shared kernel** | `Money`, `Sku`, `BuyerId` in `SharedKernel` | Every team that uses it must agree to changes. That is why it must stay very small. |
+| **Separate ways** | Supplier Onboarding keeps its own supplier contact list | The copy is accepted because joining them would cost more than it saves |
 
-> **Aha!** The relationship names aren't just diagram decoration. They're **political** agreements. "Customer–supplier" means the upstream team has promised to care about you. "Conformist" means they haven't, and won't. Saying which one you're in out loud saves months of frustration.
+> **Aha!** The relationship names are not only decoration on a diagram. They are **agreements between people**. "Customer–supplier" means the upstream team has promised to care about you. "Conformist" means they have not, and will not. Saying openly which one you are in saves months of frustration.
 
-**The plain-English algorithm for drawing and using the map:**
+**How to draw and use the map, step by step:**
 
 1. Run an event storming session and mark the pivotal events.
-2. Apply the seven boundary tests to each candidate cluster.
-3. Name each context and write a one-paragraph glossary of its key terms.
-4. For each pair of contexts that talk, decide the direction (upstream or downstream) and the relationship type.
-5. Decide **where translation happens**: in the downstream's adapter (the default), in an anti-corruption layer (for messy upstreams), or in a published language (for many consumers).
-6. Put the map in the repository, next to the code, and review it whenever a new cross-context dependency appears.
+2. Apply the seven boundary tests to each possible group.
+3. Name each context and write a one-paragraph list of its key words and meanings.
+4. For each pair of contexts that talk, decide the direction (upstream or downstream) and the type of relationship.
+5. Decide **where translation happens**: in the downstream's adapter (the normal choice), in an anti-corruption layer (for messy upstreams), or in a published language (for many users).
+6. Put the map in the repository, next to the code. Review it whenever a new dependency between contexts appears.
 
 ### Pattern boundaries
 
 | Architectural trigger | Formal bounded contexts help? | Why |
 |---|---|---|
-| The same word means different things to different teams | **Yes** | This is the core signal |
+| The same word means different things to different teams | **Yes** | This is the main sign |
 | More than one team on one product | **Yes** | Ownership needs boundaries |
-| Integrations with external systems that have their own models | **Yes** | Translation needs a home |
-| A generic subdomain (email sending, identity, payments processing) | **Light touch** | Buy it; just isolate it behind an adapter |
-| A single small team on a simple domain | **Light touch** | Know the idea; don't run workshops |
+| Connections to outside systems that have their own models | **Yes** | Translation needs a place to live |
+| A generic subdomain, not special to you (email sending, identity, payment processing) | **Light touch** | Buy it. Only keep it behind an adapter. |
+| One small team on a simple domain | **Light touch** | Know the idea. Do not run workshops. |
 
 **When to use it:**
 
-- Whenever a model is being stretched to mean several things. "Customer", "order" and "product" are the usual suspects.
-- When planning modules or services. A bounded context is the best first guess for a module, and a module should almost never span two contexts.
-- When integrating with legacy or third-party systems. The context map tells you where to put the anti-corruption layer.
+- When one model is being stretched to mean several things. "Customer", "order" and "product" are the usual cases.
+- When you plan modules or services. A bounded context is the best first guess for a module. A module should almost never cover two contexts.
+- When you connect to old or outside systems. The context map shows where to put the anti-corruption layer.
 
 **When NOT to use it:**
 
-- **Contexts per entity.** `CustomerContext`, `ProductContext` and `OrderContext` aren't bounded contexts; they're tables with ambitions. A context is a **capability** (pricing, credit), which usually contains several entities.
-- **Contexts per technical layer.** A "Data context" and a "UI context" miss the point entirely.
-- **Too many, too early.** Splitting a three-person domain into nine contexts creates translation work with no ownership benefit.
+- **One context for each entity.** `CustomerContext`, `ProductContext` and `OrderContext` are not bounded contexts. They are only tables with big names. A context is a **capability** (pricing, credit), and it usually has several entities.
+- **One context for each technical layer.** A "Data context" and a "UI context" miss the point completely.
+- **Too many, too early.** Splitting a three-person domain into nine contexts creates translation work and gives no ownership benefit.
 
 **Hard boundaries and trade-offs:**
 
-- **Duplication is the price.** Four customer models means four tables, four sets of validation and some duplicated fields. That's deliberate, but it isn't free.
-- **Translation code accumulates.** Every relationship needs mapping, and every published language needs versioning.
-- **Eventual consistency between contexts.** When a buyer's trading name changes in Orders, Invoicing's copy updates a moment later, through an event. Usually fine; occasionally visible.
-- **A wrong boundary is expensive to move, but far less expensive inside a monolith.** That's the strongest argument for finding contexts in a modular monolith before turning them into services.
+- **Copying is the price.** Four customer models mean four tables, four sets of checks and some repeated fields. This is on purpose, but it is not free.
+- **Translation code grows.** Every relationship needs mapping, and every published language needs versions.
+- **Delayed consistency between contexts.** When a buyer's trading name changes in Orders, Invoicing's copy updates a moment later, through an event. This is usually fine and sometimes visible.
+- **Moving a wrong boundary is costly, but much cheaper inside a monolith.** This is the strongest reason to find contexts in a modular monolith before you turn them into services.
 
-> **Boundary check:** A bounded context is about **models and language**, not deployment. Two contexts can share a process, and one context can, rarely, span several services. A service should almost never span two contexts.
+> **Boundary check:** A bounded context is about **models and words**, not deployment. Two contexts can share one process. Rarely, one context can cover several services. A service should almost never cover two contexts.
 
-> **Mini-challenge:** Prerna, the paint supplier, logs into the supplier portal and sees a page called "My customers", listing the retailers who buy her paint. Which of NexusCommerce's four customer models should that page use?
+> **Mini-challenge:** Prerna, the paint supplier, signs in to the supplier portal. She sees a page called "My customers", which lists the shops that buy her paint. Which of NexusCommerce's four customer models should that page use?
 
 <details><summary>Answer</summary>
 
-None of them, directly. To Prerna, a "customer" is a retailer **from a supplier's point of view**: a name, how much they've bought from her, and maybe their delivery regions. That's a fifth meaning, belonging to a supplier-facing context (or a read model in the supplier portal). It should be built from events such as `OrderSubmittedV1`, keyed by `BuyerId`, and it must **not** expose credit limits or another supplier's prices. Reusing `CreditAccount` or `Buyer` here would leak data and recreate the 71-property class.
+None of them directly. For Prerna, a "customer" is a shop **seen from a supplier's side**: a name, how much it has bought from her, and maybe its delivery areas. That is a fifth meaning. It belongs to a context for suppliers (or a read model in the supplier portal). Build it from events such as `OrderSubmittedV1`, keyed by `BuyerId`. It must **not** show credit limits or another supplier's prices. If you reuse `CreditAccount` or `Buyer` here, you leak data and build the 71-property class again.
 
 </details>
 
@@ -915,27 +976,27 @@ None of them, directly. To Prerna, a "customer" is a retailer **from a supplier'
 
 | | Inside the modular monolith | Across services |
 |---|---|---|
-| **A context is** | A module, with its own schema | One service, occasionally a small family of services |
+| **A context is** | A module, with its own schema | One service, sometimes a small group of services |
 | **Translation happens in** | Adapters inside the downstream module | Adapters in the downstream service, or an anti-corruption layer service |
-| **Published language is** | Versioned C# records in a contracts project | Versioned schemas on the wire (JSON plus a registry or AsyncAPI document) |
-| **Shared kernel is** | A small project referenced by several modules | A small, versioned package, or better, duplicated value types |
-| **Moving a boundary costs** | A refactor and a schema migration | New APIs, data migration across databases, consumer coordination |
+| **Published language is** | Versioned C# records in a contracts project | Versioned message shapes sent over the network (JSON plus a registry or AsyncAPI document) |
+| **Shared kernel is** | A small project used by several modules | A small, versioned package. Even better, each service has its own copy of the value types. |
+| **Moving a boundary costs** | A code change and a schema migration | New APIs, data moves between databases, agreement with the users of the API |
 
-> **Watch out!** A shared kernel package across services is far more dangerous than a shared project in a monolith. In the monolith, a change to `Money` is compiled against every module at once, and the build tells you what broke. Across services, each service picks up the change on its own schedule, and two versions of `Money` can be on the wire at once. Many teams duplicate tiny value types per service instead.
+> **Watch out!** A shared kernel package between services is much more dangerous than a shared project in a monolith. In the monolith, a change to `Money` is compiled with every module at once, and the build shows what broke. With services, each one takes the change at its own time. Two versions of `Money` can be on the network at once. So many teams copy tiny value types into each service instead.
 
-> 🔗 **Deep dive:** How systems end up mirroring team structures is covered in [Services · Ch 2 · Breaking the monolith — Conway's Law: your architecture will copy your org chart](#services-breaking-monolith/h-conway-s-law-your-architecture-will-copy-your-org-chart). Versioning a published language without breaking consumers is in [Messaging · Ch 10 · Schemas, testing and migration — Versioning strategies](#messaging-schemas/h-versioning-strategies).
+> 🔗 **Deep dive:** [Services · Ch 2 · Breaking the monolith — Conway's Law: your architecture will copy your org chart](#services-breaking-monolith/h-conway-s-law-your-architecture-will-copy-your-org-chart) shows how systems copy team structures. [Messaging · Ch 10 · Schemas, testing and migration — Versioning strategies](#messaging-schemas/h-versioning-strategies) shows how to version a published language without breaking its users.
 
 ### Azure and C# implementation
 
-**The plain-English algorithm:**
+**The steps in plain English:**
 
 1. Give each context its own model of "customer", keyed by `BuyerId`, in its own module and schema.
-2. When Orders needs a credit decision, it uses its **own** port (`ICreditCheck`) in its own words, and an adapter translates to Credit's public contract.
-3. When a context needs another's data regularly, it builds a local copy from integration events.
-4. Migrate the old `dbo.Customers` table into the new per-context tables without downtime.
-5. Publish every module's contract and event schemas where all teams can find them.
+2. When Orders needs a credit decision, it uses its **own** port (`ICreditCheck`) in its own words. An adapter translates to Credit's public contract.
+3. When a context often needs another context's data, it builds a local copy from integration events.
+4. Move the old `dbo.Customers` table into the new tables for each context, without downtime.
+5. Publish every module's contract and event message shapes where all teams can find them.
 
-First, Credit's open host service. It's general-purpose: it doesn't know who's calling or why.
+First, Credit's open host service. It is general: it does not know who calls it or why.
 
 ```csharp
 // src/Modules/Credit/NexusCommerce.Contracts.Credit/ICreditModule.cs
@@ -951,7 +1012,7 @@ public sealed record RequestCreditHold(Guid BuyerId, Guid ReferenceId, decimal A
 public sealed record CreditDecision(bool Approved, Guid? HoldId, string? ReasonCode);
 ```
 
-Orders doesn't call that directly from its domain. It has its own port, in its own language, and an adapter does the translation. This is Chapter 1's hexagonal architecture, applied **between modules**:
+Orders' domain does not call that directly. It has its own port, in its own language, and an adapter does the translation. This is Chapter 1's hexagonal architecture, used **between modules**:
 
 ```csharp
 // src/Modules/Orders/NexusCommerce.Modules.Orders/Application/Ports/ICreditCheck.cs
@@ -988,9 +1049,9 @@ internal sealed class CreditModuleAdapter(ICreditModule credit) : ICreditCheck
 }
 ```
 
-When Credit becomes a service, `CreditModuleAdapter` is replaced by an HTTP adapter implementing the same `ICreditCheck`, and the Orders domain doesn't change at all.
+When Credit becomes a service, an HTTP adapter with the same `ICreditCheck` replaces `CreditModuleAdapter`. The Orders domain does not change at all.
 
-Next, a **local copy** built from events. Invoicing needs each buyer's trading name on every invoice. Instead of calling Orders for every invoice, it keeps its own copy:
+Next, a **local copy** built from events. Invoicing needs each buyer's trading name on every invoice. It does not call Orders for every invoice. It keeps its own copy:
 
 ```csharp
 // src/Modules/Invoicing/NexusCommerce.Modules.Invoicing/Application/UpdateBillToNameOnBuyerRenamed.cs
@@ -1008,67 +1069,67 @@ internal sealed class UpdateBillToNameOnBuyerRenamed(InvoicingDbContext db)
 }
 ```
 
-The `Version` check matters: events can arrive twice or out of order once they travel through an outbox, so every handler that maintains a copy must be idempotent and must ignore stale updates.
+The `Version` check matters. When events go through an outbox, they can arrive twice or in the wrong order. So every handler that keeps a copy must be idempotent and must ignore old updates.
 
 #### Splitting `dbo.Customers` without downtime
 
-The 71-column table didn't vanish overnight. Darshan, Ritesh and Nakul Sood moved it in five steps over three weeks:
+The 71-column table did not disappear in one night. Darshan, Ritesh and Nakul Sood moved it in five steps over three weeks:
 
 1. **Create** `orders.Buyers`, `credit.CreditAccounts` and `invoicing.BillToParties`, each keyed by `BuyerId`.
-2. **Backfill** each from `dbo.Customers` with a one-off script, column by column. Nakul's job checked row counts and checksums every night.
-3. **Dual-write**: for two weeks, the old `Customer` save also wrote to the new tables, while every new read went to the new tables.
-4. **Switch writes** module by module to the new tables only, with `dbo.Customers` kept read-only as a safety net.
-5. **Drop** `dbo.Customers` after a full month-end close ran cleanly on the new tables, because Himani insisted, and she was right.
+2. **Backfill** (copy old data into) each one from `dbo.Customers` with a one-time script, column by column. Nakul's job checked row counts and checksums every night.
+3. **Dual-write**: for two weeks, saving the old `Customer` also wrote to the new tables. All new reads used the new tables.
+4. **Switch writes** module by module to the new tables only. `dbo.Customers` stayed read-only as a safety net.
+5. **Drop** `dbo.Customers` only after a full month-end close ran cleanly on the new tables. Himani insisted, and she was right.
 
-Ritesh wrote the Credit backfill and its checks. It was, as he put it later, "the ticket that taught me what my first ticket should have taught me".
+Ritesh wrote the Credit backfill and its checks. Later he said it was "the ticket that taught me what my first ticket should have taught me".
 
-> 🔗 **Deep dive:** The general playbook for moving data out of a shared database (backfill, dual-write, verify, cut over) is in [Services · Ch 3 · Who owns the data? — Migrating data out of the monolith safely](#services-data/h-migrating-data-out-of-the-monolith-safely).
+> 🔗 **Deep dive:** [Services · Ch 3 · Who owns the data? — Migrating data out of the monolith safely](#services-data/h-migrating-data-out-of-the-monolith-safely) gives the general steps for moving data out of a shared database (backfill, dual-write, verify, switch over).
 
 **The Azure pieces for contexts:**
 
-- **Azure SQL Database**: one schema per context while in the monolith, each with its own database identity, as shown in the modular monolith section.
-- **Microsoft Entra External ID** owns the Identity context's sign-in model for buyer staff. NexusCommerce conforms to its tokens and maps the claims it needs (`buyer_id`, roles) in one place.
-- **Azure API Center** can catalogue each context's APIs (and their versions) so teams discover contracts instead of reading each other's code. Check the current docs for event schema support; NexusCommerce keeps AsyncAPI documents for its integration events in the same repository as the contracts.
+- **Azure SQL Database**: one schema for each context while in the monolith, each with its own database identity, as shown in the modular monolith section.
+- **Microsoft Entra External ID** owns the sign-in model of the Identity context for buyer staff. NexusCommerce accepts its tokens as they are. It maps the claims it needs (`buyer_id`, roles) in one place.
+- **Azure API Center** can list each context's APIs (and their versions), so teams find contracts instead of reading each other's code. Check the current docs for event message shape support. NexusCommerce keeps AsyncAPI documents for its integration events in the same repository as the contracts.
 
 ## Pattern: Aggregates
 
 ### The core mechanics
 
-Inside a bounded context, you still need to answer a sharp question: **which objects must be changed together, in one transaction, so that a business rule is never broken?**
+Inside a bounded context, you still need to answer a clear question: **which objects must change together, in one transaction, so that a business rule is never broken?**
 
-An **aggregate** is that cluster of objects. It has:
+An **aggregate** is that group of objects. It has:
 
-- a **root** entity, the only object outsiders may hold a reference to or call methods on;
-- **inner** entities and value objects, reachable only through the root;
-- a set of **invariants**: rules that must be true after every change, enforced by the root;
-- a **consistency boundary**: one transaction changes one aggregate, and everything inside it is consistent at commit.
+- a **root** entity, the only object that outside code may keep a reference to or call methods on;
+- **inner** entities and value objects, which you can reach only through the root;
+- a set of **invariants**: rules that must be true after every change, and the root enforces them;
+- a **consistency boundary**: one transaction changes one aggregate, and everything inside it is consistent when saved.
 
-Vaughn Vernon's widely quoted rules of aggregate design sum it up:
+Vaughn Vernon's well-known rules of aggregate design are:
 
 1. Model **true invariants** in consistency boundaries.
 2. Design **small** aggregates.
 3. Reference other aggregates **by identity** only.
 4. Use **eventual consistency** outside the boundary.
 
-> **Aha!** A shrink-wrapped pallet in a warehouse. You move it as one unit, and its label (the root) tells you what's on it. You don't reach through the wrap to pull out one box; you go through the label, which updates the count. And the pallet doesn't contain the forklift or the lorry. It just has their reference numbers on the paperwork.
+> **Aha!** Think of a wrapped pallet (a stack of boxes on a board) in a warehouse. You move it as one unit. Its label (the root) tells you what is on it. You do not push through the wrapping to take out one box. You go through the label, which updates the count. The pallet does not contain the forklift or the lorry. Its papers only have their reference numbers.
 
 #### NexusCommerce's `Order` aggregate
 
-Lavanya and Darshan wrote down what must **always** be true about an order, in her words:
+Lavanya and Darshan wrote down, in her words, what must **always** be true about an order:
 
-1. An order has **at most 200 lines** (LedgerPro's invoice limit, and nobody can review more).
-2. All lines are in **one currency**.
-3. A SKU appears **once**; adding it again increases the quantity.
-4. Each line meets the supplier's **minimum order quantity** (MOQ) when the order is submitted.
-5. Once submitted, the lines **can't change**.
-6. The order total **always equals** the sum of its lines.
+1. An order has **at most 200 lines** (LedgerPro's invoice limit, and nobody can check more).
+2. All lines use **one currency**.
+3. A SKU appears **once**. Adding it again increases the quantity.
+4. When the order is sent, each line meets the supplier's **minimum order quantity** (MOQ, the smallest amount you can order).
+5. After the order is sent, the lines **cannot change**.
+6. The order total is **always equal** to the sum of its lines.
 
-And, just as important, what is **not** an invariant of the order, even though it feels like one:
+It is just as important to say what is **not** an invariant of the order, even if it feels like one:
 
-- "The buyer has enough credit." That's Credit's rule about a `CreditAccount`, which many orders share.
-- "The stock is available." That's Inventory's rule about a `StockItem`, which many orders compete for.
+- "The buyer has enough credit." That is Credit's rule about a `CreditAccount`, which many orders share.
+- "The stock is available." That is Inventory's rule about a `StockItem`, which many orders compete for.
 
-Those rules span aggregates owned by other contexts, so they're enforced **eventually**, by reservations and events, which is where sagas come in ([Chapter 3](#dp-saga)).
+Those rules cover aggregates that other contexts own. So they are enforced **after some time**, by reservations and events. This is where sagas are needed ([Chapter 3](#dp-saga)).
 
 ```mermaid
 erDiagram
@@ -1097,11 +1158,11 @@ erDiagram
   }
 ```
 
-Look at the relationships to `BUYER`, `SUPPLIER`, `PRICE_QUOTE` and `PRODUCT`: they're IDs, not navigation properties. Loading an order never loads a buyer. Saving an order never saves a product. That's rule 3 in practice, and it's what keeps the aggregate small and its transaction short.
+Look at the links to `BUYER`, `SUPPLIER`, `PRICE_QUOTE` and `PRODUCT`. They are IDs, not navigation properties (object links). Loading an order never loads a buyer. Saving an order never saves a product. This is rule 3 in practice. It keeps the aggregate small and its transaction short.
 
-Notice also `MinimumOrderQuantity` copied onto the line. The MOQ belongs to the supplier's catalogue, but the order needs it to enforce invariant 4 **inside** its own boundary, without loading another aggregate. Copying the value at the moment of adding the line is a standard aggregate technique: take a snapshot of what you need, and accept that it reflects the catalogue at that moment.
+Notice also that `MinimumOrderQuantity` is copied onto the line. The MOQ belongs to the supplier's catalogue. But the order needs it to enforce invariant 4 **inside** its own boundary, without loading another aggregate. Copying the value when the line is added is a normal aggregate method. You take a snapshot (copy at one moment) of what you need. You accept that it shows the catalogue at that moment.
 
-The order's lifecycle is a small state machine, and each transition is a method on the root:
+The order's life cycle is a small state machine. Each change of state is a method on the root:
 
 ```mermaid
 stateDiagram-v2
@@ -1118,73 +1179,75 @@ stateDiagram-v2
   Cancelled --> [*]
 ```
 
-**The plain-English algorithm for designing an aggregate:**
+**Steps for designing an aggregate:**
 
 1. Write down the business rules that must **always** be true, in the domain expert's words.
 2. For each rule, find the **smallest** set of objects that must change together to keep it true.
-3. Choose the root: the object the outside world refers to.
-4. Make every other object reachable only through the root. Outsiders hold the root's ID, never a reference to an inner object.
-5. Move rules that span several aggregates out: make them eventual (events and reservations) or rethink the boundary.
-6. Check the size: how many users change it at once, and how many child rows does loading it pull?
-7. Add optimistic concurrency on the root, so two simultaneous changes can't silently overwrite each other.
+3. Choose the root: the object that the outside world refers to.
+4. Make every other object reachable only through the root. Outside code keeps the root's ID, never a reference to an inner object.
+5. Move rules that cover several aggregates out. Make them eventual (events and reservations) or change the boundary.
+6. Check the size. How many users change it at the same time? How many child rows does loading it bring in?
+7. Add optimistic concurrency (check for changes at save time) on the root. Then two changes at the same time cannot silently overwrite each other.
 
 ### Pattern boundaries
 
-The hardest part of aggregates is **size**. Here's how to tell when you got it wrong:
+The hardest part of aggregates is their **size**. These signs show that you got it wrong:
 
 | Symptom | Diagnosis | Fix |
 |---|---|---|
-| Frequent concurrency conflicts on changes that have nothing to do with each other | **Too big** | Split it; reference by ID |
-| Loading one aggregate pulls thousands of rows | **Too big** | Make the children their own aggregates, or move the view to a read model |
-| An application service queries several aggregates to check one rule | **Too small**, or the rule is in the wrong place | Merge them, or make the rule eventual |
-| One transaction updates three aggregates "to keep them in sync" | **Boundaries wrong** | Domain events and eventual consistency |
-| An "aggregate" with no invariants at all | **Not an aggregate** | It's a CRUD entity; treat it as one |
+| Changes that have nothing to do with each other often clash when saved | **Too big** | Split it and refer by ID |
+| Loading one aggregate brings in thousands of rows | **Too big** | Make the children separate aggregates, or move the view to a read model |
+| An application service reads several aggregates to check one rule | **Too small**, or the rule is in the wrong place | Join them, or make the rule eventual |
+| One transaction updates three aggregates "to keep them in step" | **Wrong boundaries** | Domain events and eventual consistency |
+| An "aggregate" with no invariants at all | **Not an aggregate** | It is a simple CRUD entity. Treat it as one. |
 
 **When to use it:**
 
-- There are **invariants** that span several objects, and **concurrent writers** who could break them.
-- The model has a meaningful lifecycle (draft, submitted, confirmed) with rules on each transition.
+- There are **invariants** that cover several objects, and **users writing at the same time** who could break them.
+- The model has a real life cycle (draft, submitted, confirmed) with rules at each change.
 - You need a clear unit for transactions, events, concurrency and, later, partitioning.
 
 **When NOT to use it:**
 
-- **Reference data and CRUD.** A list of delivery regions, product descriptions or supplier contacts has no invariants worth a root.
-- **Reads.** Query screens and reports don't need aggregates; they need projections. Loading whole aggregates to show a list is a common performance bug. Read models are [Chapter 4](#dp-cqrs-event-sourcing).
+- **Reference data and CRUD.** A list of delivery areas, product descriptions or supplier contacts has no invariants that need a root.
+- **Reads.** Query screens and reports do not need aggregates. They need projections. Loading whole aggregates to show a list is a common speed bug. Read models are in [Chapter 4](#dp-cqrs-event-sourcing).
 - **To model the database.** An aggregate is a consistency boundary, not a table diagram.
 
 **Hard boundaries and trade-offs:**
 
-- **Large collections.** An aggregate with an unbounded child collection (all of a buyer's orders, ever) will eventually fail. Invariant 1 (200 lines) is partly there to keep `Order` loadable.
-- **Cross-aggregate rules become eventual.** "Never exceed the credit limit" can't be checked in the `Order` transaction. It becomes a reservation in Credit, with a compensating action if it fails.
-- **Concurrency is per aggregate.** Optimistic concurrency stops lost updates, but a popular aggregate (a hot SKU's stock) becomes a bottleneck. That's a design signal, not a database problem.
-- **Copying data in** (like the MOQ) means accepting that the copy can be stale. Decide explicitly whether that's acceptable for each rule.
+- **Large collections.** An aggregate with a child list that grows without limit (all of a buyer's orders, for ever) will fail in the end. Invariant 1 (200 lines) is partly there so that `Order` can always be loaded.
+- **Rules across aggregates become eventual.** "Never go over the credit limit" cannot be checked in the `Order` transaction. It becomes a reservation in Credit, with an undo action if it fails.
+- **Concurrency is per aggregate.** Optimistic concurrency stops lost updates. But a very busy aggregate (the stock of a popular SKU) becomes a slow point. This is a sign about the design, not a database problem.
+- **Copying data in** (like the MOQ) means the copy can be old. For each rule, decide clearly whether that is acceptable.
 
-> **Boundary check:** If a rule doesn't need to be true at the **same instant** as the change, it doesn't belong inside the aggregate. Make it eventual and keep the aggregate small.
+> **Boundary check:** A rule may not need to be true at the **same moment** as the change. Then it does not belong inside the aggregate. Make it eventual and keep the aggregate small.
 
-> **Production war story:** NexusCommerce's first attempt in month 8 was a `BuyerAccount` aggregate holding the buyer's sites, users, credit limit **and all open orders**, "so the credit check is always consistent". During Trisha's spring promotion, 40 store managers ordered at once. Every submission changed the same `BuyerAccount` row, and **18%** of submissions failed with concurrency conflicts. The fix was the design in this section: one `Order` aggregate per order, and one `CreditAccount` aggregate in Credit that takes a small **hold** per order. Conflicts dropped to almost zero, and the credit rule became a reservation instead of a lock on the whole account.
+> **Production war story:** NexusCommerce's first try, in month 8, was a `BuyerAccount` aggregate. It held the buyer's sites, users, credit limit **and all open orders**, "so the credit check is always consistent". During Trisha's spring promotion, 40 store managers ordered at once. Every order changed the same `BuyerAccount` row, and **18%** of them failed with concurrency clashes.
+>
+> The fix was the design in this section. There is one `Order` aggregate for each order. In Credit, one `CreditAccount` aggregate takes a small **hold** for each order. Clashes dropped to almost zero. The credit rule became a reservation, not a lock on the whole account.
 
 ### Monolith vs distributed
 
 | | Inside the monolith | Across services |
 |---|---|---|
-| **Transaction scope** | One aggregate per transaction, by discipline | One aggregate per transaction, by necessity: there's no shared database |
-| **Updating two aggregates at once** | Technically possible in one database; a smell | Impossible without a saga |
+| **Transaction scope** | One aggregate for each transaction, because the team chooses to | One aggregate for each transaction, because there is no shared database |
+| **Updating two aggregates at once** | Possible in one database, but a bad sign | Impossible without a saga |
 | **References** | By ID, even though a navigation property would compile | By ID, because the other aggregate is in another database |
-| **Concurrency** | Row version on the root in Azure SQL | ETag on the document in Cosmos DB, or row version in each service's database |
-| **Natural fit later** | The unit of partitioning (a Cosmos DB partition key per order) and of event streams | Same, plus the unit of saga steps |
+| **Concurrency** | Row version on the root in Azure SQL | ETag (version tag) on the document in Cosmos DB, or row version in each service's database |
+| **Natural fit later** | The unit of partitioning (a Cosmos DB partition key for each order) and of event streams | The same, and also the unit of saga steps |
 
-> **Aha!** This is why aggregate design is worth doing **in the monolith**. If every transaction already changes exactly one aggregate, splitting contexts into services needs no new transaction design. If transactions routinely change three aggregates in two modules, every one of them becomes a saga the day you extract.
+> **Aha!** This is why it is worth designing aggregates **in the monolith**. If every transaction already changes exactly one aggregate, splitting into services needs no new transaction design. If transactions often change three aggregates in two modules, each one becomes a saga on the day you move them out.
 
-> 🔗 **Deep dive:** Optimistic concurrency with ETags and row versions, and why it prevents lost updates, is covered in [System Design · Ch 7 · CAP, PACELC and consistency models — Optimistic concurrency with ETags: no lost updates](#sd-consistency/h-optimistic-concurrency-with-etags-no-lost-updates). Choosing an aggregate ID as a partition key is in [Chapter 5](#dp-sharding-index-static).
+> 🔗 **Deep dive:** [System Design · Ch 7 · CAP, PACELC and consistency models — Optimistic concurrency with ETags: no lost updates](#sd-consistency/h-optimistic-concurrency-with-etags-no-lost-updates) covers ETags and row versions, and why they stop lost updates. Choosing an aggregate ID as a partition key is in [Chapter 5](#dp-sharding-index-static).
 
 ### Azure and C# implementation
 
-**The plain-English algorithm:**
+**The steps in plain English:**
 
 1. Put the small building blocks (`AggregateRoot`, `IDomainEvent`, strongly typed IDs) in the shared kernel.
-2. Write the `Order` root with a private list of lines, a private constructor and a factory method.
-3. Put every invariant in a method on the root, and raise a domain event when something meaningful happens.
-4. Map it with EF Core: lines as an owned collection, IDs as value conversions, a row version for concurrency.
+2. Write the `Order` root with a private list of lines, a private constructor and a factory method (a method that creates objects).
+3. Put every invariant in a method on the root. Raise a domain event when something important happens.
+4. Map it with EF Core: lines as an owned collection, IDs as value conversions, and a row version for concurrency.
 5. Test the invariants as plain unit tests, with no database.
 
 ```csharp
@@ -1341,7 +1404,7 @@ internal sealed record OrderCancelled(OrderId OrderId, BuyerId Buyer, CreditHold
                                       DateTimeOffset OccurredAt) : IDomainEvent;
 ```
 
-The EF Core mapping keeps the aggregate's shape: lines are **owned** by the order, so they're always loaded and saved with it, and nobody can query or save a line on its own.
+The EF Core mapping keeps the shape of the aggregate. The order **owns** the lines. So they are always loaded and saved with it, and nobody can query or save a line alone.
 
 ```csharp
 // src/Modules/Orders/NexusCommerce.Modules.Orders/Infrastructure/OrderConfiguration.cs  (shape: check against your EF Core version)
@@ -1384,9 +1447,9 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
 }
 ```
 
-> **Watch out!** EF Core needs the `_lines` backing field to rebuild the aggregate, and it'll happily give you a `Lines` navigation you could `Include` from anywhere. That's fine **inside** the Orders module. The protection against other modules loading `Order` comes from `internal` and the architecture tests, not from EF Core.
+> **Watch out!** EF Core needs the `_lines` backing field to rebuild the aggregate. It will also give you a `Lines` navigation that you could `Include` from anywhere. That is fine **inside** the Orders module. What stops other modules from loading `Order` is `internal` and the architecture tests, not EF Core.
 
-And the invariants are tested without a database, as Chapter 1 promised:
+The invariants are tested without a database, as Chapter 1 promised:
 
 ```csharp
 // tests/NexusCommerce.Modules.Orders.Tests/OrderTests.cs
@@ -1439,52 +1502,52 @@ public class OrderTests
 
 **The Azure pieces for aggregates:**
 
-- **Azure SQL Database** with a `rowversion` column on each aggregate root's table; EF Core turns a stale write into a `DbUpdateConcurrencyException`, and the handler returns HTTP 409 so the buyer can refresh.
-- When `Order` later moves to **Cosmos DB** for the multi-region platform, the aggregate maps naturally to **one document** with the lines embedded, the order ID (or buyer ID) as the partition key, and the document's **ETag** for concurrency. The aggregate boundary is the document boundary, which is no accident.
+- **Azure SQL Database** with a `rowversion` column on each aggregate root's table. EF Core turns an outdated write into a `DbUpdateConcurrencyException`. The handler returns HTTP 409, so the buyer can refresh.
+- Later, `Order` moves to **Cosmos DB** for the multi-region platform. Then the aggregate fits well into **one document** with the lines inside it. The order ID (or buyer ID) is the partition key, and the document's **ETag** handles concurrency. The aggregate boundary is the document boundary, and this is not by chance.
 
 ## Pattern: Domain events
 
 ### The core mechanics
 
-A **domain event** is a record of something that happened in the domain that a domain expert cares about, named in the past tense: `OrderSubmitted`, `CreditHoldPlaced`, `StockReserved`. It's a **fact**. It can't be refused, only reacted to.
+A **domain event** is a record that something happened in the domain, something a business expert cares about. Its name is in the past tense: `OrderSubmitted`, `CreditHoldPlaced`, `StockReserved`. It is a **fact**. Nobody can refuse it. They can only react to it.
 
-Domain events let one part of the model say "this happened" without knowing who's interested. The `Order` aggregate raises `OrderSubmitted` and returns. Whether that updates a monthly volume counter, places a credit hold or sends an email isn't the order's business.
+Domain events let one part of the model say "this happened" without knowing who is interested. The `Order` aggregate raises `OrderSubmitted` and returns. What happens next is not the order's concern. It may update a monthly total, place a credit hold or send an email.
 
-There are two kinds, and confusing them causes most of the trouble:
+There are two kinds. Mixing them up causes most of the trouble:
 
 | | Domain event | Integration event |
 |---|---|---|
 | **Audience** | The same bounded context (module) | Other contexts, modules or services |
-| **Shape** | Domain types: `OrderId`, `Money`, `Sku` | Primitives and a versioned name: `OrderSubmittedV1` |
-| **Freedom to change** | Refactor freely, like any internal class | A public API: version it, never break it |
-| **Delivery** | In-process, usually inside the same transaction | Through an outbox, asynchronously, at least once |
-| **NexusCommerce example** | `OrderSubmitted` updates Orders' `BuyerMonthlyVolume` | `OrderSubmittedV1` triggers Credit's hold and Inventory's reservation |
+| **Shape** | Domain types: `OrderId`, `Money`, `Sku` | Simple types and a versioned name: `OrderSubmittedV1` |
+| **Freedom to change** | Change it freely, like any internal class | A public API: give it versions and never break it |
+| **Delivery** | In the same process, usually inside the same transaction | Through an outbox, later, at least once |
+| **NexusCommerce example** | `OrderSubmitted` updates Orders' `BuyerMonthlyVolume` | `OrderSubmittedV1` starts Credit's hold and Inventory's reservation |
 
-> **Aha!** A domain event is an **internal memo**: written in the team's jargon, sent to colleagues down the corridor, and rewritten whenever it's unclear. An integration event is a **press release**: reviewed, versioned, written for strangers, and impossible to un-send. You'd never forward an internal memo to the press as-is. Don't publish a domain event to Service Bus as-is either.
+> **Aha!** A domain event is an **internal note**. It uses the team's own words, goes to colleagues nearby, and can be rewritten when it is unclear. An integration event is a **public statement**. It is checked, has versions, is written for strangers, and cannot be taken back. You would never send an internal note to the newspapers unchanged. So do not publish a domain event to Service Bus unchanged.
 
 #### When to dispatch: the timing decision
 
-The single most consequential choice is **when** handlers run relative to the database transaction.
+The choice with the biggest effect is **when** handlers run, compared with the database transaction.
 
 | Timing | How it works | Strength | Weakness | Use it for |
 |---|---|---|---|---|
-| **Immediately, when raised** | A static helper calls handlers the moment the aggregate raises the event | Simple | Side effects happen before you know the save will succeed | Avoid |
-| **Before commit, same transaction** | The aggregate collects events; `SaveChanges` dispatches them, then commits everything together | Atomic: the aggregate change and its in-module consequences commit or fail together | Handlers must not call external systems; the transaction grows | Updating **other aggregates in the same module** |
-| **After commit** | Dispatch after `SaveChanges` succeeds | Side effects only after success | Lost if the process dies between commit and dispatch | Cache invalidation, non-critical in-process notifications |
-| **After commit, via the outbox** | Write an outbox row in the transaction; a relay delivers it later | Reliable, at least once, survives crashes | Eventual; duplicates possible, so consumers must be idempotent | **Anything crossing a module or service boundary** |
+| **At once, when raised** | A static helper calls handlers the moment the aggregate raises the event | Simple | Side effects happen before you know that the save will work | Avoid |
+| **Before commit, same transaction** | The aggregate collects events. `SaveChanges` sends them to handlers, then commits everything together. | Atomic: the aggregate change and its effects inside the module succeed or fail together | Handlers must not call outside systems. The transaction gets bigger. | Updating **other aggregates in the same module** |
+| **After commit** | Send events after `SaveChanges` succeeds | Side effects happen only after success | Events are lost if the process dies between commit and sending | Clearing a cache, less important notices inside the process |
+| **After commit, through the outbox** | Write an outbox row in the transaction. A relay (sender job) delivers it later. | Reliable, at least once, survives crashes | Delivered later. Copies are possible, so consumers must be idempotent. | **Anything that crosses a module or service boundary** |
 
-NexusCommerce uses exactly two rows of that table: **before commit** for domain events handled inside the module, and **the outbox** for integration events. Nothing else.
+NexusCommerce uses only two rows of this table: **before commit** for domain events handled inside the module, and **the outbox** for integration events. Nothing else.
 
-**The plain-English algorithm:**
+**The steps in plain English:**
 
-1. Aggregates **record** events in a private list when something meaningful happens. They never call handlers themselves.
+1. Aggregates **record** events in a private list when something important happens. They never call handlers themselves.
 2. The application handler calls the aggregate, then calls `SaveChangesAsync` once.
-3. Inside `SaveChangesAsync`, before committing, the `DbContext` takes the events from every tracked aggregate.
-4. It dispatches each event to its **in-module** handlers, which may change other aggregates in the **same** `DbContext`.
-5. Those handlers may raise more events; repeat, with a hard limit on rounds.
-6. For each event that matters outside the module, it maps it to a versioned **integration event** and adds an outbox row.
-7. It commits: the aggregate, the handlers' changes and the outbox rows, in one transaction.
-8. Later, the outbox relay delivers integration events to other modules (in-process today, Service Bus later), and their handlers deduplicate.
+3. Inside `SaveChangesAsync`, before the commit, the `DbContext` takes the events from every aggregate it tracks.
+4. It sends each event to its handlers **inside the module**. They may change other aggregates in the **same** `DbContext`.
+5. Those handlers may raise more events. Repeat this, with a fixed limit on the number of rounds.
+6. For each event that matters outside the module, it turns it into a versioned **integration event** and adds an outbox row.
+7. It commits the aggregate, the handlers' changes and the outbox rows in one transaction.
+8. Later, the outbox relay delivers integration events to other modules (in the same process today, through Service Bus later). Their handlers remove repeats.
 
 ```mermaid
 sequenceDiagram
@@ -1513,59 +1576,66 @@ sequenceDiagram
 
 | Architectural trigger | Domain events help? | Why |
 |---|---|---|
-| A change in one aggregate has consequences for another in the same module | **Yes** | Keeps the aggregate small and the consequence explicit |
-| Other modules need to react to something | **Yes, as integration events** | Decouples them in time and in code |
-| You need an audit trail of business facts | **Yes** | Events are the facts; [Chapter 4](#dp-cqrs-event-sourcing) takes this further |
-| You need a return value from the "handler" | **No** | That's a method call or a query; use the contract |
-| A chain of handlers five levels deep | **No** | That's control flow hidden in events |
+| A change in one aggregate affects another one in the same module | **Yes** | Keeps the aggregate small and the effect clear |
+| Other modules need to react to something | **Yes, as integration events** | Separates them in time and in code |
+| You need an audit record of business facts | **Yes** | Events are the facts. [Chapter 4](#dp-cqrs-event-sourcing) takes this further. |
+| You need a return value from the "handler" | **No** | That is a method call or a query. Use the contract. |
+| A chain of handlers five levels deep | **No** | That is program flow hidden inside events |
 
 **When to use it:**
 
-- **Side effects that belong to someone else.** Updating the buyer's monthly volume isn't the order's job, but it must happen when an order is submitted.
-- **Decoupling modules.** Orders shouldn't know that Inventory, Credit and, later, the supplier portal all care about submissions.
-- **Making business facts explicit.** The list of event names is often the best documentation of what a module does.
+- **Side effects that belong to someone else.** Updating the buyer's monthly total is not the order's job, but it must happen when an order is sent.
+- **Separating modules.** Orders should not know that Inventory, Credit and, later, the supplier portal all care about new orders.
+- **Making business facts visible.** The list of event names is often the best description of what a module does.
 
 **When NOT to use it:**
 
-- **As a disguised method call.** If the publisher waits for, or depends on, what a handler does, it's a command with extra steps.
-- **CRUD notifications.** `CustomerUpdated` with every field in it is a change-data-capture feed, not a domain event. It tells consumers nothing about **why** something changed, and it couples them to your whole schema.
-- **Event spaghetti.** Handler A raises an event that handler B handles, which raises one for C, then D. Nobody can trace the flow. NexusCommerce's `SaveChangesAsync` refuses more than five rounds, and code review questions anything past two.
-- **Synchronising two aggregates that are always changed together.** That's one aggregate drawn as two.
+- **As a hidden method call.** Sometimes the publisher waits for, or depends on, what a handler does. Then it is really a command with extra steps.
+- **CRUD notices.** A `CustomerUpdated` event with every field is a change-data-capture feed (a copy of every data change), not a domain event. It does not say **why** something changed. It ties consumers to your whole schema.
+- **Event spaghetti.** Handler A raises an event that handler B handles. B raises one for C, then D. Nobody can follow the flow. NexusCommerce's `SaveChangesAsync` refuses more than five rounds. Code review questions anything over two.
+- **Keeping two aggregates in step when they always change together.** That is one aggregate drawn as two.
 
 **Hard boundaries and trade-offs:**
 
-- **Pre-commit handlers must stay local.** No HTTP calls, no emails, no Service Bus. They run inside a database transaction that may still roll back.
-- **Transactions get longer.** Every in-module handler adds work to the same transaction, which holds locks longer. Keep handlers small.
-- **At-least-once means duplicates.** Integration event handlers will, eventually, see the same event twice. They must be idempotent.
-- **Ordering isn't guaranteed across modules.** `OrderCancelledV1` can be handled before `OrderSubmittedV1` if retries interleave. Handlers need version checks or state checks.
-- **Debugging is harder.** "Who changed this row?" now has an indirect answer. Trace IDs on outbox rows and structured logs in handlers are not optional.
+- **Handlers that run before commit must stay local.** No HTTP calls, no emails, no Service Bus. They run inside a database transaction that may still be rolled back.
+- **Transactions get longer.** Every handler inside the module adds work to the same transaction, so locks are held longer. Keep handlers small.
+- **"At least once" means repeats.** Integration event handlers will see the same event twice at some time. They must be idempotent.
+- **Order is not promised between modules.** If retries mix, `OrderCancelledV1` can be handled before `OrderSubmittedV1`. Handlers need version checks or state checks.
+- **Debugging is harder.** "Who changed this row?" now has no direct answer. You must have trace IDs on outbox rows and structured logs in handlers.
 
-> **Boundary check:** A domain event stops being a good idea the moment the publisher **needs** the handler's result, or the handler needs to call the outside world inside the transaction. The first is a method call; the second is an outbox message.
+> **Boundary check:** A domain event stops being a good idea in two cases. The publisher **needs** the handler's result, or the handler must call the outside world inside the transaction. The first is a method call. The second is an outbox message.
 
 ### Monolith vs distributed
 
 | | Inside the modular monolith | Across services |
 |---|---|---|
-| **Domain events** | Dispatched in-process, before commit, inside one module | Exactly the same, inside each service |
-| **Integration events** | Outbox row, relay delivers to in-process handlers of other modules | Outbox row, relay publishes to a Service Bus topic |
-| **Duplicates** | Possible (relay retries), so handlers use an inbox | Certain over time, so handlers use an inbox |
-| **What changes at extraction** | Nothing in the domain or handlers | Only the outbox **transport**, and the subscriber's host |
+| **Domain events** | Sent in the same process, before commit, inside one module | Exactly the same, inside each service |
+| **Integration events** | Outbox row. The relay delivers to handlers of other modules in the same process. | Outbox row. The relay publishes to a Service Bus topic. |
+| **Repeats** | Possible (the relay retries), so handlers use an inbox | Sure to happen over time, so handlers use an inbox |
+| **What changes when you move a module out** | Nothing in the domain or handlers | Only the outbox **transport**, and the host of the subscriber |
 
-> **Aha!** NexusCommerce routes integration events **through the outbox even when everything runs in one process**. That looks like over-engineering until you see why. Each module has its own `DbContext`, so Credit's hold can't be in Orders' transaction anyway. And when Inventory was extracted in year 1, not one handler changed: the relay's transport was switched from in-process to Service Bus.
+> **Aha!** NexusCommerce sends integration events **through the outbox, even when everything runs in one process**. This looks like too much work until you see why. Each module has its own `DbContext`, so Credit's hold cannot be in Orders' transaction anyway. And when Inventory moved out in year 1, not one handler changed. Only the relay's transport changed, from in-process to Service Bus.
 
-> 🔗 **Deep dive:** The outbox itself (why the dual write fails, the table design, the relay, duplicate detection and the inbox) is covered in full in [Messaging · Ch 3 · The dual-write trap and the outbox — The insight: make it one write](#messaging-outbox/h-the-insight-make-it-one-write), with the EF Core write in [2. Write the order and the message in one SaveChanges](#messaging-outbox/h-2-write-the-order-and-the-message-in-one-savechanges), the relay in [3. The relay: a single-leader BackgroundService](#messaging-outbox/h-3-the-relay-a-single-leader-backgroundservice) and the consumer side in [The inbox: the outbox's twin](#messaging-outbox/h-the-inbox-the-outbox-s-twin). This chapter only shows where it plugs into the module.
+> 🔗 **Deep dive:** The outbox is covered in full here:
+>
+> - [Messaging · Ch 3 · The dual-write trap and the outbox — The insight: make it one write](#messaging-outbox/h-the-insight-make-it-one-write) explains why the dual write fails, the table design, the relay, duplicate detection and the inbox.
+> - [2. Write the order and the message in one SaveChanges](#messaging-outbox/h-2-write-the-order-and-the-message-in-one-savechanges) shows the EF Core write.
+> - [3. The relay: a single-leader BackgroundService](#messaging-outbox/h-3-the-relay-a-single-leader-backgroundservice) shows the relay.
+> - [The inbox: the outbox's twin](#messaging-outbox/h-the-inbox-the-outbox-s-twin) shows the receiving side.
+>
+> This chapter only shows where it connects to the module.
 
-> 🔗 **Deep dive:** The difference between commands, events and messages in general is in [Services · Ch 6 · Messaging and events — Messages, events and commands: three kinds of letters](#services-messaging/h-messages-events-and-commands-three-kinds-of-letters).
+> 🔗 **Deep dive:** [Services · Ch 6 · Messaging and events — Messages, events and commands: three kinds of letters](#services-messaging/h-messages-events-and-commands-three-kinds-of-letters) explains the difference between commands, events and messages.
 
 ### Azure and C# implementation
 
-**The plain-English algorithm:**
+**The steps in plain English:**
 
-1. Use the `AggregateRoot` base class from the aggregates section, which records events and hands them over with `TakeDomainEvents`.
-2. Write a tiny in-module dispatcher: find the handlers for an event type and call them.
-3. Override `SaveChangesAsync` in the module's `DbContext` to dispatch domain events before commit, map them to integration events and add outbox rows.
-4. Define integration events in the module's contracts project, versioned in the name.
-5. Let the shared outbox building block relay rows through a pluggable transport: in-process now, Service Bus later.
+1. Use the `AggregateRoot` base class from the aggregates section. It records events and hands them over with `TakeDomainEvents`.
+2. Write a very small dispatcher inside the module: find the handlers for an event type and call them.
+3. Override `SaveChangesAsync` in the module's `DbContext`. Before the commit, send domain events to handlers, turn them into integration events and add outbox rows.
+4. Define integration events in the module's contracts project, with the version in the name.
+5. Let the shared outbox code send rows through a transport that you can swap: in-process now, Service Bus later.
 
 ```csharp
 // src/BuildingBlocks/NexusCommerce.SharedKernel/DomainEventDispatcher.cs
@@ -1589,9 +1659,9 @@ public sealed class DomainEventDispatcher(IServiceProvider services)
 }
 ```
 
-That's twenty lines, and it's all NexusCommerce needs. Libraries such as Wolverine do this and much more; MediatR, the long-time default for this job in .NET, moved to a commercial licence in 2025, so check licence terms before adopting it. You don't need either for the pattern.
+That is twenty lines, and NexusCommerce needs nothing more. Libraries such as Wolverine do this and much more. MediatR was for a long time the usual .NET library for this job. It moved to a commercial licence in 2025, so check the licence terms before you use it. You do not need either one for this pattern.
 
-An in-module handler, running before commit, inside the same transaction:
+This handler is inside the module. It runs before the commit, in the same transaction:
 
 ```csharp
 // src/Modules/Orders/NexusCommerce.Modules.Orders/Application/UpdateMonthlyVolumeOnOrderSubmitted.cs
@@ -1609,9 +1679,9 @@ internal sealed class UpdateMonthlyVolumeOnOrderSubmitted(OrdersDbContext db)
 }
 ```
 
-This is the counter behind Chapter 1's `IPurchaseHistory` port. Pricing reads it through Orders' public contract, `IOrdersModule.GetUnitsThisMonthAsync`, never through the table.
+This counter is behind Chapter 1's `IPurchaseHistory` port. Pricing reads it through Orders' public contract, `IOrdersModule.GetUnitsThisMonthAsync`, never through the table.
 
-The integration event is a public contract, in primitives:
+The integration event is a public contract, made of simple types:
 
 ```csharp
 // src/Modules/Orders/NexusCommerce.Contracts.Orders/OrderEvents.cs
@@ -1627,7 +1697,7 @@ public sealed record OrderSubmittedV1(
 public sealed record OrderCancelledV1(Guid OrderId, Guid? CreditHoldId, string Reason, DateTimeOffset CancelledAt);
 ```
 
-And the explicit mapping from memos to press releases. Not every domain event becomes public:
+This is the clear mapping from internal notes to public statements. Not every domain event becomes public:
 
 ```csharp
 // src/Modules/Orders/NexusCommerce.Modules.Orders/Infrastructure/OrderIntegrationEvents.cs
@@ -1644,7 +1714,7 @@ internal static class OrderIntegrationEvents
 }
 ```
 
-Now the heart of it, the module's `DbContext`:
+This is the most important part, the module's `DbContext`:
 
 ```csharp
 // src/Modules/Orders/NexusCommerce.Modules.Orders/Infrastructure/OrdersDbContext.cs
@@ -1694,9 +1764,9 @@ internal sealed class OrdersDbContext(DbContextOptions<OrdersDbContext> options,
 }
 ```
 
-Why override `SaveChangesAsync` rather than use a `SaveChangesInterceptor`? Both work; the Messaging track uses an interceptor for the outbox write. Here the override makes the order of operations, including the dispatch loop and its guard, visible in one place in the module that owns it.
+Why override `SaveChangesAsync` and not use a `SaveChangesInterceptor`? Both work. The Messaging track uses an interceptor for the outbox write. Here the override shows the order of steps in one place, in the module that owns it. This includes the sending loop and its guard.
 
-The relay, from the shared outbox building block, sends rows through a transport. Swapping the transport is the whole extraction story for events:
+The relay is part of the shared outbox code. It sends rows through a transport. To move a module out, for events, you only swap the transport:
 
 ```csharp
 // src/BuildingBlocks/NexusCommerce.Outbox/Transports.cs
@@ -1739,26 +1809,26 @@ internal sealed class ServiceBusTransport(ServiceBusClient client) : IIntegratio
 }
 ```
 
-> **Watch out!** The in-process transport is still **at least once**. If the relay crashes after a handler succeeds but before it marks the row as sent, the handler runs again on restart. That's why Credit's hold handler checks an inbox table before acting, even in month 8. Teams that skip idempotency "because it's all in one process" discover the bug on the day they extract.
+> **Watch out!** The in-process transport is still **at least once**. The relay may crash after a handler succeeds but before it marks the row as sent. Then the handler runs again after restart. That is why Credit's hold handler checks an inbox table before it acts, even in month 8. Teams that skip idempotency "because it is all in one process" find the bug on the day they move a module out.
 
 **The Azure pieces for domain and integration events:**
 
-- **Azure SQL Database**: each module's outbox table lives in its own schema (`orders.OutboxMessages`), written in the same transaction as the aggregate.
-- **Service Bus** (from year 1): one **topic per publishing module** (`orders`, `inventory`), one **subscription per consuming module or service**, duplicate detection enabled on the topic as a second safety net, and managed identity for both sender and receiver.
-- **Application Insights**: the outbox row carries the W3C `traceparent`, so a trace runs from the buyer's HTTP request, through the commit, to the handler in another module or service.
+- **Azure SQL Database**: each module's outbox table is in its own schema (`orders.OutboxMessages`). It is written in the same transaction as the aggregate.
+- **Service Bus** (from year 1): one **topic for each publishing module** (`orders`, `inventory`) and one **subscription for each consuming module or service**. Duplicate detection is on for the topic as a second safety net. Sender and receiver both use managed identity.
+- **Application Insights**: the outbox row carries the W3C `traceparent` (trace ID). So one trace runs from the buyer's HTTP request, through the commit, to the handler in another module or service.
 
 ## Pattern: Repository and Unit of Work
 
 ### The core mechanics
 
-Two patterns from Martin Fowler's *Patterns of Enterprise Application Architecture* (2002), used everywhere and misused almost as often.
+These are two patterns from Martin Fowler's *Patterns of Enterprise Application Architecture* (2002). People use them everywhere, and misuse them almost as often.
 
-- A **repository** gives the domain a collection-like interface for **aggregates**: "get the order with this ID", "add this new order". It hides how they're stored. In DDD, there's **one repository per aggregate root**, never one per table, and never one for an inner entity like `OrderLine`.
-- A **unit of work** keeps track of everything changed during a business operation and commits it all at once, in one transaction, at the end.
+- A **repository** lets the domain treat stored **aggregates** like a list: "get the order with this ID", "add this new order". It hides how they are stored. In DDD there is **one repository for each aggregate root**. There is never one for each table, and never one for an inner entity such as `OrderLine`.
+- A **unit of work** remembers everything that changed during one business action. At the end it saves it all at once, in one transaction.
 
-> **Aha!** A repository is the **librarian's desk**. You ask for a book by its number, or hand one in. You never wander into the stacks, and you never get handed half a book. The unit of work is the **basket at the checkout**: you collect everything you need, then pay once. Either everything is bought, or nothing is.
+> **Aha!** A repository is the **desk of a librarian** (library worker). You ask for a book by its number, or you hand one in. You never walk among the shelves, and you never get half a book. The unit of work is the **shopping basket**: you collect everything you need, then pay once. Either everything is bought, or nothing is.
 
-The key fact for .NET developers: **EF Core's `DbContext` already implements both.** A `DbSet` behaves like a repository, and the `DbContext` tracks changes and commits them in one `SaveChanges` call, which is a unit of work. Microsoft's own architecture guidance says as much. So the question is never "should I implement the repository pattern?" It's "**do I need another layer on top of the one I already have?**"
+The key fact for .NET developers: **EF Core's `DbContext` already does both jobs.** A `DbSet` acts like a repository. The `DbContext` tracks changes and saves them in one `SaveChanges` call, which is a unit of work. Microsoft's own architecture guidance says so. So the question is never "should I build the repository pattern?" It is "**do I need another layer on top of the one I already have?**"
 
 ```mermaid
 flowchart TB
@@ -1776,7 +1846,7 @@ flowchart TB
   specific -.->|"avoid"| never
 ```
 
-At NexusCommerce, Orders and Pricing take the "specific repository" branch, because their use cases are tested with fakes and their domain mustn't know about EF Core. Supplier Onboarding takes the "use the `DbContext` directly" branch, like the layered admin screens in [Chapter 1](#dp-layered-hexagonal-clean). Every list screen takes the "read side" branch.
+At NexusCommerce, Orders and Pricing choose the "specific repository" path. Their use cases are tested with fakes, and their domain must not know about EF Core. Supplier Onboarding chooses "use the `DbContext` directly", like the layered admin screens in [Chapter 1](#dp-layered-hexagonal-clean). Every list screen takes the "read side" path.
 
 ```mermaid
 classDiagram
@@ -1811,18 +1881,18 @@ classDiagram
   IOrderRepository ..> Order : returns whole aggregates
 ```
 
-**The plain-English algorithm:**
+**The steps in plain English:**
 
-1. Decide per module, using the flowchart, whether a repository port earns its place.
-2. If it does, create **one** interface per aggregate root, in the application layer, with only the operations the use cases need.
-3. Implement it in infrastructure with EF Core, loading the **whole** aggregate (owned collections come along automatically).
-4. Expose `SaveChangesAsync` through a small `IUnitOfWork` interface implemented by the module's `DbContext`.
+1. For each module, use the flowchart to decide if a repository port is worth it.
+2. If it is, create **one** interface for each aggregate root, in the application layer, with only the operations that the use cases need.
+3. Implement it in infrastructure with EF Core. Load the **whole** aggregate (owned collections come with it automatically).
+4. Offer `SaveChangesAsync` through a small `IUnitOfWork` interface that the module's `DbContext` implements.
 5. In each command handler: load through the repository, call methods on the aggregate, then call the unit of work **once**.
-6. Send all queries around the repository, straight to projections.
+6. Send all queries past the repository, straight to projections.
 
 ### Pattern boundaries
 
-The generic repository is the anti-pattern that every .NET team meets eventually:
+The generic repository is the anti-pattern that every .NET team meets sooner or later:
 
 ```csharp
 // The anti-pattern: a second, worse DbSet
@@ -1839,52 +1909,52 @@ public interface IRepository<T> where T : class
 
 | Problem | Why it hurts |
 |---|---|
-| `IQueryable<T>` leaks | Callers write EF Core queries anyway, so the "abstraction" hides nothing, and fakes can't emulate EF's query translation |
-| One repository per **table** | Encourages saving inner entities on their own, bypassing the aggregate root and its invariants |
-| `SaveAsync` per repository | Two repositories, two commits: the unit of work is broken, and partial saves appear |
-| `Update` methods | Fights EF Core's change tracking and causes "attached elsewhere" errors |
-| Lowest common denominator | Hides `AsNoTracking`, split queries, compiled queries and bulk operations |
+| `IQueryable<T>` leaks out | Callers write EF Core queries anyway, so the "abstraction" hides nothing. Fakes cannot copy how EF translates queries. |
+| One repository for each **table** | It pushes people to save inner entities alone, which skips the aggregate root and its invariants |
+| `SaveAsync` in each repository | Two repositories mean two commits. The unit of work is broken, and half-saved data appears. |
+| `Update` methods | They fight EF Core's change tracking and cause "attached elsewhere" errors |
+| Only the features that all stores share | It hides `AsNoTracking`, split queries, compiled queries and bulk operations |
 
 **When to use a specific repository:**
 
 - The application layer must be **testable with fakes**, as in Chapter 1's clean modules.
-- Loading an aggregate has **rules** (always the whole aggregate, never a partial one) that you want written once.
-- The domain must not know about the storage technology, because it will change (SQL to Cosmos DB, for example).
+- Loading an aggregate has **rules** (always the whole aggregate, never a part) that you want to write only once.
+- The domain must not know about the storage technology, because it will change (for example, SQL to Cosmos DB).
 
 **When NOT to use one:**
 
-- **CRUD and simple modules.** Use the `DbContext` directly. It's already the pattern.
-- **Queries.** Reads go straight to projections. A repository returning lists of aggregates for a grid is the classic performance bug.
-- **Generic repositories, ever,** over EF Core.
+- **CRUD and simple modules.** Use the `DbContext` directly. It already is the pattern.
+- **Queries.** Reads go straight to projections. A repository that returns lists of aggregates for a screen table is the classic speed bug.
+- **Generic repositories over EF Core, ever.**
 
 **Hard boundaries and trade-offs:**
 
-- **The unit of work never spans modules.** One `DbContext`, one module, one transaction. A handler that needs to change two modules is really two transactions joined by an integration event.
-- **Fakes drift from reality.** An in-memory repository won't catch a missing index, a concurrency conflict or a translation error. Keep integration tests for each EF Core adapter against a real database.
-- **Repositories hide cost.** `GetAsync` looks free; it may load 200 lines. That's acceptable for commands and a reason to keep aggregates small.
+- **The unit of work never covers two modules.** One `DbContext`, one module, one transaction. A handler that must change two modules is really two transactions joined by an integration event.
+- **Fakes become different from reality.** An in-memory repository will not find a missing index, a concurrency clash or a translation error. Keep integration tests for each EF Core adapter against a real database.
+- **Repositories hide cost.** `GetAsync` looks free, but it may load 200 lines. That is acceptable for commands, and it is a reason to keep aggregates small.
 
-> **Boundary check:** A repository earns its place only on the **write side**, for **aggregate roots**, when something genuinely needs hiding. Everywhere else, EF Core's `DbContext` already is the repository and the unit of work.
+> **Boundary check:** A repository is worth it only on the **write side**, for **aggregate roots**, when something really needs to be hidden. Everywhere else, EF Core's `DbContext` already is the repository and the unit of work.
 
 ### Monolith vs distributed
 
 | | Inside the modular monolith | Across services |
 |---|---|---|
-| **Unit of work scope** | One module's `DbContext` | One service's database |
-| **Tempting shortcut** | Sharing one connection and transaction between two modules' `DbContext`s with `UseTransaction` | A distributed transaction across services |
-| **Why the shortcut fails** | It welds the modules together; the day one is extracted, that code has no equivalent | Two-phase commit is slow, fragile and unsupported by most brokers and cloud stores |
-| **The right answer** | Local transaction plus outbox, then react in the other module | Local transaction plus outbox, then a saga if compensation is needed |
+| **Unit of work covers** | One module's `DbContext` | One service's database |
+| **Tempting shortcut** | Two modules' `DbContext`s share one connection and transaction with `UseTransaction` | A distributed transaction across services |
+| **Why the shortcut fails** | It ties the modules together. When one is moved out, this code has nothing to replace it. | Two-phase commit is slow and breaks easily, and most brokers and cloud stores do not support it |
+| **The right answer** | Local transaction plus outbox, then react in the other module | Local transaction plus outbox, then a saga if undo steps are needed |
 
-> 🔗 **Deep dive:** Why distributed transactions won't rescue you, and why the outbox is the honest alternative, is in [Messaging · Ch 3 · The dual-write trap and the outbox — Why distributed transactions will not save you](#messaging-outbox/h-why-distributed-transactions-will-not-save-you).
+> 🔗 **Deep dive:** [Messaging · Ch 3 · The dual-write trap and the outbox — Why distributed transactions will not save you](#messaging-outbox/h-why-distributed-transactions-will-not-save-you) explains why distributed transactions will not help, and why the outbox is the honest choice.
 
 ### Azure and C# implementation
 
-**The plain-English algorithm:**
+**The steps in plain English:**
 
 1. Define `IOrderRepository` and `IUnitOfWork` in Orders' application layer.
-2. Implement the repository with EF Core; the owned lines load with the order automatically.
-3. Let `OrdersDbContext` implement `IUnitOfWork`, so its `SaveChangesAsync` (with the domain event loop) is the single commit.
-4. In the command handler, translate a concurrency conflict into a clear result.
-5. Write list queries as projections that never touch the repository.
+2. Implement the repository with EF Core. The owned lines load with the order automatically.
+3. Let `OrdersDbContext` implement `IUnitOfWork`. So its `SaveChangesAsync` (with the domain event loop) is the only commit.
+4. In the command handler, turn a concurrency clash into a clear result.
+5. Write list queries as projections that never use the repository.
 
 ```csharp
 // src/Modules/Orders/NexusCommerce.Modules.Orders/Application/Ports/IOrderRepository.cs
@@ -1943,7 +2013,7 @@ internal sealed class SubmitOrderHandler(
 }
 ```
 
-The registration is two lines in the Orders module, and the fake for tests is a dictionary:
+Registration is two lines in the Orders module, and the fake for tests is a dictionary:
 
 ```csharp
 // inside OrdersModule.Register
@@ -1951,7 +2021,7 @@ services.AddScoped<IOrderRepository, EfOrderRepository>();
 services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<OrdersDbContext>());   // same instance as the repository uses
 ```
 
-Reads skip all of it. The order list on the buyer's dashboard is a projection, with no tracking and no aggregate:
+Reads skip all of this. The order list on the buyer's dashboard is a projection, with no tracking and no aggregate:
 
 ```csharp
 // src/Modules/Orders/NexusCommerce.Modules.Orders/Application/Queries/OrderListQuery.cs
@@ -1972,17 +2042,17 @@ internal sealed class OrderListQuery(OrdersDbContext db)
 }
 ```
 
-> **Watch out!** `o.Id.Value` inside a projection relies on EF Core translating the value converter. It works for simple conversions, but test each projection against a real database, and select the converted property itself (`o.Id`) if your EF Core version won't translate the member access.
+> **Watch out!** `o.Id.Value` inside a projection works only if EF Core can translate the value converter. It works for simple conversions. But test each projection against a real database. If your EF Core version cannot translate the `.Value` access, select the converted property itself (`o.Id`).
 
 **The Azure pieces for repositories and units of work:**
 
 - **Azure SQL Database**: each module's unit of work is a local transaction in its own schema, under its own managed identity, as set up in the modular monolith section.
-- **Connection resilience**: enable EF Core's execution strategy for Azure SQL transient faults (`EnableRetryOnFailure` on the SQL Server provider). Because the unit of work commits once, the whole `SaveChangesAsync` can be retried as a unit; if you open explicit transactions, wrap them in the execution strategy (check the EF Core docs on connection resiliency).
-- When Orders moves to **Cosmos DB** in a later chapter, `IOrderRepository` gets a Cosmos DB adapter. The unit of work becomes a single document write (or a transactional batch within one partition), which works precisely because the aggregate is one document.
+- **Connection resilience**: turn on EF Core's execution strategy for short Azure SQL faults (`EnableRetryOnFailure` on the SQL Server provider). The unit of work commits once, so the whole `SaveChangesAsync` can be retried as one. If you open your own transactions, wrap them in the execution strategy (check the EF Core docs on connection resiliency).
+- When Orders moves to **Cosmos DB** in a later chapter, `IOrderRepository` gets a Cosmos DB adapter. The unit of work becomes one document write (or a transactional batch inside one partition). This works exactly because the aggregate is one document.
 
 ## How these patterns combine
 
-The five patterns in this chapter nest inside each other, and they plug into Chapter 1 below them and Chapters 3 to 6 above them:
+The five patterns in this chapter fit inside each other. They also connect to Chapter 1 below them and to Chapters 3 to 6 above them:
 
 ```mermaid
 flowchart TB
@@ -2006,60 +2076,84 @@ flowchart TB
   bc -.-> acl
 ```
 
-How the pieces lean on each other:
+How the parts depend on each other:
 
-- **Bounded contexts decide modules.** A module that spans two contexts will be torn in two directions by two sets of experts.
-- **Modules choose their inner style** from Chapter 1. The wall is mandatory; the furniture is the team's choice.
-- **Aggregates define the transaction.** Repositories load exactly one; the unit of work commits exactly one (plus in-module side effects and outbox rows).
-- **Domain events connect aggregates inside a module; integration events connect modules.** The outbox is the hinge between them, and it's also the hinge that makes extraction a transport change.
-- **Integration events feed later patterns.** When a cross-module workflow can fail halfway (credit approved, stock not reserved), it becomes a saga ([Chapter 3](#dp-saga)). When other contexts need fast queries over the same facts, the events feed read models ([Chapter 4](#dp-cqrs-event-sourcing)). Where a context meets LedgerPro, its edge becomes an anti-corruption layer ([Chapter 6](#dp-strangler-acl)).
+- **Bounded contexts decide modules.** A module that covers two contexts will be pulled two ways by two groups of experts.
+- **Modules choose their inside style** from Chapter 1. The wall is required. What is inside is the team's choice.
+- **Aggregates define the transaction.** Repositories load exactly one. The unit of work commits exactly one (plus effects inside the module and outbox rows).
+- **Domain events connect aggregates inside a module. Integration events connect modules.** The outbox joins the two. It is also what lets you move a module out by changing only the transport.
+- **Integration events feed later patterns.** When a flow across modules can fail halfway (credit approved, stock not reserved), it becomes a saga ([Chapter 3](#dp-saga)). When other contexts need fast queries on the same facts, the events feed read models ([Chapter 4](#dp-cqrs-event-sourcing)). Where a context meets LedgerPro, its edge becomes an anti-corruption layer ([Chapter 6](#dp-strangler-acl)).
 
-> **Aha!** If you remember one sentence from this chapter, make it this: **one transaction, one aggregate, one module; everything else is an event.** Every pattern here is a way of keeping that sentence true.
+> **Aha!** If you remember one sentence from this chapter, remember this: **one transaction, one aggregate, one module; everything else is an event.** Every pattern here is a way to keep that sentence true.
 
 ## Production guardrails
 
 - [ ] Every module has a `Contracts` project under its own namespace root, and everything else is `internal`.
-- [ ] Architecture tests check project references, type dependencies and public surface, and they **block merges**.
-- [ ] The shared kernel has a hard cap on public types, and every addition is discussed.
-- [ ] Each module has its own `DbContext`, schema, migrations history table and runtime database identity with data rights on its own schema only.
-- [ ] No module reads another module's tables; cross-module data comes from a contract call, an integration event or a local copy.
-- [ ] Contracts are designed as if remote: batch calls, no entities, serialisable results.
-- [ ] Every aggregate's invariants are written down in the domain expert's words, and each one has a unit test.
-- [ ] Aggregates reference other aggregates by ID only, and each root has a row version or ETag.
-- [ ] One command handler commits once; no handler changes two modules in one transaction.
-- [ ] Pre-commit domain event handlers never call external systems; the dispatch loop has a round limit.
-- [ ] Integration events are versioned in the name, made of primitives and written to an outbox in the same transaction.
-- [ ] Integration event handlers are idempotent (inbox or version checks), even when delivered in-process.
-- [ ] No generic repositories; queries bypass repositories and use projections.
-- [ ] Every module has a written extraction-readiness score, reviewed each quarter, so "microservices?" is answered with data.
+- [ ] Architecture tests check project references, type dependencies and public types, and they **block merges**.
+- [ ] The shared kernel has a fixed limit on public types, and the team discusses every addition.
+- [ ] Each module has its own `DbContext`, schema, migrations history table and runtime database identity, with data rights on its own schema only.
+- [ ] No module reads another module's tables. Data from another module comes from a contract call, an integration event or a local copy.
+- [ ] Contracts are designed as if they were remote: batch calls, no entities, results that can be serialised.
+- [ ] Every aggregate's invariants are written in the domain expert's words, and each has a unit test.
+- [ ] Aggregates refer to other aggregates by ID only, and each root has a row version or ETag.
+- [ ] One command handler commits once. No handler changes two modules in one transaction.
+- [ ] Domain event handlers that run before commit never call outside systems. The sending loop has a limit on rounds.
+- [ ] Integration events have the version in the name, use simple types and are written to an outbox in the same transaction.
+- [ ] Integration event handlers are idempotent (inbox or version checks), even when delivery is in-process.
+- [ ] No generic repositories. Queries skip repositories and use projections.
+- [ ] Every module has a written score for how ready it is to move out, checked every quarter. Then the question "microservices?" is answered with data.
 
 ## War stories
 
-> **Production war story: the confirmation for an order that never existed.** In month 9, a developer added a handler for `OrderSubmitted` that emailed the buyer a confirmation. It was registered as an in-module domain event handler, so it ran **before commit**. During a busy Monday, some submissions failed with concurrency conflicts and rolled back, but the emails had already gone: **57** buyers received confirmations for orders that didn't exist, and Trisha's team phoned to ask why their order history was empty. The handler moved to a consumer of `OrderSubmittedV1` behind the outbox, which only fires after a successful commit. A code review rule now says: "Pre-commit handlers touch the database and nothing else."
+> **Production war story: the confirmation for an order that never existed.** In month 9, a developer added a handler for `OrderSubmitted` that sent the buyer a confirmation email. It was a domain event handler inside the module, so it ran **before commit**.
+>
+> - On a busy Monday, some orders failed with concurrency clashes and were rolled back.
+> - But the emails had already gone. **57** buyers got confirmations for orders that did not exist.
+> - Trisha's team phoned to ask why their order history was empty.
+>
+> The handler was moved to a consumer of `OrderSubmittedV1` behind the outbox. That only runs after a successful commit. A code review rule now says: "Pre-commit handlers touch the database and nothing else."
 
-> **Production war story: the transaction that welded two modules.** To make "submit order and place credit hold" atomic, an engineer shared one SQL transaction between `OrdersDbContext` and `CreditDbContext` with EF Core's `UseTransaction`. It worked perfectly for five months. When Credit was scheduled for extraction in year 1, that one helper turned out to be used in **nine** code paths, each of which assumed the hold and the order committed together. Untangling it took longer than extracting the module. The replacement was the design you've just read: Orders commits and publishes `OrderSubmittedV1`; Credit places the hold and publishes its own event; the saga in [Chapter 3](#dp-saga) handles the failure cases. **Lesson:** a cross-module transaction is a promise you can't keep after extraction, so don't make it before.
+> **Production war story: the transaction that joined two modules.** An engineer wanted "send order and place credit hold" to be atomic (all or nothing). He shared one SQL transaction between `OrdersDbContext` and `CreditDbContext` with EF Core's `UseTransaction`.
+>
+> - It worked perfectly for five months.
+> - In year 1, Credit was planned to move out. That one helper was then found in **nine** code paths. Each one expected the hold and the order to be saved together.
+> - Separating them took longer than moving the module.
+>
+> The replacement was the design above. Orders commits and publishes `OrderSubmittedV1`. Credit places the hold and publishes its own event. The saga in [Chapter 3](#dp-saga) handles the failures. **Lesson:** a transaction across modules is a promise you cannot keep after the module moves out, so do not make it before.
 
-> **Production war story: `IRepository` of everything.** A generic repository with an `IQueryable` `Query()` method was introduced "for testability" in month 6. By month 8, a dashboard endpoint called `orderRepository.Query().ToList()` and filtered in memory, loading **40,000** orders with their lines on every page view. The fake repository in the unit tests had five orders, so nothing failed until production. The generic repository was deleted, write-side repositories became per-aggregate with only `GetAsync` and `Add`, and the dashboard became a projection with paging. Page load time dropped from **6 seconds** to under 200 milliseconds.
+> **Production war story: `IRepository` of everything.** In month 6, someone added a generic repository with an `IQueryable` `Query()` method "for testing".
+>
+> - By month 8, a dashboard endpoint called `orderRepository.Query().ToList()` and filtered in memory. It loaded **40,000** orders with their lines on every page view.
+> - The fake repository in the unit tests had five orders, so nothing failed until production.
+>
+> The team deleted the generic repository. Write-side repositories became one per aggregate, with only `GetAsync` and `Add`. The dashboard became a projection with paging. Page load time fell from **6 seconds** to under 200 milliseconds.
 
 ## Interview corner
 
-1. **What is a modular monolith, and why might you choose it over microservices?** One deployable divided into modules that each own a bounded context, a public contract and their own data, with the boundaries enforced by the build. You get ownership and clear seams without network failures, distributed data and operational overhead, and you keep the option to extract a module later because the seam already exists. Practise the follow-ups in [Interview bank · Junior and mid-level](#dp-interview-junior).
-2. **How do you decide the boundary of an aggregate?** Start from invariants that must be true at the same instant, and find the smallest cluster of objects that must change together to keep them true. Reference other aggregates by ID, make cross-aggregate rules eventual, and check size against concurrency contention and load size. A strong answer gives an example of an aggregate that was too big, like a buyer account holding every order. More in [Interview bank · Senior](#dp-interview-senior).
-3. **What's the difference between a domain event and an integration event, and when should each be dispatched?** Domain events are internal to a context, use domain types and can be dispatched before commit to update other aggregates in the same transaction. Integration events are public, versioned contracts made of primitives, written to an outbox in the same transaction and delivered at least once after commit, so consumers must be idempotent. Never publish a domain event directly to a broker.
-4. **Is a generic repository over EF Core a good idea?** Usually not. `DbContext` already implements the repository and unit of work patterns; a generic wrapper leaks `IQueryable`, encourages per-table saving that bypasses aggregate roots, breaks the single commit and hides EF Core features. Use per-aggregate repositories on the write side only when you need to hide storage or test with fakes, and use projections for reads.
-5. **How do you know a module is ready to become a service, and how would you extract it?** Its contract is stable, it owns its data with no cross-schema queries, most interactions are events, it has a different scaling, release or isolation need, and one team owns it. Then: switch the outbox transport to Service Bus, host the same module code in a new process on Container Apps, run it in shadow mode, move its schema to its own database, swap the in-process contract for an HTTP adapter and delete the old path. Expect this one in [Interview bank · Principal and architect](#dp-interview-principal), and compare the drawing of seams in [Services · Interview · Senior — Q21. How do you decide where to draw service boundaries?](#services-interview-senior/h-q21-how-do-you-decide-where-to-draw-service-boundaries).
+1. **What is a modular monolith, and why might you choose it over microservices?** It is one deployable split into modules. Each owns a bounded context, a public contract and its own data, and the build enforces the boundaries. You get ownership and clear split points, without network failures, distributed data and extra operations work. You can still move a module out later, because the split point already exists. Practise the follow-ups in [Interview bank · Junior and mid-level](#dp-interview-junior).
+2. **How do you decide the boundary of an aggregate?** Start with invariants that must be true at the same moment. Find the smallest group of objects that must change together to keep them true. Refer to other aggregates by ID. Make rules across aggregates eventual. Then check the size against clashes between users and load size. A strong answer gives an example of an aggregate that was too big, like a buyer account that held every order. More in [Interview bank · Senior](#dp-interview-senior).
+3. **What's the difference between a domain event and an integration event, and when should each be dispatched?** Domain events stay inside one context and use domain types. They can be sent before commit, to update other aggregates in the same transaction. Integration events are public, versioned contracts made of simple types. They are written to an outbox in the same transaction and delivered at least once after commit, so consumers must be idempotent. Never publish a domain event straight to a broker.
+4. **Is a generic repository over EF Core a good idea?** Usually not. `DbContext` already does the repository and unit of work jobs. A generic wrapper leaks `IQueryable`, pushes saving table by table that skips aggregate roots, breaks the single commit and hides EF Core features. Use one repository per aggregate on the write side, only when you need to hide storage or test with fakes. Use projections for reads.
+5. **How do you know a module is ready to become a service, and how would you extract it?** It is ready when:
+   - its contract is stable;
+   - it owns its data, with no queries across schemas;
+   - it mostly works through events;
+   - it has a different need for scaling, releases or separation;
+   - one team owns it.
+
+   Then you move it out. Change the outbox transport to Service Bus. Run the same module code in a new process on Container Apps, in shadow mode. Move its schema to its own database. Replace the in-process contract with an HTTP adapter and delete the old path. Expect this question in [Interview bank · Principal and architect](#dp-interview-principal). Compare how split points are drawn in [Services · Interview · Senior — Q21. How do you decide where to draw service boundaries?](#services-interview-senior/h-q21-how-do-you-decide-where-to-draw-service-boundaries).
 
 ## Key takeaways
 
-- A **modular monolith** gives you ownership and seams without the network. Its walls are contracts, `internal`, a schema per module and architecture tests that block merges.
+- A **modular monolith** gives you ownership and split points without a network. Its walls are contracts, `internal`, one schema for each module, and architecture tests that block merges.
 - Modules talk in exactly three ways: a **synchronous contract call**, an **integration event**, or a **local copy** built from events. Never by reading each other's tables.
-- **Bounded contexts** are found with language, invariants, change rates, experts and lifecycles. "Customer" meaning four things means four models joined by one ID, not one 71-property class.
-- The **context map** records political agreements as much as technical ones: customer–supplier, conformist, open host, published language, anti-corruption layer, shared kernel and separate ways.
-- **Aggregates** guard invariants that must hold at the same instant. Keep them small, reference others by ID and make cross-aggregate rules eventual.
-- **Domain events** are internal memos, dispatched before commit inside the module. **Integration events** are press releases, versioned and sent through an outbox, even in-process.
-- EF Core's `DbContext` **is** a repository and a unit of work. Add per-aggregate repositories only where they hide something; never a generic one.
-- One transaction, one aggregate, one module. When that holds, extracting a module to Container Apps and Service Bus is a transport swap, not a rewrite.
-- Next: when a workflow across Orders, Credit, Payments and Inventory fails halfway, you need the saga in [Chapter 3](#dp-saga). The whole track's boundaries are summarised in the [pattern boundaries cheat sheet](#dp-cheatsheet).
+- You find **bounded contexts** with words, invariants, change rates, experts and life cycles. "Customer" meaning four things means four models joined by one ID, not one class with 71 properties.
+- The **context map** records agreements between people as much as technical ones: customer–supplier, conformist, open host, published language, anti-corruption layer, shared kernel and separate ways.
+- **Aggregates** protect invariants that must be true at the same moment. Keep them small, refer to others by ID and make rules across aggregates eventual.
+- **Domain events** are internal notes, sent before commit inside the module. **Integration events** are public statements, versioned and sent through an outbox, even inside one process.
+- EF Core's `DbContext` **is** a repository and a unit of work. Add repositories for each aggregate only where they hide something. Never add a generic one.
+- One transaction, one aggregate, one module. When that is true, moving a module out to Container Apps and Service Bus is a change of transport, not a rewrite.
+- Next: when a flow across Orders, Credit, Payments and Inventory fails halfway, you need the saga in [Chapter 3](#dp-saga). The [pattern boundaries cheat sheet](#dp-cheatsheet) sums up the limits for the whole track.
 
 ## Sources
 

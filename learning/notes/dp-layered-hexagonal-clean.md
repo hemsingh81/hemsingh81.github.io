@@ -2,20 +2,44 @@
 title: Chapter 1 · Layered vs hexagonal vs clean architecture
 track: Design Patterns
 date: 2026-12-02
-summary: How NexusCommerce pulled its pricing rules out of stored procedures, EF entities and SDK calls, comparing layered, hexagonal and clean architecture, with strict boundaries on when each pays off and when plain CRUD wins.
+summary: How NexusCommerce moved its pricing rules out of stored procedures, EF entities and SDK calls. It compares layered, hexagonal and clean architecture, with strict limits on when each helps and when simple CRUD is better.
 ---
 
 ## In short
 
-All three styles answer one question: **which way do your dependencies point?** Layered architecture points them down, towards the database. Hexagonal and clean architecture point them **inwards**, towards the business rules, so the database, the web framework and the PayRail SDK become replaceable details. That inversion is worth a lot for NexusCommerce's pricing engine and almost nothing for its supplier admin screens. Knowing the difference is the whole skill.
+All three styles answer one question: **which way do your dependencies point?** A dependency means "this code needs that thing to work".
+
+- Layered architecture points dependencies down, towards the database.
+- Hexagonal and clean architecture point them **inwards**, towards the business rules.
+
+With the second way, you can replace the database, the web framework and the PayRail SDK. This change helps NexusCommerce's pricing engine a lot. It helps its supplier admin screens very little. The main skill is knowing the difference.
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Dependency | Code A needs code B to work |
+| CRUD | Create, read, update and delete: simple data screens |
+| Layer | A group of code with one job |
+| Tier | A separate machine or deployment that runs part of the app |
+| Domain | The business area and its rules |
+| Persistence | Saving data, usually in a database |
+| SDK | A code library from a vendor, used to call their service |
+| Interface | A list of methods that a class promises to provide |
+| Port | An interface that the core owns, for talking to the outside |
+| Adapter | Code that connects a port to a real technology |
+| Use case | One thing a user wants to do, written as one class |
+| DTO | A plain object used only to carry data |
+| EF Core | The .NET library that turns C# objects into database rows |
+| Stored procedure | Program code that lives and runs inside the database |
 
 ## The architectural crisis
 
-It's **month 2**. NexusCommerce has eleven paying buyers, about 300 suppliers and one ASP.NET Core app talking to one Azure SQL database. It was built in a hurry, as it should have been. Nobody regrets the speed. Everybody is starting to regret the shape.
+It is **month 2**. NexusCommerce has eleven paying buyers, about 300 suppliers, and one ASP.NET Core app that uses one Azure SQL database. The team built it quickly, and that was correct. Nobody is sorry about the speed. Everybody is starting to be sorry about the structure.
 
-**Monday, 09:05.** Lavanya Kamath, head of product, walks over with a printed page. She's the one person in the company who can explain wholesale pricing without notes.
+**Monday, 09:05.** Lavanya Kamath, head of product, walks over with a printed page. She is the only person in the company who can explain wholesale pricing without notes.
 
-"Trisha's chain wants a volume tier," she says. Trisha is the procurement manager at the national hardware-store chain that's already NexusCommerce's biggest buyer. "If they buy **500 or more units** from one supplier in a calendar month, they get **4% off**. It stacks on top of their contract price. But it can **never** go below the supplier's floor price. Prerna would kill us."
+"Trisha's chain wants a volume tier (a lower price for buying a lot)," she says. Trisha is the buying manager at the national hardware-store chain. It is already NexusCommerce's biggest buyer. "If they buy **500 or more units** from one supplier in a calendar month, they get **4% off**. This comes on top of their contract price. But the price can **never** go below the supplier's floor price (lowest allowed price). Prerna would kill us."
 
 Prerna runs a small paint supplier on the platform. Her floor price is the lowest she'll sell a tin for, and it's in her contract.
 
@@ -23,29 +47,29 @@ Darshan Rane, the lead .NET engineer, nods. "A couple of days."
 
 It takes **three weeks**.
 
-**Monday, 11:30.** Darshan goes looking for where prices are calculated. He finds three places:
+**Monday, 11:30.** Darshan looks for the code that calculates prices. He finds it in three places:
 
-1. `pricing.usp_CalculateLinePrice`, a stored procedure with **412 lines** of T-SQL. It applies contract prices, a promotion table and a "special customer" flag that nobody remembers adding.
-2. `ProductEntity`, an Entity Framework (EF) Core class, with a `[NotMapped] EffectivePrice` property that recalculates a different price for the catalogue page.
-3. `CheckoutController`, which applies promo codes **after** the stored procedure runs, with an `if` statement.
+1. `pricing.usp_CalculateLinePrice`, a stored procedure with **412 lines** of T-SQL. It applies contract prices, a promotion table and a "special customer" flag. Nobody remembers adding the flag.
+2. `ProductEntity`, an Entity Framework (EF) Core class. Its `[NotMapped] EffectivePrice` property calculates a different price for the catalogue page.
+3. `CheckoutController`. An `if` statement there applies promo codes **after** the stored procedure runs.
 
-The three places disagree in **two** known edge cases.
+In **two** rare cases, the three places give different answers.
 
-**Tuesday, 14:20.** PayRail, the payments provider, emails: SDK version 5 is deprecated and stops working at the end of the quarter. Version 6 renames `ChargeRequest` to `PaymentIntentRequest` and splits `PayRailException` into three exception types.
+**Tuesday, 14:20.** PayRail, the payments provider, sends an email. SDK version 5 is deprecated (being retired). It stops working at the end of the quarter. Version 6 renames `ChargeRequest` to `PaymentIntentRequest`. It also splits `PayRailException` into three exception types.
 
-Darshan runs a search. PayRail types appear in **40 files**: controllers, a background job, an email template helper, and even the `OrderEntity` class, which has a property typed as `PayRail.Sdk.ChargeStatus`. The upgrade isn't an upgrade. It's surgery.
+Darshan searches the code. PayRail types appear in **40 files**: controllers, a background job, an email template helper, and even the `OrderEntity` class. That class has a property of type `PayRail.Sdk.ChargeStatus`. This is not a simple upgrade. It is a big operation.
 
-**Thursday, 10:00.** Darshan writes his first test for the volume tier. To test a 4% discount, he needs SQL Server running, because the discount lives in a stored procedure. The test needs a supplier row, a price list, a contract, a buyer and last month's orders. It takes **11 minutes** in CI and fails one run in five, because two test classes insert the same supplier.
+**Thursday, 10:00.** Darshan writes his first test for the volume tier. To test a 4% discount, he needs SQL Server running, because the discount is in a stored procedure. The test needs a supplier row, a price list, a contract, a buyer and last month's orders. It takes **11 minutes** in CI (the automatic build server). It fails one time in five, because two test classes add the same supplier.
 
-**Week 3, Friday, 16:40.** Prerna calls. Her weekly payout statement shows **3,400 tins** of trade emulsion sold to Trisha's chain at **£23.52**. Her floor is **£23.80**. The new tier was applied **after** the floor check in the stored procedure, not before. She lost money on every tin for two days.
+**Week 3, Friday, 16:40.** Prerna calls. Her weekly payment report shows **3,400 tins** of trade emulsion (paint) sold to Trisha's chain at **£23.52**. Her floor is **£23.80**. The stored procedure applied the new tier **after** the floor check, not before it. She lost money on every tin for two days.
 
-**Week 3, Monday, 09:00.** The retrospective. Himani Ranade, the CFO, asks the question everyone is thinking:
+**Week 3, Monday, 09:00.** The team meets to look back at what happened. Himani Ranade, the CFO, asks the question that everyone has in mind:
 
 "Why does a 4% discount cost us three weeks of engineering and a refund to a supplier?"
 
-Vaibhav Kulshreshtha, the CTO, gets ahead of the obvious suggestion. "Nobody is rewriting anything. I've seen rewrites. They take a year and ship nothing."
+Vaibhav Kulshreshtha, the CTO, speaks before anyone can suggest the obvious thing. "Nobody is rewriting anything. I have seen rewrites. They take a year and release nothing."
 
-You go to the whiteboard and draw what Darshan found, with one arrow for every "this code needs that thing to work".
+You go to the whiteboard and draw what Darshan found. You draw one arrow for every "this code needs that thing to work".
 
 ```mermaid
 flowchart TB
@@ -66,42 +90,50 @@ flowchart TB
   job -->|"queries"| sql
 ```
 
-"Every arrow ends at a **detail**," you say. "The database. The payment SDK. The rules depend on the plumbing. That's why a tier change needs a database, and an SDK upgrade touches 40 files. We need the arrows to point the other way: the plumbing should depend on the rules."
+"Every arrow ends at a **detail**," you say. "The database. The payment SDK. The rules depend on the technical parts. That is why a tier change needs a database, and an SDK upgrade changes 40 files. The arrows must point the other way. The technical parts should depend on the rules."
 
-Lavanya frowns. "What does that mean for my volume tiers?"
+Lavanya looks worried. "What does that mean for my volume tiers?"
 
-"It means the next one takes two days, and Darshan tests it in a second without a database."
+"It means the next one takes two days. And Darshan tests it in one second, without a database."
 
-This chapter is how you got there, and, just as important, where you deliberately **didn't** bother.
+This chapter shows how you got there. It also shows where you chose **not** to do this work. That is just as important.
 
-> 🔗 **Deep dive:** The general story of how a tidy monolith slides into mud, one sensible shortcut at a time, is told in [Services · Ch 1 · The humble monolith — The big ball of mud](#services-monolith/h-the-big-ball-of-mud). Here we focus on the specific structural patterns that stop it.
+> 🔗 **Deep dive:** How a tidy monolith slowly becomes a mess, one sensible shortcut at a time, is told in [Services · Ch 1 · The humble monolith — The big ball of mud](#services-monolith/h-the-big-ball-of-mud). Here we look at the structure patterns that stop it.
 
 ## Pattern: Layered (N-tier) architecture
 
 ### The core mechanics
 
-**Layered architecture** splits an application into horizontal slices, each with one job. The classic version has three or four:
+**Layered architecture** cuts an application into horizontal slices. Each slice has one job. The classic version has three or four:
 
-- **Presentation**: controllers, pages, API endpoints. It turns HTTP into method calls.
+- **Presentation**: controllers, pages, API endpoints. It turns HTTP requests into method calls.
 - **Business logic** (often called the service layer or application layer): the rules.
 - **Data access**: repositories or data access objects that read and write the database.
 - **Database**: tables, views, sometimes stored procedures.
 
-Each layer may call only the layer **beneath** it. In a **strict** (closed) layered design, a layer may call only the one directly below. In a **relaxed** (open) design, it may skip layers, so a controller can read straight from the data access layer for a simple lookup.
+Each layer may call only layers **below** it. There are two styles:
 
-Two words get mixed up constantly. A **layer** is a logical grouping of code. A **tier** is a physical deployment boundary, such as a separate server. "N-tier" historically meant layers deployed on separate machines: web servers, application servers, database servers. You can have four layers in one tier, which is what NexusCommerce had.
+- **Strict** (closed): a layer may call only the layer directly below.
+- **Relaxed** (open): a layer may skip layers. For example, a controller can read straight from data access for a simple lookup.
 
-> **Aha!** Think of a restaurant. The waiter (presentation) takes the order. The kitchen (business logic) cooks. The pantry (data access) holds the ingredients. The waiter never walks into the pantry. That separation is genuinely useful. But look closely at the kitchen: the chef's recipes are written in terms of the pantry's shelves. "Take the third jar from the left on shelf B." Reorganise the pantry and every recipe breaks. That's the flaw in classic layering: **the business layer depends on the data layer.**
+People often mix up two words:
 
-Here's how a request moves through the layers, as a plain-English algorithm:
+- A **layer** is a logical group of code.
+- A **tier** is a physical deployment boundary, such as a separate server.
 
-1. The presentation layer receives a request and checks its shape (is the quantity a number?).
-2. It calls a business service, passing simple data.
+In the past, "N-tier" meant layers on separate machines: web servers, application servers, database servers. You can have four layers in one tier. NexusCommerce had this.
+
+> **Aha!** Think of a restaurant. The waiter (presentation) takes the order. The kitchen (business logic) cooks. The food store (data access) keeps the ingredients. The waiter never goes into the food store. This separation is really useful. But look closely at the kitchen. The chef's recipes talk about the shelves in the food store: "Take the third jar from the left on shelf B." If you move things in the store, every recipe breaks. This is the fault in classic layering: **the business layer depends on the data layer.**
+
+This is how a request moves through the layers, step by step:
+
+1. The presentation layer receives a request and checks its form (is the quantity a number?).
+2. It calls a business service and passes simple data.
 3. The business service loads what it needs by calling the data access layer.
-4. The data access layer runs SQL and returns entities, usually classes shaped like tables.
-5. The business service applies rules to those entities and asks the data layer to save changes.
-6. Results travel back up, and the presentation layer turns them into a response.
-7. Nothing ever calls **upwards**. The database doesn't know the business layer exists.
+4. The data access layer runs SQL and returns entities. These are usually classes shaped like tables.
+5. The business service applies rules to those entities. Then it asks the data layer to save the changes.
+6. Results travel back up. The presentation layer turns them into a response.
+7. Nothing ever calls **upwards**. The database does not know that the business layer exists.
 
 ```mermaid
 flowchart TB
@@ -121,9 +153,9 @@ flowchart TB
   api -.->|"relaxed layering may skip"| repo
 ```
 
-Look at where the arrows end. **Everything ultimately depends on the database.** The business layer's types are the data layer's types: `ProductEntity`, `OrderEntity`. That's why NexusCommerce's `OrderEntity` could end up holding a `PayRail.Sdk.ChargeStatus`. Nothing in the structure says it shouldn't.
+Look at where the arrows end. **In the end, everything depends on the database.** The business layer uses the data layer's types: `ProductEntity`, `OrderEntity`. That is why NexusCommerce's `OrderEntity` could hold a `PayRail.Sdk.ChargeStatus`. Nothing in the structure says it should not.
 
-Here's what that looked like in month 2. This is real code from the crisis, slightly abridged:
+This is how it looked in month 2. It is real code from the crisis, made a little shorter:
 
 ```csharp
 // Month 2: Controllers/CheckoutController.cs — the "before" picture
@@ -158,51 +190,59 @@ public async Task<IActionResult> Checkout(CheckoutDto dto, CancellationToken ct)
 }
 ```
 
-Every one of the crisis symptoms is visible in twenty lines: pricing in the database, a rule in the controller, the SDK everywhere, and vendor types in the entity.
+You can see every problem from the crisis in twenty lines: pricing in the database, a rule in the controller, the SDK everywhere, and vendor types in the entity.
 
-> **Watch out!** None of this is "wrong" for a two-month-old start-up. Layering wasn't the mistake. The mistake was letting the **most valuable, most volatile** code in the company (pricing) live at the bottom of the stack, inside the database, where it's hardest to change and test.
+> **Watch out!** None of this is "wrong" for a two-month-old start-up. Using layers was not the mistake. The mistake was where pricing lived. Pricing is the **most valuable and most often changed** code in the company. It was at the bottom, inside the database, where it is hardest to change and test.
 
 ### Pattern boundaries
 
-Layered architecture is the most common structure in the world for good reasons. It's simple, everyone recognises it, and every framework template starts with it. The question is where it stops being enough.
+Layered architecture is the most common structure in the world, for good reasons. It is simple, everyone knows it, and every framework template starts with it. The question is when it is no longer enough.
 
 | Architectural trigger | Layered fits? | Why |
 |---|---|---|
-| Forms over data: create, read, update, delete (CRUD) screens | **Yes** | The "business logic" is validation. More structure is ceremony. |
-| Reporting and dashboards | **Yes** | Reads, projections, SQL views. There are no rules to protect. |
-| An internal admin tool with a short life | **Yes** | Speed matters more than replaceability. |
-| Rich, volatile business rules (pricing, credit) | **No** | Rules end up coupled to tables, and tests need a database. |
-| Three or more external integrations (PayRail, TaxCalc, ShipWise) | **No** | Vendor types leak upwards through every layer. |
-| More than one way in (HTTP, queue consumers, batch jobs) | **Weak** | Business logic tends to live in controllers and gets copied into jobs. |
-| Long-lived core domain, many teams | **No** | Every feature touches every layer, so teams collide. |
+| Forms over data: create, read, update, delete (CRUD) screens | **Yes** | The "business logic" is only input checking. More structure is wasted work. |
+| Reporting and dashboards | **Yes** | Reads, projections (reshaped data), SQL views. There are no rules to protect. |
+| An internal admin tool with a short life | **Yes** | Speed matters more than being able to replace parts. |
+| Rich rules that change often (pricing, credit) | **No** | Rules become tied to tables, and tests need a database. |
+| Three or more outside systems (PayRail, TaxCalc, ShipWise) | **No** | Vendor types spread up through every layer. |
+| More than one way in (HTTP, queue consumers, batch jobs) | **Weak** | Business logic tends to sit in controllers and gets copied into jobs. |
+| Long-lived core domain, many teams | **No** | Every feature touches every layer, so teams get in each other's way. |
 
 **When to use it:**
 
-- The app is mostly CRUD. NexusCommerce's **supplier onboarding admin screens** (create a supplier, upload documents, approve) stay layered to this day.
-- The app is read-heavy reporting. Nakul Sood's supplier sales reports read SQL views straight through a thin layer.
+- The app is mostly CRUD. NexusCommerce's **supplier onboarding admin screens** (create a supplier, upload documents, approve) are still layered today.
+- The app is mainly reports that read data. Nakul Sood's supplier sales reports read SQL views through a thin layer.
 - The team is small, the domain is simple, and the code will be replaced or rarely changed.
 
 **When NOT to use it:**
 
-- When business rules are the product. Pricing, credit limits and contract terms are NexusCommerce's competitive edge.
-- When you need to test those rules quickly and often, without infrastructure.
-- When a vendor SDK change would ripple through several layers.
+- When business rules are the product. Pricing, credit limits and contract terms are what makes NexusCommerce better than others.
+- When you need to test those rules quickly and often, without infrastructure (databases, servers).
+- When a vendor SDK change would spread through several layers.
 
 **Hard boundaries and trade-offs:**
 
-- **The database-centric gravity.** Because everything depends downwards, the data model becomes the domain model. Tables get designed first, and the rules bend around them.
-- **The sinkhole anti-pattern.** Mark Richards named this: requests that pass through every layer with no logic at all, just forwarding calls. A little is normal. If most requests are sinkholes, the layers aren't earning their keep. His rule of thumb is that about 20% sinkhole requests is acceptable, and much more than that suggests the layering is wrong for the app.
-- **Shotgun surgery.** Layers are horizontal, but features are vertical. Adding a field to "volume tier" means editing a controller, a DTO, a service, a repository, an entity and a migration, in five folders.
-- **The anaemic domain model.** Entities become property bags, and "services" become procedural scripts that manipulate them. Martin Fowler calls this an anti-pattern because you pay for an object model and get none of its benefits.
-- **Stored procedures as the bottom layer.** Logic in the database is the hardest code you own to version, review, test and deploy. It can be the right call for heavy set-based data work. It's rarely right for business rules that product managers change monthly.
+- **Everything pulls towards the database.** Because everything depends downwards, the data model becomes the domain model. People design tables first, and the rules bend to fit them.
+- **The sinkhole anti-pattern.** Mark Richards gave it this name. Requests pass through every layer with no logic at all, only forwarding calls. A little is normal. If most requests are like this, the layers are not useful. His rough rule: about 20% such requests is acceptable. Much more suggests layering is wrong for the app.
+- **Shotgun surgery** (one change forces edits in many places). Layers are horizontal, but features are vertical. To add a field to "volume tier", you edit a controller, a DTO, a service, a repository, an entity and a migration, in five folders.
+- **The anaemic domain model** (objects with data but no behaviour). Entities become bags of properties. "Services" become long scripts that change them. Martin Fowler calls this an anti-pattern. You pay the cost of an object model and get none of its benefits.
+- **Stored procedures as the bottom layer.** Logic in the database is the hardest code to version, review, test and deploy. It can be right for heavy work on large sets of data. It is rarely right for business rules that product managers change every month.
 
-> **Boundary check:** Layered architecture stops paying off the moment your business rules need to be tested, reused or changed without the database and the frameworks around them.
+> **Boundary check:** Layered architecture stops being worth it when you need to test, reuse or change business rules without the database and frameworks around them.
 
-> 🔗 **Deep dive:** The case for organising by **feature** rather than by technical layer (so all of Ordering lives together) is made in [Services · Ch 1 · The humble monolith — A tidy monolith: folder structure](#services-monolith/h-a-tidy-monolith-folder-structure). That's an orthogonal choice: you can have feature folders with layers inside each one.
+> 🔗 **Deep dive:** [Services · Ch 1 · The humble monolith — A tidy monolith: folder structure](#services-monolith/h-a-tidy-monolith-folder-structure) explains why you might group code by **feature** instead of by technical layer (so all Ordering code lives together). That is a separate choice. You can have feature folders with layers inside each one.
 
 ### Monolith vs distributed
 
-Inside one process, layers are just project references or folders. Calls between them cost nanoseconds and never fail on their own.
+Inside one process, layers are only project references or folders. Calls between them take nanoseconds and never fail by themselves.
+
+The **N-tier** style of the 2000s put the same layers on their own servers:
+
+- a group of web servers;
+- a group of application servers behind WCF or REST;
+- a database cluster.
+
+This "physical layering" let each part scale on its own. It also put a security wall between web and data. But it added a network step for every layer you crossed.
 
 The **N-tier** style of the 2000s took the same layers and put each one on its own servers: a web farm, an application server farm behind WCF or REST, and a database cluster. That "physical layering" bought independent scaling and a security boundary between web and data. It also added a network hop for every layer crossing.
 
@@ -219,25 +259,25 @@ flowchart LR
 
 | Concern | Layers in one process | Layers as separate tiers |
 |---|---|---|
-| Call cost | Nanoseconds | Milliseconds per hop, plus serialisation |
-| Failure modes | Exceptions | Timeouts, partial failure, retries |
+| Call cost | Nanoseconds | Milliseconds for each network step, plus serialisation (turning data into bytes) |
+| Failure modes | Exceptions | Timeouts, part of the system failing, retries |
 | Scaling | Scale the whole app | Scale web and app tiers separately |
-| Security | One trust zone | Web tier in a public subnet, app tier private |
-| Typical use today | Most monoliths | Legacy enterprise apps, some regulated estates |
+| Security | One trust zone | Web tier in a public network, app tier private |
+| Typical use today | Most monoliths | Old company apps, some strictly controlled environments |
 
-> **Watch out!** Don't split layers into tiers to "get ready for microservices". A remote business-logic tier is not a service boundary. It's the same coupled code with a network in the middle, and every UI change now needs two deployments. Real service boundaries follow business capabilities, which is what [Chapter 2](#dp-modular-monolith-ddd) is about.
+> **Watch out!** Do not split layers into tiers to "get ready for microservices". A remote business-logic tier is not a service boundary. It is the same tied-together code with a network in the middle. Every UI change now needs two releases. Real service boundaries follow business capabilities (things the business does). That is the subject of [Chapter 2](#dp-modular-monolith-ddd).
 
 ### Azure and C# implementation
 
-Layered isn't the villain of this chapter. It's the **right tool for the boring parts**, and you use it on purpose. NexusCommerce's supplier onboarding admin is the example.
+Layered is not the bad guy in this chapter. It is the **right tool for the boring parts**, and you choose it on purpose. NexusCommerce's supplier onboarding admin is the example.
 
-**The plain-English algorithm:**
+**The steps in plain English:**
 
-1. Expose a few minimal API endpoints for the admin screens.
-2. Put the little logic there is (validation, status changes) in one small service class.
-3. Let the service use EF Core's `DbContext` directly. It's already a repository and a unit of work; wrapping it adds nothing here.
-4. For reports, skip the service entirely and project straight from a SQL view into a DTO.
-5. Host it in the same App Service or Container App as everything else. Connect to Azure SQL with a managed identity.
+1. Show a few minimal API endpoints for the admin screens.
+2. Put the little logic there is (input checks, status changes) in one small service class.
+3. Let the service use EF Core's `DbContext` directly. It is already a repository and a unit of work (saves all changes together). Wrapping it adds nothing here.
+4. For reports, skip the service. Read straight from a SQL view into a DTO.
+5. Run it in the same App Service or Container App as everything else. Connect to Azure SQL with a managed identity.
 
 ```csharp
 // src/NexusCommerce.Api/SupplierAdmin/SupplierAdminEndpoints.cs
@@ -285,7 +325,7 @@ public sealed class SupplierAdminService(AdminDbContext db, TimeProvider clock)
 }
 ```
 
-Reports go even simpler. Nakul owns a SQL view, and the endpoint projects it:
+Reports are even simpler. Nakul owns a SQL view, and the endpoint reads from it:
 
 ```csharp
 // src/NexusCommerce.Api/Reports/SupplierSalesReport.cs
@@ -301,51 +341,51 @@ app.MapGet("/reports/supplier-sales", async (AdminDbContext db, Guid supplierId,
    .RequireAuthorization("supplier");
 ```
 
-> **Aha!** There's no repository, no interface and no mapping library here, and that's the correct design. EF Core's `DbContext` is already an abstraction over the database. Adding `ISupplierRepository` with one implementation and no tests that use a fake is just a second, worse copy of `DbSet`.
+> **Aha!** There is no repository, no interface and no mapping library here, and that is the correct design. EF Core's `DbContext` already hides the database. Suppose you add `ISupplierRepository` with one version and no tests that use a fake. Then you only have a second, worse copy of `DbSet`.
 
 **The Azure pieces for the layered parts:**
 
-- **Hosting:** the same App Service plan or Container Apps environment as the main API. There's no reason to separate admin screens physically.
-- **Database:** Azure SQL Database, connected with a **managed identity** (`Authentication=Active Directory Default` in the connection string), so there's no password to leak.
-- **Reporting:** a `reporting` schema of views owned by Nakul. When reports start hurting checkout performance, they move to a read replica, a pattern covered in [Chapter 4](#dp-cqrs-event-sourcing).
+- **Hosting:** the same App Service plan or Container Apps environment as the main API. There is no reason to put admin screens on separate machines.
+- **Database:** Azure SQL Database. Connect with a **managed identity** (`Authentication=Active Directory Default` in the connection string), so there is no password that can leak.
+- **Reporting:** a `reporting` schema of views that Nakul owns. When reports start to slow checkout, they move to a read replica (a read-only copy). [Chapter 4](#dp-cqrs-event-sourcing) covers this.
 
-> 🔗 **Deep dive:** Moving reporting off the transactional database before it hurts checkout is covered in [Services · Ch 3 · Who owns the data? — Reporting and analytics without hurting checkout](#services-data/h-reporting-and-analytics-without-hurting-checkout).
+> 🔗 **Deep dive:** [Services · Ch 3 · Who owns the data? — Reporting and analytics without hurting checkout](#services-data/h-reporting-and-analytics-without-hurting-checkout) shows how to move reports away from the main database before they slow checkout.
 
-> **Try this yourself:** Pick one controller in your own codebase. Count how many of its requests pass through every layer without any layer doing real work. If it's most of them, the layers are ceremony there, and that's fine to admit.
+> **Try this yourself:** Choose one controller in your own code. Count how many of its requests pass through every layer while no layer does real work. If it is most of them, the layers only add steps there. It is fine to say so.
 
 ## Pattern: Hexagonal architecture (ports and adapters)
 
 ### The core mechanics
 
-In 2005, Alistair Cockburn described a simple idea he called **hexagonal architecture**, later renamed **ports and adapters**. It throws away "top" and "bottom" altogether. There's only **inside** and **outside**.
+In 2005, Alistair Cockburn described a simple idea that he called **hexagonal architecture**. He later renamed it **ports and adapters**. It drops the idea of "top" and "bottom". There is only **inside** and **outside**.
 
 - **Inside** is the application: the business rules and use cases. It knows nothing about HTTP, SQL, Service Bus or PayRail.
-- **Outside** is everything else: web frameworks, databases, payment providers, message brokers, test harnesses, people.
-- A **port** is a conversation the application has with the outside world, written as an interface **in the application's own language**. "Authorise a payment of this amount for this buyer." Not "POST to /v6/payment_intents".
-- An **adapter** is a piece of code that plugs a specific technology into a port. A PayRail adapter, an EF Core adapter, a fake adapter for tests.
+- **Outside** is everything else: web frameworks, databases, payment providers, message brokers, test tools, people.
+- A **port** is a conversation between the application and the outside world. It is written as an interface **in the application's own language**. For example, "Authorise a payment of this amount for this buyer." Not "POST to /v6/payment_intents".
+- An **adapter** is code that connects one technology to a port. Examples: a PayRail adapter, an EF Core adapter, a fake adapter for tests.
 
-The hexagon shape means nothing. Cockburn just wanted a shape with enough sides to draw several ports without implying a top and bottom.
+The hexagon shape means nothing. Cockburn wanted a shape with enough sides to draw several ports, with no top or bottom.
 
-The crucial refinement is that ports come in **two kinds**:
+There is one important detail. There are **two kinds** of port:
 
 | | Driving ports (primary) | Driven ports (secondary) |
 |---|---|---|
 | **Who starts the conversation** | The outside world calls the application | The application calls the outside world |
 | **NexusCommerce examples** | "Quote these items", "Accept this quote" | "Load a price list", "Authorise a payment", "Get units bought this month" |
 | **Who implements the interface** | The application (a use case) | An adapter outside the application |
-| **Typical adapters** | Minimal API endpoint, Service Bus consumer, CLI, test | EF Core repository, PayRail client, TaxCalc client, in-memory fake |
+| **Typical adapters** | Minimal API endpoint, Service Bus consumer, CLI (command line tool), test | EF Core repository, PayRail client, TaxCalc client, fake that keeps data in memory |
 
-> **Aha!** Picture a games console. On the front are controller ports: a gamepad, a keyboard or an automated test rig can all **drive** it. On the back are output ports: HDMI and audio. The console **drives** whichever TV and speakers you plug in. The console's makers never ask "which brand of TV?" They define the port, and anyone can build a cable. Your pricing engine is the console. PayRail is just one brand of TV.
+> **Aha!** Think of a games console. On the front are controller ports. A gamepad, a keyboard or an automatic test machine can all **drive** it. On the back are output ports: HDMI and audio. The console **drives** whichever TV and speakers you connect. The console makers never ask "which brand of TV?" They define the port, and anyone can build a cable. Your pricing engine is the console. PayRail is only one brand of TV.
 
-**The plain-English algorithm:**
+**The steps in plain English:**
 
 1. List every conversation the application has with the outside world.
-2. Split them into **driving** (someone asks the app to do something) and **driven** (the app needs something from outside).
-3. For each driven conversation, write an interface in **business language**, owned by the application. `IPaymentGateway.AuthoriseAsync(PaymentRequest)`, not `IPayRailClient`.
-4. For each driving conversation, expose a use case the outside can call: `PricingService.QuoteAsync`.
-5. Write adapters: an HTTP adapter that calls the use case, a PayRail adapter that implements `IPaymentGateway`, an EF Core adapter for the repository port.
-6. Write a **fake** adapter for every driven port you'll test against.
-7. Wire real or fake adapters together in one place at start-up: the **composition root**.
+2. Split them into two groups. **Driving**: someone asks the app to do something. **Driven**: the app needs something from outside.
+3. For each driven conversation, write an interface in **business language**. The application owns it. Write `IPaymentGateway.AuthoriseAsync(PaymentRequest)`, not `IPayRailClient`.
+4. For each driving conversation, offer a use case that the outside can call: `PricingService.QuoteAsync`.
+5. Write adapters. An HTTP adapter calls the use case. A PayRail adapter implements `IPaymentGateway`. An EF Core adapter implements the repository port.
+6. Write a **fake** adapter for every driven port that you will test with.
+7. Connect real or fake adapters in one place when the app starts. This place is the **composition root**.
 8. Test the inside through its driving ports, with fake driven adapters. No database, no network.
 
 ```mermaid
@@ -373,9 +413,11 @@ flowchart LR
   uc -.->|"same port in tests"| fake
 ```
 
-Look at the arrows on the right. The use case "calls" the PayRail adapter at runtime, but in **source code** it only knows the `IPaymentGateway` interface, which lives inside the application. The adapter references the application, never the other way round. That's the **dependency inversion principle** (the "D" in SOLID) applied at architecture scale: high-level policy doesn't depend on low-level detail; both depend on an abstraction owned by the policy.
+Look at the arrows on the right. When the program runs, the use case "calls" the PayRail adapter. But in the **source code** it only knows the `IPaymentGateway` interface. That interface lives inside the application. The adapter refers to the application, never the other way round.
 
-Here's the same structure as a class diagram, which is how you'll see it in design reviews:
+This is the **dependency inversion principle** (the "D" in SOLID), used at the level of the whole design. Important business code does not depend on technical detail. Both depend on an interface that the business code owns.
+
+Here is the same structure as a class diagram. This is how you will see it in design reviews:
 
 ```mermaid
 classDiagram
@@ -414,7 +456,7 @@ classDiagram
   EfQuoteRepository ..|> IQuoteRepository
 ```
 
-And here's a buyer accepting a quote, end to end, so you can see the ports doing their job at runtime:
+Here is a buyer accepting a quote, from start to finish. You can see the ports working while the program runs:
 
 ```mermaid
 sequenceDiagram
@@ -437,55 +479,57 @@ sequenceDiagram
   E-->>B: 200 OK with order reference
 ```
 
-Notice what the use case never sees: an HTTP request, a PayRail status enum or a SQL connection. Those are translated at the edges.
+Look at what the use case never sees: an HTTP request, a PayRail status value or a SQL connection. The edges translate those.
 
-> **Watch out!** The single most common hexagonal mistake is a **leaky port**: an interface that mirrors the vendor's API. If `IPaymentGateway` has a method called `CreatePaymentIntentAsync(PaymentIntentRequest)`, you've just renamed PayRail's SDK. When PayRail changes, your port changes, and so does everything that uses it. A port speaks the **application's** language or it protects nothing.
+> **Watch out!** The most common hexagonal mistake is a **leaky port**: an interface that copies the vendor's API. Suppose `IPaymentGateway` has a method called `CreatePaymentIntentAsync(PaymentIntentRequest)`. Then you have only renamed PayRail's SDK. When PayRail changes, your port changes, and so does everything that uses it. A port must speak the **application's** language, or it protects nothing.
 
 ### Pattern boundaries
 
 | Architectural trigger | Hexagonal pays off? | Why |
 |---|---|---|
-| Three or more external systems the core depends on | **Yes** | Each vendor's churn is contained in one adapter. |
-| You must swap a vendor (or might) | **Yes** | A new adapter, same port, no core changes. |
-| More than one driving channel (API, queue, batch, CLI) | **Yes** | All channels call the same use cases; no logic copied into jobs. |
-| You need fast tests of rules that call external systems | **Yes** | Fakes plug into the same ports. |
-| One database, no integrations, simple CRUD | **No** | The ports add indirection without protecting anything. |
-| A port whose only adapter is a thin wrapper of EF Core | **Usually no** | EF Core is already an abstraction; see the repository debate in [Chapter 2](#dp-modular-monolith-ddd). |
+| Three or more outside systems that the core depends on | **Yes** | Each vendor's changes stay inside one adapter. |
+| You must swap a vendor (or might) | **Yes** | A new adapter, same port, no changes to the core. |
+| More than one way to drive the app (API, queue, batch, CLI) | **Yes** | All of them call the same use cases. No logic is copied into jobs. |
+| You need fast tests of rules that call outside systems | **Yes** | Fakes connect to the same ports. |
+| One database, no outside connections, simple CRUD | **No** | The ports add an extra step and protect nothing. |
+| A port whose only adapter is a thin wrapper of EF Core | **Usually no** | EF Core already hides the database. See the repository discussion in [Chapter 2](#dp-modular-monolith-ddd). |
 
 **When to use it:**
 
-- The core depends on **volatile externals**: NexusCommerce has PayRail, TaxCalc, ShipWise and LedgerPro, and each will change its API on its own schedule.
-- You need **two or more ways in**. Quotes come from the buyer app over HTTP, from a nightly re-pricing job and, later, from supplier price-list uploads via Service Bus.
-- You want to **run the core without infrastructure**: in unit tests, in a local demo, in a load-test harness with fakes.
+- The core depends on **outside things that change often**. NexusCommerce has PayRail, TaxCalc, ShipWise and LedgerPro. Each will change its API at its own time.
+- You need **two or more ways in**. Quotes come from the buyer app over HTTP, from a nightly job that calculates prices again and, later, from supplier price-list uploads through Service Bus.
+- You want to **run the core without infrastructure**: in unit tests, in a demo on your machine, or in a load test with fakes.
 
 **When NOT to use it:**
 
-- **"A port for everything."** Wrapping `ILogger`, `IConfiguration` or `HttpClient` in your own interfaces "for purity" adds code and no protection. Those are already abstractions.
-- **The interface-per-class reflex.** If an interface will only ever have one implementation and no test uses a fake of it, it's not a port. It's a speed bump.
+- **"A port for everything."** If you wrap `ILogger`, `IConfiguration` or `HttpClient` in your own interfaces "to be pure", you add code and get no protection. They already hide the details.
+- **The habit of one interface per class.** If an interface will only ever have one version, and no test uses a fake of it, it is not a port. It only slows you down.
 - **Simple CRUD.** The supplier admin screens from the last section have nothing to protect.
 
 **Hard boundaries and trade-offs:**
 
-- **Lowest-common-denominator ports.** If `IPaymentGateway` must fit PayRail and a future competitor, you may give up PayRail-only features (say, partial captures). Decide deliberately: either the port exposes the capability as a business concept, or the feature isn't available.
-- **Transactions don't cross ports gracefully.** Saving a quote (SQL) and authorising a payment (PayRail) can't be one transaction. The port hides the *technology*, not the *distribution*. You still need to design for "PayRail said yes, then our save failed".
-- **Chatty ports.** A port called inside a loop (`GetContractPrice` per line) becomes 200 SQL round trips for a 200-line order. Design ports around the use case's needs: one call for all lines.
-- **Mapping overhead.** Every crossing means translating: DTO to command, PayRail status to `PaymentAuthorisation`, entity to row. It's cheap per crossing and expensive in total if ports are everywhere.
+- **Ports that only offer what all vendors share.** `IPaymentGateway` may need to fit PayRail and a future competitor. Then you may lose features that only PayRail has (say, partial captures). Decide on purpose. Either the port offers the feature as a business idea, or the feature is not available.
+- **Transactions do not cross ports well.** Saving a quote (SQL) and authorising a payment (PayRail) cannot be one transaction. The port hides the *technology*, not the fact that two systems are involved. You must still plan for "PayRail said yes, then our save failed".
+- **Chatty ports** (too many small calls). A port called inside a loop (`GetContractPrice` for each line) becomes 200 SQL calls for a 200-line order. Design ports around what the use case needs: one call for all lines.
+- **Mapping work.** Every crossing means changing one shape into another: DTO to command, PayRail status to `PaymentAuthorisation`, entity to row. Each one is cheap. Together they are costly if ports are everywhere.
 
-> **Boundary check:** A port earns its place only if it hides something that will **change independently** of your rules (a vendor, a store, a channel) or something you need to **fake in tests**. If neither is true, delete the interface.
+> **Boundary check:** A port is worth it only in two cases. It hides something that will **change on its own**, apart from your rules (a vendor, a store, a channel). Or it hides something you need to **fake in tests**. If neither is true, delete the interface.
 
 > **Mini-challenge:** Darshan proposes this port: `Task<PayRailChargeResponse> ChargeAsync(decimal amount, string currency)`. What two things are wrong with it?
 
 <details><summary>Answer</summary>
 
-First, it's leaky: it returns `PayRailChargeResponse`, a vendor type, so every caller compiles against PayRail and the next SDK upgrade ripples through the core again. Second, it uses primitives (`decimal`, `string`) instead of the domain's `Money` type, so currency mistakes and rounding rules leak out of the domain. A better port is `Task<PaymentAuthorisation> AuthoriseAsync(PaymentRequest request)`, where `PaymentRequest` carries a `Money` and an idempotency key, and `PaymentAuthorisation` is the application's own result type (approved, declined or unknown).
+First, it is leaky. It returns `PayRailChargeResponse`, a vendor type. So every caller depends on PayRail, and the next SDK upgrade reaches into the core again. Second, it uses simple types (`decimal`, `string`) instead of the domain's `Money` type. So currency mistakes and rounding rules get out of the domain.
+
+A better port is `Task<PaymentAuthorisation> AuthoriseAsync(PaymentRequest request)`. `PaymentRequest` carries a `Money` and an idempotency key. `PaymentAuthorisation` is the application's own result type (approved, declined or unknown).
 
 </details>
 
 ### Monolith vs distributed
 
-Here's the punchline of hexagonal architecture for anyone heading towards services: **the same port can be backed by an in-process adapter today and a network adapter tomorrow, and the core never notices.**
+This is the key point of hexagonal architecture if you are moving towards services. **A port can use an adapter in the same process today and a network adapter tomorrow. The core never notices.**
 
-In month 2, Pricing needs to know whether a buyer's credit is in good standing. Credit is just another folder in the monolith, so the adapter is a direct method call. In year 1, Credit becomes its own service. The port stays; only the adapter changes.
+In month 2, Pricing needs to know if a buyer's credit is in good order. Credit is just another folder in the monolith, so the adapter is a direct method call. In year 1, Credit becomes its own service. The port stays. Only the adapter changes.
 
 ```mermaid
 flowchart LR
@@ -500,36 +544,36 @@ flowchart LR
   port -.->|"alternative"| a3
 ```
 
-But be honest about what changes when the adapter crosses a network:
+But be honest about what changes when the adapter goes over a network:
 
 | Concern | In-process adapter | Network adapter |
 |---|---|---|
-| Latency | Nanoseconds | Milliseconds, with a long tail |
+| Latency | Nanoseconds | Milliseconds, and sometimes much longer |
 | Failure | Exceptions you can see | Timeouts where you **don't know** if it worked |
-| Idempotency | Not needed | Essential: retries must not double-charge |
-| Consistency | Can share a transaction | Cannot; needs sagas or outbox |
-| Port contract | Can return rich objects | Should return serialisable results with an "unknown" outcome |
+| Idempotency | Not needed | Essential: retries must not charge twice |
+| Consistency | Can share a transaction | Cannot. Needs sagas or an outbox. |
+| Port contract | Can return rich objects | Should return results that can be serialised, with an "unknown" outcome |
 
-This is why NexusCommerce's `IPaymentGateway` returns three outcomes from day one: **Approved**, **Declined** and **Unknown**. PayRail is already across a network. A timeout doesn't mean "declined"; it means "we don't know yet", and the use case must not guess. Designing that third outcome into the port is what makes it survive the network. Ports designed only for the happy in-process path break the day they go remote.
+This is why NexusCommerce's `IPaymentGateway` returns three results from the first day: **Approved**, **Declined** and **Unknown**. PayRail is already across a network. A timeout does not mean "declined". It means "we do not know yet", and the use case must not guess. This third result in the port is what lets it work over a network. Ports designed only for the good case inside one process break on the day they become remote.
 
-> 🔗 **Deep dive:** Why a retried payment needs an idempotency key, and how the key works end to end, is covered in [Services · Ch 5 · Idempotency, retries and sagas — How an idempotency key works](#services-resilience/h-how-an-idempotency-key-works). The retries, timeouts and circuit breakers you wrap around network adapters are [Chapter 9](#dp-resilience).
+> 🔗 **Deep dive:** [Services · Ch 5 · Idempotency, retries and sagas — How an idempotency key works](#services-resilience/h-how-an-idempotency-key-works) explains why a retried payment needs an idempotency key, and how it works from start to finish. The retries, timeouts and circuit breakers around network adapters are in [Chapter 9](#dp-resilience).
 
-> **Aha!** A network adapter around a vendor's API is a small **anti-corruption layer**. It translates PayRail's model into yours so PayRail's concepts never enter your domain. When the external model is truly messy, like LedgerPro's status "7Z" and three-letter customer codes, the adapter grows into a full anti-corruption layer, which is [Chapter 6](#dp-strangler-acl).
+> **Aha!** A network adapter around a vendor's API is a small **anti-corruption layer**. It changes PayRail's model into yours, so PayRail's ideas never enter your domain. Sometimes the outside model is really messy, like LedgerPro's status "7Z" and three-letter customer codes. Then the adapter grows into a full anti-corruption layer. That is [Chapter 6](#dp-strangler-acl).
 
 ### Azure and C# implementation
 
-This is where the 40-file PayRail upgrade becomes a three-file change.
+Here the 40-file PayRail upgrade becomes a change in three files.
 
-**The plain-English algorithm:**
+**The steps in plain English:**
 
-1. Define `IPaymentGateway` inside the application project, using domain types (`Money`, `QuoteId`) and an application-owned result type with three outcomes.
-2. Create one adapter folder, `Infrastructure/PayRail`, the **only** place in the solution allowed to reference the PayRail SDK.
-3. In the adapter, translate the domain request into PayRail's request, call PayRail with an idempotency key, and translate every PayRail status and exception into one of the three outcomes.
-4. Register the PayRail HTTP client with a resilience handler, and load its API key from Key Vault through configuration.
-5. Write a fake adapter for tests and local development.
-6. Add an architecture test that fails the build if anything outside that folder references the PayRail SDK.
+1. Define `IPaymentGateway` inside the application project. Use domain types (`Money`, `QuoteId`) and your own result type with three outcomes.
+2. Create one adapter folder, `Infrastructure/PayRail`. It is the **only** place in the solution that may use the PayRail SDK.
+3. In the adapter, change the domain request into PayRail's request. Call PayRail with an idempotency key. Change every PayRail status and exception into one of the three outcomes.
+4. Register the PayRail HTTP client with a resilience handler. Load its API key from Key Vault through configuration.
+5. Write a fake adapter for tests and for work on your own machine.
+6. Add an architecture test that stops the build if code outside that folder uses the PayRail SDK.
 
-First, the port. It lives in the application project and mentions no vendor:
+First, the port. It lives in the application project and names no vendor:
 
 ```csharp
 // src/Pricing.Application/Ports/IPaymentGateway.cs
@@ -557,7 +601,7 @@ public abstract record PaymentAuthorisation
 }
 ```
 
-Now the adapter. PayRail is fictional, and so is its SDK, but the shape is typical of real payment SDKs:
+Now the adapter. PayRail is invented, and so is its SDK. But real payment SDKs often look like this:
 
 ```csharp
 // src/Pricing.Infrastructure/PayRail/PayRailPaymentGateway.cs
@@ -609,9 +653,9 @@ internal sealed class PayRailPaymentGateway(PayRailClient client, ILogger<PayRai
 }
 ```
 
-When PayRail ships version 7, this file changes. Nothing else does.
+When PayRail releases version 7, this file changes. Nothing else changes.
 
-The fake is just as important. It lets every use-case test run in milliseconds, and it lets a developer demo checkout on a plane:
+The fake is just as important. Every use-case test can run in milliseconds. A developer can also show checkout on a plane with no network:
 
 ```csharp
 // tests/Pricing.TestDoubles/FakePaymentGateway.cs
@@ -631,7 +675,7 @@ public sealed class FakePaymentGateway : IPaymentGateway
 }
 ```
 
-Registering the adapter is the composition root's job. The resilience handler wraps the HTTP calls, and the API key arrives from Key Vault through configuration:
+The composition root registers the adapter. The resilience handler wraps the HTTP calls. The API key comes from Key Vault through configuration:
 
 ```csharp
 // src/Pricing.Infrastructure/PayRail/PayRailRegistration.cs
@@ -664,35 +708,35 @@ internal sealed class PayRailOptions
 }
 ```
 
-> **Watch out!** Retrying a payment `POST` is only safe because the idempotency key travels with every attempt, so PayRail treats a retry as the same request. Without that key, a retry after a timeout can authorise the buyer twice. The resilience package lets you turn retries off for unsafe HTTP methods (check the docs for the current option name); do that for any adapter whose remote side doesn't honour idempotency keys.
+> **Watch out!** It is safe to retry a payment `POST` only because the idempotency key goes with every attempt. So PayRail treats a retry as the same request. Without the key, a retry after a timeout can charge the buyer twice. The resilience package lets you turn off retries for unsafe HTTP methods (check the docs for the current option name). Do that for any adapter whose remote side does not respect idempotency keys.
 
-> 🔗 **Deep dive:** The standard resilience handler, Polly v8 pipelines and how to tune them are covered in [Services · Ch 5 · Idempotency, retries and sagas — Step 5: Polly v8 resilience with Microsoft.Extensions.Http.Resilience](#services-resilience/h-step-5-polly-v8-resilience-with-microsoft-extensions-http-resilience). [Chapter 9](#dp-resilience) covers the pattern boundaries.
+> 🔗 **Deep dive:** [Services · Ch 5 · Idempotency, retries and sagas — Step 5: Polly v8 resilience with Microsoft.Extensions.Http.Resilience](#services-resilience/h-step-5-polly-v8-resilience-with-microsoft-extensions-http-resilience) covers the standard resilience handler, Polly v8 pipelines and how to tune them. [Chapter 9](#dp-resilience) covers the limits of these patterns.
 
 **The Azure pieces for the payment adapter:**
 
-- **Key Vault** holds the PayRail API key as the secret `PayRail--ApiKey`. The double dash maps to the configuration key `PayRail:ApiKey`.
-- The app reads Key Vault through its **managed identity**, granted the *Key Vault Secrets User* role on that vault only.
-- On **Container Apps**, you can instead reference the secret from the container app's secrets with a Key Vault URL and the app's identity, and expose it as an environment variable `PayRail__ApiKey`. On **App Service**, the equivalent is a Key Vault reference in an app setting. Either way, no secret lives in source control or pipeline variables.
-- PayRail calls leave through the app's outbound IPs. If PayRail allowlists IPs, put a NAT gateway on the Container Apps environment's subnet so the outbound address is stable.
+- **Key Vault** holds the PayRail API key as the secret `PayRail--ApiKey`. The double dash becomes the configuration key `PayRail:ApiKey`.
+- The app reads Key Vault through its **managed identity**. That identity gets the *Key Vault Secrets User* role on that vault only.
+- On **Container Apps**, you can instead point to the secret from the container app's secrets, using a Key Vault URL and the app's identity. Then show it to the app as an environment variable `PayRail__ApiKey`. On **App Service**, use a Key Vault reference in an app setting. In both cases, no secret is stored in source control or pipeline variables.
+- Calls to PayRail leave through the app's outbound IP addresses. PayRail may allow only listed IP addresses. Then put a NAT gateway on the subnet of the Container Apps environment, so the outgoing address stays the same.
 
-> 🔗 **Deep dive:** Managed identities and Key Vault are taught properly in [Services · Ch 10 · Security, secrets and governance — Step 3: Key Vault for the secrets that still must exist](#services-security/h-step-3-key-vault-for-the-secrets-that-still-must-exist).
+> 🔗 **Deep dive:** [Services · Ch 10 · Security, secrets and governance — Step 3: Key Vault for the secrets that still must exist](#services-security/h-step-3-key-vault-for-the-secrets-that-still-must-exist) teaches managed identities and Key Vault properly.
 
 ## Pattern: Clean architecture
 
 ### The core mechanics
 
-In 2012, Robert C. Martin ("Uncle Bob") published a blog post called *The Clean Architecture*, later expanded into a 2017 book. He noticed that hexagonal architecture, Jeffrey Palermo's **onion architecture** (2008) and several others all shared one idea, and he gave it a name: **the dependency rule.**
+In 2012, Robert C. Martin ("Uncle Bob") wrote a blog post called *The Clean Architecture*. He later made it into a book in 2017. He saw that hexagonal architecture, Jeffrey Palermo's **onion architecture** (2008) and several others shared one idea. He named it **the dependency rule.**
 
-> **Source code dependencies can only point inwards.** Nothing in an inner circle can know anything at all about something in an outer circle.
+> **Source code dependencies can only point inwards.** Code in an inner circle can know nothing about code in an outer circle.
 
-Clean architecture draws the application as concentric circles:
+Clean architecture draws the application as circles inside circles:
 
-1. **Entities** (the centre): enterprise-wide business rules. At NexusCommerce: `Money`, `PriceList`, `VolumeTier`, `PriceQuote`, and the `PricingPolicy` that combines them. These would be true even if there were no software.
-2. **Use cases**: application-specific business rules. "Quote these items for this buyer." "Accept a quote and authorise payment." They orchestrate entities and declare the ports they need.
-3. **Interface adapters**: controllers, presenters and gateways that convert data between the use cases and the outside world. The minimal API endpoints, the EF Core repository, the PayRail adapter.
+1. **Entities** (the centre): business rules for the whole company. At NexusCommerce: `Money`, `PriceList`, `VolumeTier`, `PriceQuote`, and the `PricingPolicy` that combines them. These rules would be true even without software.
+2. **Use cases**: business rules of this application. "Quote these items for this buyer." "Accept a quote and authorise payment." They direct the entities and declare the ports they need.
+3. **Interface adapters**: controllers, presenters and gateways. They change data between the use cases and the outside world. Examples are the minimal API endpoints, the EF Core repository and the PayRail adapter.
 4. **Frameworks and drivers** (the outer ring): ASP.NET Core, EF Core, SQL Server, the PayRail SDK, Azure.
 
-When control flow needs to go **outwards** (a use case needs to save a quote), it calls an interface defined in the inner circle, and the outer circle implements it. That's the same dependency inversion you saw in hexagonal architecture.
+Sometimes a use case must call **outwards**, for example to save a quote. It calls an interface defined in the inner circle, and the outer circle implements it. This is the same dependency inversion as in hexagonal architecture.
 
 ```mermaid
 flowchart TB
@@ -716,9 +760,9 @@ flowchart TB
   usecases -->|"depends on"| entities
 ```
 
-> **Aha!** A good recipe says "bake at 180 °C for 40 minutes". It never says "press the third button on the oven in Unit 4". The recipe is the entity layer: true in any kitchen. The oven is a framework. Swap ovens and the recipe still works. Clean architecture keeps your recipes free of oven instructions.
+> **Aha!** A good recipe says "bake at 180 °C for 40 minutes". It never says "press the third button on the oven in Unit 4". The recipe is the entity layer: it is true in any kitchen. The oven is a framework. Change the oven, and the recipe still works. Clean architecture keeps oven instructions out of your recipes.
 
-**Is it the same as hexagonal?** Mostly, yes. The three styles are one family with different emphasis:
+**Is it the same as hexagonal?** Mostly, yes. The three styles are one family. Each one stresses different things:
 
 ```mermaid
 mindmap
@@ -741,56 +785,56 @@ mindmap
 
 | | Hexagonal | Onion | Clean |
 |---|---|---|---|
-| **Core idea** | Inside vs outside, joined by ports | Domain model at the centre, rings around it | The dependency rule across named circles |
-| **What it prescribes inside** | Nothing | Domain model, domain services, application services | Entities and use cases |
-| **Emphasis** | Symmetry between driving and driven sides | The domain model | Use cases as first-class objects |
+| **Core idea** | Inside and outside, joined by ports | Domain model at the centre, rings around it | The dependency rule across named circles |
+| **What it says about the inside** | Nothing | Domain model, domain services, application services | Entities and use cases |
+| **Main focus** | The driving and driven sides are treated equally | The domain model | Use cases as real classes of their own |
 | **Typical .NET shape** | Core project plus adapter projects | Domain, Application, Infrastructure, UI | Domain, Application, Infrastructure, Web |
 
-In practice, a .NET team that says "clean architecture" usually means four projects with the references pointing inwards. That's fine. What matters is the rule, not the circles.
+In practice, a .NET team that says "clean architecture" usually means four projects with references pointing inwards. That is fine. The rule matters, not the circles.
 
-**The plain-English algorithm:**
+**The steps in plain English:**
 
 1. Put entities and value objects in a **Domain** project with no framework references. Not even EF Core attributes.
-2. Put use cases in an **Application** project that references only Domain. Declare the ports the use cases need here.
-3. Put adapters for databases, vendors and messaging in an **Infrastructure** project that references Application.
-4. Put the web host in an **Api** project. It is the driving adapter **and** the composition root, so it references everything.
-5. Cross every boundary with simple data (records, DTOs), not with entities, when the data leaves the application.
+2. Put use cases in an **Application** project that refers only to Domain. Declare here the ports that the use cases need.
+3. Put adapters for databases, vendors and messaging in an **Infrastructure** project that refers to Application.
+4. Put the web host in an **Api** project. It is the driving adapter **and** the composition root, so it refers to everything.
+5. When data leaves the application, cross each boundary with simple data (records, DTOs), not with entities.
 6. Enforce the rule twice: with project references (the compiler) and with architecture tests (the build).
 
 ### Pattern boundaries
 
 | Architectural trigger | Clean pays off? | Why |
 |---|---|---|
-| Rich rules that change monthly (pricing, credit) | **Yes** | Rules live in plain C#, tested in milliseconds. |
-| Long-lived core domain, several years of life | **Yes** | Frameworks change under you; the rules shouldn't care. |
-| Several driving channels and several integrations | **Yes** | It's hexagonal with clearer internal layering. |
+| Rich rules that change every month (pricing, credit) | **Yes** | Rules are plain C# and are tested in milliseconds. |
+| Core domain that will live several years | **Yes** | Frameworks change over time. The rules should not care. |
+| Several driving channels and several outside systems | **Yes** | It is hexagonal with clearer layers inside. |
 | A team of three building an internal CRUD tool | **No** | Four projects to change one field. |
-| Reporting and analytics | **No** | No rules to protect; the read model is the product. |
-| Prototype or proof of concept | **No** | Speed of learning beats structure. |
+| Reports and analytics | **No** | There are no rules to protect. The read model is the product. |
+| Prototype or proof of concept | **No** | Learning fast matters more than structure. |
 
 **When to use it:**
 
-- The domain is **complex and volatile**. Lavanya's pricing rules change monthly and must be correct to the penny.
-- The code will live for **years** and outlast at least one framework upgrade (.NET 8 reached end of support in November 2026; NexusCommerce moved to .NET 10, the current LTS, without touching the Domain project).
-- You need a **fast, trustworthy test suite** for the rules, and you want to pair it with DDD tactical patterns (aggregates, value objects), which [Chapter 2](#dp-modular-monolith-ddd) covers.
+- The domain is **complex and changes often**. Lavanya's pricing rules change every month and must be correct to the penny.
+- The code will live for **years** and will pass through at least one framework upgrade. (.NET 8 reached end of support in November 2026. NexusCommerce moved to .NET 10, the current LTS, without changing the Domain project.)
+- You need a **fast test suite that you can trust** for the rules. You also want to use DDD tactical patterns (aggregates, value objects), which [Chapter 2](#dp-modular-monolith-ddd) covers.
 
 **When NOT to use it:**
 
-- **The "clean architecture with nine projects for a CRUD app" trap.** It's real, and it's common. Six months into year 1, a well-meaning contractor rebuilt the *supplier notes* feature (add a note, list notes) with `Domain`, `Domain.Shared`, `Application`, `Application.Contracts`, `Infrastructure`, `Infrastructure.Persistence`, `Api`, `Api.Contracts` and `Common`. Adding a "pinned" flag touched **11 files in 7 projects** and took two days. It was rolled back to a 60-line layered endpoint in an afternoon.
-- **Template-driven architecture.** Starting every service from a clean architecture template, regardless of what it does, guarantees you'll pay ceremony where there's nothing to protect.
-- **Reporting.** Pushing reports through entities and use cases is slower and adds nothing. Read models skip the domain entirely.
+- **The "clean architecture with nine projects for a CRUD app" trap.** It is real and common. Six months into year 1, a contractor with good intentions rebuilt the *supplier notes* feature (add a note, list notes). He used `Domain`, `Domain.Shared`, `Application`, `Application.Contracts`, `Infrastructure`, `Infrastructure.Persistence`, `Api`, `Api.Contracts` and `Common`. Adding a "pinned" flag changed **11 files in 7 projects** and took two days. In one afternoon, the team went back to a 60-line layered endpoint.
+- **Architecture from a template.** If every service starts from a clean architecture template, whatever it does, you will add steps where there is nothing to protect.
+- **Reporting.** Sending reports through entities and use cases is slower and adds nothing. Read models skip the domain completely.
 
 **Hard boundaries and trade-offs:**
 
-- **Mapping overhead.** Data crosses boundaries as different types: request DTO, command, entity, persistence row, response DTO. Each mapping is simple; dozens of them become a tax. Keep mappings hand-written and close to the boundary. Mapping libraries hide errors until runtime and some have changed their licences, so check licence terms before adopting one.
-- **The anaemic domain risk.** Clean architecture with property-bag entities and all the logic in "use case" classes is just layered architecture with more projects. The entities circle should hold behaviour: `PriceList.TierFor(units)`, `PriceQuote.MarkAccepted(...)`, `Money` arithmetic that refuses to mix currencies.
-- **Indirection cost for newcomers.** "Where does the price get calculated?" now has an answer that spans three projects. Good naming and a one-page architecture note matter.
-- **Cross-cutting concerns.** Transactions, logging, authorisation and validation need a consistent home. Use-case decorators or endpoint filters work; a homegrown pipeline framework is often overkill. (MediatR moved to a commercial licence in 2025, so check licence terms if you're considering it; you don't need it for this pattern.)
-- **Use-case explosion.** One class per endpoint can create 300 tiny classes. Group related use cases into one application service per aggregate or capability, as `PricingService` does.
+- **Mapping work.** Data crosses boundaries as different types: request DTO, command, entity, database row, response DTO. Each mapping is simple, but many of them cost time. Write mappings by hand and keep them close to the boundary. Mapping libraries hide errors until the program runs. Some have also changed their licences, so check the licence terms before you use one.
+- **The risk of an anaemic domain.** Suppose entities are only bags of properties and all logic is in "use case" classes. Then it is just layered architecture with more projects. Entities should have behaviour: `PriceList.TierFor(units)`, `PriceQuote.MarkAccepted(...)`, and `Money` maths that refuses to mix currencies.
+- **Harder for new people.** To answer "where is the price calculated?" you now look in three projects. Good names and a one-page architecture note matter.
+- **Shared concerns.** Transactions, logging, authorisation and input checks need one agreed place. Use-case decorators or endpoint filters work. Building your own pipeline framework is often too much. (MediatR moved to a commercial licence in 2025, so check the licence terms if you are thinking about it. You do not need it for this pattern.)
+- **Too many use cases.** One class for each endpoint can create 300 tiny classes. Group related use cases into one application service for each aggregate or capability, as `PricingService` does.
 
-> **Boundary check:** Clean architecture stops paying off when the "entities" circle has no real rules in it. If your domain objects are just tables with getters, use layered and save yourself the projects.
+> **Boundary check:** Clean architecture stops being worth it when the "entities" circle has no real rules. If your domain objects are only tables with getters, use layered and save the extra projects.
 
-Where does each part of NexusCommerce land? This is the chart you drew for Vaibhav at the end of month 2:
+Where does each part of NexusCommerce go? This is the chart you drew for Vaibhav at the end of month 2:
 
 ```mermaid
 quadrantChart
@@ -811,43 +855,43 @@ quadrantChart
   Checkout and payments: [0.7, 0.82]
 ```
 
-> **Mini-challenge:** The catalogue admin screen lets suppliers edit product descriptions and images. Lavanya now wants "a price change of more than 15% needs approval from the buyer's account manager". Does catalogue admin move quadrants?
+> **Mini-challenge:** The catalogue admin screen lets suppliers edit product descriptions and images. Lavanya now wants this: "a price change of more than 15% needs approval from the buyer's account manager". Does catalogue admin move to another quadrant?
 
 <details><summary>Answer</summary>
 
-Partly. Product descriptions and images stay plain CRUD. But the price-change approval is a real business rule with state (pending, approved, rejected) and it belongs to **pricing**, not catalogue. The right move is to put "propose a price change" into the Pricing module's use cases, where the 15% rule lives in a tested entity, and keep the catalogue screen layered. Structure follows the rules, not the screen.
+Partly. Product descriptions and images stay plain CRUD. But price-change approval is a real business rule with a state (pending, approved, rejected). It belongs to **pricing**, not to the catalogue. The right step is to add "propose a price change" to the Pricing module's use cases. There the 15% rule lives in a tested entity. The catalogue screen stays layered. Structure follows the rules, not the screen.
 
 </details>
 
 ### Monolith vs distributed
 
-Clean architecture is about **source code dependencies**, not deployment. It says nothing about processes, containers or networks. That makes it composable with both.
+Clean architecture is about **source code dependencies**, not about how you deploy. It says nothing about processes, containers or networks. So you can use it with all of them.
 
 | | Inside a modular monolith | Across services |
 |---|---|---|
 | **Unit of clean architecture** | One module (Pricing has its own Domain, Application, Infrastructure) | One service, with its own small clean core |
-| **The Domain project** | Private to its module | Private to its service. Never a shared NuGet package across services. |
-| **Driving adapters** | Endpoints plus in-process calls from other modules | Endpoints plus message consumers |
-| **Driven adapters to other modules** | In-process calls through a public contract | HTTP, gRPC or Service Bus adapters behind the same ports |
-| **Biggest risk** | One giant "Domain" project shared by every module | Copying the same nine-project template into every tiny service |
+| **The Domain project** | Private to its module | Private to its service. Never a NuGet package shared between services. |
+| **Driving adapters** | Endpoints plus direct calls from other modules in the same process | Endpoints plus message consumers |
+| **Driven adapters to other modules** | Calls in the same process through a public contract | HTTP, gRPC or Service Bus adapters behind the same ports |
+| **Biggest risk** | One giant "Domain" project that every module shares | Copying the same nine-project template into every tiny service |
 
-> **Watch out!** A shared `NexusCommerce.Domain` package used by every service is a **distributed monolith** waiting to happen. Change `Customer` and every service must redeploy. Each module or service owns its own domain model, and they exchange data through contracts. [Chapter 2](#dp-modular-monolith-ddd) explains why "Customer" should be four different classes.
+> **Watch out!** A `NexusCommerce.Domain` package used by every service will become a **distributed monolith**. If you change `Customer`, every service must be released again. Each module or service owns its own domain model. They exchange data through contracts. [Chapter 2](#dp-modular-monolith-ddd) explains why "Customer" should be four different classes.
 
 ### Azure and C# implementation
 
-Now the whole pricing module, built clean, the way NexusCommerce shipped it in month 3.
+This is the whole pricing module, built clean, as NexusCommerce released it in month 3.
 
-**The plain-English algorithm:**
+**The steps in plain English:**
 
-1. Create four projects (Domain, Application, Infrastructure, Api) plus three test projects. Set project references so they point inwards only.
-2. Model money, quantities and identities as **value objects**, so invalid values can't exist.
-3. Model Lavanya's rule as one pure function, `PricingPolicy.PriceLine`: contract price, then volume tier, then the floor clamp, then rounding.
+1. Create four projects (Domain, Application, Infrastructure, Api) and three test projects. Set project references so they point only inwards.
+2. Model money, quantities and IDs as **value objects**, so wrong values cannot exist.
+3. Model Lavanya's rule as one pure function (same input, same output), `PricingPolicy.PriceLine`. It applies the contract price, then the volume tier, then the floor limit, then rounding.
 4. Write the `PricingService` use case against ports: price lists, contract prices, purchase history, quotes and payments.
-5. Implement the ports with EF Core (and some raw SQL against the legacy tables) and the PayRail adapter.
-6. Expose the use cases through minimal API endpoints.
-7. Wire everything in `Program.cs`, the composition root, including Key Vault and Application Insights.
-8. Test the rules with xUnit and no database, and protect the dependency rule with NetArchTest.
-9. Deploy as one container to Azure Container Apps (or App Service), with Azure SQL and Key Vault through a managed identity.
+5. Implement the ports with EF Core (and some raw SQL for the old tables) and the PayRail adapter.
+6. Offer the use cases through minimal API endpoints.
+7. Connect everything in `Program.cs`, the composition root. This includes Key Vault and Application Insights.
+8. Test the rules with xUnit and no database. Protect the dependency rule with NetArchTest.
+9. Deploy as one container to Azure Container Apps (or App Service). Use Azure SQL and Key Vault through a managed identity.
 
 #### The project layout
 
@@ -872,7 +916,7 @@ tests/
   Architecture.Tests/             # NetArchTest rules
 ```
 
-Four production projects, not nine. The compiler enforces most of the rule for free, because `Pricing.Domain.csproj` has no references at all:
+There are four production projects, not nine. The compiler enforces most of the rule for free, because `Pricing.Domain.csproj` has no references at all:
 
 ```xml
 <!-- src/Pricing.Application/Pricing.Application.csproj -->
@@ -891,7 +935,7 @@ Four production projects, not nine. The compiler enforces most of the rule for f
 
 #### Entities and value objects
 
-A **value object** is defined by its values, not by an identity: two `Money(24.50, "GBP")` are interchangeable. It's immutable, and it validates itself, so a negative percentage simply can't exist. An **entity** has an identity that persists while its values change: a `PriceQuote` is the same quote whether it's issued or accepted.
+A **value object** is known by its values, not by an ID. Two `Money(24.50, "GBP")` objects can replace each other. A value object never changes, and it checks itself, so a negative percentage cannot exist. An **entity** has an ID that stays while its values change. A `PriceQuote` is the same quote whether it is issued or accepted.
 
 ```csharp
 // src/Pricing.Domain/Money.cs
@@ -950,7 +994,7 @@ public readonly record struct QuoteId(Guid Value)
 }
 ```
 
-The price list knows its entries and its volume tiers, and it protects its own rules: tiers must have increasing thresholds and increasing discounts, or Lavanya's tables would contradict themselves.
+The price list knows its entries and its volume tiers. It protects its own rules. Tier limits and discounts must both go up. If not, Lavanya's tables would disagree with each other.
 
 ```csharp
 // src/Pricing.Domain/PriceList.cs
@@ -998,7 +1042,7 @@ public sealed class PriceList
 }
 ```
 
-And here's the rule that took three weeks in month 2, now in nine lines of plain C#. The **order of steps is the business rule**, which is exactly what the stored procedure got wrong:
+This is the rule that took three weeks in month 2. Now it is nine lines of plain C#. The **order of the steps is the business rule**. That is exactly what the stored procedure got wrong:
 
 ```csharp
 // src/Pricing.Domain/PricingPolicy.cs
@@ -1018,7 +1062,7 @@ public static class PricingPolicy
 }
 ```
 
-The quote is an entity with a small lifecycle. It can expire, and once accepted it can't be accepted again:
+The quote is an entity with a short life cycle. It can expire. Once it is accepted, it cannot be accepted again:
 
 ```mermaid
 stateDiagram-v2
@@ -1085,7 +1129,7 @@ public sealed class PriceQuote
 
 #### The use case and its ports
 
-The application layer declares what it needs from the outside world, in its own words:
+The application layer says what it needs from the outside world, in its own words:
 
 ```csharp
 // src/Pricing.Application/Ports/IPricingPorts.cs
@@ -1225,9 +1269,14 @@ public sealed class PricingService(
 }
 ```
 
-> **Aha!** Look at what `PricingService` depends on: five interfaces it owns, plus `TimeProvider`, the time abstraction built into .NET since version 8. No `DbContext`, no `HttpClient`, no PayRail. That's the whole trick, and it's why the tests below don't need a database.
+> **Aha!** Look at what `PricingService` depends on: five interfaces that it owns, plus `TimeProvider`. `TimeProvider` is the clock abstraction built into .NET since version 8. There is no `DbContext`, no `HttpClient`, no PayRail. That is the whole method, and it is why the tests below do not need a database.
 
-> **Watch out!** "PayRail approved, then `SaveChangesAsync` failed" is still possible. The port hid the technology, not the distribution. NexusCommerce handles it with the same idempotency key (a retry of the accept returns PayRail's original authorisation) and a nightly reconciliation job that compares PayRail's authorisations with `PaymentPending` and `Issued` quotes. When the accept starts publishing events to other services, this becomes an outbox problem, covered in [Chapter 2](#dp-modular-monolith-ddd).
+> **Watch out!** This can still happen: "PayRail approved, then `SaveChangesAsync` failed". The port hid the technology, not the fact that two systems are involved. NexusCommerce handles it in two ways:
+>
+> - It uses the same idempotency key, so a retry of the accept returns PayRail's first authorisation.
+> - A nightly reconciliation (checking) job compares PayRail's authorisations with `PaymentPending` and `Issued` quotes.
+>
+> When accepting a quote starts to send events to other services, this becomes an outbox problem. [Chapter 2](#dp-modular-monolith-ddd) covers it.
 
 #### The EF Core adapter behind the repository port
 
@@ -1286,7 +1335,7 @@ internal sealed class EfQuoteRepository(PricingDbContext db) : IQuoteRepository
 }
 ```
 
-The price list adapter is where the legacy tables go to die. The 412-line stored procedure is gone, but its **tables** stay for now, because the catalogue admin screens still write to them. The adapter reads the old shape and builds a clean domain object, so the old shape never reaches the domain:
+The price list adapter is where the old tables end their life. The 412-line stored procedure is gone. Its **tables** stay for now, because the catalogue admin screens still write to them. The adapter reads the old shape and builds a clean domain object. So the old shape never reaches the domain:
 
 ```csharp
 // src/Pricing.Infrastructure/Persistence/SqlPriceListRepository.cs
@@ -1319,15 +1368,15 @@ internal sealed class SqlPriceListRepository(PricingDbContext db) : IPriceListRe
 }
 ```
 
-> **Aha!** This is the hexagonal pay-off at small scale. In year 1, these legacy tables move into a proper `pricing` schema owned by the Pricing module. Only this one adapter changes. In year 2, price lists move to Cosmos DB for the supplier portal. Again, one adapter.
+> **Aha!** This is the hexagonal benefit on a small scale. In year 1, these old tables move into a proper `pricing` schema that the Pricing module owns. Only this one adapter changes. In year 2, price lists move to Cosmos DB for the supplier portal. Again, only one adapter changes.
 
-Before deleting the stored procedure, Darshan ran both implementations side by side for a week on real traffic ("shadow mode") and compared every line. That's how the rounding bug in the war stories below was found **before** any buyer saw it.
+Before he deleted the stored procedure, Darshan ran both versions side by side for a week on real traffic ("shadow mode") and compared every line. This is how the team found the rounding bug in the war stories below **before** any buyer saw it.
 
-> 🔗 **Deep dive:** Pinning legacy behaviour with characterisation tests before you change it (here, the 412-line stored procedure) is covered in [Agentic SDLC · Ch 13 · Agents on legacy codebases — Step 2: characterisation tests before any change](#agentic-legacy/h-step-2-characterisation-tests-before-any-change).
+> 🔗 **Deep dive:** Before you change old code, you can record its behaviour with characterisation tests (here, the 412-line stored procedure). See [Agentic SDLC · Ch 13 · Agents on legacy codebases — Step 2: characterisation tests before any change](#agentic-legacy/h-step-2-characterisation-tests-before-any-change).
 
 #### The driving adapter: minimal API endpoints
 
-The endpoint's only jobs are HTTP concerns: read the buyer from the token, translate JSON to a request, translate the result to a status code.
+The endpoint handles only HTTP things. It reads the buyer from the token, turns JSON into a request, and turns the result into a status code.
 
 ```csharp
 // src/NexusCommerce.Api/Pricing/ClaimsPrincipalExtensions.cs — a C# 14 extension property
@@ -1392,11 +1441,11 @@ public sealed record QuoteLineDto(string Sku, int Quantity);
 public sealed record AcceptDto(string PaymentMethodToken);
 ```
 
-> **Watch out!** A real `AcceptAsync` must also check that the quote belongs to the caller's buyer. It's left out above to keep the example short, and it's exactly the kind of check that's easy to unit-test now that the use case has no infrastructure.
+> **Watch out!** A real `AcceptAsync` must also check that the quote belongs to the caller's buyer. This check is left out above to keep the example short. It is exactly the kind of check that is easy to unit-test now that the use case has no infrastructure.
 
 #### The composition root
 
-`Program.cs` is the only place that knows every concrete type. That's deliberate: it's the one spot where the whole graph is wired.
+`Program.cs` is the only place that knows every concrete type (real class). This is on purpose: it is the one place where everything is connected.
 
 ```csharp
 // src/NexusCommerce.Api/Program.cs
@@ -1457,7 +1506,7 @@ public static class PricingInfrastructureModule
 }
 ```
 
-The connection string carries no password. The app's managed identity is a database user:
+The connection string has no password. The app's managed identity is a user in the database:
 
 ```text
 Server=tcp:sql-nexus-prod.database.windows.net,1433;Database=nexus;Authentication=Active Directory Default;Encrypt=True;
@@ -1472,7 +1521,7 @@ GRANT SELECT ON SCHEMA::dbo TO [ca-nexus-api];         -- legacy tables, read-on
 
 #### Unit tests without a database
 
-This is what Lavanya was promised. The volume tier, the floor clamp and the rounding are all tested in plain xUnit, in milliseconds:
+This is what Lavanya was promised. The volume tier, the floor limit and the rounding are all tested in plain xUnit, in milliseconds:
 
 ```csharp
 // tests/Pricing.Domain.Tests/PricingPolicyTests.cs
@@ -1556,13 +1605,13 @@ public class AcceptQuoteTests
 }
 ```
 
-The in-memory doubles in `Pricing.TestDoubles` are a few lines each: a dictionary or a list behind the port, plus a `Saved` property so tests can inspect what the use case persisted.
+Each in-memory test double (simple stand-in) in `Pricing.TestDoubles` is only a few lines. It is a dictionary or a list behind the port, plus a `Saved` property so tests can see what the use case saved.
 
-The month-2 suite needed SQL Server and took 11 minutes. The new pricing suite has 140 tests and runs in **under two seconds** on a laptop. A handful of integration tests still run the EF Core adapter against a real Azure SQL-compatible database in CI, because adapters need testing too, just far less often.
+The month-2 tests needed SQL Server and took 11 minutes. The new pricing tests are 140 tests and run in **under two seconds** on a laptop. A few integration tests still run the EF Core adapter against a real database that works like Azure SQL, in CI. Adapters need testing too, but much less often.
 
 #### Architecture tests that enforce the dependency rule
 
-Project references stop the Domain project from referencing EF Core. They don't stop someone adding a PayRail `using` to a use case "just for a quick fix", because Application could gain a package reference in one line. The build has to say no:
+Project references stop the Domain project from using EF Core. They do not stop someone from adding a PayRail `using` to a use case "only for a quick fix". This is because the Application project could get a package reference with one line. The build must say no:
 
 ```csharp
 // tests/Architecture.Tests/DependencyRuleTests.cs
@@ -1609,11 +1658,11 @@ public class DependencyRuleTests
 }
 ```
 
-> 🔗 **Deep dive:** Architecture tests for **module** boundaries (Ordering may only use Catalog's contracts) are introduced in [Services · Ch 2 · Breaking the monolith — Step 2: enforce the boundaries with architecture tests](#services-breaking-monolith/h-step-2-enforce-the-boundaries-with-architecture-tests). The tests above guard **layer** boundaries inside one module; [Chapter 2](#dp-modular-monolith-ddd) combines both.
+> 🔗 **Deep dive:** [Services · Ch 2 · Breaking the monolith — Step 2: enforce the boundaries with architecture tests](#services-breaking-monolith/h-step-2-enforce-the-boundaries-with-architecture-tests) introduces architecture tests for **module** boundaries (Ordering may only use Catalog's contracts). The tests above protect **layer** boundaries inside one module. [Chapter 2](#dp-modular-monolith-ddd) uses both.
 
 #### Deploying it: Container Apps or App Service, Azure SQL and Key Vault
 
-The architecture inside the container doesn't change the hosting. NexusCommerce runs the whole monolith, clean pricing core and layered admin screens alike, as **one container**:
+The architecture inside the container does not change the hosting. NexusCommerce runs the whole monolith as **one container**. This includes the clean pricing core and the layered admin screens:
 
 ```mermaid
 flowchart LR
@@ -1630,7 +1679,7 @@ flowchart LR
   ca -->|"PayRail adapter only"| payrail
 ```
 
-On Container Apps, the PayRail key is a container app secret that **references** Key Vault, so rotating it in Key Vault doesn't need a new image:
+On Container Apps, the PayRail key is a container app secret that **points to** Key Vault. So you can change the key in Key Vault without a new image:
 
 ```bicep
 // infra/nexus-api.bicep (excerpt; check the API version you deploy with)
@@ -1671,17 +1720,17 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = {
 }
 ```
 
-Two things to set up outside this file: grant the app's identity the *Key Vault Secrets User* role on the vault, and create its Azure SQL user as shown earlier. Then remove the `AddAzureKeyVault` call from `Program.cs` if you go this route; you only need one of the two mechanisms.
+Set up two more things outside this file. Give the app's identity the *Key Vault Secrets User* role on the vault. Create its Azure SQL user as shown earlier. If you choose this way, remove the `AddAzureKeyVault` call from `Program.cs`. You need only one of the two ways.
 
-On **App Service**, the same idea is an app setting whose value is a Key Vault reference, `@Microsoft.KeyVault(SecretUri=https://kv-nexus-prod.vault.azure.net/secrets/PayRail--ApiKey/)`, resolved with the app's managed identity. Use deployment slots for zero-downtime releases.
+On **App Service**, the same idea is an app setting whose value is a Key Vault reference: `@Microsoft.KeyVault(SecretUri=https://kv-nexus-prod.vault.azure.net/secrets/PayRail--ApiKey/)`. The app's managed identity reads it. Use deployment slots to release with no downtime.
 
-> 🔗 **Deep dive:** Choosing between App Service and Container Apps is covered in [Services · Ch 8 · Where do services live? — 3. Azure Container Apps: the serviced apartment](#services-compute/h-3-azure-container-apps-the-serviced-apartment), and managed identities in [Services · Ch 10 · Security, secrets and governance — Step 1: a managed identity for every service](#services-security/h-step-1-a-managed-identity-for-every-service).
+> 🔗 **Deep dive:** [Services · Ch 8 · Where do services live? — 3. Azure Container Apps: the serviced apartment](#services-compute/h-3-azure-container-apps-the-serviced-apartment) helps you choose between App Service and Container Apps. Managed identities are in [Services · Ch 10 · Security, secrets and governance — Step 1: a managed identity for every service](#services-security/h-step-1-a-managed-identity-for-every-service).
 
-**What changed, in numbers.** Lavanya's next rule, a "first order from a new supplier gets free delivery" flag, took **two days** including review. The PayRail v7 upgrade in year 1 changed **three files** in one folder. And Himani got her answer: "The 4% discount cost three weeks because it lived in the database. Now it lives in nine lines of C# with tests."
+**What changed, in numbers.** Lavanya's next rule was "the first order from a new supplier gets free delivery". It took **two days**, including review. The PayRail v7 upgrade in year 1 changed **three files** in one folder. And Himani got her answer: "The 4% discount cost three weeks because it lived in the database. Now it is nine lines of C# with tests."
 
 ## How these patterns combine
 
-The three patterns aren't rivals you pick between once. A healthy codebase uses **several at once**, chosen per area, and they compose cleanly with the patterns in later chapters.
+You do not choose one of the three patterns once for everything. A healthy codebase uses **several at once**, chosen for each area. They work well together, and with the patterns in later chapters.
 
 ```mermaid
 flowchart TB
@@ -1704,57 +1753,68 @@ flowchart TB
 
 How they fit together:
 
-- **Clean plus hexagonal is the default for a rich core.** Clean gives you the inner layering (entities, use cases). Hexagonal gives you the vocabulary for the edges (driving vs driven ports, adapters, fakes).
-- **Layered sits alongside, not underneath.** The supplier admin screens and reports stay simple in the same deployable. Mixing styles per area is a sign of judgement, not inconsistency.
-- **Driven adapters are where later patterns attach.** The PayRail adapter grows a resilience pipeline ([Chapter 9](#dp-resilience)); the LedgerPro adapter grows into an anti-corruption layer ([Chapter 6](#dp-strangler-acl)); a repository adapter can switch from SQL to Cosmos DB ([Chapter 5](#dp-sharding-index-static)).
-- **Reads can bypass the domain entirely.** Once the reporting views struggle, they become CQRS read models ([Chapter 4](#dp-cqrs-event-sourcing)), and those never needed entities in the first place.
-- **Each module picks its own internal style.** In [Chapter 2](#dp-modular-monolith-ddd), Pricing and Orders are clean, while Supplier Onboarding stays layered, inside one modular monolith.
+- **Clean plus hexagonal is the normal choice for a rich core.** Clean gives you the inside layers (entities, use cases). Hexagonal gives you the words for the edges (driving and driven ports, adapters, fakes).
+- **Layered lives beside it, not under it.** The supplier admin screens and reports stay simple in the same deployable. Using different styles in different areas shows good judgement. It is not a lack of consistency.
+- **Later patterns attach to driven adapters.** The PayRail adapter gets a resilience pipeline ([Chapter 9](#dp-resilience)). The LedgerPro adapter grows into an anti-corruption layer ([Chapter 6](#dp-strangler-acl)). A repository adapter can change from SQL to Cosmos DB ([Chapter 5](#dp-sharding-index-static)).
+- **Reads can skip the domain completely.** When the reporting views become too slow, they become CQRS read models ([Chapter 4](#dp-cqrs-event-sourcing)). Those never needed entities.
+- **Each module chooses its own inside style.** In [Chapter 2](#dp-modular-monolith-ddd), Pricing and Orders are clean, and Supplier Onboarding stays layered, all inside one modular monolith.
 
-> **Aha!** The architecture of a system isn't one style. It's a **map** of which style applies where, and why. Write that map down. The quadrant chart above, pinned to the wiki, saved NexusCommerce from two "let's make everything clean" proposals in year 1.
+> **Aha!** A system does not have only one style. Its architecture is a **map** that shows which style is used where, and why. Write that map down. The quadrant chart above was put on the team wiki. In year 1, it stopped two proposals to "make everything clean".
 
 ## Production guardrails
 
 - [ ] Each module or area has a written decision: layered, hexagonal or clean, and **why**.
-- [ ] Domain projects have **no package references** except, at most, tiny utility libraries.
-- [ ] Every vendor SDK is referenced from **exactly one adapter folder**, enforced by an architecture test.
-- [ ] Ports speak the application's language: domain types in, application-owned result types out. No vendor types.
-- [ ] Network-backed ports return an explicit **unknown** outcome, and the use case never guesses.
-- [ ] Every outbound call carries an **idempotency key** if the remote side supports one, and retries are disabled where it doesn't.
-- [ ] Ports are designed around use cases, with batch calls instead of per-row calls.
-- [ ] Fakes exist for every driven port used in use-case tests, and integration tests cover each real adapter.
-- [ ] Architecture tests run in CI and **fail the build** on a dependency-rule violation.
-- [ ] Mapping is hand-written and lives at the boundary; no runtime "magic" mapping in the domain.
-- [ ] CRUD and reporting areas are **allowed** to stay simple, and reviewers don't demand ceremony there.
-- [ ] Secrets come from Key Vault through a managed identity; database connections use Entra authentication, not passwords.
-- [ ] Before deleting legacy logic (stored procedures), run old and new side by side and compare outputs.
+- [ ] Domain projects have **no package references**, except perhaps very small helper libraries.
+- [ ] Every vendor SDK is used from **exactly one adapter folder**, and an architecture test enforces this.
+- [ ] Ports speak the application's language: domain types go in, and your own result types come out. No vendor types.
+- [ ] Ports that use the network return a clear **unknown** outcome, and the use case never guesses.
+- [ ] Every outgoing call carries an **idempotency key** if the other side supports one. Where it does not, retries are turned off.
+- [ ] Ports are designed around use cases, with batch calls instead of one call per row.
+- [ ] There are fakes for every driven port used in use-case tests. Integration tests cover each real adapter.
+- [ ] Architecture tests run in CI and **stop the build** if the dependency rule is broken.
+- [ ] Mapping is written by hand and lives at the boundary. No automatic "magic" mapping in the domain.
+- [ ] CRUD and reporting areas **may** stay simple, and reviewers do not ask for extra structure there.
+- [ ] Secrets come from Key Vault through a managed identity. Database connections use Entra authentication, not passwords.
+- [ ] Before you delete old logic (stored procedures), run old and new side by side and compare the results.
 
 ## War stories
 
-> **Production war story: the penny that wasn't.** During the week of shadow mode, Darshan's comparison job flagged **0.3% of quote lines** where the new engine differed from the stored procedure by exactly one penny. The cause: .NET's `Math.Round` and `decimal.Round` default to **banker's rounding** (round half to even), while T-SQL's `ROUND` rounds half away from zero. A line at £10.125 became £10.12 in C# and £10.13 in SQL. Neither is wrong, but suppliers' contracts were written against the old behaviour. The fix was one explicit `MidpointRounding.AwayFromZero` in `Money.Round()` and a test named after the bug. **Lesson:** when you move rules out of a database, move the rounding rules too, and write them down.
+> **Production war story: the penny that wasn't.** During the week of shadow mode, Darshan's compare job found that **0.3% of quote lines** differed. The new engine and the stored procedure differed by exactly one penny.
+>
+> - The cause: .NET's `Math.Round` and `decimal.Round` use **banker's rounding** by default (a half goes to the even number). T-SQL's `ROUND` sends a half away from zero.
+> - A line at £10.125 became £10.12 in C# and £10.13 in SQL.
+> - Neither is wrong, but suppliers' contracts were written for the old behaviour.
+> - The fix was one clear `MidpointRounding.AwayFromZero` in `Money.Round()`, and a test named after the bug.
+>
+> **Lesson:** when you move rules out of a database, move the rounding rules too, and write them down.
 
-> **Production war story: the port that leaked.** The first version of `IPaymentGateway` returned `PayRail.Sdk.PaymentIntent` "to save mapping code". It survived review because it lived in the right folder. When PayRail v7 renamed `PaymentIntent.Status` values, **17 files** in the application layer failed to compile, almost as bad as the original 40. The port was rewritten with the three-outcome `PaymentAuthorisation`, and the `Only_the_PayRail_adapter_touches_the_PayRail_SDK` architecture test was added the same afternoon. **Lesson:** a port that exposes vendor types is just a longer path to the vendor.
+> **Production war story: the port that leaked.** The first version of `IPaymentGateway` returned `PayRail.Sdk.PaymentIntent` "to save mapping code". It passed review because it was in the right folder. Then PayRail v7 renamed the `PaymentIntent.Status` values. **17 files** in the application layer stopped compiling, almost as bad as the first 40. The team rewrote the port with the three-outcome `PaymentAuthorisation`. The same afternoon, they added the `Only_the_PayRail_adapter_touches_the_PayRail_SDK` architecture test. **Lesson:** a port that shows vendor types is only a longer path to the vendor.
 
-> **Production war story: nine projects for a notes field.** The supplier notes feature described in the boundaries section is a pattern seen across the industry: clean architecture templates applied to CRUD. The cost isn't the initial build; it's every change afterwards, and the onboarding time for each new developer who has to learn where things go. NexusCommerce now has a lightweight rule in its pull request template: "If this feature has no business rule beyond validation, it doesn't get its own Domain project."
+> **Production war story: nine projects for a notes field.** The supplier notes feature in the boundaries section is a pattern seen across the industry: clean architecture templates used for CRUD. The cost is not the first build. It is every change after that, and the time each new developer needs to learn where things go. NexusCommerce now has a short rule in its pull request template: "If this feature has no business rule except input checks, it does not get its own Domain project."
 
 ## Interview corner
 
-1. **What's the difference between layered and hexagonal architecture?** In layered architecture, dependencies point down towards the data layer, so business logic depends on persistence. In hexagonal architecture, there's only inside and outside: the application defines ports in its own language and adapters on the outside implement them, so the business logic depends on nothing. Practice the follow-ups in [Interview bank · Junior and mid-level](#dp-interview-junior).
-2. **What's a driving port vs a driven port? Give an example of each.** A driving (primary) port is how the outside world asks the application to do something, such as a `QuoteAsync` use case called by an HTTP endpoint or a test. A driven (secondary) port is something the application needs from outside, such as `IPaymentGateway` implemented by a PayRail adapter. Driving adapters call the core; the core calls driven ports.
-3. **When would you NOT use clean architecture?** For CRUD screens, reporting, prototypes and small internal tools, where there are no real business rules to protect. The project count, mapping and indirection cost more than they save. A good answer names the anaemic-domain trap and says you can mix styles per module. See [Interview bank · Senior](#dp-interview-senior).
-4. **A payment provider's SDK upgrade touches 40 files. How do you fix the architecture, not just the upgrade?** Introduce a driven port in business language with an application-owned result type (including an "unknown" outcome), move all SDK use into one adapter, add an architecture test that only that adapter may reference the SDK, and migrate call sites behind the port before the upgrade, so the upgrade itself becomes a one-folder change.
-5. **How do ports and adapters relate to microservices?** The same port can be backed by an in-process adapter now and a network adapter later, so the core doesn't change when a module becomes a service. But the port's contract must already be network-honest: idempotency, timeouts and unknown outcomes. That design judgement is a classic principal-level question in [Interview bank · Principal and architect](#dp-interview-principal).
+1. **What's the difference between layered and hexagonal architecture?** In layered architecture, dependencies point down to the data layer, so business logic depends on the database. In hexagonal architecture, there is only inside and outside. The application defines ports in its own language, and adapters outside implement them. So the business logic depends on nothing outside. Practise the follow-ups in [Interview bank · Junior and mid-level](#dp-interview-junior).
+2. **What's a driving port vs a driven port? Give an example of each.** A driving (primary) port is how the outside asks the application to do something. An example is a `QuoteAsync` use case called by an HTTP endpoint or a test. A driven (secondary) port is something the application needs from outside. An example is `IPaymentGateway`, implemented by a PayRail adapter. Driving adapters call the core. The core calls driven ports.
+3. **When would you NOT use clean architecture?** For CRUD screens, reports, prototypes and small internal tools, where there are no real business rules to protect. The number of projects, the mapping and the extra steps cost more than they save. A good answer names the anaemic-domain trap and says you can mix styles per module. See [Interview bank · Senior](#dp-interview-senior).
+4. **A payment provider's SDK upgrade touches 40 files. How do you fix the architecture, not just the upgrade?**
+   - Add a driven port in business language with your own result type, including an "unknown" outcome.
+   - Move all SDK use into one adapter.
+   - Add an architecture test: only that adapter may use the SDK.
+   - Move the callers behind the port before the upgrade. Then the upgrade changes only one folder.
+5. **How do ports and adapters relate to microservices?** The same port can use an adapter in the same process now and a network adapter later. So the core does not change when a module becomes a service. But the port's contract must already be honest about networks: idempotency, timeouts and unknown outcomes. This design judgement is a classic principal-level question in [Interview bank · Principal and architect](#dp-interview-principal).
 
 ## Key takeaways
 
-- All three styles are about **dependency direction**. Layered points at the database; hexagonal and clean point at the business rules.
-- **Hexagonal** gives you the vocabulary for the edges: driving and driven ports, adapters and fakes. **Clean** gives you the inner layering: entities and use cases, and the dependency rule. **Onion** is the same family.
+- All three styles are about the **direction of dependencies**. Layered points at the database. Hexagonal and clean point at the business rules.
+- **Hexagonal** gives you the words for the edges: driving and driven ports, adapters and fakes. **Clean** gives you the inside layers: entities, use cases and the dependency rule. **Onion** is the same family.
 - A port must speak the **application's** language. A port that returns vendor types protects nothing.
-- Design network-backed ports for the network from day one: idempotency keys and an explicit **unknown** outcome.
-- Clean architecture pays off for **rich, volatile, long-lived** rules. It's a tax on CRUD, reporting and prototypes, and nine projects for a notes field is a real anti-pattern.
-- Mixing styles in one codebase is good architecture when each choice is deliberate and written down.
+- Design ports that use the network for the network from the first day: idempotency keys and a clear **unknown** outcome.
+- Clean architecture is worth it for **rich, changing, long-lived** rules. It is an extra cost on CRUD, reports and prototypes. Nine projects for a notes field is a real anti-pattern.
+- Mixing styles in one codebase is good architecture when each choice is made on purpose and written down.
 - Enforce the rule in the **build** with project references and NetArchTest, not in a wiki.
-- Hosting is orthogonal: the same clean module runs on Container Apps or App Service, with Azure SQL and Key Vault through managed identity.
-- Next: turn each area into a strictly bounded module with its own model of "Customer" in [Chapter 2](#dp-modular-monolith-ddd). For the whole track at a glance, see the [pattern boundaries cheat sheet](#dp-cheatsheet) and [the NexusCommerce story](#dp-story).
+- Hosting is a separate choice. The same clean module runs on Container Apps or App Service, with Azure SQL and Key Vault through managed identity.
+- Next: turn each area into a strictly bounded module with its own model of "Customer" in [Chapter 2](#dp-modular-monolith-ddd). To see the whole track on one page, read the [pattern boundaries cheat sheet](#dp-cheatsheet) and [the NexusCommerce story](#dp-story).
 
 ## Sources
 

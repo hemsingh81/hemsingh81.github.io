@@ -2,12 +2,41 @@
 title: Chapter 3 · The saga pattern: choreography vs orchestration
 track: Design Patterns
 date: 2026-12-02
-summary: When NexusCommerce's checkout half-failed across Orders, Credit, Payments and Inventory, the team learned to design sagas deliberately, with compensations, a late pivot, isolation countermeasures and a Durable Functions orchestrator where a chain of seven event handlers used to be.
+summary: NexusCommerce's checkout failed half-way across Orders, Credit, Payments and Inventory. The team then learned to design sagas on purpose, with undo steps, a late point of no return, isolation protections, and a Durable Functions orchestrator instead of a chain of seven event handlers.
 ---
 
 ## In short
 
-A **saga** replaces one big database transaction with a chain of small local ones, each paired with a **compensation** that undoes it in business terms. You can run that chain by **choreography** (services react to each other's events) or by **orchestration** (one coordinator tells each service what to do). This chapter is about the decisions the basic tutorials skip: where the **pivot** goes, how to survive the missing **isolation**, when choreography turns into spaghetti, and when a saga is the wrong tool altogether.
+A **saga** replaces one big database transaction with a chain of small local ones. Each step has a **compensation**, a business action that cancels it. You can run the chain in two ways:
+
+- **Choreography**: services react to each other's events.
+- **Orchestration**: one coordinator (controller) tells each service what to do.
+
+This chapter is about the choices that basic tutorials leave out:
+
+- where to put the **pivot** (the point of no return);
+- how to live without **isolation** (others can see half-finished work);
+- when choreography turns into a tangle;
+- when a saga is the wrong tool.
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Saga | One business action done as several small transactions in a row |
+| Local transaction | A transaction inside one service's own database |
+| Compensation | A new action that cancels the effect of an earlier step |
+| Pivot | The go or no-go step; after it, the saga must finish |
+| Orchestrator | One controller that tells each service what to do next |
+| Choreography | Services react to each other's events, with no controller |
+| Isolation | Others cannot see work that is not finished |
+| Idempotent | Safe to repeat: doing it twice gives the same result as once |
+| Authorise | The bank holds money on a card but does not take it yet |
+| Capture | Actually taking the held money |
+| Void | Cancelling a hold before the money is taken |
+| Credit hold | Part of a buyer's credit limit that is set aside for an order |
+| Event | A message that says something happened |
+| Correlation ID | One ID that follows a request across services |
 
 > **Related tracks:** [Finance Domain: Ch 1 · How money actually moves: payment rails, clearing and settlement](#fin-payments); [Finance Domain: Ch 9 · Pre-trade risk, post-trade settlement and market protections](#fin-risk-settlement).
 
@@ -15,13 +44,18 @@ A **saga** replaces one big database transaction with a chain of small local one
 
 ### Monday 08:47, year 1: the spring restock
 
-It's a Monday in month 11. **Trisha**, procurement manager for a national hardware-store chain with 140 stores, submits the order her team has been building for a week: **NX-40217**, 1,860 lines from 23 suppliers, £214,800. It's the spring painting season, and a big share of it is exterior primer and masonry paint from **Prerna**'s small paint company.
+It is a Monday in month 11. **Trisha**, buying manager for a national hardware-store chain with 140 stores, sends the order that her team built over a week. It is **NX-40217**: 1,860 lines from 23 suppliers, £214,800. It is the spring painting season. A large part of the order is outdoor primer and wall paint from **Prerna**'s small paint company.
 
-NexusCommerce's payment rule comes from **Lavanya Kamath**, head of product: an order goes on the buyer's **trade credit** up to the available limit, and anything above the limit is charged to the company card on file through **PayRail**. Trisha has £196,350 of available credit, so £18,450 goes on the card.
+**Lavanya Kamath**, head of product, set NexusCommerce's payment rule:
 
-Since month 9, checkout hasn't been one transaction. **Darshan Rane**'s team carefully extracted Orders, Credit, Payments and Inventory from the modular monolith of [Chapter 2](#dp-modular-monolith-ddd). Each service owns its own database. To keep them "loosely coupled", the team agreed on a simple rule: **nobody calls anybody; everyone reacts to events.** Each team owns its handler. Nobody owns the flow.
+- An order first uses the buyer's **trade credit** (pay later), up to the available limit.
+- Anything above the limit is charged to the company card on file, through **PayRail**.
 
-Here is what happened in the next four seconds:
+Trisha has £196,350 of available credit, so £18,450 goes on the card.
+
+Since month 9, checkout has not been one transaction. **Darshan Rane**'s team carefully moved Orders, Credit, Payments and Inventory out of the modular monolith from [Chapter 2](#dp-modular-monolith-ddd). Each service owns its own database. To keep them "loosely coupled" (not tightly tied), the team agreed on one simple rule: **nobody calls anybody; everyone reacts to events.** Each team owns its own handler. Nobody owns the whole flow.
+
+This is what happened in the next four seconds:
 
 | Time | Handler | What it did |
 |---|---|---|
@@ -35,42 +69,47 @@ Here is what happened in the next four seconds:
 
 ### 08:47:16: the event nobody was listening for
 
-`StockReservationFailed` went to the `order-events` topic. The topic had six subscriptions. None of them filtered for that event type.
+`StockReservationFailed` went to the `order-events` topic. The topic had six subscriptions. None of them asked for that type of event.
 
 - **Credit** released holds only on `OrderCancelled`.
 - **Payments** refunded only on `OrderCancelled`.
 - **Orders** set an order to `Failed` only on `PaymentFailed`.
 - Nobody published `OrderCancelled`, because nobody had decided that a stock failure **was** a cancellation.
 
-So NX-40217 sat in `Processing`. The card was **captured**, not just authorised. The £196,350 credit hold sat there too, until a safety-net job added in month 9 expired it after **72 hours**.
+So NX-40217 stayed in `Processing`. The card was **captured** (money taken), not only authorised. The £196,350 credit hold also stayed. A safety-net job added in month 9 removed it only after **72 hours**.
 
 ### Tuesday 10:30: the call
 
 Trisha phoned **Lavanya** directly.
 
-"Your system charged our card £18,450 yesterday morning. The order still says Processing. And this morning my store managers can't place a single restock order, because your platform says our credit line is full. What is going on?"
+"Your system charged our card £18,450 yesterday morning. The order still says Processing. And this morning my store managers cannot place a single restock order, because your platform says our credit line is full. What is happening?"
 
-Lavanya muted the call and turned to the room. "A credit hold isn't a charge, but for a wholesale buyer it's worse than one. It's **oxygen**. Her 140 stores can't buy anything until it's released."
+Lavanya muted the call and turned to the room. "A credit hold is not a charge. But for a wholesale buyer it is worse than a charge. It is like **oxygen**. Her 140 stores cannot buy anything until it is released."
 
 ### Tuesday to Wednesday: the hunt through seven handlers
 
-**Darshan** took the investigation. He had **Application Insights**, but two of the seven handlers didn't propagate the correlation ID, so the trace broke in the middle. He rebuilt the story from timestamps in four services' logs. It took him **11 hours**.
+**Darshan** investigated. He had **Application Insights**. But two of the seven handlers did not pass on the correlation ID, so the trace broke in the middle. He rebuilt the story from the times in the logs of four services. It took him **11 hours**.
 
 He found more than Trisha's order:
 
-- **41 orders** stuck the same way that month, with **£2.3 million** of buyer credit held against orders that would never ship.
-- **9 card captures** to refund. **Himani Ranade**, the CFO, pointed out that PayRail doesn't return its processing fee on a refund. "So every one of these costs us money twice: the fee, and the phone call."
-- One order from month 10 that had produced **1,412 events** in six minutes. Pricing had started listening to `CreditReserved` (to apply an early-payment discount), which published `OrderRepriced`, which Credit listened to (to resize the hold), which published `CreditReserved` again. A loop. A dedupe guard in Payments had stopped it from charging the card 700 times. Luck, not design.
+- **41 orders** were stuck in the same way that month. **£2.3 million** of buyer credit was held for orders that would never be sent.
+- **9 card captures** had to be refunded. **Himani Ranade**, the CFO, pointed out that PayRail does not give back its processing fee on a refund. "So every one of these costs us twice: the fee, and the phone call."
+- One order from month 10 had created **1,412 events** in six minutes. It was a loop:
+  - Pricing had started to listen to `CreditReserved` (to give an early-payment discount).
+  - That published `OrderRepriced`.
+  - Credit listened to it (to change the size of the hold) and published `CreditReserved` again.
 
-**Charu Bedi**, the SRE lead, summed it up at Wednesday's stand-up. "I can prove every message was delivered. I can't tell you what checkout **is**."
+  A guard against repeats in Payments stopped it from charging the card 700 times. That was luck, not design.
 
-**Ritesh Dutta**, who'd joined during the modular-monolith work, asked the question everybody had been avoiding. "Sorry if this is basic. Which service decides that an order has **failed**?"
+**Charu Bedi**, the SRE lead, summed it up at Wednesday's stand-up (short daily meeting). "I can prove that every message was delivered. I cannot tell you what checkout **is**."
+
+**Ritesh Dutta** had joined during the modular-monolith work. He asked the question that everyone had avoided. "Sorry if this is basic. Which service decides that an order has **failed**?"
 
 Nobody answered, because the answer was "none of them".
 
 ### Wednesday's whiteboard
 
-You drew the event flow on the whiteboard. Here it is, cycle and all:
+You drew the flow of events on the whiteboard. Here it is, with the loop:
 
 ```mermaid
 flowchart LR
@@ -96,15 +135,15 @@ flowchart LR
   INV -.->|"failure path"| VOID
 ```
 
-**Vaibhav Kulshreshtha**, the CTO, looked at it for a long time. "I'm not approving a rewrite of checkout. But by Friday I want one sentence on this board: **who owns checkout?**"
+**Vaibhav Kulshreshtha**, the CTO, looked at it for a long time. "I am not approving a rewrite of checkout. But by Friday I want one sentence on this board: **who owns checkout?**"
 
-Three structural mistakes sat on that whiteboard, and they map onto the three big ideas of this chapter:
+The whiteboard showed three design mistakes. They match the three big ideas of this chapter:
 
-1. **The money moved first.** The hardest step to undo (capturing a card) ran **before** the easiest one to fail (reserving stock). That's a pivot-placement problem.
-2. **Failure had no owner.** Compensations existed only for an event nobody sent. That's a coordination problem: choreography without a map.
-3. **Other orders saw half-finished work.** Trisha's next orders were rejected because they read a credit hold that should never have survived. That's an isolation problem.
+1. **The money moved first.** The hardest step to undo (capturing a card) ran **before** the step most likely to fail (reserving stock). This is a problem of where the pivot is.
+2. **Nobody owned failure.** Undo steps existed only for an event that nobody sent. This is a coordination problem: choreography without a map.
+3. **Other orders saw half-finished work.** Trisha's next orders were rejected because they saw a credit hold that should not still exist. This is an isolation problem.
 
-The rest of this chapter takes each one apart.
+The rest of this chapter looks at each one.
 
 ```mermaid
 journey
@@ -126,34 +165,41 @@ journey
 
 ### The core mechanics
 
-**The 1987 idea.** In 1987, Hector Garcia-Molina and Kenneth Salem published a short paper called *Sagas*. Their problem wasn't microservices, which didn't exist. It was **long-lived transactions** inside one database: a transaction that runs for hours holds its locks for hours and blocks everyone else.
+**The 1987 idea.** In 1987, Hector Garcia-Molina and Kenneth Salem wrote a short paper called *Sagas*. Their problem was not microservices, which did not exist yet. It was **long transactions** inside one database. A transaction that runs for hours keeps its locks for hours and blocks everyone else.
 
-Their proposal was simple and radical:
+Their idea was simple and bold:
 
-- Split the long transaction into a sequence of smaller transactions, **T1, T2, … Tn**, each of which commits on its own and releases its locks.
-- For each one, write a **compensating transaction**, **C1, C2, …**, that semantically undoes it.
-- Guarantee one of two outcomes: either **T1 … Tn** all run, or **T1 … Tj** run followed by **Cj … C1**. Nothing in between survives.
+- Split the long transaction into a list of smaller transactions, **T1, T2, … Tn**. Each one commits on its own and releases its locks.
+- For each one, write a **compensating transaction**, **C1, C2, …**, that cancels its effect in business terms.
+- Promise one of two results. Either **T1 … Tn** all run. Or **T1 … Tj** run, followed by **Cj … C1**. Nothing in between remains.
 
-Thirty years later, microservices rediscovered the idea for a different reason. The problem isn't that locks last too long. It's that there's **no shared database to lock at all**.
+Thirty years later, microservices found the idea again, for a different reason. The problem is not that locks last too long. The problem is that **there is no shared database to lock at all**.
 
-> 🔗 **Deep dive:** The basics (why two-phase commit isn't used across services, and what a compensation is) are already covered in [Services · Ch 5 · Idempotency, retries and sagas — Transactions: from ACID to sagas](#services-resilience/h-transactions-from-acid-to-sagas) and [Services · Ch 5 · Idempotency, retries and sagas — The Saga pattern](#services-resilience/h-the-saga-pattern). This chapter assumes you've seen them and goes into design decisions and boundaries.
+> 🔗 **Deep dive:** [Services · Ch 5 · Idempotency, retries and sagas — Transactions: from ACID to sagas](#services-resilience/h-transactions-from-acid-to-sagas) and [Services · Ch 5 · Idempotency, retries and sagas — The Saga pattern](#services-resilience/h-the-saga-pattern) cover the basics: why two-phase commit is not used across services, and what a compensation is. This chapter expects you to know them. It goes into design choices and limits.
 
-**An everyday analogy: organising a trade conference.** You book the venue (deposit refundable until a month before), book the caterer (cancellable until a week before), print 2,000 name badges (can't be unprinted) and email the attendees (can't be unsent). No sensible organiser prints the badges first. You do the cheap, reversible things first, and the irreversible things only once everything reversible has succeeded. If the venue falls through, you cancel the caterer. You don't travel back in time; you take a **new action** that cancels the effect of the old one.
+**An everyday comparison: planning a trade conference.** You do these things:
 
-That's a saga: **a business transaction made of reversible steps, then one point of no return, then steps that can't fail for good.**
+- book the venue (the deposit is returned if you cancel a month before);
+- book the food company (you can cancel until a week before);
+- print 2,000 name badges (you cannot unprint them);
+- email the people coming (you cannot unsend the email).
 
-**The algorithm in plain English:**
+No sensible organiser prints the badges first. You do the cheap things that can be undone first. You do the things that cannot be undone only after all the others have worked. If the venue is lost, you cancel the food. You do not travel back in time. You take a **new action** that cancels the effect of the old one.
+
+That is a saga: **a business transaction made of steps that can be undone, then one point of no return, then steps that cannot fail for good.**
+
+**The steps in plain English:**
 
 1. **List the steps.** Each step is a local transaction inside one service's own database.
 2. **Write a compensation for each step** that can be undone: the business action that cancels its effect.
-3. **Order the steps** so cheap, reversible ones come first and the point of no return (the **pivot**) comes as late as possible.
-4. **Run one step at a time.** Each commits locally and records progress durably, so a crash doesn't lose the saga's place.
-5. **If a step fails before the pivot**, run the compensations for the completed steps in **reverse order**. This is *backward recovery*.
-6. **After the pivot, never go back.** Retry forward until the remaining steps succeed. This is *forward recovery*.
+3. **Order the steps** so that cheap steps that can be undone come first. The point of no return (the **pivot**) comes as late as possible.
+4. **Run one step at a time.** Each one commits locally and saves the progress safely. Then a crash does not lose the saga's place.
+5. **If a step fails before the pivot**, run the compensations for the finished steps in **reverse order**. This is called *backward recovery*.
+6. **After the pivot, never go back.** Retry until the other steps succeed. This is called *forward recovery*.
 7. **Make every step and every compensation idempotent**, because messages and retries repeat.
-8. **Show the in-between states honestly**, to users and to other operations, because other people can see them.
+8. **Show the in-between states honestly**, to users and to other actions, because other people can see them.
 
-Here's NX-40217 as it should have gone: a failure at the third step undoes the first two, in reverse, and never touches the card.
+This is how NX-40217 should have gone. A failure at the third step undoes the first two, in reverse order, and never touches the card.
 
 ```mermaid
 sequenceDiagram
@@ -176,55 +222,55 @@ sequenceDiagram
   Note over P: Never called, so nothing to refund
 ```
 
-**What a saga gives you, and what it takes away.** Database people describe transactions with **ACID**: atomic, consistent, isolated, durable. A saga keeps three of the four, in a looser form:
+**What a saga gives you, and what it takes away.** Database people describe transactions with **ACID**: atomic (all or nothing), consistent (rules stay true), isolated (hidden until finished), durable (saved for good). A saga keeps three of the four, in a weaker form:
 
 | Property | Single database transaction | Saga |
 |---|---|---|
-| **Atomic** | The engine guarantees all or nothing | *Eventually* all or nothing, through compensations you write |
-| **Consistent** | Constraints checked at commit | Each service keeps its own invariants; cross-service rules hold only at the end |
-| **Isolated** | Others never see half-done work | **Lost.** Others can see and act on intermediate state |
-| **Durable** | Committed means committed | Each step is durable; the saga's progress must be made durable too |
+| **Atomic** | The database guarantees all or nothing | *In the end* all or nothing, through compensations that you write |
+| **Consistent** | Rules are checked at commit | Each service keeps its own rules. Rules across services are true only at the end. |
+| **Isolated** | Others never see half-done work | **Lost.** Others can see and act on half-done states. |
+| **Durable** | Committed means committed | Each step is durable. You must also save the saga's progress safely. |
 
-> **Aha!** A saga is "ACD without the I". Everything clever in the rest of this chapter (semantic locks, the pivot, commutative updates) exists to buy back some of the isolation you gave up.
+> **Aha!** A saga is "ACD without the I". Every clever idea later in this chapter (semantic locks, the pivot, commutative updates) tries to win back some of the isolation you gave up.
 
 ### Pattern boundaries
 
-**When to use it.** Reach for a saga when you see one of these exact triggers:
+**When to use it.** Use a saga when you see one of these signs:
 
 | Trigger | Why a saga fits |
 |---|---|
-| One business action must change data owned by **two or more services**, each with its own database | There's no shared transaction to commit |
-| An **external provider** takes part (PayRail, ShipWise, TaxCalc) | It will never join your transaction, even inside a monolith |
-| Some steps take **minutes to days** (credit approval, supplier confirmation) | You can't hold locks that long, which was the 1987 reason |
-| The business already thinks in **holds, reservations and cancellations** | The domain is naturally compensable; you're just writing it down |
+| One business action must change data owned by **two or more services**, each with its own database | There is no shared transaction to commit |
+| An **outside provider** takes part (PayRail, ShipWise, TaxCalc) | It will never join your transaction, even inside a monolith |
+| Some steps take **minutes to days** (credit approval, supplier confirmation) | You cannot keep locks that long. This was the 1987 reason. |
+| The business already talks about **holds, reservations and cancellations** | The business already knows how to undo. You only write it down. |
 
 **When NOT to use it.** These are the traps:
 
-- **All the data lives in one database.** If Orders, Credit and Inventory are modules of the same modular monolith ([Chapter 2](#dp-modular-monolith-ddd)) sharing one Azure SQL database, use a local transaction. A saga there is pure overhead.
-- **The rule must hold at every instant.** A double-entry ledger posting must balance *always*, not *eventually*. Keep both sides in one aggregate and one database.
-- **Two services always change together.** If every Orders change needs a matching Credit change, your service boundary is probably wrong. A saga treats the symptom; moving the boundary cures it.
-- **Nobody would ever compensate.** If the "compensation" for a step is "page an engineer", it isn't a saga step. It's a manual process pretending to be one.
+- **All the data is in one database.** Orders, Credit and Inventory may be modules of the same modular monolith ([Chapter 2](#dp-modular-monolith-ddd)) with one Azure SQL database. Then use a local transaction. A saga there is only extra work.
+- **The rule must be true at every moment.** A double-entry ledger posting (money records on two sides) must balance *always*, not *later*. Keep both sides in one aggregate and one database.
+- **Two services always change together.** If every Orders change needs a matching Credit change, your service boundary is probably wrong. A saga treats the sign. Moving the boundary fixes the cause.
+- **Nobody would ever compensate.** If the "compensation" for a step is "call an engineer", it is not a saga step. It is a manual process that pretends to be one.
 
 **Hard boundaries and trade-offs:**
 
 | Cost | What it means in practice |
 |---|---|
-| **No isolation** | Other requests see `PendingCheckout` orders and live credit holds. You need countermeasures (later in this chapter) |
-| **Compensations aren't undo** | A refund is not "never charged": fees stay, statements show both lines, the buyer notices |
-| **Latency adds up** | Four sequential steps at 300 ms each is 1.2 s before anyone waits for a human |
-| **Failure paths multiply** | Four steps give four failure points, plus failures *during* compensation. Each needs a test |
-| **Operations get harder** | You need saga state you can query, alerts on stuck sagas, and a parking place for failed compensations |
-| **Eventual consistency in the UI** | Buyers see "Confirming with suppliers…" instead of an instant yes |
+| **No isolation** | Other requests see `PendingCheckout` orders and live credit holds. You need protections (later in this chapter). |
+| **Compensations are not undo** | A refund is not the same as "never charged". Fees stay, statements show both lines, and the buyer notices. |
+| **Delays add up** | Four steps one after another at 300 ms each take 1.2 s, before anyone waits for a person |
+| **Failure paths multiply** | Four steps give four places to fail, plus failures *during* compensation. Each one needs a test. |
+| **Running it gets harder** | You need saga state you can query, alerts for stuck sagas, and a place to park failed compensations |
+| **The screen is not instantly final** | Buyers see "Confirming with suppliers…" instead of an instant yes |
 
-- The **number of steps** is your complexity dial. Three steps is pleasant. Eight steps is a project.
-- A saga makes the **business** visible in the architecture. That's good, but it means product and finance must agree on what each compensation means *before* you code it.
+- The **number of steps** sets how complex it is. Three steps is comfortable. Eight steps is a big project.
+- A saga makes the **business** visible in the design. This is good. But product and finance must agree what each compensation means *before* you code it.
 - Sagas **don't remove** the need for idempotency, outboxes and correlation IDs. They depend on all three.
 
-> **Boundary check:** If every participant in your "saga" shares one database, you don't have a saga problem. You have a missing `BEGIN TRANSACTION`.
+> **Boundary check:** If every part of your "saga" shares one database, you do not have a saga problem. You are missing a `BEGIN TRANSACTION`.
 
 ### Monolith vs distributed
 
-In the modular monolith of [Chapter 2](#dp-modular-monolith-ddd), checkout was one `SaveChanges` across the Orders, Credit and Inventory modules. The database did the hard work. But look closely and there was a **hidden saga** even then: PayRail was never inside that transaction.
+In the modular monolith of [Chapter 2](#dp-modular-monolith-ddd), checkout was one `SaveChanges` across the Orders, Credit and Inventory modules. The database did the hard work. But even then there was a **hidden saga**: PayRail was never inside that transaction.
 
 ```mermaid
 flowchart LR
@@ -247,28 +293,28 @@ flowchart LR
 
 | Aspect | Inside one process and one database | Across services |
 |---|---|---|
-| **Atomicity** | `COMMIT` or `ROLLBACK` | Compensations, run by you |
-| **Isolation** | Locks and isolation levels | Semantic locks and other countermeasures |
-| **Failure handling** | An exception unwinds everything | A failure must be *noticed*, *owned* and *compensated* |
-| **Progress tracking** | Not needed; it's one call | Durable saga state |
-| **The external provider** | Still outside: a mini-saga you probably didn't design | An explicit, designed step |
+| **Atomicity** | `COMMIT` or `ROLLBACK` | Compensations, which you run |
+| **Isolation** | Locks and isolation levels | Semantic locks and other protections |
+| **Failure handling** | An exception undoes everything | Someone must *notice*, *own* and *compensate* a failure |
+| **Progress tracking** | Not needed, because it is one call | Saga state saved safely |
+| **The outside provider** | Still outside: a small saga you probably did not design | A clear, designed step |
 | **Debugging** | One stack trace | Correlation IDs across services |
 
-> **Watch out!** The most common monolith version of this bug is calling PayRail **inside** an open database transaction. You hold locks for the length of an HTTP call, and if the commit then fails, the card is charged for an order that doesn't exist. Even in a monolith, capture payment *after* the commit, as a separate, compensable or pivot step.
+> **Watch out!** The most common monolith form of this bug is calling PayRail **inside** an open database transaction. You keep locks for as long as the HTTP call takes. If the commit then fails, the card is charged for an order that does not exist. Even in a monolith, capture payment *after* the commit, as a separate step that can be compensated, or as the pivot.
 
 ### Azure and C# implementation
 
-Before choosing choreography or orchestration, every participant needs the same **contract**. This is the part of a saga that doesn't change whichever coordination style you pick.
+Before you choose choreography or orchestration, every participant needs the same **contract** (agreed way of behaving). This part of a saga is the same with either style.
 
-**The plain-English algorithm for a participant:**
+**The steps for a participant:**
 
-1. Receive a command (`ReserveCredit`) carrying the saga ID, the correlation ID and an **idempotency key**.
-2. If the key has been seen before, return the stored reply. Don't do the work twice.
+1. Receive a command (`ReserveCredit`) with the saga ID, the correlation ID and an **idempotency key**.
+2. If you have seen the key before, return the saved reply. Do not do the work twice.
 3. Run the business rule inside **one local transaction**.
-4. Return a **business result** ("reserved" or "rejected because…"). Business answers are results, not exceptions; only technical failures throw, and only technical failures get retried.
-5. Record the reply against the idempotency key in the **same** transaction.
+4. Return a **business result** ("reserved" or "rejected because…"). Business answers are results, not exceptions. Only technical failures throw an exception, and only technical failures are retried.
+5. Save the reply under the idempotency key in the **same** transaction.
 
-> 🔗 **Deep dive:** Idempotency keys and the inbox table are already covered in detail in [Services · Ch 5 · Idempotency, retries and sagas — How an idempotency key works](#services-resilience/h-how-an-idempotency-key-works) and [Messaging · Ch 2 · Delivery, ordering and idempotency — The rules for idempotency keys](#messaging-delivery/h-the-rules-for-idempotency-keys). Here we only use them.
+> 🔗 **Deep dive:** [Services · Ch 5 · Idempotency, retries and sagas — How an idempotency key works](#services-resilience/h-how-an-idempotency-key-works) and [Messaging · Ch 2 · Delivery, ordering and idempotency — The rules for idempotency keys](#messaging-delivery/h-the-rules-for-idempotency-keys) cover idempotency keys and the inbox table. Here we only use them.
 
 The messages are small records. Every saga message carries the same three IDs:
 
@@ -294,7 +340,7 @@ public sealed record CreditOutcome(bool Reserved, Guid? HoldId, string? Reason)
 }
 ```
 
-The Credit service's handler is the same whether an orchestrator calls it over HTTP or a Service Bus subscription delivers it:
+The Credit service's handler is the same in both cases: an orchestrator calls it over HTTP, or a Service Bus subscription delivers the message to it.
 
 ```csharp
 // Credit/Application/ReserveCreditHandler.cs
@@ -331,36 +377,39 @@ app.MapPost("/credit/holds", async (ReserveCredit cmd, ReserveCreditHandler hand
    .RequireAuthorization("checkout-orchestrator");   // only the saga may place holds
 ```
 
-**Where the saga can run on Azure.** This is the decision the next two patterns help you make:
+**Where the saga can run on Azure.** The next two patterns help you make this choice:
 
 | Option | Coordination style | Choose it when | Watch out |
 |---|---|---|---|
-| **Service Bus topics** with the outbox | Choreography | 2–4 participants, linear, many independent listeners | No single place answers "where is NX-40217?" |
-| **Azure Functions** with **Durable Functions** (isolated worker) | Orchestration | Money, timeouts, human approval, 4+ steps | Determinism rules; versioning in-flight instances |
-| **Durable Task SDKs** on **Container Apps** or AKS | Orchestration | Same model, but you host containers rather than Functions | You run the workers |
-| **Service Bus sessions** as a lightweight state machine | Orchestration, hand-rolled | 3–4 linear steps, no extra engine | You write timers and compensations yourself |
-| **Logic Apps** | Orchestration, low-code | Integration-heavy flows with SaaS connectors | Harder to unit-test business logic |
+| **Service Bus topics** with the outbox | Choreography | 2–4 participants, a straight line of steps, many independent listeners | No single place answers "where is NX-40217?" |
+| **Azure Functions** with **Durable Functions** (isolated worker) | Orchestration | Money, timeouts, human approval, 4+ steps | Determinism rules (replay must give the same result). Changing versions while sagas are running. |
+| **Durable Task SDKs** on **Container Apps** or AKS | Orchestration | The same model, but you host containers instead of Functions | You run the workers |
+| **Service Bus sessions** as a small state machine | Orchestration, built by hand | 3–4 steps in a line, no extra engine | You write the timers and compensations yourself |
+| **Logic Apps** | Orchestration, low-code | Flows with many connections to online services | Business logic is harder to unit-test |
 
-> 🔗 **Deep dive:** The full comparison of orchestration engines (Dapr Workflow, MassTransit state machines, NServiceBus sagas and hand-rolled options) is already covered in [Messaging · Ch 8 · Poison messages, DLQs and sagas — 8. Other orchestration options on Azure](#messaging-failures/h-8-other-orchestration-options-on-azure). Check licence terms for the commercial libraries before you adopt one.
+> 🔗 **Deep dive:** [Messaging · Ch 8 · Poison messages, DLQs and sagas — 8. Other orchestration options on Azure](#messaging-failures/h-8-other-orchestration-options-on-azure) compares the orchestration engines (Dapr Workflow, MassTransit state machines, NServiceBus sagas and hand-built options). Check the licence terms of commercial libraries before you use one.
 
 ## Pattern: Choreography
 
 ### The core mechanics
 
-**Choreography** coordinates a saga with no coordinator. Each service subscribes to the events it cares about, does its local transaction, and publishes an event of its own. The flow is never written down in one place. It *emerges* from who listens to what.
+**Choreography** runs a saga with no coordinator. Each service listens for the events it cares about, does its local transaction, and publishes its own event. The flow is never written down in one place. It *appears* from who listens to what.
 
-**An everyday analogy: a domino run.** Nobody pushes the fifth domino. The fourth one does. It's elegant, cheap and fast, and it has two famous failure modes. If one domino is missing, the run stops silently, and nobody at the start knows (that was `StockReservationFailed`). And if someone arranges the dominoes in a ring, it never stops (that was Pricing and Credit).
+**An everyday comparison: a line of dominoes.** Nobody pushes the fifth domino. The fourth one does. It is neat, cheap and fast. It has two well-known ways to fail:
 
-**The algorithm in plain English:**
+- If one domino is missing, the line stops silently, and nobody at the start knows. That was `StockReservationFailed`.
+- If someone places the dominoes in a ring, it never stops. That was Pricing and Credit.
 
-1. Each service declares **which events it consumes** and **which events it publishes**.
-2. When an event arrives, the service runs its local transaction and writes its own event to an **outbox** in the same transaction.
-3. A **success** event triggers the next service. A **failure** event must trigger the compensations upstream.
-4. Every upstream service that did something compensable **must subscribe to every failure event downstream of it**. This rule is the one that breaks.
-5. Each event carries the **correlation ID** and a **causation ID** (the ID of the event that caused it), so the chain can be rebuilt afterwards.
-6. Nobody holds the overall state. "Where is order NX-40217?" is answered by reading events from several services, or by a read model built for that purpose.
+**The steps in plain English:**
 
-Choreography is excellent for the part of NexusCommerce's flow **after** checkout succeeds. `OrderConfirmed` is a fact many teams care about, and none of them needs to coordinate with the others:
+1. Each service states **which events it reads** and **which events it publishes**.
+2. When an event arrives, the service runs its local transaction. In the same transaction it writes its own event to an **outbox**.
+3. A **success** event starts the next service. A **failure** event must start the compensations of earlier services.
+4. Every earlier service that did something that can be undone **must listen to every failure event that comes after it**. This is the rule that gets broken.
+5. Each event carries the **correlation ID** and a **causation ID** (the ID of the event that caused it). Then you can rebuild the chain later.
+6. Nobody keeps the whole state. To answer "where is order NX-40217?", you read events from several services, or a read model built for this.
+
+Choreography is excellent for the part of NexusCommerce's flow **after** checkout succeeds. `OrderConfirmed` is a fact that many teams care about. None of them needs to work with the others:
 
 ```mermaid
 sequenceDiagram
@@ -387,9 +436,9 @@ sequenceDiagram
   Note over T: No reply expected, no compensation needed
 ```
 
-> **Aha!** That fan-out isn't really a saga at all. Every step after `OrderConfirmed` is **retriable**: it must eventually succeed, and nobody will ever undo the order because the confirmation email bounced. Choreography is at its best for exactly these steps.
+> **Aha!** That spread of one event to many listeners is not really a saga. Every step after `OrderConfirmed` is **retriable**: it must succeed in the end. Nobody will ever undo the order because the confirmation email bounced. These are exactly the steps where choreography works best.
 
-> 🔗 **Deep dive:** The basic comparison table and the "missing listener" bug are already covered in [Messaging · Ch 8 · Poison messages, DLQs and sagas — Choreography vs orchestration](#messaging-failures/h-choreography-vs-orchestration). Correlation and causation IDs are covered in [Messaging · Ch 2 · Delivery, ordering and idempotency — Correlation IDs and causation IDs across async boundaries](#messaging-delivery/h-correlation-ids-and-causation-ids-across-async-boundaries).
+> 🔗 **Deep dive:** [Messaging · Ch 8 · Poison messages, DLQs and sagas — Choreography vs orchestration](#messaging-failures/h-choreography-vs-orchestration) has the basic comparison table and the "missing listener" bug. [Messaging · Ch 2 · Delivery, ordering and idempotency — Correlation IDs and causation IDs across async boundaries](#messaging-delivery/h-correlation-ids-and-causation-ids-across-async-boundaries) covers correlation and causation IDs.
 
 ### Pattern boundaries
 
@@ -397,60 +446,60 @@ sequenceDiagram
 
 | Trigger | Why choreography fits |
 |---|---|
-| **Two to about four participants** in a **linear** flow | Small enough that everyone can hold the whole chain in their head |
-| Steps are **retriable**, or their compensation is trivial | No failure path needs an owner |
-| **Many independent consumers** of the same fact | Adding a subscriber doesn't touch the publisher |
-| Teams need **autonomy** and deploy on their own schedules | No central component to coordinate releases with |
+| **Two to about four participants** in a **straight line** | Small enough for everyone to keep the whole chain in their head |
+| Steps can be **retried**, or their compensation is very simple | No failure path needs an owner |
+| **Many independent readers** of the same fact | A new listener does not change the publisher |
+| Teams want **freedom** and release on their own timetables | No central part that releases must wait for |
 
 **When NOT to use it:**
 
-- **Money moves.** NexusCommerce's rule after Trisha's order: anything that holds credit or touches PayRail is orchestrated.
-- **There's a deadline.** "Cancel if credit control hasn't approved within 48 hours" needs a timer. In choreography there's no natural owner for that timer, so it ends up bolted onto whichever service shouts loudest.
-- **There's branching.** "If the order is above the approval threshold, wait for a human" is a decision. Spreading decisions across handlers is how the Pricing–Credit loop was born.
-- **Support needs an answer in seconds.** If "where is this order?" is a daily question, someone will build a read model that listens to every event. That read model is an orchestrator in disguise, just without the power to fix anything.
+- **Money moves.** NexusCommerce's rule after Trisha's order: anything that holds credit or uses PayRail is orchestrated.
+- **There is a time limit.** "Cancel if credit control has not approved within 48 hours" needs a timer. In choreography nobody naturally owns that timer. So it gets added to whichever service complains most.
+- **There are choices in the flow.** "If the order is above the approval limit, wait for a person" is a decision. Spreading decisions over handlers is how the Pricing–Credit loop started.
+- **Support needs an answer in seconds.** If "where is this order?" is asked every day, someone will build a read model that listens to every event. That read model is a hidden orchestrator, but without the power to fix anything.
 
 **Hard boundaries and trade-offs:**
 
 | Cost | What goes wrong |
 |---|---|
-| **Implicit flow** | The flow lives in subscriptions and filters. Nobody can read it in one file |
-| **Cycles** | Service A reacts to B, B reacts to A. Nothing in the broker stops a loop |
-| **Missing compensations** | A failure event published into the void is a compensation that doesn't exist, and no compiler warns you |
-| **Contract coupling** | Every subscriber depends on the publisher's event schema. Renaming a field is a cross-team change |
-| **End-to-end tests** | You can't test checkout without running every subscriber |
+| **Hidden flow** | The flow is spread over subscriptions and filters. Nobody can read it in one file. |
+| **Loops** | Service A reacts to B, and B reacts to A. Nothing in the broker stops the loop. |
+| **Missing compensations** | A failure event that nobody hears means the undo does not exist, and no compiler warns you |
+| **Ties through message shapes** | Every listener depends on the publisher's event shape. Renaming a field is a change for several teams. |
+| **End-to-end tests** | You cannot test checkout without running every listener |
 
-- The useful heuristic: **up to three or four participants with simple, mostly linear flows**. Beyond that, the number of possible event interleavings grows faster than anyone's ability to reason about them.
-- Choreography looks loosely coupled, but the coupling has moved, not vanished: from **calls** to **event contracts and timing**.
-- **Event spaghetti** has measurable symptoms: chains longer than three hops, any cycle, and handlers that publish *commands in disguise* (`PleaseAdjustCredit` published as an "event").
+- A useful rule of thumb: **up to three or four participants with simple flows that are mostly a straight line**. Above that, the possible orders of events grow faster than anyone can think about them.
+- Choreography looks loosely tied, but the tie has only moved. It is no longer in **calls**. It is in **event shapes and timing**.
+- You can measure **event spaghetti**: chains longer than three steps, any loop, and handlers that publish *commands in disguise* (`PleaseAdjustCredit` published as an "event").
 
-> **Boundary check:** Choreography stops being the right tool the moment someone asks "and who cancels it if…?" and the answer is a meeting.
+> **Boundary check:** Choreography is no longer the right tool when someone asks "and who cancels it if…?" and the only way to answer is a meeting.
 
 ### Monolith vs distributed
 
-Choreography isn't only a distributed idea. In the modular monolith, it was **in-process domain events**: an `OrderPlaced` event raised by the aggregate and handled by other modules in the same process.
+Choreography is not only for distributed systems. In the modular monolith it was **in-process domain events**. The aggregate raised an `OrderPlaced` event, and other modules in the same process handled it.
 
 | Aspect | In-process domain events | Distributed choreography |
 |---|---|---|
 | **Transport** | A dispatcher calls handlers in memory | Service Bus topics and subscriptions |
-| **Transaction** | Handlers can run in the same transaction as the publisher | Each handler has its own transaction; the outbox bridges them |
+| **Transaction** | Handlers can run in the same transaction as the publisher | Each handler has its own transaction. The outbox connects them. |
 | **Failure** | An exception rolls everything back | A failure is just another event, which someone must handle |
-| **Tracing the flow** | Step through it in a debugger | Correlation and causation IDs, plus an event map |
-| **Cycles** | Show up as a stack overflow, loudly | Show up as a bill and a confused buyer, quietly |
+| **Following the flow** | Step through it in a debugger | Correlation and causation IDs, plus a map of events |
+| **Loops** | Show up loudly as a stack overflow (crash) | Show up quietly, as a bill and a confused buyer |
 
-> **Aha!** In a monolith, an event cycle crashes with a stack overflow in your test suite. Across a broker, the same cycle runs happily for six minutes and 1,412 events. Distribution doesn't create the design mistake; it **hides** it.
+> **Aha!** In a monolith, a loop of events crashes your tests with a stack overflow. Through a broker, the same loop runs happily for six minutes and 1,412 events. Splitting into services does not create the design mistake. It **hides** it.
 
 ### Azure and C# implementation
 
-NexusCommerce kept choreography for everything after `OrderConfirmed`, and made it safe with three things: an outbox, filtered subscriptions, and an **architecture test that fails the build on cycles**.
+NexusCommerce kept choreography for everything after `OrderConfirmed`. Three things made it safe: an outbox, filtered subscriptions, and an **architecture test that stops the build if there is a loop**.
 
-**The plain-English algorithm:**
+**The steps in plain English:**
 
 1. Orders writes `OrderConfirmed` to its **outbox** in the same transaction that confirms the order. A relay publishes it to the `order-events` topic.
-2. Each consumer gets its **own subscription** with a filter on the event type, so it receives only what it handles.
-3. Each consumer handles the event idempotently, through an inbox.
-4. A unit test reads every handler's `[Publishes]` declarations, builds the **event-flow graph**, and fails if it finds a cycle or a chain longer than three hops.
+2. Each consumer gets its **own subscription** with a filter on the event type. So it receives only what it handles.
+3. Each consumer handles the event safely even if it repeats, using an inbox.
+4. A unit test reads the `[Publishes]` labels on every handler and builds the **event-flow graph** (a map of which event causes which). It fails if it finds a loop or a chain longer than three steps.
 
-Here's the Azure shape of the choreographed tail:
+This is how the choreographed end of the flow looks on Azure:
 
 ```mermaid
 flowchart LR
@@ -473,7 +522,7 @@ flowchart LR
   NOTF -.-> AI
 ```
 
-> 🔗 **Deep dive:** Writing the event and the state change in one `SaveChanges`, and the relay that publishes it, are already covered in detail in [Messaging · Ch 3 · The dual-write trap and the outbox — 2. Write the order and the message in one SaveChanges](#messaging-outbox/h-2-write-the-order-and-the-message-in-one-savechanges). Carrying trace context through Service Bus is in [Services · Ch 4 · Observability and correlation IDs — Step 4: propagate context through Service Bus](#services-observability/h-step-4-propagate-context-through-service-bus).
+> 🔗 **Deep dive:** [Messaging · Ch 3 · The dual-write trap and the outbox — 2. Write the order and the message in one SaveChanges](#messaging-outbox/h-2-write-the-order-and-the-message-in-one-savechanges) shows how to write the event and the data change in one `SaveChanges`, and the relay that publishes it. [Services · Ch 4 · Observability and correlation IDs — Step 4: propagate context through Service Bus](#services-observability/h-step-4-propagate-context-through-service-bus) shows how to pass trace context through Service Bus.
 
 The subscriptions are declared in Bicep. Each one filters on the message `Subject`, which the outbox relay sets to the event type:
 
@@ -515,9 +564,9 @@ resource confirmedOnly 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rul
 }]
 ```
 
-> **Watch out!** Every new subscription starts with a catch-all `$Default` rule. If you add your filter as a *second* rule, the "filtered" consumer still receives every event on the topic. Replace `$Default` (as above) or remove it after deployment, and check the current API versions and property names against the Bicep reference before you ship this.
+> **Watch out!** Every new subscription starts with a `$Default` rule that accepts everything. If you add your filter as a *second* rule, the "filtered" consumer still gets every event on the topic. Replace `$Default` (as above) or remove it after deployment. Check the current API versions and property names in the Bicep reference before you release this.
 
-Now the part that would have caught the Pricing–Credit loop in a pull request. Each handler declares what it consumes (through the interface) and what it publishes (through an attribute):
+This is the part that would have caught the Pricing–Credit loop in a pull request. Each handler states what it reads (through the interface) and what it publishes (through an attribute, a label in the code):
 
 ```csharp
 // BuildingBlocks/Messaging/EventFlow.cs
@@ -545,7 +594,7 @@ public sealed class ApplyEarlyPaymentDiscount : IHandles<CreditReserved> { /* ..
 public sealed class ResizeHold : IHandles<OrderRepriced> { /* ... */ }
 ```
 
-The test builds a graph of "event A causes event B" edges and walks it:
+The test builds a graph of "event A causes event B" links and follows them:
 
 ```csharp
 // tests/Architecture/EventFlowTests.cs
@@ -631,29 +680,36 @@ public sealed class EventFlowTests
 }
 ```
 
-On the old code, the first test fails with `Event cycle: CreditReserved -> OrderRepriced -> CreditReserved`. That one line would have saved the 1,412-event incident.
+On the old code, the first test fails with `Event cycle: CreditReserved -> OrderRepriced -> CreditReserved`. That one line would have prevented the 1,412-event incident.
 
-> **Try this yourself:** Add a third test that, for every event whose name ends in `Failed` or `Rejected`, asserts that **at least one** handler consumes it. It's a crude check, but it would have caught `StockReservationFailed` on day one.
+> **Try this yourself:** Add a third test. For every event whose name ends in `Failed` or `Rejected`, check that **at least one** handler reads it. It is a rough check, but it would have caught `StockReservationFailed` on the first day.
 
 ## Pattern: Orchestration
 
 ### The core mechanics
 
-**Orchestration** puts one component, the **orchestrator**, in charge of the saga. It sends a command to each participant, waits for the reply, decides the next step, runs the compensations when something fails, and records progress after every step. Participants don't know about each other. They only know their own commands.
+**Orchestration** puts one part, the **orchestrator**, in charge of the saga. It does these things:
 
-**An everyday analogy: the main contractor on a building site.** The plumber, the electrician and the plasterer never phone each other. The main contractor holds the schedule, books each trade in order, chases the one who's late, and decides what to rip out when the electrician finds a problem behind the wall. When the client asks "where are we?", one person answers.
+- sends a command to each participant and waits for the reply;
+- decides the next step;
+- runs the compensations when something fails;
+- saves the progress after every step.
 
-**The algorithm in plain English:**
+Participants do not know about each other. They only know their own commands.
 
-1. **Start one orchestration per business transaction**, with an instance ID derived from the business key (`checkout-NX-40217`), so a duplicate request can't start a second one.
+**An everyday comparison: the main builder on a building site.** The plumber, the electrician and the wall plasterer never phone each other. The main builder keeps the timetable and books each worker in order. The builder chases the one who is late. The builder decides what to remove when the electrician finds a problem behind the wall. When the customer asks "where are we?", one person answers.
+
+**The steps in plain English:**
+
+1. **Start one orchestration for each business transaction.** Build its instance ID from the business key (`checkout-NX-40217`), so a repeated request cannot start a second one.
 2. **Send a command** to the first participant and wait for its reply.
-3. **Checkpoint** after every step, so a crash or deploy resumes from the last completed step instead of the start.
-4. On a **business rejection** ("credit limit exceeded"), go to the compensation path. On a **technical failure** (a timeout, a 503), retry with backoff first.
-5. For **long waits**, use durable timers and external events, never a sleeping thread.
-6. After the **pivot**, switch to forward-only retries.
-7. **Expose the state** ("waiting for credit control") so support and the buyer's screen can read it.
+3. **Checkpoint** (save progress) after every step. After a crash or deployment, it continues from the last finished step, not from the start.
+4. On a **business refusal** ("credit limit exceeded"), go to the compensation path. On a **technical failure** (a timeout, a 503), retry first, with a growing wait.
+5. For **long waits**, use durable (saved) timers and outside events. Never a sleeping thread.
+6. After the **pivot**, only retry forwards.
+7. **Show the state** ("waiting for credit control") so that support and the buyer's screen can read it.
 
-Here is NexusCommerce's redesigned checkout as a state machine. Read it as the answer to Vaibhav's question: this is what checkout **is**.
+This is NexusCommerce's new checkout as a state machine (a map of states and moves). Read it as the answer to Vaibhav's question: this is what checkout **is**.
 
 ```mermaid
 stateDiagram-v2
@@ -686,7 +742,7 @@ stateDiagram-v2
   Rejected --> [*]
 ```
 
-And here is one run in time order, including the slow human step. Trisha's order is above her chain's approval threshold, so a credit controller must approve it:
+This is one run in time order, including the slow human step. Trisha's order is above her chain's approval limit, so a credit controller (staff who approves credit) must approve it:
 
 ```mermaid
 sequenceDiagram
@@ -715,72 +771,78 @@ sequenceDiagram
   O-->>B: status Confirmed
 ```
 
-> 🔗 **Deep dive:** A first Durable Functions checkout (a stack of compensations, a timer and an external event) is already built in [Services · Ch 5 · Idempotency, retries and sagas — Step 7: the checkout saga with Durable Functions](#services-resilience/h-step-7-the-checkout-saga-with-durable-functions) and [Messaging · Ch 8 · Poison messages, DLQs and sagas — 7. The checkout saga with Durable Functions](#messaging-failures/h-7-the-checkout-saga-with-durable-functions). The implementation below goes further: compensations as data, a separate compensation orchestration, an authorisation-expiry race, forward recovery after the pivot, and the Durable Task Scheduler backend.
+> 🔗 **Deep dive:** [Services · Ch 5 · Idempotency, retries and sagas — Step 7: the checkout saga with Durable Functions](#services-resilience/h-step-7-the-checkout-saga-with-durable-functions) and [Messaging · Ch 8 · Poison messages, DLQs and sagas — 7. The checkout saga with Durable Functions](#messaging-failures/h-7-the-checkout-saga-with-durable-functions) already build a first Durable Functions checkout (a stack of compensations, a timer and an outside event). The code below goes further:
+>
+> - compensations stored as data;
+> - a separate compensation orchestration;
+> - a race with the end of the card authorisation;
+> - forward recovery after the pivot;
+> - the Durable Task Scheduler backend.
 
 ### Pattern boundaries
 
 **When to use it:**
 
-| Trigger | Why orchestration fits |
+| Architectural trigger | Why orchestration fits |
 |---|---|
-| **Four or more participants**, or any branching | The flow needs one readable definition |
-| **Money**, credit or anything a regulator might ask about | You need one place that knows whether compensation finished |
-| **Deadlines and human steps** (approval, supplier confirmation) | Timers and external events need an owner |
+| **Four or more participants**, or any choices in the flow | The flow needs one definition that people can read |
+| **Money**, credit or anything a regulator (official rule checker) might ask about | You need one place that knows if the compensation finished |
+| **Time limits and human steps** (approval, supplier confirmation) | Timers and outside events need an owner |
 | **Support asks "where is it?"** every day | The orchestrator's state *is* the answer |
-| The flow **changes often** | Change one orchestrator, not five subscriptions |
+| The flow **changes often** | You change one orchestrator, not five subscriptions |
 
 **When NOT to use it:**
 
-- **Pure fan-out of facts.** An orchestrator that sends `OrderConfirmed` to four services and waits for nothing is a slow, fragile topic.
-- **One or two steps.** A single call with a retry doesn't need a workflow engine.
-- **To hide a bad service boundary.** If the orchestrator calls Orders, then Credit, then Orders again, then Credit again, the two belong together.
-- **As a home for business rules.** The orchestrator decides *sequence*. Whether a buyer deserves credit is Credit's decision. An orchestrator that computes credit limits has become a **god service**.
+- **Only spreading facts.** An orchestrator that sends `OrderConfirmed` to four services and waits for nothing is a slow, weak topic.
+- **One or two steps.** A single call with a retry does not need a workflow engine.
+- **To hide a bad service boundary.** The orchestrator may call Orders, then Credit, then Orders again, then Credit again. Then the two services belong together.
+- **As a home for business rules.** The orchestrator decides the *order of steps*. Credit decides if a buyer deserves credit. An orchestrator that calculates credit limits has become a **god service** (one that does too much).
 
 **Hard boundaries and trade-offs:**
 
 | Cost | What it means |
 |---|---|
-| **Coupling to commands** | The orchestrator knows every participant's command contract |
-| **A critical dependency** | If the orchestration engine or its backend is down, no checkout starts |
-| **Determinism rules** | Orchestrator code is replayed; it can't read the clock, generate random IDs or do I/O directly |
-| **Versioning in-flight instances** | An instance started on Monday may still be waiting for approval on Thursday's deploy |
-| **Checkpoint latency** | Every step persists history; fine for checkout, wrong for a 2 ms hot path |
-| **History growth** | Very long or looping orchestrations need `ContinueAsNew` or sub-orchestrations |
+| **Tied to commands** | The orchestrator knows the command contract of every participant |
+| **A critical dependency** | If the orchestration engine or its storage is down, no checkout can start |
+| **Determinism rules** | Orchestrator code is replayed (run again from history). It cannot read the clock, create random IDs or do input and output directly. |
+| **Versions while sagas run** | A saga started on Monday may still be waiting for approval when you deploy on Thursday |
+| **Delay from saving** | Every step saves history. Fine for checkout, wrong for a path that must take 2 ms. |
+| **History grows** | Very long or repeating orchestrations need `ContinueAsNew` or sub-orchestrations |
 
-- Orchestration **concentrates** knowledge of the flow. That's the point, and also the risk: one team now owns a component every domain team depends on.
-- It doesn't remove choreography. The healthiest designs **orchestrate the core and choreograph the edges**.
+- Orchestration puts the knowledge of the flow **in one place**. That is the point, and also the risk. One team now owns a part that every domain team depends on.
+- It does not remove choreography. The healthiest designs **orchestrate the core and choreograph the edges**.
 
-> **Boundary check:** The orchestrator owns *when* things happen; the participants own *whether* they're allowed. The day those two blur, you've built a distributed monolith with extra steps.
+> **Boundary check:** The orchestrator decides *when* things happen. The participants decide *whether* they are allowed. When those two mix, you have built a distributed monolith with extra steps.
 
 ### Monolith vs distributed
 
-Inside one process, an orchestrator is just a **process manager**: a class that calls application services in order, with a database table holding its state so it can survive a restart. Across services, the same idea needs a durable engine.
+Inside one process, an orchestrator is only a **process manager**. It is a class that calls application services in order, with a database table that keeps its state so it survives a restart. Across services, the same idea needs a durable engine (one that saves its progress).
 
 | Aspect | Process manager in the monolith | Durable orchestrator across services |
 |---|---|---|
-| **State** | A `CheckoutProcess` row you update yourself | Event-sourced history kept by the engine |
-| **Calls** | In-memory method calls | Activities over HTTP, or commands over Service Bus |
-| **Waiting days for approval** | A status column and a nightly job | A durable timer raced against an external event |
-| **Crash mid-flow** | You write resume logic | Replay from history, automatically |
-| **Visibility** | Query your table | Engine dashboard plus custom status |
+| **State** | A `CheckoutProcess` row that you update yourself | A history of events that the engine keeps |
+| **Calls** | Method calls in memory | Activities over HTTP, or commands over Service Bus |
+| **Waiting days for approval** | A status column and a nightly job | A durable timer that races an outside event |
+| **Crash in the middle** | You write the code to continue | It replays from history automatically |
+| **Seeing what happens** | Query your table | Engine dashboard plus your own status |
 
 ### Azure and C# implementation
 
-This is the centrepiece: NexusCommerce's checkout as a **Durable Functions** orchestration on the **.NET isolated worker**, with the **Durable Task Scheduler** as its managed backend.
+This is the main example: NexusCommerce's checkout as a **Durable Functions** orchestration on the **.NET isolated worker**, with the **Durable Task Scheduler** as its managed storage service.
 
-**The plain-English algorithm:**
+**The steps in plain English:**
 
 1. The buyer app calls `POST /checkout/{orderId}`. The starter schedules an orchestration with instance ID `checkout-{orderId}` and returns **202 Accepted** with a status URL.
-2. **Lock the order** (`PendingCheckout`). Record the compensation "reject the order".
-3. **Reserve credit.** Record "release the hold".
-4. **Reserve stock.** Record "release the reservation".
-5. **Authorise the card** with PayRail for the card portion. Record "void the authorisation".
-6. If the order is above the buyer's approval threshold, **wait for a `CreditApproval` event**, racing a **durable timer** set 12 hours before PayRail's authorisation expires.
+2. **Lock the order** (`PendingCheckout`). Save the compensation "reject the order".
+3. **Reserve credit.** Save "release the hold".
+4. **Reserve stock.** Save "release the reservation".
+5. **Authorise the card** with PayRail for the card part. Save "void the authorisation".
+6. If the order is above the buyer's approval limit, **wait for a `CreditApproval` event**. At the same time, run a **durable timer** that ends 12 hours before PayRail's authorisation ends.
 7. **Capture the card. This is the pivot.**
-8. After the pivot, **convert the credit hold into a charge**, **commit the stock** and **confirm the order**, retrying patiently until each succeeds.
-9. If anything before the pivot fails, hand the recorded compensations, newest first, to a **compensation orchestration** that retries each one and parks any it can't complete.
+8. After the pivot, **turn the credit hold into a charge**, **commit the stock** and **confirm the order**. Keep retrying patiently until each one succeeds.
+9. If anything before the pivot fails, give the saved compensations, newest first, to a **compensation orchestration**. It retries each one and parks any that it cannot finish.
 
-The compensations are stored as **data**, not lambdas. A `Stack<Func<Task>>` works, but it's invisible: you can't show it in a status, log it, or hand it to another orchestration. A list of records can be all three.
+The compensations are saved as **data**, not as lambdas (small unnamed functions). A `Stack<Func<Task>>` works, but you cannot see inside it. You cannot show it in a status, log it, or hand it to another orchestration. A list of records can do all three.
 
 ```csharp
 // Checkout/CheckoutModels.cs
@@ -816,7 +878,7 @@ public sealed record CheckoutResult(Guid OrderId, string Outcome, string? Reason
 }
 ```
 
-The orchestrator itself. Read it top to bottom: it **is** the checkout specification.
+Here is the orchestrator. Read it from top to bottom: it **is** the specification of checkout.
 
 ```csharp
 // Checkout/CheckoutOrchestrator.cs
@@ -970,9 +1032,9 @@ public static class CheckoutOrchestrator
 }
 ```
 
-> **Aha!** Look at what `Forward` says about the word "retriable". A retriable step isn't one that *happens* to succeed. It's one you have **engineered** to succeed eventually: idempotent, owned by you, and backed by an alert when it doesn't. Converting a credit hold you already hold is retriable. Calling ShipWise to book a lorry is not.
+> **Aha!** Look at what `Forward` says about the word "retriable". A retriable step is not one that *happens* to succeed. It is one that you have **built** so that it succeeds in the end. It is safe to repeat, you own it, and an alert fires when it fails. Turning a credit hold you already have into a charge is retriable. Calling ShipWise to book a lorry (truck) is not.
 
-The compensation orchestration is deliberately boring. Each compensation gets a stubborn retry policy, and a compensation that still fails is **parked** for a human with full context:
+The compensation orchestration is boring on purpose. Each compensation gets a very persistent retry rule. A compensation that still fails is **parked** for a person, with all the details:
 
 ```csharp
 // Checkout/CompensationOrchestrator.cs
@@ -1013,7 +1075,7 @@ public static class CompensationOrchestrator
 }
 ```
 
-Activities are where the real I/O happens. Each one passes the step's idempotency key to the participant, so a retried activity can't reserve twice:
+Activities do the real input and output. Each one passes the step's idempotency key to the participant, so a retried activity cannot reserve twice:
 
 ```csharp
 // Checkout/CheckoutActivities.cs (two of the activities)
@@ -1047,7 +1109,7 @@ public sealed class CheckoutActivities(CreditClient credit, PayRailClient payRai
 }
 ```
 
-The starter and the approval endpoint are thin HTTP functions:
+The starter and the approval endpoint are small HTTP functions:
 
 ```csharp
 // Checkout/CheckoutHttp.cs
@@ -1088,11 +1150,11 @@ public static class CheckoutHttp
 }
 ```
 
-> 🔗 **Deep dive:** The 202-plus-status-URL shape is the **Asynchronous Request-Reply** pattern, covered as a pattern in [Chapter 10](#dp-claim-check-async). Federated sign-in for credit controllers is in [Chapter 12](#dp-ops-security).
+> 🔗 **Deep dive:** The "202 plus status URL" shape is the **Asynchronous Request-Reply** pattern, which [Chapter 10](#dp-claim-check-async) covers. Sign-in with company accounts for credit controllers is in [Chapter 12](#dp-ops-security).
 
-> **Watch out!** The "check, then schedule" in `Start` has a race: two simultaneous requests can both see "no instance". The engine's handling of a duplicate instance ID is your second line of defence, and it differs by backend and version, so check the current docs for its exact behaviour. The real fix is upstream: the Orders API publishes `CheckoutRequested` once, through its outbox.
+> **Watch out!** "Check, then schedule" in `Start` has a race: two requests at the same moment can both see "no instance". The second protection is how the engine handles a repeated instance ID. This differs between backends and versions, so check the current docs for the exact behaviour. The real fix is earlier: the Orders API publishes `CheckoutRequested` once, through its outbox.
 
-**The backend: the Durable Task Scheduler.** Durable Functions keeps orchestration history in a storage backend. NexusCommerce uses the **Durable Task Scheduler**, Azure's managed backend for Durable Functions and the Durable Task SDKs (the Dedicated SKU reached general availability in November 2025 and the Consumption SKU in spring 2026). It comes with a dashboard where support can look up `checkout-NX-40217` and see its history and custom status.
+**The backend: the Durable Task Scheduler.** Durable Functions keeps orchestration history in a storage service (backend). NexusCommerce uses the **Durable Task Scheduler**. It is Azure's managed backend for Durable Functions and the Durable Task SDKs. The Dedicated SKU (price level) became generally available in November 2025, and the Consumption SKU in spring 2026. It has a dashboard where support staff can look up `checkout-NX-40217` and see its history and custom status.
 
 ```json
 // host.json
@@ -1121,7 +1183,7 @@ public static class CheckoutHttp
 }
 ```
 
-In Azure the connection string uses `Authentication=ManagedIdentity` with the function app's identity, and the backend extension comes from a separate NuGet package. Check the current Durable Task Scheduler docs for exact package names, setting names and the local emulator image.
+In Azure, the connection string uses `Authentication=ManagedIdentity` with the function app's identity. The backend extension comes from a separate NuGet package. Check the current Durable Task Scheduler docs for exact package names, setting names and the local emulator image (a test copy on your machine).
 
 ```mermaid
 flowchart LR
@@ -1143,7 +1205,7 @@ flowchart LR
   FN -.-> AI
 ```
 
-**Program.cs: resilience and telemetry for the activity clients.** The activity retry policy covers whole-activity failures. The HTTP client underneath gets its own standard resilience handler for timeouts and transient errors:
+**Program.cs: resilience and telemetry for the activity clients.** The activity retry rule covers failures of the whole activity. The HTTP client below it has its own standard resilience handler for timeouts and short errors:
 
 ```csharp
 // Checkout/Program.cs
@@ -1168,20 +1230,26 @@ builder.Services.AddOpenTelemetry()
 builder.Build().Run();
 ```
 
-> **Watch out!** Two retry layers multiply. Five activity attempts times three HTTP attempts is fifteen calls to PayRail per step. Keep the inner layer short (it handles blips) and the outer layer patient (it handles outages). [Chapter 9](#dp-resilience) does the arithmetic.
+> **Watch out!** Two layers of retries multiply. Five activity attempts times three HTTP attempts is fifteen calls to PayRail for one step. Keep the inner layer short (it handles short faults). Keep the outer layer patient (it handles outages). [Chapter 9](#dp-resilience) does the maths.
 
-**Versioning in-flight orchestrations.** An orchestration is replayed from its history. If Thursday's deploy reorders two `await`s, every instance started on Monday replays into the wrong step and fails with a non-determinism error. The rules NexusCommerce adopted:
+**Versions while orchestrations are running.** An orchestration is replayed from its history. Suppose Thursday's deployment changes the order of two `await`s. Then every saga started on Monday replays into the wrong step and fails with a non-determinism error. NexusCommerce's rules:
 
 1. **Never** change the order, type or number of awaited calls in a deployed orchestrator.
-2. Breaking changes ship as a **new orchestrator name** (`CheckoutOrchestratorV2`). The starter routes new orders to V2; V1 drains naturally.
-3. Activities may change freely, as long as their input and output contracts stay compatible.
-4. Newer Durable Functions releases add built-in **orchestration versioning**; check the current docs before building your own scheme.
+2. A breaking change is released with a **new orchestrator name** (`CheckoutOrchestratorV2`). The starter sends new orders to V2. V1 finishes its running sagas by itself.
+3. Activities may change freely, if their input and output contracts stay compatible.
+4. Newer Durable Functions releases have built-in **orchestration versioning**. Check the current docs before you build your own.
 
-> **Mini-challenge:** Credit control wants a reminder sent to the controller 24 hours into the approval wait, without ending the wait. How do you change `WaitForApproval`?
+> **Mini-challenge:** Credit control wants a reminder sent to the controller after 24 hours of waiting for approval, without ending the wait. How do you change `WaitForApproval`?
 
 <details><summary>Answer</summary>
 
-Race **three** tasks instead of two: the `CreditApproval` event, the expiry timer, and a reminder timer 24 hours in. If the reminder wins, call a `RemindController` activity and then race the remaining two again (don't recreate the event task; keep waiting on the same one). Because this changes the orchestrator's sequence of awaits, ship it as `CheckoutOrchestratorV2` and let V1 instances drain.
+Race **three** tasks, not two:
+
+- the `CreditApproval` event;
+- the expiry timer;
+- a reminder timer set at 24 hours.
+
+If the reminder wins, call a `RemindController` activity, then race the other two again. Do not create the event task again. Keep waiting on the same one. This changes the order of awaits, so release it as `CheckoutOrchestratorV2` and let V1 sagas finish.
 
 </details>
 
@@ -1189,29 +1257,29 @@ Race **three** tasks instead of two: the `CreditApproval` event, the expiry time
 
 ### The core mechanics
 
-The **Compensating Transaction** pattern (it has its own page in Microsoft's Cloud Design Patterns catalogue) is the "undo" half of a saga, treated as a design problem in its own right. Its job: when an eventually consistent operation fails part-way, **reverse the effects of the steps that already completed**, in business terms, even though those steps have already committed and other people may have seen them.
+The **Compensating Transaction** pattern has its own page in Microsoft's Cloud Design Patterns catalogue. It is the "undo" half of a saga, treated as its own design problem. Its job applies when a flow that becomes consistent over time fails half-way. It must **reverse the effects of the steps already finished**, in business terms. Those steps have already committed, and other people may have seen them.
 
-The key word is *effects*. A compensation doesn't restore the old bytes. It issues a new, visible business action that cancels the old one's **meaning**.
+The key word is *effects*. A compensation does not put back the old data. It makes a new, visible business action that cancels the **meaning** of the old one.
 
-**An everyday analogy: a hotel cancellation policy.** You can cancel a room free until 48 hours before. After that, you can still cancel, but you pay one night. The minibar you've already emptied can't be "un-drunk"; you pay for it. Same booking, three different "undos", depending on **what kind of step it was** and **how much time has passed**.
+**An everyday comparison: a hotel cancellation rule.** You can cancel a room for free until 48 hours before. After that, you can still cancel, but you pay for one night. Drinks you already took from the room fridge cannot be "not drunk". You pay for them. It is one booking with three kinds of "undo". It depends on **what kind of step it was** and **how much time has passed**.
 
-NexusCommerce's steps fall into the same four kinds of undo:
+NexusCommerce's steps fall into four kinds of undo:
 
 | Kind of undo | NexusCommerce example | What the buyer sees |
 |---|---|---|
-| **Clean release** | Release a credit hold; release a stock reservation | Nothing, if it's fast |
-| **Void within a window** | Void a PayRail authorisation before capture | A pending card line that disappears |
-| **Semantic reversal** | Refund a captured payment | Two lines on the statement; the fee isn't returned |
-| **Apology or physical reversal** | Correct an email; collect shipped goods with a return | An apology, a courier, a cost |
+| **Clean release** | Release a credit hold. Release a stock reservation. | Nothing, if it is fast |
+| **Void within a time limit** | Void (cancel) a PayRail authorisation before capture | A waiting card line that disappears |
+| **Business reversal** | Refund a captured payment | Two lines on the statement. The fee is not given back. |
+| **Apology or physical return** | Correct an email. Collect sent goods as a return. | An apology, a delivery driver, a cost |
 
-**The algorithm in plain English:**
+**The steps in plain English:**
 
-1. **As each step succeeds, record how to undo it**: which compensation, for which target, with which idempotency key. Keep this **compensation log** durably, next to the saga's state.
-2. **On failure, read the log newest first** and run each compensation. Independent compensations may run in parallel; dependent ones must run in reverse order.
-3. **Each compensation chooses its counter-action from the current state**, not from the state you remember. An authorisation that was captured in the meantime needs a refund, not a void.
-4. **Retry each compensation stubbornly**, with its own idempotency key, because a compensation that fails half-way will be run again.
-5. **Park what can't be compensated** on a queue for humans, with the order, the step, the error and the money involved.
-6. **Record the outcome** and tell the people affected, but only about things they could actually see.
+1. **As each step succeeds, record how to undo it**: which compensation, for which target, with which idempotency key. Save this **compensation log** safely, next to the saga's state.
+2. **On failure, read the log newest first** and run each compensation. Compensations that do not depend on each other may run at the same time. Those that do must run in reverse order.
+3. **Each compensation chooses its action from the current state**, not the state you remember. An authorisation that was captured in the meantime needs a refund, not a void.
+4. **Retry each compensation persistently**, with its own idempotency key, because a compensation that fails half-way will run again.
+5. **Park what cannot be compensated** on a queue for people, with the order, the step, the error and the money involved.
+6. **Record the result** and tell the people affected, but only about things that they could really see.
 
 The question that decides where each step goes is "how badly can I undo it?":
 
@@ -1232,7 +1300,7 @@ flowchart TB
   Q3 -->|"no"| A4
 ```
 
-> **Aha!** The best compensation is one you never need to be clever about. That's why good sagas are full of **holds, reservations, authorisations and drafts**: steps designed so their compensation is a cheap, invisible release. "Reserve, don't commit" is a design principle, not an accident of PayRail's API.
+> **Aha!** The best compensation is one that never needs to be clever. So good sagas are full of **holds, reservations, authorisations and drafts**. These steps are designed so that undoing them is a cheap release that nobody sees. "Reserve, don't commit" is a design rule. It is not just luck in how PayRail's API works.
 
 ### Pattern boundaries
 
@@ -1240,55 +1308,55 @@ flowchart TB
 
 | Trigger | Why compensation fits |
 |---|---|
-| A multi-step operation where each step **commits independently** | The only way back is forward, with a counter-action |
-| Steps that can be **reversed in business terms** (release, void, refund, cancel) | The domain already has the vocabulary |
-| Failures that are **rare but expensive** | You pay the design cost once and the failure cost rarely |
+| A multi-step action where each step **commits on its own** | The only way back is to go forward with a counter-action |
+| Steps that can be **reversed in business terms** (release, void, refund, cancel) | The business already has the words for it |
+| Failures that are **rare but expensive** | You pay the design cost once, and the failure cost rarely |
 
 **When NOT to use it:**
 
-- **When you can reorder instead.** The cheapest compensation for a confirmation email is to send it after the pivot, so it never needs compensating.
-- **When you can hold instead of commit.** Authorise, don't capture; reserve, don't decrement.
-- **When an expiry would do the job on its own, but don't trust that alone.** Trisha's 72-hour hold expiry was the *only* compensation that ran. Treat a time-to-live as a **safety net** that alerts when it fires, never as the mechanism.
-- **When the step is truly irreversible and can't be moved.** Then it isn't a compensable step. Make it the pivot, or make it retriable.
+- **When you can change the order instead.** The cheapest compensation for a confirmation email is to send it after the pivot. Then it never needs compensating.
+- **When you can hold instead of commit.** Authorise, do not capture. Reserve, do not reduce the stock.
+- **When an end time would do the job alone, but do not trust only that.** Trisha's 72-hour hold expiry was the *only* compensation that ran. Treat a time-to-live as a **safety net** that alerts when it fires, never as the main method.
+- **When the step really cannot be undone and cannot be moved.** Then it is not a compensable step. Make it the pivot, or make it retriable.
 
 **Hard boundaries and trade-offs:**
 
 | Limit | What it means |
 |---|---|
-| **Compensations can fail** | PayRail's void endpoint can be down at the same moment its capture endpoint is |
-| **Time windows change the action** | Void before settlement; refund after. The compensation must check which applies |
-| **Compensations race with new work** | Trisha's next order can spend credit while the release of the old hold is still in flight |
-| **Some effects leak** | An email was read; a supplier started picking; a webhook reached a partner |
-| **Compensating a compensation** | Never design one. Compensations must be built to succeed eventually, so they're retriable by definition |
+| **Compensations can fail** | PayRail's void endpoint can be down at the same moment as its capture endpoint |
+| **Time windows change the action** | Void before settlement (final money transfer). Refund after. The compensation must check which one applies. |
+| **Compensations race with new work** | Trisha's next order can use credit while the release of the old hold is still on the way |
+| **Some effects escape** | An email was read. A supplier started picking goods. A webhook reached a partner. |
+| **Compensating a compensation** | Never design one. Compensations must be built to succeed in the end, so they are retriable by definition. |
 
-- A compensation is a **business process**. Finance must sign off on what "undo a captured card payment" means, including who absorbs the fee.
-- Compensations are where **idempotency** matters most: a half-finished compensation will be rerun, often by a human clicking "retry" on a parked message.
+- A compensation is a **business process**. Finance must approve what "undo a captured card payment" means, including who pays the fee.
+- Compensations are where **idempotency** matters most. A half-finished compensation will run again, often because a person clicks "retry" on a parked message.
 
-> 🔗 **Deep dive:** The incident where a payment provider's void endpoint was down during compensation, and the parking queue that came out of it, is already told in [Messaging · Ch 8 · Poison messages, DLQs and sagas — The compensation that failed](#messaging-failures/h-the-compensation-that-failed). Reconciliation as the final safety net is in [Services · Ch 5 · Idempotency, retries and sagas — Step 10: reconciliation, the safety net](#services-resilience/h-step-10-reconciliation-the-safety-net).
+> 🔗 **Deep dive:** [Messaging · Ch 8 · Poison messages, DLQs and sagas — The compensation that failed](#messaging-failures/h-the-compensation-that-failed) tells about a payment provider's void endpoint being down during compensation, and the parking queue that came from it. [Services · Ch 5 · Idempotency, retries and sagas — Step 10: reconciliation, the safety net](#services-resilience/h-step-10-reconciliation-the-safety-net) covers reconciliation as the last safety net.
 
-> **Boundary check:** If you can't write the compensation in one sentence that finance agrees with, the step isn't compensable yet. Redesign the step before you write the code.
+> **Boundary check:** If you cannot write the compensation in one sentence that finance agrees with, the step cannot be compensated yet. Change the design of the step before you write code.
 
 ### Monolith vs distributed
 
 | Aspect | `ROLLBACK` in one database | A compensating transaction |
 |---|---|---|
 | **Who does it** | The database engine, from its undo log | Your code, from your compensation log |
-| **Visibility** | Invisible: nobody ever saw the change | Visible: the hold existed, the authorisation showed on the card |
+| **Seen by others** | No: nobody ever saw the change | Yes: the hold existed, and the authorisation showed on the card |
 | **Timing** | Milliseconds, inside the transaction | Seconds to days, after other transactions committed |
-| **Can it fail?** | Practically never | Yes, and you must plan for it |
-| **Exactness** | Restores the exact previous bytes | Restores the business meaning, not the bytes |
-| **Side effects outside the database** | Not covered at all | Covered, if you designed a counter-action |
+| **Can it fail?** | Almost never | Yes, and you must plan for it |
+| **How exact** | Puts back the exact old data | Puts back the business meaning, not the exact data |
+| **Effects outside the database** | Not covered at all | Covered, if you designed a counter-action |
 
 ### Azure and C# implementation
 
-**The plain-English algorithm for the card compensation:**
+**The steps for the card compensation:**
 
-1. Ask PayRail for the current state of the authorisation. Never assume.
-2. If it's **authorised**, void it.
-3. If it's **captured but not settled**, many providers allow a void; PayRail's contract says it does, so void it.
-4. If it's **settled**, issue a refund with the idempotency key from the compensation record.
-5. If it's already **voided or refunded**, do nothing and succeed. That's idempotency.
-6. Anything else throws, so the stubborn retry policy and, eventually, the parking queue take over.
+1. Ask PayRail for the current state of the authorisation. Never guess.
+2. If it is **authorised**, void it.
+3. If it is **captured but not settled**, many providers allow a void. PayRail's contract says it does, so void it.
+4. If it is **settled**, make a refund with the idempotency key from the compensation record.
+5. If it is already **voided or refunded**, do nothing and succeed. This is idempotency.
+6. Anything else throws an error, so the persistent retry rule and, in the end, the parking queue take over.
 
 ```csharp
 // Checkout/Compensations/VoidOrRefundCard.cs
@@ -1328,7 +1396,7 @@ public sealed class VoidOrRefundCard(PayRailClient payRail, ILogger<VoidOrRefund
 }
 ```
 
-**Parking a failed compensation.** The `ParkCompensation` activity sends the full context to a Service Bus queue that people watch, and an Azure Monitor alert fires on any message in it:
+**Parking a failed compensation.** The `ParkCompensation` activity sends all the details to a Service Bus queue that people watch. An Azure Monitor alert fires for any message in it:
 
 ```csharp
 // Checkout/Compensations/ParkCompensation.cs
@@ -1345,7 +1413,7 @@ public sealed class ParkCompensation(ServiceBusSender parked)   // queue: compen
 }
 ```
 
-**If you're not on Durable Functions.** A team running its own orchestrator on Container Apps keeps the same information in tables. The shape is worth knowing even if the engine hides it from you:
+**If you do not use Durable Functions.** A team with its own orchestrator on Container Apps keeps the same information in tables. It is worth knowing this shape, even if an engine hides it from you:
 
 ```mermaid
 erDiagram
@@ -1383,7 +1451,7 @@ erDiagram
   }
 ```
 
-**The safety net, wired to an alarm.** The Credit service keeps its 72-hour hold expiry, but now an expired hold whose saga isn't finished raises an alert, because it means a compensation path failed silently:
+**The safety net, with an alarm.** The Credit service keeps its 72-hour hold expiry. But now, if a hold expires while its saga is not finished, an alert fires. This means a compensation path failed silently:
 
 ```csharp
 // Credit/Jobs/ExpireStaleHolds.cs (a Container Apps job on a schedule)
@@ -1404,17 +1472,17 @@ await db.SaveChangesAsync(ct);
 
 ### The core mechanics
 
-This section is the toolkit that turns "a saga" into "a saga you can defend in a design review". It has two halves: **classifying each step**, and **buying back isolation**. Both come from Chris Richardson's *Microservices Patterns*, which in turn draws the countermeasures from earlier database research by Lars Frank and Torben Zahle.
+This section is the tool set that turns "a saga" into "a saga you can defend in a design review". It has two halves: **putting each step in a type**, and **winning back isolation**. Both come from Chris Richardson's *Microservices Patterns*. That book takes the protections from earlier database research by Lars Frank and Torben Zahle.
 
 **Half one: three kinds of step.**
 
 | Type | Definition | The test |
 |---|---|---|
-| **Compensable** | Can be undone by a compensating transaction | "Is there a counter-action finance agrees with?" |
-| **Pivot** | The go/no-go point. If it succeeds, the saga runs to completion | "After this, would undoing be worse than finishing?" |
-| **Retriable** | Comes after the pivot and is guaranteed to succeed if retried | "Do we own it, is it idempotent, and can nothing outside us refuse it?" |
+| **Compensable** | Can be undone by a compensating transaction | "Is there a counter-action that finance agrees with?" |
+| **Pivot** | The go or no-go point. If it succeeds, the saga runs to the end. | "After this, would undoing be worse than finishing?" |
+| **Retriable** | Comes after the pivot and will succeed if retried | "Do we own it, is it idempotent, and can nothing outside us refuse it?" |
 
-The shape of every well-formed saga is the same: **compensable steps, then exactly one pivot, then retriable steps.**
+Every well-designed saga has the same shape: **steps that can be undone, then exactly one pivot, then steps that can be retried.**
 
 ```mermaid
 flowchart LR
@@ -1437,23 +1505,23 @@ flowchart LR
   COMP --> PIV --> RETR
 ```
 
-> 🔗 **Deep dive:** The basic three-type table is already introduced in [Messaging · Ch 8 · Poison messages, DLQs and sagas — Sagas: when one business action spans many services](#messaging-failures/h-sagas-when-one-business-action-spans-many-services). What follows is how to *choose* the classification and what to do about isolation.
+> 🔗 **Deep dive:** [Messaging · Ch 8 · Poison messages, DLQs and sagas — Sagas: when one business action spans many services](#messaging-failures/h-sagas-when-one-business-action-spans-many-services) introduces the basic table of three types. Below is how to *choose* the type, and what to do about isolation.
 
-Three insights that the basic table doesn't spell out:
+Three ideas that the basic table does not say:
 
-- **Step type is a design decision, not a property of the service.** Capturing a card *can* be compensated with a refund. NexusCommerce **chooses** to treat it as the pivot because a refund costs a fee and a phone call.
-- **Retriable is a promise you engineer.** "Convert the credit hold" is retriable because the hold already exists and Credit can't refuse its own hold. "Book a ShipWise lorry" is not, because ShipWise can say no. It belongs after the saga, in its own process.
-- **Put the pivot as late as possible.** Trisha's crisis was a pivot (capture) placed *second*, before the step most likely to fail (stock). Every step before the pivot is cheap to fail; every step after it is expensive to fail.
+- **The step type is your design choice, not a fixed fact about the service.** Capturing a card *can* be compensated with a refund. NexusCommerce **chooses** to treat it as the pivot, because a refund costs a fee and a phone call.
+- **Retriable is a promise that you build.** "Convert the credit hold" is retriable because the hold already exists and Credit cannot refuse its own hold. "Book a ShipWise lorry" is not, because ShipWise can say no. It belongs after the saga, in its own process.
+- **Put the pivot as late as possible.** In Trisha's crisis, the pivot (capture) was the *second* step, before the step most likely to fail (stock). A failure in any step before the pivot is cheap. A failure in any step after it is expensive.
 
-**Half two: the missing I.** Because each step commits on its own, other transactions can see a saga's intermediate state. Database people call the resulting problems **anomalies**. NexusCommerce has met all three:
+**Half two: the missing I.** Each step commits on its own, so other transactions can see a saga's half-done state. Database people call these problems **anomalies** (strange results). NexusCommerce has met all three:
 
 | Anomaly | Meaning | NexusCommerce example |
 |---|---|---|
-| **Lost update** | One saga overwrites another's change without reading it | A cancellation compensation sets stock to "40" from a stale read, wiping out a concurrent reservation |
-| **Dirty read** | A transaction reads a change a saga later compensates | Trisha's next order is rejected because it read the £196,350 hold that was about to be released |
-| **Fuzzy (non-repeatable) read** | Two reads in one saga see different values because another saga wrote in between | The saga checks available credit, another saga places a hold, and the final conversion sees a different number |
+| **Lost update** | One saga overwrites another's change without reading it | A cancellation compensation sets stock to "40" from an old read, and wipes out a reservation made at the same time |
+| **Dirty read** | A transaction reads a change that a saga later compensates | Trisha's next order is rejected because it saw the £196,350 hold that was about to be released |
+| **Fuzzy (non-repeatable) read** | Two reads in one saga give different values because another saga wrote in between | The saga checks available credit, another saga places a hold, and the final step sees a different number |
 
-Here's the dirty read that blocked Trisha's stores, in time order:
+This is the dirty read that blocked Trisha's stores, in time order:
 
 ```mermaid
 sequenceDiagram
@@ -1470,20 +1538,20 @@ sequenceDiagram
   Note over S2: The rejection was based on a dirty read
 ```
 
-**The countermeasures**, each with its NexusCommerce use:
+**The countermeasures** (protections), each with its use at NexusCommerce:
 
 | Countermeasure | Idea | NexusCommerce use |
 |---|---|---|
-| **Semantic lock** | A compensable step sets a flag (a `PENDING` state) that other operations respect | Orders in `PendingCheckout` can't be amended or cancelled; the API answers "try again shortly" |
-| **Commutative updates** | Design updates so their order doesn't matter | Credit holds are `+amount` and `-amount`, never "set available to X" |
-| **Pessimistic view** | Reorder the saga's steps to reduce the business risk of a dirty read | In the *cancel order* saga, credit is released **last**, so nothing spends credit the cancellation might still need |
-| **Reread value** | Before updating, reread the record and abort if it changed (optimistic locking) | Order amendment rereads the order's row version before its final write |
-| **Version file** | Record operations as they arrive so out-of-order ones can be reordered | A `ReleaseHold` that arrives before its `PlaceHold` leaves a tombstone, so the late `PlaceHold` is refused |
-| **By value** | Choose the coordination mechanism per request by business risk | Orders above a buyer's threshold go through human approval; small ones run straight through |
+| **Semantic lock** | A compensable step sets a flag (a `PENDING` state) that other actions respect | Orders in `PendingCheckout` cannot be changed or cancelled. The API answers "try again shortly". |
+| **Commutative updates** (any order gives the same result) | Design updates so their order does not matter | Credit holds are `+amount` and `-amount`, never "set available to X" |
+| **Pessimistic view** | Change the order of the saga's steps to lower the business risk of a dirty read | In the *cancel order* saga, credit is released **last**, so nothing uses credit that the cancellation may still need |
+| **Reread value** | Before an update, read the record again and stop if it changed (optimistic locking) | An order change reads the order's row version again before its final write |
+| **Version file** | Record actions as they arrive, so ones out of order can be sorted | A `ReleaseHold` that arrives before its `PlaceHold` leaves a marker (tombstone), so the late `PlaceHold` is refused |
+| **By value** | Choose the way of coordinating each request by its business risk | Orders above a buyer's limit need human approval. Small ones go straight through. |
 
-> **Aha!** That last row explains a design choice from the orchestration section. The credit-control approval step isn't only a business rule. It's the **by value** countermeasure: high-risk orders get a slower, safer path, so the fast path can stay fast.
+> **Aha!** The last row explains a design choice in the orchestration section. The credit-control approval step is not only a business rule. It is the **by value** protection. Risky orders take a slower, safer path, so the fast path can stay fast.
 
-The semantic lock shows up as states in the order's lifecycle. Anything inside the locked region refuses amendments:
+The semantic lock appears as states in the order's life cycle. Everything inside the locked area refuses changes:
 
 ```mermaid
 stateDiagram-v2
@@ -1508,7 +1576,7 @@ stateDiagram-v2
   Confirmed --> [*]
 ```
 
-Which countermeasure is worth its cost depends on how much protection you need and how much effort you can afford:
+Which protection is worth its cost depends on how much protection you need and how much work you can afford:
 
 ```mermaid
 quadrantChart
@@ -1529,46 +1597,46 @@ quadrantChart
 
 ### Pattern boundaries
 
-**When to use each:**
+**When to use each one:**
 
 | Use | When |
 |---|---|
-| **Semantic lock** | Always, on the aggregate the saga is "about" (the order). It's the cheapest isolation you can buy |
-| **Commutative updates** | Counters and balances touched by many sagas: credit, stock, quotas |
-| **Pessimistic view** | When one step *frees* a resource others want; free it last |
-| **Reread value** | Long user-driven edits (amendments) that run alongside sagas |
-| **Version file** | Choreographed flows where messages can overtake each other |
-| **By value** | When risk varies a lot between requests (a £900 order vs a £900,000 one) |
+| **Semantic lock** | Always, on the aggregate that the saga is "about" (the order). It is the cheapest isolation you can buy. |
+| **Commutative updates** | Counters and balances that many sagas change: credit, stock, limits |
+| **Pessimistic view** | When one step *frees* something that others want. Free it last. |
+| **Reread value** | Long edits by users (order changes) that run at the same time as sagas |
+| **Version file** | Choreographed flows where messages can pass each other |
+| **By value** | When risk differs a lot between requests (a £900 order and a £900,000 order) |
 
 **When NOT to use them:**
 
-- **Semantic locks everywhere.** Lock only the saga's main aggregate. Lock five things and buyers see "pending" on half their screens, and you've reinvented distributed deadlock with worse error messages.
-- **Locks without timeouts.** A `PENDING` state with no deadline is a permanent lock waiting for a bug. Every lock needs an owner (the saga) and an expiry path.
-- **Version files for orchestrated steps.** An orchestrator sends steps in order; a version file solves a problem you don't have.
+- **Semantic locks everywhere.** Lock only the saga's main aggregate. If you lock five things, buyers see "pending" on half their screens. You have built a distributed deadlock (everyone waits forever) with worse error messages.
+- **Locks with no time limit.** A `PENDING` state with no deadline is a permanent lock that waits for a bug. Every lock needs an owner (the saga) and a way to end.
+- **Version files for orchestrated steps.** An orchestrator sends steps in order. A version file solves a problem that you do not have.
 
 **Hard boundaries and trade-offs:**
 
-- These are **application-level** promises. The database won't enforce them. Every new endpoint that touches an order must respect the lock, which is why NexusCommerce puts the check *in the aggregate*, not in each controller.
-- Countermeasures **reduce** anomalies; they don't remove them. If a rule must hold at every instant, keep it inside one transaction.
-- **Testing** them means testing concurrency: two sagas, interleaved on purpose. Unit tests on one saga at a time won't find a dirty read.
+- These are promises made by the **application**. The database will not enforce them. Every new endpoint that touches an order must respect the lock. So NexusCommerce puts the check *in the aggregate*, not in each controller.
+- Protections **reduce** anomalies. They do not remove them. If a rule must be true at every moment, keep it inside one transaction.
+- To **test** them you must test concurrency: two sagas mixed together on purpose. Unit tests of one saga at a time will not find a dirty read.
 
-> **Boundary check:** If you find yourself adding a third countermeasure to the same saga, ask whether those services should be one service.
+> **Boundary check:** If you are adding a third protection to the same saga, ask whether those services should be one service.
 
 ### Monolith vs distributed
 
 | Need | In one database | Across a saga |
 |---|---|---|
-| Don't let others see half-done work | Isolation level (read committed and up) | **Semantic lock** |
-| Don't lose concurrent updates | Row locks, `UPDATE … SET x = x + 1` | **Commutative updates** |
-| Detect that something changed underneath you | Optimistic concurrency token | **Reread value** |
-| Survive out-of-order requests | Not needed: one ordered log | **Version file** |
-| Serialise the risky cases | `SERIALIZABLE`, for a price | **By value**: route them through a slower, safer path |
+| Do not let others see half-done work | Isolation level (read committed and higher) | **Semantic lock** |
+| Do not lose updates made at the same time | Row locks, `UPDATE … SET x = x + 1` | **Commutative updates** |
+| Notice that something changed while you worked | Optimistic concurrency token | **Reread value** |
+| Cope with requests out of order | Not needed: one ordered log | **Version file** |
+| Run the risky cases one at a time | `SERIALIZABLE`, at a cost | **By value**: send them through a slower, safer path |
 
-> 🔗 **Deep dive:** Why database isolation levels are a different thing from distributed consistency models is covered in [System Design · Ch 7 · CAP, PACELC and consistency models — Isolation levels are not consistency models](#sd-consistency/h-isolation-levels-are-not-consistency-models).
+> 🔗 **Deep dive:** [System Design · Ch 7 · CAP, PACELC and consistency models — Isolation levels are not consistency models](#sd-consistency/h-isolation-levels-are-not-consistency-models) explains why database isolation levels are different from distributed consistency models.
 
 ### Azure and C# implementation
 
-**1. The semantic lock lives in the aggregate.** The order refuses amendments while a saga holds it. C# 14's extension members give the status a readable property without cluttering the enum:
+**1. The semantic lock is inside the aggregate.** The order refuses changes while a saga holds it. C# 14's extension members give the status a readable property without filling up the enum:
 
 ```csharp
 // Orders/Domain/OrderStatus.cs
@@ -1630,9 +1698,9 @@ app.MapPatch("/orders/{id:guid}/lines", async (Guid id, AmendLinesRequest body, 
 });
 ```
 
-In EF Core, configure `RowVersion` with `.IsRowVersion()` so Azure SQL maintains it; check the current EF Core docs for the mapping details.
+In EF Core, set up `RowVersion` with `.IsRowVersion()` so Azure SQL updates it for you. Check the current EF Core docs for the mapping details.
 
-**2. Commutative credit updates and a version file, in one place.** Available credit is never *set*; holds are *added* and *removed* with a conditional update, so two sagas can't overwrite each other. The hold row's status doubles as the version file:
+**2. Commutative credit updates and a version file, in one place.** Available credit is never *set*. Holds are *added* and *removed* with a conditional update, so two sagas cannot overwrite each other. The status of the hold row also works as the version file:
 
 ```sql
 -- Credit/Sql/PlaceHold.sql
@@ -1687,11 +1755,11 @@ ELSE IF @Existing IS NULL
 COMMIT;
 ```
 
-`HoldKey` also has a unique index as a backstop. In the participant handler earlier in this chapter, the aggregate method `TryPlaceHold` expressed the rule; once Credit was handling hundreds of concurrent sagas, the team moved the write itself into these two statements so that no saga ever does a read-modify-write on a shared balance.
+`HoldKey` also has a unique index as a second guard. In the participant handler earlier in this chapter, the aggregate method `TryPlaceHold` contained the rule. Later, Credit was handling hundreds of sagas at once. The team then moved the write into these two statements. So no saga ever reads, changes and writes back a shared balance.
 
-> 🔗 **Deep dive:** The "check and change in one conditional statement" technique is already covered in [System Design · Ch 7 · CAP, PACELC and consistency models — Drop stock: a strongly consistent conditional decrement in Azure SQL](#sd-consistency/h-drop-stock-a-strongly-consistent-conditional-decrement-in-azure-sql), and optimistic concurrency in [System Design · Ch 7 · CAP, PACELC and consistency models — Optimistic concurrency with ETags: no lost updates](#sd-consistency/h-optimistic-concurrency-with-etags-no-lost-updates).
+> 🔗 **Deep dive:** [System Design · Ch 7 · CAP, PACELC and consistency models — Drop stock: a strongly consistent conditional decrement in Azure SQL](#sd-consistency/h-drop-stock-a-strongly-consistent-conditional-decrement-in-azure-sql) covers the "check and change in one conditional statement" method. [System Design · Ch 7 · CAP, PACELC and consistency models — Optimistic concurrency with ETags: no lost updates](#sd-consistency/h-optimistic-concurrency-with-etags-no-lost-updates) covers optimistic concurrency.
 
-**3. By value, as configuration.** The approval threshold isn't hard-coded in the orchestrator. Credit decides it per buyer, and the checkout request carries the answer:
+**3. By value, as a setting.** The approval limit is not written into the orchestrator code. Credit decides it for each buyer, and the checkout request carries the answer:
 
 ```csharp
 // Orders/Application/BuildCheckoutRequest.cs
@@ -1703,11 +1771,11 @@ var request = new CheckoutRequest(
     NeedsCreditApproval: order.Total > policy.AutoApproveLimit);   // "by value"
 ```
 
-> **Try this yourself:** Write an integration test that starts two checkout sagas for the same buyer 50 ms apart, where the first will fail at stock. Assert that the second saga's credit check gives the right answer **after** the first compensates. Then remove the commutative update and watch the test fail.
+> **Try this yourself:** Write an integration test that starts two checkout sagas for the same buyer, 50 ms apart. The first one will fail at stock. Check that the second saga's credit check gives the right answer **after** the first one compensates. Then remove the commutative update and watch the test fail.
 
 ## How these patterns combine
 
-No single pattern from this chapter works alone. Here's how NexusCommerce's checkout fits together after the redesign, with patterns from earlier and later chapters plugged in:
+No pattern in this chapter works alone. This is how NexusCommerce's checkout fits together after the new design, with patterns from earlier and later chapters added:
 
 ```mermaid
 flowchart TB
@@ -1740,15 +1808,15 @@ flowchart TB
 
 | Combination | How they compose |
 |---|---|
-| **Saga + modular monolith** ([Chapter 2](#dp-modular-monolith-ddd)) | Each saga step is one aggregate's local transaction. Aggregate boundaries decide where the saga's steps fall |
-| **Orchestration + choreography** | Orchestrate the steps that need compensation; publish facts after the pivot for everyone else |
-| **Saga + outbox and inbox** | Every step's "save and tell" is one local write; every receive is deduplicated |
+| **Saga + modular monolith** ([Chapter 2](#dp-modular-monolith-ddd)) | Each saga step is the local transaction of one aggregate. Aggregate boundaries decide where the saga's steps are. |
+| **Orchestration + choreography** | Orchestrate the steps that need compensation. After the pivot, publish facts for everyone else. |
+| **Saga + outbox and inbox** | Each step's "save and tell" is one local write. Every received message is checked for repeats. |
 | **Saga + CQRS** ([Chapter 4](#dp-cqrs-event-sourcing)) | The "where is my order?" screen reads a read model built from saga events, not the orchestrator's history |
-| **Saga + anti-corruption layer** ([Chapter 6](#dp-strangler-acl)) | The Payments adapter translates PayRail's states (authorised, captured, settled) into the saga's language, so the compensation logic isn't polluted by PayRail's codes |
-| **Saga + resilience** ([Chapter 9](#dp-resilience)) | Timeouts and circuit breakers on each participant call, so a slow PayRail fails a step instead of freezing the orchestrator's workers |
-| **Saga + async request-reply** ([Chapter 10](#dp-claim-check-async)) | The buyer gets 202 and a status URL instead of a spinner tied to the whole saga |
+| **Saga + anti-corruption layer** ([Chapter 6](#dp-strangler-acl)) | The Payments adapter turns PayRail's states (authorised, captured, settled) into the saga's words. So PayRail's codes do not mix into the compensation logic. |
+| **Saga + resilience** ([Chapter 9](#dp-resilience)) | Timeouts and circuit breakers on each participant call. A slow PayRail then fails a step instead of freezing the orchestrator's workers. |
+| **Saga + async request-reply** ([Chapter 10](#dp-claim-check-async)) | The buyer gets 202 and a status URL, not a spinning wheel for the whole saga |
 
-Where does each coordination style sit? This is the chart NexusCommerce now uses in design reviews:
+Where does each coordination style fit? NexusCommerce now uses this chart in design reviews:
 
 ```mermaid
 quadrantChart
@@ -1767,63 +1835,74 @@ quadrantChart
   Modular monolith checkout: [0.2, 0.3]
 ```
 
-> **Aha!** "Credit limit change" sits high on failure complexity but low on participants. That's the signature of something that should be **one transaction in one service**, not a saga. [Chapter 4](#dp-cqrs-event-sourcing) gives it an event-sourced ledger instead.
+> **Aha!** "Credit limit change" is high on failure complexity but low on participants. That is the sign of something that should be **one transaction in one service**, not a saga. [Chapter 4](#dp-cqrs-event-sourcing) gives it an event-sourced ledger instead.
 
 ## Production guardrails
 
 - [ ] Every saga has a written step table: step, owner, type (compensable, pivot, retriable), compensation, and what the buyer sees.
-- [ ] Exactly one pivot, placed after every step likely to fail.
-- [ ] Every step and compensation takes an idempotency key derived from the saga instance and the step name.
-- [ ] Business rejections are results; only technical failures throw and get retried.
-- [ ] The saga's main aggregate carries a semantic lock, enforced in the aggregate, with a deadline.
+- [ ] There is exactly one pivot, placed after every step that is likely to fail.
+- [ ] Every step and compensation takes an idempotency key built from the saga instance and the step name.
+- [ ] Business refusals are results. Only technical failures throw exceptions and are retried.
+- [ ] The saga's main aggregate has a semantic lock, enforced in the aggregate, with a deadline.
 - [ ] Shared balances (credit, stock) use commutative, conditional updates, never "set to X".
-- [ ] Compensations check current state before acting (void vs refund).
-- [ ] Failed compensations land on a parked queue with an alert; nobody learns about them from a buyer.
-- [ ] Time-to-live expiries exist as safety nets and **alert** when they fire.
-- [ ] Instance IDs come from the business key, so a duplicate start can't fork a second saga.
-- [ ] Orchestrator code is deterministic and versioned; breaking changes ship as a new orchestrator name.
-- [ ] Retry layers are budgeted: short inner HTTP retries, patient outer activity retries.
-- [ ] Choreographed flows have an architecture test for cycles and chain depth.
-- [ ] Every message carries correlation and causation IDs; one query finds a whole saga in Application Insights.
-- [ ] A stuck-saga alert fires when an instance sits in one state past its expected duration.
+- [ ] Compensations check the current state before they act (void or refund).
+- [ ] Failed compensations go to a parked queue with an alert. Nobody learns about them from a buyer.
+- [ ] Time-to-live limits exist as safety nets, and they **alert** when they fire.
+- [ ] Instance IDs come from the business key, so a repeated start cannot create a second saga.
+- [ ] Orchestrator code is deterministic and versioned. Breaking changes are released under a new orchestrator name.
+- [ ] Retry layers have budgets: short inner HTTP retries, patient outer activity retries.
+- [ ] Choreographed flows have an architecture test for loops and chain length.
+- [ ] Every message has correlation and causation IDs. One query finds a whole saga in Application Insights.
+- [ ] A stuck-saga alert fires when a saga stays in one state longer than expected.
 - [ ] A daily reconciliation compares PayRail captures, credit holds and confirmed orders.
 
 ## War stories
 
-> **Production war story: the deploy that rewrote history.** In year 2, a pull request moved `ReserveStock` before `ReserveCredit` "because stock fails more often". Good idea, wrong delivery: it changed the order of awaits in the deployed orchestrator. 1,140 in-flight checkouts, most of them waiting for credit control, replayed into the new code, found history that didn't match, and failed with non-determinism errors. **Charu** spent the night working out which ones had captured cards. The fix was the rule now in the guardrails: breaking changes ship as `CheckoutOrchestratorV2`, and V1 drains on its own.
+> **Production war story: the deployment that rewrote history.** In year 2, a pull request moved `ReserveStock` before `ReserveCredit` "because stock fails more often". It was a good idea, released the wrong way. It changed the order of awaits in the running orchestrator.
+>
+> - 1,140 checkouts were in progress, most waiting for credit control.
+> - They replayed with the new code, found history that did not match, and failed with non-determinism errors.
+> - **Charu** spent the night finding which ones had captured cards.
+>
+> The fix is the rule now in the checklist: breaking changes are released as `CheckoutOrchestratorV2`, and V1 finishes its sagas by itself.
 
-> **Production war story: the release that arrived before the hold.** The *cancel order* flow was still choreographed in year 1. Under load, Service Bus delivered `ReleaseHold` to one Credit replica a few milliseconds before `PlaceHold` reached another (they'd been published by different handlers). The release found nothing to release and did nothing; the hold then arrived and sat there for 72 hours. Two weeks of investigation ended with the tombstone row (the version file countermeasure) and with cancellation moving into the orchestrator.
+> **Production war story: the release that arrived before the hold.** In year 1, the *cancel order* flow was still choreographed. Under heavy load, Service Bus delivered `ReleaseHold` to one Credit replica a few milliseconds before `PlaceHold` reached another. Different handlers had published them.
+>
+> - The release found nothing to release and did nothing.
+> - Then the hold arrived and stayed for 72 hours.
+>
+> After two weeks of investigation, the team added the tombstone row (the version file protection) and moved cancellation into the orchestrator.
 
-> **Production war story: the apology nobody needed.** The first compensation orchestration sent a "We're sorry, your order couldn't be completed" email for **every** compensated checkout, including ones the buyer had abandoned at the card step seconds earlier. 9,000 buyers got apologies for orders they never thought they'd placed, and Lavanya's inbox filled with "what order?". The lesson: compensate only what the buyer could see. NexusCommerce now sends the email only if the saga had reached `AwaitingApproval` or beyond, which is the point where the buyer was told "we're processing your order".
+> **Production war story: the apology that nobody needed.** The first compensation orchestration sent a "We're sorry, your order couldn't be completed" email for **every** compensated checkout. This included buyers who had left at the card step seconds earlier. 9,000 buyers got apologies for orders that they never thought they had placed. Lavanya's inbox filled with "what order?". The lesson: compensate only what the buyer could see. NexusCommerce now sends the email only if the saga reached `AwaitingApproval` or later. At that point the buyer was told "we're processing your order".
 
 ## Interview corner
 
 **What did the 1987 *Sagas* paper propose, and why does it matter for microservices?**
-Split a long-lived transaction into a sequence of short ones, each with a compensating transaction, and guarantee either all of them run or a prefix runs followed by its compensations in reverse. It was for one database, to avoid long locks; microservices reuse it because there's no shared database at all. More foundations in the [junior and mid-level interview bank](#dp-interview-junior).
+Split a long transaction into a list of short ones, each with a compensating transaction. Promise that either all of them run, or the first part runs and then its compensations run in reverse. It was made for one database, to avoid long locks. Microservices use it again because there is no shared database at all. More basics are in the [junior and mid-level interview bank](#dp-interview-junior).
 
 **Choreography or orchestration for a five-service checkout with a human approval step?**
-Orchestration. Five participants, money, a deadline and a branch all need one owner and one readable definition. Choreograph only the retriable fan-out after the pivot. The follow-ups (versioning in-flight instances, god-orchestrator risk) are in the [senior interview bank](#dp-interview-senior), and the classic version is [Services · Senior Q27](#services-interview-senior/h-q27-saga-choreography-vs-orchestration-and-how-does-compensation-work).
+Orchestration. Five participants, money, a deadline and a choice in the flow all need one owner and one definition that people can read. Choreograph only the retriable spread of events after the pivot. The follow-up questions (versions of running sagas, the risk of a god orchestrator) are in the [senior interview bank](#dp-interview-senior). The classic version is [Services · Senior Q27](#services-interview-senior/h-q27-saga-choreography-vs-orchestration-and-how-does-compensation-work).
 
 **What is a pivot transaction, and where do you put it?**
-The go/no-go step: once it succeeds, the saga must complete. Put it after every step that's likely to fail, so failures stay cheap. For card payments, authorise early and capture as the pivot.
+It is the go or no-go step: after it succeeds, the saga must finish. Put it after every step that is likely to fail, so failures stay cheap. For card payments, authorise early and capture as the pivot.
 
 **Sagas aren't isolated. Name two anomalies and how you'd counter them.**
-A dirty read (reading a credit hold that's later released) and a lost update (a compensation overwriting a concurrent change). Counter them with a semantic lock on the order, commutative updates on balances, and rereading a version before final writes. See the [senior interview bank](#dp-interview-senior).
+A dirty read (reading a credit hold that is released later) and a lost update (a compensation that overwrites a change made at the same time). Protect against them with a semantic lock on the order, commutative updates on balances, and reading the version again before final writes. See the [senior interview bank](#dp-interview-senior).
 
 **When is a saga the wrong answer?**
-When the data lives in one database (use a local transaction), when a rule must hold at every instant (keep it in one aggregate), or when two services always change together (move the boundary). The architecture-review version is in the [principal interview bank](#dp-interview-principal), and a full "exactly once across services" design is [System Design · Tier 3 Q50](#sd-interview-tier3/h-q50-design-workflows-across-services-that-behave-exactly-once-for-example-a-drop-purchase-reserve-stock-charge-create-order-notify-even-though-networks-retry-and-messages-duplicate).
+It is wrong when the data is in one database (use a local transaction). It is wrong when a rule must be true at every moment (keep it in one aggregate). It is wrong when two services always change together (move the boundary). The architecture-review version is in the [principal interview bank](#dp-interview-principal). A full design for "exactly once across services" is in [System Design · Tier 3 Q50](#sd-interview-tier3/h-q50-design-workflows-across-services-that-behave-exactly-once-for-example-a-drop-purchase-reserve-stock-charge-create-order-notify-even-though-networks-retry-and-messages-duplicate).
 
 ## Key takeaways
 
-- A saga is a chain of local transactions with compensations: **ACD without the I**. Everything else in this chapter buys back some isolation or some safety.
-- **Classify every step**: compensable, then one pivot, then retriable. Put the pivot as late as possible. Trisha's crisis was a pivot placed second.
-- **Choreography** is for short, linear flows and fan-out of facts. Past three or four participants, or the first time money or a deadline appears, **orchestrate**.
-- The orchestrator owns **sequence**; participants own **rules**. An orchestrator that makes credit decisions is a god service.
-- **Compensations are business actions** chosen from current state (void or refund), retried stubbornly, parked when stuck, and agreed with finance.
-- **Reserve, don't commit.** Holds, authorisations and drafts make compensation cheap and invisible.
-- Counter the missing isolation with **semantic locks, commutative updates, reread value, version files, pessimistic ordering and by-value routing**.
-- Make choreography safe with an **architecture test for cycles**, and make orchestration safe with **versioned, deterministic orchestrators** on a durable backend like the Durable Task Scheduler.
-- If the data is in one database, **a saga is overkill**. Use the transaction you already have.
+- A saga is a chain of local transactions with compensations: **ACD without the I**. Everything else in this chapter wins back some isolation or some safety.
+- **Give every step a type**: compensable, then one pivot, then retriable. Put the pivot as late as possible. Trisha's crisis was a pivot placed second.
+- **Choreography** is for short flows in a straight line and for spreading facts. With more than three or four participants, or as soon as money or a deadline appears, **orchestrate**.
+- The orchestrator owns the **order of steps**. Participants own the **rules**. An orchestrator that makes credit decisions is a god service.
+- **Compensations are business actions**. They are chosen from the current state (void or refund), retried persistently, parked when stuck, and agreed with finance.
+- **Reserve, don't commit.** Holds, authorisations and drafts make compensation cheap and unseen.
+- Make up for the missing isolation with **semantic locks, commutative updates, reread value, version files, pessimistic ordering and by-value routing**.
+- Make choreography safe with an **architecture test for loops**. Make orchestration safe with **versioned, deterministic orchestrators** on a durable backend like the Durable Task Scheduler.
+- If the data is in one database, **a saga is too much**. Use the transaction you already have.
 
 ## Sources
 
