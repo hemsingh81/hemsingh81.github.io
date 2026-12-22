@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: Agents draft Bicep that must pass what-if and policy gates, and explain canary results on Container Apps while fixed code rules decide. At 3 a.m. they study alerts with read-only tools, then draft a hotfix PR that only a person can merge.
 ---
 
+A mistake in a live system costs far more than a mistake on your laptop. This chapter shows you how agents can help with deploys and night-time alerts without changing production themselves.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain which work goes to agents, to code and to humans.
+- Check infrastructure changes before anyone applies them.
+- Describe how a canary release is tested and promoted.
+- Choose safe limits for an on-call agent.
+
 ## In short
 
 Operations (running live systems) is where an agent's mistakes cost the most. It is also where its strengths help the most. An agent can read a what-if diff (preview of changes) of 400 lines. It can compare the error rates of two versions. It can search 340 alerts to find the one that started the problem. It does all this faster than a tired person at 3 a.m. It should never hold the keys to production (the live system).
@@ -37,6 +48,8 @@ In this chapter SwiftLaunch and ApexBank split the work into three parts:
 | Hotfix | A small urgent fix |
 
 ## The bottleneck
+
+This section shows two bad nights. A deploy goes out with nobody watching, and a storm of alerts wakes one engineer.
 
 ### SwiftLaunch: the 1 a.m. deploy nobody saw
 
@@ -121,6 +134,13 @@ At the leadership meeting, each leader sets a condition:
 - **Rekha (model risk):** "And I need to know how often it is wrong."
 
 ## How the agentic solution works
+
+The main idea is a clear split of work, and the parts below apply it. A **canary** is a new version that gets a small share of users first.
+
+**Think of it like this:** a junior helper can read the warning lights and write a report. A fixed rule decides if the car is safe, and only the driver takes the wheel.
+
+> [!IMPORTANT]
+> Agents read, code decides and humans change production. Put every operations job into one of these three before you automate it.
 
 ### The rule of three: agents read, code decides, humans change production
 
@@ -779,6 +799,8 @@ If you want checking all through the canary, use a tool that repeats its checks 
 
 ## Small team vs enterprise: the trade-offs
 
+One team has nobody on call, while the other has formal change boards. Their answers differ for that reason.
+
 ### SwiftLaunch (6 engineers, nobody on call)
 
 | | |
@@ -804,6 +826,8 @@ If you want checking all through the canary, use a tool that repeats its checks 
 **The how-to-choose rule:** *let automation decide only where the action can be undone in seconds and the rule can be written down before. Everywhere else, automate the evidence and let a person decide.*
 
 ## The Claude + Azure blueprint
+
+These are working starting points, not finished products. Check versions and options against the current docs, and try them in a test subscription first.
 
 Everything below is a working starting point. Fix your versions, check every API version and option against the current docs, and run it in a test subscription first.
 
@@ -1809,6 +1833,11 @@ ApexBank does the same in Azure Pipelines with headless `claude -p`, and opens a
 
 ## War stories
 
+This story shows how one important change can hide among many false ones in a preview.
+
+> [!CAUTION]
+> Don't skim a long what-if result. One real risk can sit among dozens of harmless-looking lines.
+
 > **Production war story: the one-line Modify.** SwiftLaunch, month 6. An agent drafted a Bicep PR that added a read replica (read-only database copy). what-if showed 42 changed settings, and 39 of them were the usual false changes. One was `publicNetworkAccess: Disabled → Enabled` on the main server, copied from an example. The early summary step listed changes in alphabetical order, so this one was on line 31. The reviewer approved. Azure Policy's `deny` rule blocked the deployment, and the pipeline failed loudly. The fix was the order, not more intelligence. Security settings now come first in the summary, and code adds the `infra-high-risk` label. Policy is the safety net. Do not depend on the net.
 
 > **Production war story: the storm that cost more than the outage.** ApexBank's first test version of the SRE agent ran once per alert. In a practice drill in staging that replayed the `fx-rates` storm, 340 alerts started 340 agent runs in 14 minutes. That is about 340 × $0.75 ≈ $255 at list price. It also made 340 almost identical Teams messages. And the Foundry deployment was slowed down (throttled), which delayed the one run that mattered. Bhavna's FinOps dashboard noticed it before Deepa did. Grouping by incident with a 3-minute wait cut the drill to 2 runs. The general lesson: **put a fixed-code filter in front of any agent that events start.**
@@ -1816,6 +1845,8 @@ ApexBank does the same in Azure Pipelines with headless `claude -p`, and opens a
 > **Production war story: the confident wrong answer.** In ApexBank's trial, the agent blamed a deployment made 4 minutes before an outage, with "high" confidence. The real cause was an expired certificate on a partner's server. It was only visible in a table the agent was not allowed to query. The report's "not checked" field said "partner connectivity logs", so the on-call engineer looked there first. Rekha's team made "not checked" required in the output format. They added a scoring rule to the tests: **confidence must fall when key evidence cannot be reached.** You can survive being wrong. You cannot survive being wrong without saying what you did not look at.
 
 ## Interview corner
+
+These questions test where you draw the line for agents in operations. Say what the agent may do and what stays with people.
 
 **Q: Would you let an LLM decide whether to promote a canary?**
 A: No. Promotion is a fixed gate with written limits, a minimum number of requests and a comparison with stable in the same time window. It must give the same result every time, be auditable and be safe from prompt injection in log text. The agent explains the result, links it to the change and suggests what to check next. It cannot change it. More in [Interview bank · Tier 2](#agentic-interview-tier2).
@@ -1912,6 +1943,11 @@ Buy: Azure SRE Agent in Review mode with read-only roles. Build with the Claude 
 - Write down **blast-radius levels**. Agents start at L0, never have permanent write access and never have emergency access.
 - Compare Azure SRE Agent and your own Claude agent honestly. Buy for platform signals, build for your own application incidents, and test both on replayed incidents.
 - Let agents draft **post-incident reviews**. People own the causes, actions and tone, and every incident improves the runbooks and the test set.
+
+## Next steps
+
+- [Chapter 8 · The small-team playbook, day 1 to day 30](#agentic-small-team)
+- [Chapter 9 · The enterprise playbook: zero trust, governance and platform engineering](#agentic-enterprise)
 
 ## Sources
 

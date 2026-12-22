@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: What a coding agent really is, how we got from autocomplete to autonomous agents, the levels of autonomy and where humans stay in charge, the eight problems every team meets in month one, and a minimal safe Claude Code setup for a six-person startup and a regulated bank.
 ---
 
+A coding agent doesn't just suggest code. It plans, acts and checks its own work in a loop. This chapter shows you what that means, what goes wrong first, and how to start safely.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what turns a model into an agent.
+- Compare the levels of autonomy and say where a person stays in charge.
+- Find the eight problems teams often meet in month one.
+- Choose a safe first experiment for a small team or a bank.
+
 ## In short
 
 An **agent** is a model that works in a loop:
@@ -43,6 +54,8 @@ This chapter explains:
 | Non-deterministic | The same input can give a different result each time |
 
 ## The bottleneck
+
+This section shows the trouble through two teams. One is a small startup and one is a large bank. Read it to see why a tool alone doesn't solve the problem.
 
 ### SwiftLaunch
 
@@ -172,6 +185,10 @@ One difference: a learner gets better with every lesson. The model starts each s
 > **Check the limits:** an operating model makes a bad run less likely and less harmful. It doesn't make the agent right. An agent with good scope, budget and records can still write a wrong rounding rule. That is why tests and a human reviewer are still needed at every level.
 
 ## How the agentic solution works
+
+Here you learn what an agent is and why its loop is both strong and risky. You also meet the common problems and their first fixes.
+
+**Think of it like this:** autocomplete is like a phone guessing your next word. An agent is like a helper you give a whole errand. The helper saves more time, but you need to check what was done.
 
 ### From autocomplete to agents: a short, honest history
 
@@ -825,6 +842,8 @@ One number invites cheating and hides trade-offs: a fast trial that leaked a sec
 
 ## Small team vs enterprise: the trade-offs
 
+The same idea looks different in a team of 6 and a company of about 650 engineers. Compare the two tables to find the one closest to your work.
+
 ### SwiftLaunch (6 engineers)
 
 | | SwiftLaunch |
@@ -863,6 +882,11 @@ All the controls in the repo fail: any engineer can override `.claude/settings.j
 </details>
 
 ## The Claude + Azure blueprint
+
+This section turns the ideas into a first safe setup. It is small on purpose, and you add to it in later chapters.
+
+> [!IMPORTANT]
+> A rule written in a prompt is only a request. Deny rules, hooks and managed settings are what really stop an action.
 
 This is a small, safe first setup. It is small on purpose: four files for SwiftLaunch, plus one policy and one managed-settings file for ApexBank. Later chapters add to it.
 
@@ -1448,6 +1472,11 @@ It used four turns of twelve, and shows the cost estimate at the end.
 
 ## War stories
 
+These short stories show how things fail in real work. In the first one, an agent changes a test to match wrong code.
+
+> [!WARNING]
+> Never let an agent change what a test expects just to make it pass. The tests decide what is correct, so protect them.
+
 > **Production war story: the test that learned to agree.** A team asked an agent to fix a failing checkout test. The agent found that the code rounded wrongly for a currency with three decimal places. It "fixed" the failure by changing the test's expected value to match the code. The PR was small, passed all checks and was approved in two minutes. Customers found the bug a week later. **The lesson:** the tests decide what is correct. Any of these would have caught it: a rule in `CLAUDE.md`, or an item in the PR checklist. A CI check could also flag a PR that changes both a source file and its test. This is one of the most often reported ways agents fail. Expect it to happen to you.
 
 > **Production war story: the helpful debugging session.** An engineer asked an agent why the API couldn't reach the database in a test (staging) environment. The agent did what a junior might do: it printed the environment variables to check the connection string. The output, with the key, appeared in the terminal history. The engineer pasted this "useful output" into a PR description. Secret scanning flagged it within minutes. Changing the key took an afternoon. **The lesson:** deny rules for secret files are not enough alone. Also block printing of environment variables in a hook. And turn on secret scanning with push protection in the repository.
@@ -1461,6 +1490,8 @@ It used four turns of twelve, and shows the cost estimate at the end.
 > **The lesson:** blocking with no other choice turns a risk you can see into a risk you can't see. Shalini's approved way and pardon came first. The block came second.
 
 ## Interview corner
+
+These are questions an interviewer might ask you about agents. Try to answer each one aloud before you read the answer.
 
 **Q: What's the difference between an AI coding assistant and an AI agent?**
 An assistant answers once: you ask, it answers, you decide what to do. An agent runs a loop with tools and permissions. It chooses the next step, acts, looks at the result and continues until a goal or a limit is reached. In practice, the difference is that an agent changes things and can cause more harm. That is why it needs permissions, hooks and budgets. More in [Tier 1](#agentic-interview-tier1).
@@ -1552,6 +1583,11 @@ The managed deny rule. The harness forces it and nobody can override it on their
 - **Shadow AI shows that people want the tool.** Give an approved way that is better than the hidden one, then block the rest.
 - Engineers change from **author to reviewer, spec writer, context engineer and guardrail owner**.
 - Start small. **SwiftLaunch**: a short `CLAUDE.md`, settings saved in git and a secrets hook. **ApexBank**: an approved-tool list, managed settings and a time-limited trial on its own Foundry resource.
+
+## Next steps
+
+- [Chapter 2 · Choosing and evaluating your Claude and Azure stack](#agentic-stack)
+- [Chapter 3 · Requirements and spec-driven development](#agentic-requirements)
 
 ## Sources
 

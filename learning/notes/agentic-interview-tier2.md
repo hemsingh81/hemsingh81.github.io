@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: Twenty-two senior questions. They cover Claude in GitHub and Azure DevOps pipelines, code review by agents, builds that fix themselves, useful tests, evals, DORA and SPACE, rollout, budgets, spec-driven work, multi-agent patterns, IaC, canaries and on-call agents. Each has SwiftLaunch and ApexBank answers and follow-ups.
 ---
 
+This page gives you twenty-two senior questions about putting agents into a team's delivery pipeline. Use it to practise explaining how you keep them safe and prove they helped.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain how to run Claude in a pipeline with hard limits.
+- Describe safe review, testing and self-healing builds.
+- Choose measures that prove results instead of activity.
+- Explain rollout, budgets, specs, operations and platform choices.
+
 ## In short
 
 This is part 2 of the Agentic SDLC (software development life cycle) interview bank: **Q19–Q40, CI/CD, evaluation, testing and rollout**.
@@ -23,6 +34,11 @@ That means:
 > **Aha!** At this level, every answer needs three things. The **automation**: what the agent does. The **gate**: what fixed check or human decision comes after it. The **evidence**: numbers that show it works. Without the gate you sound careless. Without the evidence you sound like a salesperson.
 
 ## How to use this tier
+
+This part shows how answers are scored and where this tier fits. Read it before the questions.
+
+> [!TIP]
+> In each answer, say the limit as well as the feature. Interviewers want to hear what stops things going wrong.
 
 ### How answers are scored
 
@@ -72,6 +88,8 @@ These chapters teach the material for this tier:
 ## Claude in the pipeline
 
 ### Q19. How do you run Claude Code headless in CI, and what limits do you set?
+
+> **The idea:** Headless means no person is there to answer. So you decide the tools, turns, money and time before the run starts.
 
 **Short answer:** Use print mode, `claude -p "<prompt>"`. It runs the agent loop with no screen interface and then exits. Nobody can answer a question during the run, so decide everything before it:
 
@@ -166,6 +184,8 @@ Say a review costs around $1 on average. This uses Sonnet 5.5 at $2 input and $1
 ---
 
 ### Q20. How does the Claude Code GitHub Action work, and which inputs matter?
+
+> **The idea:** The action runs Claude inside a GitHub job. It either answers a mention or runs a fixed prompt on an event.
 
 **Short answer:** `anthropics/claude-code-action@v1` runs Claude Code inside a GitHub Actions job. It can work in two ways. It can reply to a mention in issues and PRs (the `trigger_phrase`, `@claude` by default). Or it can run a fixed `prompt` on any workflow event.
 
@@ -282,6 +302,8 @@ sequenceDiagram
 ---
 
 ### Q21. ApexBank uses Azure Pipelines. How do you run Claude there?
+
+> **The idea:** There's no ready-made link, so say so honestly. You install the command line tool in the job, run it with limits and post the result yourself.
 
 **Short answer:** There is no official Claude Code integration for Azure Pipelines. Say that clearly, and build it yourself. The pipeline job:
 
@@ -411,6 +433,8 @@ Your own pipeline also keeps everything inside ApexBank's network and identity s
 
 ### Q22. What parts of code review should agents automate, and what must humans own?
 
+> **The idea:** Give agents the routine searching and checking. People keep the judgement about purpose, design and the final approval.
+
 **Short answer:** Automate the routine work and the things that can be searched for:
 
 - summarising the change;
@@ -476,6 +500,8 @@ Agent review can make each human review faster and better focused. If you want t
 ---
 
 ### Q23. How do you build self-healing CI without it doing damage?
+
+> **The idea:** The danger is a "fix" that only hides the failure. So the repair loop needs strict limits, protected files and a human approval.
 
 **Short answer:** Let an agent read the logs of a failed build, suggest a fix and push it to the PR branch, but only inside hard limits:
 
@@ -572,6 +598,8 @@ Tests describe what the system must do (the specification). If the bot can edit 
 
 ### Q24. How do you get agent-generated tests that aren't useless?
 
+> **The idea:** A test is useful only if it can fail when the behaviour is wrong. Write it from what the code should do, not from the code itself.
+
 **Short answer:** Write tests from the **specification** (acceptance criteria, contracts, bug reports), not from the code. Then they check what the code should do, not what it happens to do. Measure them with something stronger than coverage (how many lines run), such as mutation testing (break the code on purpose and see if tests fail). A test for a bug fix must fail on the old code and pass on the new code.
 
 **Full answer:**
@@ -647,6 +675,8 @@ flowchart TB
 ---
 
 ### Q25. How do flaky tests interact with agents, and how do you handle them?
+
+> **The idea:** A test that fails by chance confuses the agent. It may change good code to chase a problem that isn't there.
 
 **Short answer:** A flaky test is one that sometimes passes and sometimes fails with no code change. Flaky tests damage agent loops. An agent cannot tell "my change broke this" from "this fails one run in ten". So it may "fix" good code, add sleeps and retries that hide real bugs, or waste turns on noise. Sort failures before an agent acts (run again, check history). Quarantine known flaky tests (move them aside) with an owner and a deadline. Use agents to **find the cause**, not to hide it.
 
@@ -739,6 +769,8 @@ People fix them in normal PRs. To measure the result, track the number of waitin
 
 ### Q26. How do you evaluate a coding agent setup?
 
+> **The idea:** Use real tasks you already solved as the exam. Run each one several times, and run the exam again when the setup changes.
+
 **Short answer:** Build an eval suite (a set of tests for the agent) from **golden tasks** taken from your own history. A golden task is a real issue, with the repo at its old commit, plus hidden tests that define success. Run each task several times, because agents give different results each time. Score with fixed checks first. Use a checked **LLM-as-judge** (a model that scores the output) only for what tests cannot measure. Then run the suite again on every change to the agent's setup: `CLAUDE.md`, skills, hooks, MCP servers, model or Claude Code version.
 
 **Full answer:**
@@ -830,6 +862,8 @@ For tasks that change code, first build characterisation tests from recorded inp
 
 ### Q27. How do you measure the impact of agents with DORA and SPACE?
 
+> **The idea:** You can't show a change without a "before" picture. Measure delivery first, then add how people feel and work.
+
 **Short answer:** Measure the four DORA metrics **before** you bring in agents (this is your baseline):
 
 - deployment frequency;
@@ -904,6 +938,8 @@ Put it next to the stability numbers that prove quality did not drop. A single f
 
 ### Q28. Which metrics are vanity metrics for agentic development, and what do you use instead?
 
+> **The idea:** Some numbers rise even when nothing improves. Count what reaches users and what it costs, not how much was typed.
+
 **Short answer:** A vanity metric looks good but proves nothing. Examples: lines of code generated, the percentage of code "written by AI", number of prompts, how often suggestions are accepted, and number of PRs. All of these can go up while nothing gets better. People also start to game them. Use result metrics instead: lead time, change failure rate, rework and revert rate, and bugs that reach users. Add review time, cost per merged PR and developer satisfaction.
 
 **Full answer:**
@@ -954,6 +990,8 @@ Track it per team and per task type. It goes down when agents help and up when t
 ## Rolling out
 
 ### Q29. Walk me through a 30-day agentic rollout for a small team.
+
+> **The idea:** Measure first, then set up, then add the pipeline, then compare. Each week builds on the one before it.
 
 **Short answer:**
 
@@ -1034,6 +1072,8 @@ Look deeper. Which task types got better and which got worse? Do more of what wo
 
 ### Q30. How do you onboard junior engineers safely when agents write much of the code?
 
+> **The idea:** The agent should teach before it writes. A junior must still be able to explain every line they submit.
+
 **Short answer:** Use the agent first as a teacher and a guide to the code, and only second as a code writer.
 
 - Juniors start in plan mode and chat.
@@ -1094,6 +1134,8 @@ Also track rework on their PRs over time. A junior who is learning gets faster *
 ---
 
 ### Q31. How do you put budget caps on agent usage?
+
+> **The idea:** One limit can't catch every problem. Set limits for a single run, for each team and for the whole company.
 
 **Short answer:** Set limits in layers, because each layer catches a different problem:
 
@@ -1174,6 +1216,8 @@ Plan for this. Keep an emergency APIM product with a separate, higher quota. The
 ## Requirements, planning and work items
 
 ### Q32. What is spec-driven development, and why does it matter more with agents?
+
+> **The idea:** You agree what "done" means before any code exists. Agents build unclear requests very fast, so gaps become real behaviour quickly.
 
 **Short answer:** In spec-driven development, the requirement is written down in a form that can be reviewed and has versions. This can be a short PRD (product requirements document), user stories, Given/When/Then acceptance criteria, and ADRs for decisions. **A person approves it before any code exists.** The agent then plans and builds from the spec, and tests link back to its acceptance criteria.
 
@@ -1263,6 +1307,8 @@ A review agent can flag a PR that changes behaviour covered by a criterion but d
 ---
 
 ### Q33. How do you use agents to hunt for edge cases in requirements?
+
+> **The idea:** Ask the agent to attack the idea before anyone builds it. It raises questions, and people decide which ones matter.
 
 **Short answer:** Ask the agent to attack the requirement before anyone builds it. It should:
 
@@ -1357,6 +1403,8 @@ For the payment-limit rule, it asked the question that had been missed through f
 
 ### Q34. How would you use the Azure DevOps MCP server for work-item automation?
 
+> **The idea:** Let the agent read freely and write only with approval. Block anything that destroys data.
+
 **Short answer:** The Azure DevOps MCP Server lets Claude read Azure DevOps data and, with permission, write it: work items, repos, pipelines and more. Use it to draft stories from specs, link work items to PRs, sort new bugs and summarise sprint status. Allow read tools freely. Put create and update tools behind `ask`. Deny anything that destroys data. People approve anything that changes the backlog (the list of planned work).
 
 **Full answer:**
@@ -1435,6 +1483,8 @@ Either way, remember this: the agent's access equals the user's access. So givin
 ## Multi-agent, infrastructure and operations
 
 ### Q35. When do you use a multi-agent planner, coder and reviewer pattern?
+
+> **The idea:** Split agents only when the split gives you something, such as fresh eyes or fewer rights. It also costs more.
 
 **Short answer:** Split work between specialist agents when you need:
 
@@ -1550,6 +1600,8 @@ The SDK version is for the flow that runs **with nobody watching and repeats**. 
 
 ### Q36. How do you let agents generate infrastructure as code safely?
 
+> **The idea:** The agent writes the change but never applies it. A preview, a person and a pipeline identity stand between them.
+
 **Short answer:** Let the agent write the Bicep (Azure's language for describing infrastructure), but never deploy it. The pipeline:
 
 1. checks and lints it;
@@ -1621,6 +1673,8 @@ Find which setting change forces the replacement. Often it is a setting that can
 ---
 
 ### Q37. How would you use an agent to verify a canary release?
+
+> **The idea:** Fixed rules decide whether the new version stays. The agent only explains what the rules might miss.
 
 **Short answer:** A canary release sends a small share of traffic to the new version first. Let fixed checks decide whether to keep or undo it. These compare error rate, latency (response time) and saturation (how full the system is) between the canary and the stable version. Use the agent for what fixed limits miss. It reads logs and traces for new kinds of errors. It links strange behaviour to the code changes and writes a short result with proof. On Azure Container Apps, use multiple-revision mode and send a little traffic to the new revision. Give the agent read-only access to Application Insights.
 
@@ -1695,6 +1749,8 @@ So the right default is that the agent holds the release and pages a person, who
 ---
 
 ### Q38. How would you design an on-call SRE agent, and how does it compare with Azure SRE Agent?
+
+> **The idea:** Start with an agent that only reads and explains. Any change to the live system still needs a person.
 
 **Short answer:** Start with read-only triage (first investigation). When alerts fire, the agent groups them and links them to recent deployments and changes. It searches logs and metrics. Then it posts a summary with likely causes and proof. It may draft a temporary fix or a hotfix PR. But a person approves every action that changes production.
 
@@ -1785,6 +1841,8 @@ Then review its behaviour after every incident, like any other responder.
 
 ### Q39. How do you handle review fatigue when agents multiply PR volume?
 
+> **The idea:** Writing got cheap but reviewing did not. Change the flow of work instead of asking reviewers to try harder.
+
 **Short answer:** Agents make code cheap to write, but review stays expensive. So the queue grows until reviewers are worn out or start approving without reading. Fix the flow, not the people:
 
 - limit work in progress;
@@ -1851,6 +1909,8 @@ At ApexBank, merged work rose much less than opened PRs. PRs waited longer, and 
 ---
 
 ### Q40. Claude Code, the Claude Agent SDK or Claude Managed Agents: which do you use for an internal tool?
+
+> **The idea:** All three run an agent, but they differ in who builds it and who hosts it. Your users and your data rules decide.
 
 **Short answer:**
 
@@ -1943,6 +2003,8 @@ flowchart TB
 
 ## Rapid-fire round
 
+These are quick questions with one-line answers. Use them to warm up before an interview.
+
 | Question | One-line answer |
 |---|---|
 | Flag that caps spend on a headless run? | `--max-budget-usd` |
@@ -1960,6 +2022,20 @@ flowchart TB
 | APIM policy for per-team token limits? | `llm-token-limit` |
 | Azure command that previews infrastructure changes? | `az deployment group what-if` |
 | Is Managed Agents available on Foundry? | No |
+
+## Summary
+
+- Decide tools, turns, budget and timeout before a headless run starts.
+- Agents do the routine review, while people own purpose, design and the merge.
+- Protect tests from being edited just to turn a build green.
+- Take a baseline and judge results, not lines of code or number of prompts.
+- Let agents draft and explain, and let people approve changes to production.
+
+## Next steps
+
+- [Interview bank · Tier 3, enterprise platform, security, governance and cost](#agentic-interview-tier3)
+- [Chapter 6 · Testing, self-healing builds and agentic code review](#agentic-testing-review)
+- [Chapter 12 · Evaluating agents and measuring quality](#agentic-evals)
 
 ## Sources
 

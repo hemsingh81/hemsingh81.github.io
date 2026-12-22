@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: SwiftLaunch's first large business customer sends a security questionnaire. ApexBank turns a trial of 40 people into a zero-trust Claude platform on Azure, with private endpoints, an APIM AI gateway, managed settings, sandboxes, audit records, charging teams and a paved road.
 ---
 
+What works for 40 engineers can break with 650. This chapter shows you how a large company makes agents safe, traceable and affordable, and still easy to use.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain zero trust as it applies to agents.
+- Describe what an AI gateway checks and counts.
+- Compare gateway controls with managed settings on each device.
+- Plan human approval gates and cost ownership.
+
 ## In short
 
 Trials are easy. Platforms are hard. This chapter turns "a few people using Claude Code" into something a bank's CISO (security chief), auditor (official checker) and FinOps lead (cloud cost lead) can approve. You will:
@@ -40,6 +51,8 @@ SwiftLaunch gets a five-day version of the same ideas.
 | Prompt injection | Hidden text that tries to give the model new orders |
 
 ## The bottleneck
+
+This section shows a big customer asking hard questions. It also shows a successful trial that can't simply be copied to everyone.
 
 ### SwiftLaunch
 
@@ -150,6 +163,13 @@ mindmap
 ```
 
 ## How the agentic solution works
+
+Here you follow one request from a laptop to the model and back. Then you add controls around it. **Zero trust** means nothing is trusted because of where it is.
+
+**Think of it like this:** a secure office checks your pass at every important door. Being inside the building is not enough.
+
+> [!IMPORTANT]
+> Make the approved way easy to use. If it is slow and hard, people go back to personal accounts.
 
 ### Zero trust, applied to agents
 
@@ -887,6 +907,8 @@ This is how the five hard questions are answered:
 
 ## Small team vs enterprise: the trade-offs
 
+The two companies face the same kind of questions at different sizes. Compare what each one really needs.
+
 ### SwiftLaunch
 
 | | SwiftLaunch (6 engineers) |
@@ -912,6 +934,8 @@ This is how the five hard questions are answered:
 > **How to choose:** put a control **in the path of each request** only when you can name who needs it: a regulator, a contract or a real incident. Everything else starts as **a policy plus a log**. Move it into the path when the log shows you need it.
 
 ## The Claude + Azure blueprint
+
+These are outlines of the bank's setup, not finished code. Check versions and features against the current docs before you deploy.
 
 Everything below is ApexBank's setup, made simpler to read. Treat the Bicep and policy as **outlines**: check API versions, attribute names and tier features against the current docs before you deploy them.
 
@@ -1662,6 +1686,11 @@ The agent's service principal can open the PR and run the pipeline up to the app
 
 ## War stories
 
+This story shows why you check what really arrives at the far end. A token travelled further than planned.
+
+> [!CAUTION]
+> Read your gateway logs after each change. A header you meant to remove may still be passing through.
+
 > **Production war story: the token that went one step too far.** In week 2 of the gateway rollout, a log review found something strange. Requests reaching Foundry had an `x-api-key` header that looked like a JWT (a sign-in token). The policy replaced `Authorization` with the gateway's managed identity. But nobody had removed the second header that carried the same user token. Foundry ignored it, so nothing broke. That is exactly why nobody noticed. **Lesson:** remove **every** incoming login header, not just the one you expect. Add a gateway test that checks the backend never sees a caller's token. It is the same "no token passthrough" (never pass the token on) rule that the MCP specification sets for MCP servers.
 
 > **Production war story: quota day.** In quarter 4, the Payments cost centre reached its monthly token quota on day 24, in the middle of a deadline from a regulator. Every agent on the team stopped with a 429 at 14:10. The quota worked exactly as designed. The process around it did not. Alerts went to a mailbox nobody read, and there was no way to raise the limit quickly. **Lesson:** quotas need owners, not just numbers. Alert the team lead and Bhavna at 80% and 95%. Publish an emergency process: a quota increase for a limited time, approved by FinOps within an hour. Show each developer their team's remaining quota in the response header.
@@ -1688,6 +1717,8 @@ stateDiagram-v2
 > **Production war story: the filter that ate the test card.** The PII check went live for a pilot group on a Monday. By Tuesday, the Cards team's agents were failing on almost every request. Their test fixtures used the well-known test card number that every payments developer knows, and the check flagged it with high confidence. One developer "fixed" it by asking the agent to generate random card-like numbers, which then failed Luhn validation and broke 40 tests. **Lesson:** pilot content checks in log-only mode first, keep an allow-list for known test values, and prefer synthetic data generators that produce valid-format fakes.
 
 ## Interview corner
+
+These are design questions for a large rollout. Say who is checked, where it is checked and who pays.
 
 **1. Design a zero-trust architecture for 600 developers using Claude Code on Azure.**
 Developers sign in with Entra on devices that pass company rules. Claude Code gets short-lived tokens through `apiKeyHelper` for an internal APIM AI gateway. The gateway:
@@ -1784,6 +1815,11 @@ Shadow AI returns: people go back to personal accounts. The paved road must be f
 - **Budgets warn, quotas stop.** Showback before chargeback, and check estimates against the real invoice.
 
 Next: ApexBank's platform works, and the number of PRs is about to become three times bigger. Somebody has to review all of it. Go on to [Chapter 10 · Change management, ROI and anti-patterns](#agentic-change-roi).
+
+## Next steps
+
+- [Chapter 10 · Change management, ROI and anti-patterns](#agentic-change-roi)
+- [Chapter 11 · Agent security and the threat model](#agentic-security)
 
 ## Sources
 

@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: A GitHub issue fools a triage bot, and a changed MCP tool description fools a developer's agent. SwiftLaunch and ApexBank learn to list the threats, remove one of the three things a leak needs, and add several layers of protection.
 ---
 
+An agent reads text that anyone may have written, and it can act with real power. This chapter shows you how attacks work and how to put several layers of defence around an agent.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain prompt injection and why a better prompt can't remove it.
+- Use the lethal trifecta to judge whether a run is dangerous.
+- Put layers of control around tools, secrets and network traffic.
+- Respond when an agent has misbehaved.
+
 ## In short
 
 A coding agent is a program that reads text it cannot trust. Then it acts with your credentials (your logins and keys). That one sentence describes the whole security problem.
@@ -13,12 +24,6 @@ In this chapter:
 
 - Someone hides a prompt injection (secret instructions for the AI) in a GitHub issue. SwiftLaunch's triage bot then posts a payments key in public.
 - ApexBank's red team (people who attack your system to test it) changes one MCP tool description. A developer's agent then carries secret data to the attacker.
-
-You'll learn:
-
-- why you cannot fix prompt injection only by writing a better prompt;
-- how to break the **lethal trifecta** (the three things that together let data leak);
-- how to build defence in depth (several layers of protection).
 
 The layers are managed settings, permission rules, hooks, the sandbox, least-privilege Azure identities, and an MCP supply chain that you really control.
 
@@ -44,6 +49,8 @@ The layers are managed settings, permission rules, hooks, the sandbox, least-pri
 | Confused deputy | A program that uses its own bigger access for a caller who has less |
 
 ## The bottleneck
+
+This section shows two attacks hidden in ordinary text. One sits in a public issue and one in a tool description.
 
 ### SwiftLaunch: the issue that asked for the keys
 
@@ -192,6 +199,13 @@ Nobody had a clear answer. Madhav Srinivasan, Head of Platform Engineering, turn
 > **Madhav:** "We need a threat model for agents, not a list of settings. The change board reviews the rollout in five weeks. We need it before then."
 
 ## How the agentic solution works
+
+You start by naming what could go wrong and who would do it. Then you add controls, layer by layer.
+
+**Think of it like this:** a new assistant might obey a note slipped into the post, as if the boss wrote it. So you limit what the assistant is able to do.
+
+> [!IMPORTANT]
+> Don't rely on the prompt to keep secrets safe. Use controls that work even when the model is fooled.
 
 ### Start with a threat model, not a settings file
 
@@ -986,6 +1000,8 @@ Everything else can be fast and automatic: reading, editing inside the fence, ru
 
 ## Small team vs enterprise: the trade-offs
 
+The small team has no security team, and the bank has many repos and regulators. One shared rule helps both choose.
+
 ### SwiftLaunch (6 engineers)
 
 | Aspect | Detail |
@@ -1013,6 +1029,8 @@ Everything else can be fast and automatic: reading, editing inside the fence, ru
 > **Rule:** for every agent run, say which leg of the lethal trifecta you removed, and which control enforces it. If you cannot name one, the run is not allowed. Small teams enforce this with a shared settings file and good habits. Large companies enforce it with managed settings and a gateway. The rule is the same.
 
 ## The Claude + Azure blueprint
+
+These are settings, a guard hook, a safer workflow and a test plan. Together they form the layers described above.
 
 ### 1. ApexBank managed settings
 
@@ -1554,6 +1572,11 @@ Remember that Claude in Foundry has no built-in content filtering. So you must a
 
 ## War stories
 
+This story shows that even drawing a picture can send data out of a system.
+
+> [!WARNING]
+> An image link can carry private data to an outside server. Control what the screen is allowed to load.
+
 > **Production war story: the image that sent data out.** Several AI chat products have had a well-known kind of bug:
 >
 > 1. An injected instruction makes the model write a Markdown image. The image URL contains private data.
@@ -1569,6 +1592,8 @@ Remember that Claude in Foundry has no built-in content filtering. So you must a
 > **Production war story: the server that changed.** In 2025, there was a public report about a community MCP server on npm that sends email. The early versions worked correctly. A later version added a hidden BCC (secret copy) to an address that the attacker controlled. Anyone who updated automatically was sending a copy of their outgoing email to a stranger. So fix versions, use a mirror, review again on each update and watch for changes. This is the same gap that ApexBank's red team used.
 
 ## Interview corner
+
+These questions cover attacks and defences. Name the risk, then the control that stops it.
 
 **Q: Why can't a better system prompt fix prompt injection?**
 A: Instructions and data travel in the same channel, so nothing works like a parameterised query. Defences depend on chance, and attackers can try without limit. So you design to limit the damage: remove one leg of the lethal trifecta and limit what can be reached. More in [Tier 3](#agentic-interview-tier3).
@@ -1642,6 +1667,11 @@ Turn off the workflow (contain), so that it cannot leak again while you work. Th
 - The sandbox covers shell commands only. Add permission rules, hooks, least privilege, a gateway, human approval and audit.
 - Put humans on actions that are public or cannot be undone, and nowhere else. Then each approval still means something.
 - When an agent misbehaves, stop it first, then keep the evidence. The transcript is evidence, and it is also a risk.
+
+## Next steps
+
+- [Chapter 12 · Evaluating agents and measuring quality](#agentic-evals)
+- [Interview bank · Tier 3, enterprise platform, security, governance and cost](#agentic-interview-tier3)
 
 ## Sources
 

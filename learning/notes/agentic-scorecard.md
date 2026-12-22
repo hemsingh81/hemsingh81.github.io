@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: The agentic stack evaluation matrix for Claude and Azure: every option side by side, a weighted scorecard with worked SwiftLaunch and ApexBank results, a bake-off plan, cost-per-PR formulas, decision trees and a one-page cheat sheet.
 ---
 
+Choosing tools for agents is easier with a clear list than with opinions. This page gives you the scorecard, a fair way to test options, cost examples and a cheat sheet.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Use hard gates before weighted scores.
+- Run a fair bake-off with your own tasks.
+- Work out cost per merged PR.
+- Choose a tool or setup with the decision trees.
+
 ## In short
 
 Choosing tools for agentic work (an "agentic stack") is two decisions, not one:
@@ -32,6 +43,8 @@ The models and tools are the same. The two questions are very different. This pa
 > **Aha!** On Monday Pranav texted you: "I need to choose something by Friday." Madhav booked six weeks. Both were right. **The size of the test should match the cost of a wrong choice.** For SwiftLaunch, changing later means changing one environment variable (a setting on the machine). For ApexBank, it means a new security review, a new contract review and changes on 650 laptops.
 
 ## The options at a glance
+
+This table shows each option, what it suits and what it doesn't. Start here to make a short list.
 
 | Option | What it is | Best for | Not for |
 |---|---|---|---|
@@ -124,6 +137,13 @@ Use headless `claude -p` in an Azure Pipelines job (or the Agent SDK if the logi
 </details>
 
 ## The evaluation scorecard
+
+This section shows how to score your short list. A **gate** is a pass or fail rule, and a **weight** says how much a criterion matters.
+
+**Think of it like this:** when you rent a flat, a broken lock rules it out at once. Only the flats that pass do you compare for size and light.
+
+> [!IMPORTANT]
+> Don't turn a legal or contract rule into a weight. If an option fails it, the option is out.
 
 A good scorecard works in two steps:
 
@@ -382,6 +402,8 @@ P still wins by about 21 points, and Q still fails three gates. A result that st
 
 ## How to run a bake-off
 
+A **bake-off** is a fair trial of each option with a fixed time limit. You use your own code and rules, and measure every option the same way.
+
 A bake-off is a fair trial of each option with a fixed time limit. You use **your** code and **your** rules, and you measure each option in the same way. Two to six weeks is a good length. With less time, you only measure how new it feels. With more time, the products change while you test.
 
 **In plain English:** try each option on your own work, in the same conditions. Write down the same numbers for each. Then decide.
@@ -552,6 +574,11 @@ Three details matter:
 
 ## Cost-per-PR worked examples
 
+These examples show how to turn token prices into the cost of real work. Check current pricing before you use any figure.
+
+> [!CAUTION]
+> Count failed and abandoned runs too. You pay for them even when nothing is merged.
+
 > **Watch out!** Every price below is a **list price on the Claude API, December 2026. Check current pricing; Foundry bills in Claude Consumption Units.** Claude Code uses prompt caching, which charges less for repeated context (check the current rates). These examples ignore caching, so treat them as the highest likely cost. All token counts, PR counts and hourly rates are **illustrative** (made up to show the method).
 
 | Model | Input, per million tokens | Output, per million tokens |
@@ -689,6 +716,8 @@ Below 90%, Opus is cheaper on this kind of task. Above it, Sonnet is cheaper. Co
 
 ## Decision trees
 
+The scorecard compares options, and these trees place one piece of work. Start at the top question each time.
+
 **In plain English:** the scorecard compares options. These trees send one piece of work to the right option. They ask the most important questions first.
 
 > **Check the limits:** a decision tree starts a discussion. It is not a rule. Real work often answers "partly" to a question, and the tree has no path for that. Then go back to the scorecard's gates: the stricter answer wins.
@@ -824,6 +853,8 @@ So the tree says **plan mode first, then acceptEdits**, not bypass. Remove the c
 </details>
 
 ## The one-page cheat sheet
+
+This is a quick place to look up commands, files and settings. These products change fast, so check the current docs.
 
 > **Check the limits:** this shows fast-changing products in December 2026. Options, keys, short names and statuses change between releases. So "check the current docs" for every line before you paste it into managed settings for 650 laptops.
 
@@ -1150,6 +1181,8 @@ Plain API calls. If the steps are fixed, it is a workflow, not an agent. It is c
 
 ## Rules of thumb
 
+These short rules collect the main advice on this page.
+
 1. **Gates before weights.** A legal or contract "must" is pass or fail, never a weight.
 2. **Match the size of the test to the cost of a wrong choice.** A week for a choice you can undo. Six weeks for one that touches contracts and 650 laptops.
 3. **Within five points is a tie.** Break ties on ease of undoing and time to value.
@@ -1180,6 +1213,19 @@ Plain API calls. If the steps are fixed, it is a workflow, not an agent. It is c
 28. **Check statuses before you build.** Previews, betas and "check" items change every month.
 
 To practise interview questions on these trade-offs, see [Tier 1](#agentic-interview-tier1), [Tier 2](#agentic-interview-tier2) and [Tier 3](#agentic-interview-tier3).
+
+## Summary
+
+- Apply hard gates first, then score what is left with weights.
+- Run a bake-off on your own code, with the same measures for every option.
+- Compare cost per merged PR, not only the price of a token.
+- Match the size of the test to the cost of a wrong choice.
+- Check fast-changing commands and prices in the current docs.
+
+## Next steps
+
+- [Chapter 2 · Choosing and evaluating your Claude and Azure stack](#agentic-stack)
+- [Chapter 12 · Evaluating agents and measuring quality](#agentic-evals)
 
 ## Sources
 

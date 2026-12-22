@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: Eighteen architect-level questions, Q41 to Q58, on zero trust, data processing, identity, PII, sandboxes, the AI gateway, control of agent settings and MCP servers, audit, cost, model upgrades, model risk, IP, build or buy, incidents, review capacity, the standard setup and a full architecture review. Each one has model answers, red flags and hard follow-up questions from a CTO.
 ---
 
+This page gives you eighteen architect-level questions about running an agent platform for a company with strict rules. Use it to practise naming the control and the proof, not only the tool.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Design identity, data and sandbox controls for agents.
+- Explain gateway, fleet settings, MCP and audit controls.
+- Plan cost, model upgrades, risk evidence and IP questions.
+- Present a platform and its trade-offs to senior people.
+
 ## In short
 
 [Tier 1](#agentic-interview-tier1) checked that you can work with agents: context, workflows and MCP. [Tier 2](#agentic-interview-tier2) checked that you can ship with them: CI/CD, testing, evaluation and rollout.
@@ -24,6 +35,11 @@ Questions Q41–Q58 are in four parts.
 Every answer links to the chapter that explains the topic in detail.
 
 ## How architect-level answers differ
+
+This part shows what changes at the top level. You now talk about what the agent may touch, what it costs and who signs for it.
+
+> [!TIP]
+> For every control you name, say what evidence would show that it works.
 
 Girish explained it clearly when he interviewed for the job you now have:
 
@@ -67,6 +83,8 @@ flowchart TB
 ## Part A · Zero trust, data and identity
 
 ### Q41. Design a zero-trust architecture for Claude Code and Claude-based agents at ApexBank on Azure. Walk me through it.
+
+> **The idea:** Trust nothing just because it's inside the company. Check every call, give little access and assume the agent may already be fooled.
 
 **Short answer:** Treat every agent like a very fast contractor who works for a named sponsor.
 
@@ -178,6 +196,8 @@ Instead, use a clear list of allowed places: internal Azure Artifacts feeds, the
 
 ### Q42. Rekha asks: "When an engineer uses Claude through Microsoft Foundry, who processes our data, where, and under whose terms?" Answer her.
 
+> **The idea:** Two companies are involved, not one. The hosting choice changes where data goes, but not who processes it for the model.
+
 **Short answer:**
 
 - Microsoft runs Foundry, the infrastructure and the billing.
@@ -278,6 +298,8 @@ An honest, dated answer is better than a grand, unclear one.
 
 ### Q43. How do humans, pipelines and autonomous agents authenticate, and how do you stop an agent becoming a confused deputy?
 
+> **The idea:** Each kind of actor proves who it is in its own way. A **confused deputy** is a trusted helper that is tricked into using its rights for someone else.
+
 **Short answer:** There are three kinds of actor, and each has its own pattern.
 
 - **Humans** use Entra user tokens with Conditional Access. A helper program fetches the token, and the token is made for the gateway.
@@ -367,6 +389,8 @@ On-behalf-of is for live sessions, where a person is present and their rights sh
 ---
 
 ### Q44. Prompts and tool results may contain customer data. Design the PII controls.
+
+> **The idea:** The safest personal data is data that never enters the prompt. Prevent it first, then check for it at the gateway.
 
 **Short answer:** First, prevent the data getting in:
 
@@ -479,6 +503,8 @@ No gateway is needed. The cheapest control for personal data is not having the d
 
 ### Q45. Agents write and run code. Where does that code execute, and how do you sandbox it?
 
+> **The idea:** A sandbox limits what running code can reach. Code runs in several places, so each place needs its own fence.
+
 **Short answer:** In three places, each with its own sandbox.
 
 - **On devices:** Claude Code's sandbox (Seatbelt on macOS, bubblewrap on Linux and WSL2) limits which files and network addresses shell commands can use. It does not cover file tools, hooks or MCP. It is not available on native Windows.
@@ -562,6 +588,8 @@ On laptops, no. Managed settings disable it with `permissions.disableBypassPermi
 ## Part B · Gateway, fleet governance and audit
 
 ### Q46. Design Azure API Management as ApexBank's AI gateway: token limits, chargeback and failover.
+
+> **The idea:** Put one door in front of every call. At that door you can check identity, limit use and count who spent what.
 
 **Short answer:** Use one front door for every model call and MCP call. It does this:
 
@@ -679,6 +707,8 @@ A gateway is worth it when there are several teams to separate, a customer requi
 
 ### Q47. 650 engineers on laptops and Dev Boxes. How do you govern Claude Code across the fleet?
 
+> **The idea:** You can't check 650 machines by hand. Send settings from the centre that users and projects can't override.
+
 **Short answer:** Use managed settings, sent by MDM (Intune for ApexBank). They are the strongest layer. Command-line options, project settings and user settings cannot override them.
 
 Use them to:
@@ -780,6 +810,8 @@ Spot checks with `/status` during office hours cover the rest.
 
 ### Q48. Who may add an MCP server at ApexBank, and how do you keep the tool supply chain safe at scale?
 
+> **The idea:** Every new server is new software with access. So one approved list decides what may run.
+
 **Short answer:** Nobody adds one alone.
 
 - Approved servers are listed in a catalogue and sent through `managed-mcp.json`.
@@ -869,6 +901,8 @@ The target is two weeks for a typical server. A local (stdio) server that only t
 ---
 
 ### Q49. Shalini asks: "If an agent does something wrong, can we reconstruct exactly what happened?" Design audit and observability.
+
+> **The idea:** You need to follow one action from request to code. Keep separate records and give them a shared key to join them.
 
 **Short answer:** Yes, if you build three records and a key to join them.
 
@@ -975,6 +1009,8 @@ A middle way:
 
 ### Q50. Bhavna wants every token to have an owner and no surprises. Design cost governance.
 
+> **The idea:** First know what one unit of work costs. Then set limits at more than one level, including one that really stops spending.
+
 **Short answer:** First work out the cost of one unit: per engineer each month, per merged PR, and per headless job (a job with no person). Then control it at four levels:
 
 - **per user:** a rate limit to stop runaway loops;
@@ -1054,6 +1090,8 @@ If a month costs too much, first fix the context (a shorter `CLAUDE.md`, the hab
 
 ### Q51. A new Claude model version ships. How do you govern model versions and upgrades?
 
+> **The idea:** A new model can behave differently. Keep the version fixed, and test the new one beside the old one before you switch.
+
 **Short answer:** Pin (fix the version). Foundry deployments use specific model versions, with no automatic update to the latest for regulated work. Claude Code maps its short names to those deployments with `ANTHROPIC_DEFAULT_OPUS_MODEL`, `ANTHROPIC_DEFAULT_SONNET_MODEL` and `ANTHROPIC_DEFAULT_HAIKU_MODEL`.
 
 An upgrade is a change like any other:
@@ -1124,6 +1162,8 @@ Start on the day the removal is announced, not on day 55.
 ---
 
 ### Q52. Rekha must sign off the agent platform under ApexBank's model-risk policy. What evidence do you give her?
+
+> **The idea:** A validator needs proof, not promises. Give a pack that says what the model is for, how well it did and who watches it.
 
 **Short answer:** Treat it as a model use case and prepare a validation pack (a set of proof). It contains:
 
@@ -1215,6 +1255,8 @@ Pausing means moving everyone back in managed settings. So it is cheap to do, an
 
 ### Q53. Legal asks: "Who owns AI-generated code, and how do we avoid licence or IP problems?"
 
+> **The idea:** Start from the supplier terms as they read today. Then add checks for the risks your own team can control.
+
 **Short answer:** Read the current terms. Do not assume. Anthropic's Commercial Terms say who owns the output and what IP (intellectual property) protection you get. Microsoft's terms cover the Foundry service.
 
 Then control the risks you can:
@@ -1266,6 +1308,8 @@ A large customer may ask about AI-generated code. It is very useful to be able t
 ## Part D · Operating model and strategy
 
 ### Q54. Build or buy? Compare the Claude Agent SDK, Azure SRE Agent, GitHub Copilot coding agent and Claude Managed Agents for ApexBank and SwiftLaunch.
+
+> **The idea:** There's no single winner. Decide job by job, using data limits, control and how much your team can run.
 
 **Short answer:** Decide for each job, using five things:
 
@@ -1356,6 +1400,8 @@ In a change, you would lose only the code that connects things to the agent loop
 
 ### Q55. Saturday, 02:10. The nightly dependency-upgrade agent has opened 140 PRs in 40 minutes. Two of them edit pipeline YAML to skip an integration-test stage, and gateway token use is nine times normal. Run the incident.
 
+> **The idea:** Stop the harm before you study it. Then keep the evidence, find the cause and fix the control that let it happen.
+
 **Short answer:** Run it like any production incident, but with stop switches made for agents.
 
 1. **Contain it first:** stop the job, block its identity at the gateway, block its PRs.
@@ -1425,6 +1471,8 @@ In both cases the fix looks the same: least access, and checks that still work w
 ---
 
 ### Q56. Agents can write code faster than humans can review it. How do you scale review capacity without lowering the bar?
+
+> **The idea:** Human attention is the scarce part. Let machines do the early checks, and send people the changes that carry most risk.
 
 **Short answer:** Reviewers' attention is the rarest thing in the system, so protect it.
 
@@ -1517,6 +1565,8 @@ If quality falls, make the tiers stricter before anything else. The goal is not 
 
 ### Q57. Madhav asks you to design the paved road for agentic development. What's in it, and how do you measure it?
 
+> **The idea:** People choose the path that is easiest. So make the safe way the easy way, and treat it as a product.
+
 **Short answer:** Run the agent platform like a product for your own staff. The "paved road" is a standard setup where the easiest way to work is also the safe way. It includes:
 
 - self-service joining in under an hour;
@@ -1591,6 +1641,8 @@ Plugins come only from the private store. Managed settings use `extraKnownMarket
 ---
 
 ### Q58. Architecture review: present ApexBank's agentic SDLC platform to the architecture review board in 30 minutes.
+
+> **The idea:** A review is not a tour of parts. Show what could go wrong, what stops it and which decisions you need.
 
 The board is Girish (chair), Shalini, Rekha, Madhav, Bhavna and Hemant. Each will test their own area. A strong candidate follows a clear structure and ends with decisions, not applause.
 
@@ -1730,6 +1782,8 @@ Add the habit of writing characterisation tests (tests that record what old code
 
 ## Questions to ask your interviewer
 
+Your own questions are part of the test. These show that you think like the person who owns the platform.
+
 At this level, your questions are part of the test. Good ones show that you think like an owner:
 
 1. "Where does the agent platform sit today: platform engineering, security, or nowhere yet?"
@@ -1747,6 +1801,12 @@ At this level, your questions are part of the test. Good ones show that you thin
 - Control all the machines with managed settings, the tool supply chain with a catalogue, and changes to models, prompts and tools with the same testing steps.
 - Cost per merged PR is the number that matters. Budgets warn; quotas stop.
 - Reviewers' attention is the real limit. Shape the work, check earlier, sort by risk, and watch quality numbers.
+
+## Next steps
+
+- [Chapter 9 · The enterprise playbook: zero trust, governance and platform engineering](#agentic-enterprise)
+- [Chapter 11 · Agent security and the threat model](#agentic-security)
+- [Interview bank · Tier 1, agentic workflows, context and MCP](#agentic-interview-tier1)
 
 ## Sources
 

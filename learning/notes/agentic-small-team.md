@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: SwiftLaunch's 30-day plan week by week, from a DORA baseline, one shared CLAUDE.md and two volunteers to skills, CI review, budget limits and a new junior developer. Also what really happened, a complete starter kit and an honest list of what ApexBank can and cannot copy.
 ---
 
+A small team can't spend months planning an agent rollout. This chapter gives you a 30-day plan that measures first, shares one setup and keeps the bill under control.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why you take a baseline before changing anything.
+- Plan the four weeks of a small-team rollout.
+- Set budget limits without a cost team.
+- Help a junior engineer learn without depending on the agent.
+
 ## In short
 
 Small teams rarely fail with agentic development (working with AI agents) because they lack tools. They fail because six people build six different setups, nobody sets a budget and nobody measures. A month later, nobody can say if it worked.
@@ -39,6 +50,8 @@ Each week also says **how it really went**. SwiftLaunch followed half the plan. 
 
 ## The bottleneck
 
+This section shows a small team with no shared setup and no numbers. It also shows a bank asking why it can't move as fast.
+
 ### SwiftLaunch: six engineers, six setups, zero numbers
 
 It is **week 1, Friday, 16:00.** PR #412 ([Chapter 1](#agentic-what-is)), the 41-file sign-in code rewrite that nobody could review, has been closed. A new try, "the redo", has started. The floor shakes from the print shop's machines downstairs. Pranav connects each laptop to the meeting room TV, one after another. "Show me how you really use AI. Not how you would like to. How you did it this week." It takes 40 minutes, and it is worse than he thought:
@@ -70,6 +83,13 @@ Madhav books an hour with you. He brings a list of reasons why ApexBank's rollou
 Madhav admits that Girish's real question is not "why are we slow". It is "**what do we do that we do not need to, and what do they skip that we cannot?**" This chapter ends on that question.
 
 ## How the agentic solution works
+
+Here is the plan, week by week, followed by month two. A **baseline** is a record of how the team works today, taken before anything changes.
+
+**Think of it like this:** before a fitness plan, you write down your weight and how far you can walk. Without that note, you can't tell if the plan helped.
+
+> [!IMPORTANT]
+> Take the baseline in week 1, before anyone changes how they work. You can't rebuild the "before" picture later.
 
 ### Five rules behind the 30 days
 
@@ -661,6 +681,8 @@ APIM's `llm-token-limit` and token measurements do all three. It is the same ide
 
 ## Small team vs enterprise: the trade-offs
 
+The six-person team and the bank have very different needs. The tables show which parts of the plan do not move across.
+
 ### SwiftLaunch (6 engineers, $1,500 a month)
 
 | | |
@@ -705,6 +727,8 @@ quadrantChart
 ```
 
 ## The Claude + Azure blueprint
+
+This is a starter kit of real files. Copy the shape, then change it to fit your own repo.
 
 This is the SwiftLaunch starter kit. Pranav now gives these files to any founder who asks, with the missed parts of the plan included. Where a later chapter grows a file into its full form, the section says so. Copy it, then remove what you do not need.
 
@@ -1414,6 +1438,11 @@ jobs:
 
 ## War stories
 
+This story shows how a session left running can spend money while nobody watches.
+
+> [!WARNING]
+> Set a hard spending limit before you start. A warning alone does not stop a session that runs all night.
+
 > **Production war story: the $214 Saturday.** In week 1, before ADR-007, Pranav left a session running on Friday evening on his personal key. He had asked it to "get the integration tests green". One test was flaky because it used another company's test system, which slowed requests (rate limit) at night. The agent retried, changed timeouts, ran all tests again and retried again, for nine hours. There was no turn limit, no budget limit and no timeout, because it was a chat session that nobody was watching. The fix was not "be careful". It was **built into the system**: company accounts with spending limits, `--max-turns` and `--max-budget-usd` on anything running alone, and a CLAUDE.md line: "if a test fails three times with different errors, stop and report; don't keep changing timeouts".
 
 > **Production war story: the bot that called itself.** In week 3, the review job's summary comment quoted a reviewer's line, "ask `@claude` for tests". The workflow that reacts to mentions saw `@claude` in a new comment. So the bot's own comment started the bot. It ran twelve times in forty minutes before Tara noticed. The limit per run (`--max-budget-usd`) and the concurrency group (one run at a time per PR) kept the damage to about $15. The fix: ignore comments from bots and require a team member, as in the blueprint. Automation that starts itself from its own comments is a well-known problem. That is why limits are added **before** the first workflow, not after the first incident.
@@ -1421,6 +1450,8 @@ jobs:
 > **Production war story: the metrics script that said 0%.** The first run of the baseline script reported a change failure rate of **0%** over 90 days. Everyone knew that was wrong; Ojas alone remembered two hotfixes. Nobody had ever labelled a hotfix, so the script found none. Tara searched PR titles for "fix prod", "hotfix" and "revert". She found 7 in the period, labelled them by hand and ran it again: 8%. A metric is only as honest as the habit that feeds it. That is why **labels start on day 1**, and why the monthly report shows the raw counts next to the percentages.
 
 ## Interview corner
+
+These questions ask you to defend a rollout plan. Answer in order: what you measure, what you set up and how you decide.
 
 **Q: You have 30 days to roll out an agentic workflow to a six-person team. What do you do?**
 A:
@@ -1525,6 +1556,11 @@ Copy the order: baseline, foundations, habits, pipeline, proof, plus measuring o
 - **Measure results, not activity**, and keep measuring. SwiftLaunch's day 30 data already showed the review problem it hit in month 6; nobody looked again.
 - **Help juniors learn, not just accept:** explain before merge, a tutor, work with a person, and fewer permissions at first.
 - **Large companies should copy the order, not the calendar**, and learn from what the startup skipped.
+
+## Next steps
+
+- [Chapter 9 · The enterprise playbook: zero trust, governance and platform engineering](#agentic-enterprise)
+- [Chapter 10 · Change management, ROI and anti-patterns](#agentic-change-roi)
 
 ## Sources
 

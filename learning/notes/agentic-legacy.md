@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: ApexBank's Hemant Arora uses Claude to understand and modernise a 20-year-old .NET Framework core and its COBOL batch, one small part at a time. You see why understanding and tests come before any change, and how SwiftLaunch saves a service that nobody remembers.
 ---
 
+Old code that the business depends on is where agents help most and fail most. This chapter shows you how to understand it, pin its behaviour with tests and only then change it.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why legacy code is both a good and a risky place for agents.
+- Follow the loop of understand, pin, change and verify.
+- Write characterisation tests before you change anything.
+- Plan a migration that moves one small piece at a time.
+
 ## In short
 
 Legacy code (old code that the business still depends on) is where agents help most **and** fail most.
@@ -49,6 +60,8 @@ Keep the people who know the history involved. The most important facts about a 
 | Knowledge holder | The person who knows why the code works as it does |
 
 ## The bottleneck
+
+This section shows a simple request at a startup and a failed overnight check at a bank. In both, nobody fully knows the old code.
 
 ### SwiftLaunch
 
@@ -148,6 +161,13 @@ Here are the systems that he is responsible for:
 There is also a deadline. Within 18 months, the infrastructure team will shut down the Windows Server VMs (virtual machines) that run the oldest `ApexCore` services. Before then, the fee engine must move to modern .NET on Azure Container Apps. Not one cent may be wrong.
 
 ## How the agentic solution works
+
+You follow one loop through several steps, from reading the code to sharing what people know. A **characterisation test** records what the code does today.
+
+**Think of it like this:** before you repair an old house, you photograph every room. If something changes that you didn't plan, the photos show it.
+
+> [!IMPORTANT]
+> Don't change old code before tests record how it behaves now. Without them, a mistake can pass in silence.
 
 ### Why legacy is where agents help most and fail most
 
@@ -963,6 +983,8 @@ flowchart TB
 
 ## Small team vs enterprise: the trade-offs
 
+A few forgotten services are a different job from a mainframe and many repos. Compare the challenges first.
+
 ### SwiftLaunch
 
 | | SwiftLaunch (6 engineers, a few services) |
@@ -988,6 +1010,8 @@ flowchart TB
 > **How to choose:** if the code has no tests, the agent's first PR **adds tests and changes nothing else**. If the knowledge is not written down, the agent's first session **writes it down**. Only then let an agent change behaviour, one seam at a time, behind a check that can say no.
 
 ## The Claude + Azure blueprint
+
+These are rules, a subagent, a skill, prompts and tests from the bank's repo. They help the agent read carefully before it edits.
 
 Everything below is in the `ApexCore` repo, except the COBOL rule file, which is in the mainframe mirror repo. The connection to Claude comes from the managed settings in [Chapter 9](#agentic-enterprise): Foundry behind the APIM gateway, Entra tokens, fixed model deployments, OpenTelemetry and the sandbox. So this chapter adds only what legacy work needs.
 
@@ -1776,6 +1800,11 @@ Do this check before any agent changes a legacy module:
 
 ## War stories
 
+This story shows why a claim of "nobody calls this code" needs a person to check it.
+
+> [!WARNING]
+> Don't delete code only because an agent found no callers. Ask someone who knows the system to confirm it.
+
 **The "dead" code that was not dead.** An explorer reported that `QuarterEndAdjustmentHandler` had "no callers" and was "safe to delete". The claim was labelled **Inferred**, so it went to Hemant before anyone acted. Application Insights also showed zero calls in the last 60 days, which looked like clear proof. But `TypeFactory` created the handler from a name in the `FeatureHandlers` table. And it ran only on the first business day after quarter-end. The 60-day window had missed it by a week. The rule changed that day. A dead-code claim now needs runtime evidence across a full business cycle. Anything near quarter-end or year-end also needs the knowledge holder's approval.
 
 **The golden master nobody read.** At SwiftLaunch, Chirag approved the 40 email snapshots for `waitlist-notifier` with one click. One of them showed that users who had unsubscribed still got "a spot has opened" emails. That was a real bug, and the snapshot now recorded it as approved behaviour. The Node upgrade kept it exactly, and a customer complained a week later. Nupur's fix was a change in process, not in code. Approving a golden master is a review, not a click. Every approval PR now needs a second reader. Every surprise goes into a short quirks list with a "keep or fix" decision.
@@ -1789,6 +1818,8 @@ Do this check before any agent changes a legacy module:
 The fix was a 20-minute session with a colleague on how to choose context. The onboarding lesson also got a new line: "the index first, explorers second, whole folders never."
 
 ## Interview corner
+
+These questions cover huge repos and risky changes. Explain what you check before the agent edits anything.
 
 **Q: The context window is a million tokens. Why not just give the agent the whole repo?**
 It does not fit: a repo of 2 million lines is about 20 million tokens. You also pay for the context at every turn. And hiding the important files among unimportant ones makes the answers worse. Choose instead: an index, explorer subagents, path-scoped rules and deny rules on generated code. More in [Tier 1](#agentic-interview-tier1).
@@ -1867,6 +1898,11 @@ Not yet. Factories that use reflection, and quarter-end or year-end jobs, can hi
 - **A 1M-token window still needs careful choice:** explorer subagents, path-scoped rules, nested `CLAUDE.md` files, `claudeMdExcludes`, an index and deny rules on noise.
 - **Migration programmes are batches with checks:** codemods where a rule exists, the agent for the rest, one project per PR, stop at the first failure, and a ledger for every batch.
 - **Pair agents with the people who have the knowledge.** Their time is what really limits you, and their names belong on the documents.
+
+## Next steps
+
+- [Chapter 12 · Evaluating agents and measuring quality](#agentic-evals)
+- [The SwiftLaunch and ApexBank story](#agentic-story)
 
 ## Sources
 

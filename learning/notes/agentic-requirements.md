@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: How SwiftLaunch and ApexBank stop requirements getting lost by turning one-liners and regulatory notices into approved specs (PRD, user stories, Given/When/Then acceptance criteria, ADRs and a plan) that become the agent's contract, with Claude as interviewer and edge-case hunter and Azure Boards wired in through MCP under human approval.
 ---
 
+An agent builds exactly what you ask for, and it builds it fast. This chapter shows you how to say clearly what "done" means before any code is written.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain spec-driven development and why it matters with agents.
+- Write acceptance criteria that show when work is correct.
+- Choose where a person must approve before work continues.
+- Compare a lightweight spec with a full spec with traceability.
+
 ## In short
 
 Agents build exactly what you ask for. They also build it fast. That is the problem.
@@ -42,6 +53,8 @@ In this chapter:
 | Idempotency | A repeated request has the same result as one request |
 
 ## The bottleneck
+
+This section shows two requests that arrive unclear. One is a short chat message and one is a new government rule.
 
 ### SwiftLaunch
 
@@ -160,6 +173,13 @@ Rekha answers: "Every hand-off rewrote it a little. Nobody could remember the wh
 > **Watch out!** This failure is not caused by AI. It happens in every large organisation. But agents make it more serious. Three teams with agents would have built three wrong versions **faster**, with good-looking tests that prove the wrong thing. Agents make your current requirements process stronger, both its good and bad parts.
 
 ## How the agentic solution works
+
+Here you learn how an idea becomes an approved spec, and how Claude helps you find gaps. The spec then guides both the agent and the reviewer.
+
+**Think of it like this:** ordering a cake by saying "something nice" leaves the baker to guess. Writing the size, the flavour and the date gives both of you something to check.
+
+> [!IMPORTANT]
+> Ask Claude to interview you, not to write the spec straight away. If it writes first, it fills the gaps with guesses that look complete.
 
 ### Why requirements get lost: the telephone game
 
@@ -808,6 +828,8 @@ What did the spec work cost in tokens (the units of text that a model is billed 
 
 ## Small team vs enterprise: the trade-offs
 
+A six-person team and a large bank need different amounts of paper. Use the spec weight table to choose how much you need.
+
 ### SwiftLaunch
 
 | | SwiftLaunch (6 engineers) |
@@ -861,6 +883,8 @@ flowchart TB
 </details>
 
 ## The Claude + Azure blueprint
+
+These are templates, skills and settings you can copy. The pattern is simple: the agent drafts, and a person approves.
 
 Everything below is real configuration that you can copy. MCP server tool names change between versions. So run `/mcp` in Claude Code to see the exact names your server offers before you paste the permission rules.
 
@@ -1676,6 +1700,11 @@ It also runs `python3 scripts/trace_check.py specs tests` as a pipeline step bef
 
 ## War stories
 
+This story shows that a longer spec is not always a safer one. People approved pages they had not really read.
+
+> [!CAUTION]
+> A spec that nobody reads can be worse than no spec. Keep it short enough for the approver to check every rule.
+
 > **Production war story: the 40-page spec nobody read.** (An illustrative, very common pattern.) A team started spec-driven development and asked the agent for "a comprehensive PRD". Every feature now had 30–40 pages. Approvers read the summary quickly and clicked approve. A rounding rule on page 31 said "round half up". Finance required banker's rounding (round half to even). The agent built page 31 exactly. At month end, the accounts did not match by a few cents on thousands of transactions. **Lesson:** a spec nobody reads is worse than no spec, because it looks officially approved. Keep specs short, put decisions first, and make the approver confirm each decision row one by one.
 
 > **Production war story: the work-item storm.** (An illustrative, general pattern.) A team gave an agent write access to Boards with no approval step, to "auto-create stories from specs". A short error made the agent try its batch again. It had no check for duplicates, so each retry created the full set again. By the next morning, the backlog had about 300 almost identical stories. A sprint planning meeting was spent deleting them. **Lesson:** writes need idempotency and approval. Search before you create. Tag everything the agent creates. Give writes an `ask` permission. Never let the agent blindly retry a rejected or failed write.
@@ -1683,6 +1712,8 @@ It also runs `python3 scripts/trace_check.py specs tests` as a pipeline step bef
 > **Production war story: the scenario that tested nothing.** At SwiftLaunch, an early scenario written by the agent said: "Then the referral is processed correctly." It passed, because the generated test only checked that no error happened. **Lesson:** a Then step must name a result you can see: an amount, a status, a message, a record. Add that rule to the `write-prd` skill. Ask the edge-case hunter to mark vague Then steps as a "major" gap.
 
 ## Interview corner
+
+These questions test whether you can defend writing specs before code. Answer each one in your own words first.
 
 1. **"What is spec-driven development, and why does it matter more with coding agents?"** You write exact, testable acceptance criteria and decisions before code, and a human approves them. Agents build unclear requests very fast and fill gaps with likely guesses. So the spec becomes the agent's contract and the reviewer's checklist. See [Interview bank · Tier 1](#agentic-interview-tier1).
 2. **"How would you stop an agent from writing to your work tracker without control?"** Load only the MCP tool areas you need. Allow reads, require approval for creating and updating, and deny bulk or destructive tools. Add a PreToolUse hook that blocks status fields. Make writes run as a named human with their own sign-in, and tag the items the agent creates. See [Interview bank · Tier 1](#agentic-interview-tier1).
@@ -1750,6 +1781,11 @@ No. It proves that every scenario has a test and every PR has a story. To know i
 - **Traceability is a question you ask, not a spreadsheet you keep**, once fixed IDs go from clause to story to scenario to test to PR.
 - The **Azure DevOps MCP server** lets Claude read and draft work items. Allow reads, ask for writes, block status changes with a hook, and do not trust work item text.
 - **Spec size grows with the cost of being wrong**, not with team size.
+
+## Next steps
+
+- [Chapter 4 · Context engineering, CLAUDE.md and system design](#agentic-context)
+- [Chapter 5 · Agentic coding, multi-agent workflows and MCP](#agentic-coding)
 
 ## Sources
 

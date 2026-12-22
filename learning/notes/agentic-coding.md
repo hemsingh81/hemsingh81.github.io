@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: How SwiftLaunch stops parallel agents from trampling each other, and how ApexBank gives agents governed, read-only doors into its data with MCP servers on Container Apps behind API Management, plus a Planner, Coder and Reviewer flow built with Claude Code subagents and the Claude Agent SDK.
 ---
 
+A coding agent is only as good as the way it works and the tools it can reach. This chapter shows you both, and how to run several agents without them getting in each other's way.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain the explore, plan, implement and verify loop.
+- Describe what MCP is and how to control which tools agents use.
+- Run parallel agents without clashes.
+- Choose when several agents are more than you need.
+
 ## In short
 
 A coding agent is only as good as two things:
@@ -43,6 +54,8 @@ In this chapter:
 | Read-only | It can look, but it cannot change |
 
 ## The bottleneck
+
+This section shows two troubles. A small team's agents collide, and a bank needs safe access to live data.
 
 ### SwiftLaunch
 
@@ -133,6 +146,13 @@ Madhav turns to you. "So: no data in prompts, no hidden servers. But Sachin's ag
 > **Aha!** SwiftLaunch and ApexBank have the same problem at different sizes. An agent gets its power from what it can **reach** (files, data, other agents). Its danger comes from the same place. Every design decision in this chapter draws that line on purpose.
 
 ## How the agentic solution works
+
+First you learn how one agent should work, then how it connects to tools, then how several agents share a job.
+
+**Think of it like this:** MCP is like a standard wall socket. Any device with the right plug can use it, so you don't wire each device by hand.
+
+> [!IMPORTANT]
+> Ask for a plan before any code, and have a person approve it. A mistake is cheapest to fix while it is still a plan.
 
 ### The inner loop: explore, plan, implement, verify
 
@@ -745,6 +765,8 @@ flowchart TB
 
 ## Small team vs enterprise: the trade-offs
 
+The small team worries about clashes. The bank worries about live data and hidden tool servers. Compare the two tables.
+
 ### SwiftLaunch
 
 | Aspect | What it looks like at SwiftLaunch |
@@ -787,6 +809,8 @@ It touches data that you would have to report if it leaked. So not a stdio serve
 </details>
 
 ## The Claude + Azure blueprint
+
+These are the files and scripts for both teams. They limit what each agent can read, write and call.
 
 ### 1. SwiftLaunch: `.mcp.json`, a read-only database role and tool rules
 
@@ -1830,6 +1854,11 @@ The approvals and the people who approved go into the pipeline's audit history. 
 
 ## War stories
 
+This story shows that a "read-only" label is not enough proof. A specially written query could get past it.
+
+> [!WARNING]
+> Don't trust a server just because it says it is read-only. Also give it a database user that only has read rights.
+
 > **Production war story:** *The read-only server that wasn't.* A popular reference PostgreSQL MCP server forced "read-only" by putting each query inside a read-only transaction. In 2025, security researchers showed that a specially written query with several statements could end that transaction and then write data. The package had already been archived, but many tutorials and settings files still used it. The lesson is not about one package. **The database must force read-only** (a role with only `SELECT` permissions, best on a replica), because the server is only code that a model sends text to.
 
 > **Production war story:** *The logs server that ate the budget.* In ApexBank's pilot, the first version of `logs-ro` had a `run_kql` tool with no row limit. An agent was studying a timeout and asked for "all exceptions in the last 7 days". It received tens of thousands of rows, around 900K tokens, three times in one session as it "checked again". Bhavna's FinOps dashboard showed one developer's session costing more than the rest of the team's whole day. The fix was the design you saw above: chosen queries, 24-hour periods, 500-row limits, a `truncated` flag, and summaries calculated in KQL, not in the model's context.
@@ -1837,6 +1866,8 @@ The approvals and the people who approved go into the pipeline's audit history. 
 > **Production war story:** *The helpful deputy.* A team built an internal "deploy-status" MCP server that passed the caller's token on to three other APIs. It worked very well, until someone noticed two things. One of those APIs accepted the same token for writing, and the server had a general `call_endpoint` tool. Nobody had misused it, but one hidden instruction in a work item text could have. The team rebuilt the server to call the other APIs with its own managed identity, with read-only rights, exactly as the MCP specification requires.
 
 ## Interview corner
+
+These questions cover MCP and agent workflows. Try each one aloud before you read the answer.
 
 **Q: What's the difference between an MCP tool, a resource and a prompt?**
 A tool is a function that the **model** decides to call, with a schema for its inputs. A resource is read-only data with a URI that the **application or user** chooses to include. A prompt is a reusable template that the **user** starts. More in [Interview bank · Tier 1](#agentic-interview-tier1).
@@ -1914,6 +1945,11 @@ When a test shows that the reviewer finds enough real problems, which one sessio
 - Multi-agent costs more; prove with evaluations that it pays. When in doubt, use one good agent.
 
 Next: [Chapter 6 · Testing, self-healing builds and agentic code review](#agentic-testing-review). Earlier: [Chapter 4 · Context engineering, CLAUDE.md and system design](#agentic-context).
+
+## Next steps
+
+- [Chapter 6 · Testing, self-healing builds and agentic code review](#agentic-testing-review)
+- [Chapter 11 · Agent security and the threat model](#agentic-security)
 
 ## Sources
 

@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: Two organisations, one journey: the premise, the cast, the crisis map, both target architectures, what "agentic" means in December 2026 and the lab kit for a story-driven masterclass on the agentic SDLC with Claude and Microsoft Azure.
 ---
 
+This page introduces a startup and a bank that meet the same problems at different sizes. Read it first, and every later chapter will make more sense.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what went wrong at SwiftLaunch and at ApexBank.
+- Compare what a small team and a bank need from agents.
+- Describe what "agentic" means and where people stay in charge.
+- Choose a reading path that fits your job.
+
 ## In short
 
 This section teaches the **agentic software development lifecycle (agentic SDLC)**. SDLC means all the steps of building software.
@@ -41,6 +52,8 @@ The tools are:
 | Audit | A check that proves who did what, and when |
 
 ## Week 1: one week, two fires
+
+This section tells two short stories from the same week. One team gave its agent too much freedom. The other gave its people no approved tool at all.
 
 ### SwiftLaunch, Tuesday, 2:31 p.m.: the 41-file pull request
 
@@ -196,6 +209,8 @@ The cookie needed a person who knew the effect on the business. That is exactly 
 
 ## The premise
 
+Here you see the two organisations side by side. Their principles are the same, but their methods are different.
+
 ### Two organisations, one journey
 
 | | SwiftLaunch | ApexBank |
@@ -248,6 +263,8 @@ Ideas move both ways. SwiftLaunch shows how fast a pilot (small trial) can learn
 
 ## Meet the cast
 
+These are the people you'll follow. You don't need to learn the names now, so come back when you need them.
+
 Every person keeps the same role on every page. Other people appear only by role ("an auditor", "a payments developer").
 
 ### SwiftLaunch
@@ -278,6 +295,11 @@ Every person keeps the same role on every page. Other people appear only by role
 | **Bhavna Trivedi** | FinOps lead | Token budgets, forecasts and billing each team for its use |
 
 ## The crisis map
+
+This section shows which problem each chapter solves. Use it to jump to the trouble you have today.
+
+> [!TIP]
+> Read down the column that matches your size. Then open the chapter for the problem that sounds most like yours.
 
 Every chapter starts with both organisations stuck on the same kind of problem, at different sizes.
 
@@ -326,6 +348,8 @@ flowchart LR
 > **Aha!** Read down ApexBank's column. Almost no crisis happens because the model is "not smart enough". The crises are about **context, permissions, identity, review capacity, proof and cost**. The model is the easy part. The system around it is the real work.
 
 ## The two target architectures
+
+This is where both organisations end up. Don't worry if a box is new, because a later chapter explains it.
 
 By Chapter 9, both organisations have a stable setup. A crisis introduces every box below.
 
@@ -433,6 +457,8 @@ sequenceDiagram
 
 ## What "agentic" means in December 2026
 
+Here you get the basic idea and the parts it is built from. Check the current docs for any status before you rely on it.
+
 An **agent** is a model that runs in a loop:
 
 - it reads the goal;
@@ -530,6 +556,8 @@ Don't build new work on these:
 
 ## How every chapter works
 
+Every chapter follows the same pattern. Once you know it, you can find things quickly.
+
 Chapters 1 to 13 use the same **four steps**. Each step shows **both tracks** (SwiftLaunch and ApexBank).
 
 ```mermaid
@@ -563,6 +591,8 @@ You'll also see these boxes:
 - **Production war story** (what happened when someone got it wrong).
 
 ## Choose your reading path
+
+You don't have to read everything in order. Pick the path that matches your job.
 
 **Path 1 · Startup CTO (Pranav's path).**
 
@@ -612,6 +642,11 @@ Keep the [cheat sheet](#agentic-scorecard) open.
 > **Try this yourself:** Close this page and draw both target designs from memory. Each box you missed shows a chapter to read first.
 
 ## Your lab kit
+
+This is an optional practice setup. You can read without it, but you learn faster when you try things.
+
+> [!WARNING]
+> An Azure budget only sends alerts. It doesn't stop spending, so delete test resources when you finish.
 
 You can read every chapter without running anything. But you'll learn twice as fast if you run things. This lab kit (practice setup) costs a few dollars a month, inside the budgets below.
 
@@ -844,6 +879,8 @@ Limit model spend too:
 
 ## The master table of contents
 
+This table lists every page with the problem that starts it.
+
 | Page | The crisis that starts it | What you'll learn |
 |---|---|---|
 | [The SwiftLaunch and ApexBank story](#agentic-story) | A 41-file PR and a shadow-AI report in one week | The people, the map, both designs, the lab kit (you are here) |
@@ -915,6 +952,8 @@ Related Learning Lab pages: [Foundry Agent Service](#azure-agents), [prompt engi
 
 ## A promise before you begin
 
+This last section says what you can expect. It also lists what you'll be able to do at the end.
+
 Some people say agents will replace engineers next year. Others say agents are only autocomplete with good advertising. Both groups make the same mistake. They talk about the model and ignore **the system around it**. This section is about that system. It makes four promises:
 
 1. **Problem first.** Every tool, file and Azure service appears because a crisis needed it.
@@ -932,6 +971,46 @@ By the end you'll be able to:
 - prove ROI to a board.
 
 It's Monday morning. Shalini's ninety days have started. Pranav is already typing his next question. Chirag's undone PR is still in SwiftLaunch's history. Now let's find out what "agentic" should have meant. Go to [Chapter 1](#agentic-what-is).
+
+## Check your knowledge
+
+**1. What was SwiftLaunch's problem with the 41-file pull request?**
+
+<details><summary>Show answer</summary>
+
+The tool could do the work, but it had too much freedom and too little context. Nobody could trust the result.
+
+</details>
+
+**2. What does the page mean by a "paved road"?**
+
+<details><summary>Show answer</summary>
+
+An easy, approved way of working. It has clear context, limited tools, people at the risky decisions and measurement.
+
+</details>
+
+**3. Why follow both a small team and a bank?**
+
+<details><summary>Show answer</summary>
+
+The principles are the same at any size, but the methods are different. Ideas can also move from one to the other.
+
+</details>
+
+## Summary
+
+- SwiftLaunch had too much agent freedom and too little context.
+- ApexBank had no approved tool, so people used personal AI accounts.
+- The fix is a paved road, not a ban and not "allow everything".
+- Agents do more of the typing, while people keep the risky decisions.
+- Judge results with measures such as cost per merged PR and review time.
+
+## Next steps
+
+- [Chapter 1 · What is agentic development?](#agentic-what-is)
+- [Chapter 2 · Choosing and evaluating your Claude and Azure stack](#agentic-stack)
+- [The agentic stack evaluation matrix and cheat sheet](#agentic-scorecard)
 
 ## Sources
 

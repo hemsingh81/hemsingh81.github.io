@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: SwiftLaunch asks whether "faster" is really faster. ApexBank's PR volume jumps 300% and its lead reviewer burns out. This chapter covers developer resistance, a new review system, honest ROI with worked examples, a board update and 28 anti-patterns with fixes.
 ---
 
+Agents can write code much faster, but people still have to accept the change and review the work. This chapter shows you how to bring people along and prove whether it was worth it.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why good engineers may resist agents.
+- Redesign code review so reviewers don't burn out.
+- Choose measures that show real results, not just activity.
+- Work out return on investment and state your assumptions.
+
 ## In short
 
 Agents make writing code cheap. They **don't** make these things cheap:
@@ -45,6 +56,8 @@ You'll leave with a review policy, a PR template, review-load queries, a survey,
 | Anti-pattern | A mistake that looks like a good idea at first |
 
 ## The bottleneck
+
+This section shows numbers that look good and people who are struggling. One review queue has grown far too long.
 
 ### SwiftLaunch
 
@@ -150,6 +163,13 @@ And Girish has a board meeting in six weeks.
 Girish frowns. Bhavna, at the end of the table, slowly nods. She can tell the board exactly what it cost. Nobody can yet tell them what it was **worth**.
 
 ## How the agentic solution works
+
+Here you handle people, review, measures and money, in that order. A list of common mistakes closes the section.
+
+**Think of it like this:** if a kitchen cooks twice as fast but has one waiter, plates pile up. You have to fix the serving step too.
+
+> [!IMPORTANT]
+> Plan review capacity before each new rollout wave. Faster writing only moves the queue to the reviewers.
 
 ### Why good engineers resist
 
@@ -845,6 +865,8 @@ Ask: "Is any number about individual people being shown or discussed?" If yes, r
 
 ## Small team vs enterprise: the trade-offs
 
+In the small team, one person's review time can be the whole limit. In the bank, many reviewers feel the load.
+
 ### SwiftLaunch
 
 | | SwiftLaunch (7 engineers) |
@@ -882,6 +904,8 @@ Leave out the board-level ROI model and a big champions network. Three champions
 </details>
 
 ## The Claude + Azure blueprint
+
+These are rules, templates and spreadsheets you can adapt. Each one helps the reviewer or helps you measure.
 
 ### 1. SwiftLaunch: `CODEOWNERS`, a ruleset and a PR size check (GitHub)
 
@@ -1575,6 +1599,11 @@ And the 30-day version for SwiftLaunch:
 
 ## War stories
 
+This story shows what happens when a team rewards the number of pull requests.
+
+> [!WARNING]
+> Don't rank people by how many AI-assisted pull requests they open. People will chase the number instead of the result.
+
 > **Production war story: the leaderboard.** A mid-size software company (this pattern is seen in many places) wanted to celebrate adoption. It put "AI-assisted PRs per engineer" on a screen in the team room. Within a month, PR count rose 2.5 times and the median PR shrank to a dozen lines. Related changes were split into PRs that were deployed separately. So half-finished features reached production, and change failure rate rose. The ranking table was removed in week 6. **Lesson:** people will push up any number you show. Show results for teams, never activity for individuals.
 
 > **Production war story: the "test cleanup" that wasn't T0.** In month 7, SwiftLaunch's agent opened a PR titled "Remove redundant assertions in refund tests". (Redundant means not needed.) It changed only test files. So the first version of the tier check called it T0 and merged it automatically. Three weeks later, a change to the rounding of partial refunds was released with all tests passing. The assertion that would have caught it was one of the 30 "redundant" ones. Ojas found the problem from a customer email. **Lesson:** deleting assertions changes your safety net. It is not a small test-only job. That is why the tier check above counts deleted test lines, and why the `CLAUDE.md` rules say to report tests that were made weaker.
@@ -1582,6 +1611,8 @@ And the 30-day version for SwiftLaunch:
 > **Production war story: the hero champion.** During ApexBank's pilot, one payments developer became everyone's unofficial help desk for the agent. Questions arrived in chat at all hours. Nobody counted the time, and their own work fell behind. By the end of the pilot, they had stopped answering without saying anything, and two teams stopped using the tool overnight. **Lesson:** champions are a **network** with official time, credit in performance reviews and rotation. They are not one person.
 
 ## Interview corner
+
+These questions test how you lead a change, not only how you set up a tool. Include people and measures in your answer.
 
 **1. PR volume tripled after an agent rollout and your best reviewers are burning out. What do you do?**
 Treat review as the bottleneck.
@@ -1669,6 +1700,11 @@ Spreading the review work. More code from agents only makes the queue in front o
 - **Learn the anti-patterns** and check for them every quarter.
 
 Next: ApexBank's platform has rules and its review system is healthy. Now someone hides an instruction inside a GitHub issue. Go on to [Chapter 11 · Agent security and the threat model](#agentic-security).
+
+## Next steps
+
+- [Chapter 11 · Agent security and the threat model](#agentic-security)
+- [Chapter 12 · Evaluating agents and measuring quality](#agentic-evals)
 
 ## Sources
 

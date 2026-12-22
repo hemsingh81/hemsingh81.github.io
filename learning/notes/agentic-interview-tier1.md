@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: Eighteen basic questions on agentic development with Claude and Azure. Topics run from the agent loop and context rot to CLAUDE.md, permissions, MCP and its OAuth model. Each has a SwiftLaunch and ApexBank answer, red flags and follow-ups.
 ---
 
+This page gives you eighteen basic interview questions about coding agents, context and MCP. Use it to practise clear answers, first in 20 seconds and then in full.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain the agent loop and the levels of autonomy.
+- Describe context rot, CLAUDE.md, skills, subagents and hooks.
+- Explain permission rules, MCP and how to choose servers safely.
+- Answer each question with an example from a real team.
+
 ## In short
 
 This is part 1 of the Agentic SDLC (software development life cycle) interview bank: **Q1–Q18, agentic workflows, context and MCP**.
@@ -25,6 +36,11 @@ Each question gives you:
 > **Aha!** Almost every agentic interview question has a hidden second half: "...and what stops it going wrong?" You may describe what the tool can do. If you never name the safety control, the human check or the cost, you have answered only half.
 
 ## How to use this bank
+
+This part shows how answers are scored and how to build one. Read it before the questions.
+
+> [!TIP]
+> Say your answer aloud before you read the one on the page. Then check what you missed.
 
 ### How answers are scored
 
@@ -77,6 +93,8 @@ Every answer links to the chapter that teaches it fully. If the words are new to
 ## Agents and the agent loop
 
 ### Q1. What makes a coding tool "agentic"?
+
+> **The idea:** The key is that the tool acts and then sees the result. A goal, real tools and a loop let the model choose its own next step.
 
 **Short answer:** A tool is agentic when a model gets three things. It gets a goal. It gets tools that act on a real system: read files, edit code, run commands, call APIs. It gets a loop that sends each result back to it. So the model chooses its own next step until it meets the goal or a limit stops it. Autocomplete only predicts text. An agent takes actions and reacts to the results.
 
@@ -144,6 +162,8 @@ You still review at the end. But now the change is small and you expected it.
 ---
 
 ### Q2. Walk me through the agent loop. What happens between pressing Enter and a finished change?
+
+> **The idea:** The model never runs anything itself. It asks, the harness checks and runs the request, and the result goes back to the model.
 
 **Short answer:** The harness sends the model four things: the system prompt, the loaded context (CLAUDE.md files, tool definitions, conversation) and your request. The model replies with text, requests to use tools, or both. The harness runs hooks (your own scripts) and permission checks on each request. It runs the allowed ones, adds the results to the conversation and calls the model again. This repeats until the model replies without asking for a tool, or a limit stops it. A limit can be turns, budget or you stopping it.
 
@@ -225,6 +245,8 @@ A team habit matters too. If the agent fails the same thing twice, stop. Clear t
 
 ### Q3. Autocomplete, chat or an agent: how do you decide which to use?
 
+> **The idea:** Match the help to the job. The bigger the change, the more you need a way to check the result automatically.
+
 **Short answer:** Choose by two things: how well you can check the result, and how big the change is.
 
 - Use autocomplete for the line you are already writing.
@@ -297,6 +319,8 @@ Ask which tasks she means. Measure cycle time (start to finish) on similar work.
 ---
 
 ### Q4. What are the levels of agent autonomy, and where should humans stay in the loop?
+
+> **The idea:** Autonomy is how much the agent does before a person approves. Give more of it slowly, and keep people at choices that are hard to undo.
 
 **Short answer:** Think of a ladder. At the bottom the agent only suggests. At the top it acts and merges inside set rules. Each step up removes one human approval. So move up one task type at a time, based on evidence and on how easy the action is to undo. Keep people where judgement and responsibility are needed: the spec, the plan for large changes, the merge, the production deploy and anything you cannot undo. Do not ask them to approve every command.
 
@@ -390,6 +414,8 @@ What we can do is make human approval quick for low-risk changes. Use small diff
 
 ### Q5. What is a context window, and what is context rot?
 
+> **The idea:** The window is all the model can see at once. When it fills with old or mixed-up text, the answers get worse.
+
 **Short answer:** The context window is everything the model can see in one call: system prompt, instructions, tool definitions, conversation, file text and tool results. Its size is measured in tokens. The Claude 5-family models have a 1M-token window and can produce up to 128K output tokens. **Context rot** means quality falls as the window fills with old, unrelated or conflicting material. The agent forgets limits, repeats old mistakes and follows instructions that are no longer true.
 
 **Full answer:**
@@ -451,6 +477,8 @@ Good habits prevent most of this. Do one task per session. Write plans and progr
 
 ### Q6. What is context engineering, and how is it different from prompt engineering?
 
+> **The idea:** Your typed request is only a tiny part of what the model reads. Context engineering designs all the rest.
+
 **Short answer:** Prompt engineering means writing the instruction you type. Context engineering means designing everything the model sees during the whole loop. You decide which instructions are always loaded and what is fetched only when needed. You decide which tools exist, how they are described and what their results look like. You also decide what is left out. For agents, context engineering matters more. Your typed prompt is only a very small part of the tokens in the window.
 
 **Full answer:**
@@ -511,6 +539,8 @@ At ApexBank, there are layers of ownership:
 ---
 
 ### Q7. How does the CLAUDE.md hierarchy work, and what belongs in it?
+
+> **The idea:** These are standing notes the agent reads at the start. Several layers add together, so keep each one short and useful.
 
 **Short answer:** `CLAUDE.md` files are permanent instructions that Claude Code loads into context automatically. They stack on top of each other:
 
@@ -613,6 +643,8 @@ At SwiftLaunch, Nupur cleans it once a month. At ApexBank, the template has a "l
 ---
 
 ### Q8. Skills, subagents, hooks or CLAUDE.md: how do you choose?
+
+> **The idea:** Ask when the thing is needed and whether it must always happen. Advice goes in text, but a must-do rule needs a script.
 
 **Short answer:**
 
@@ -741,6 +773,8 @@ A skill with `context: fork` is in between. It runs the skill's instructions in 
 
 ### Q9. What is plan mode, and when do you use it?
 
+> **The idea:** Plan mode lets the agent look but not change anything. You check the plan while a mistake is still cheap to fix.
+
 **Short answer:** Plan mode is a read-only permission mode. Claude can read, search and think. It cannot edit files or run commands that change anything. It writes a plan. You review and approve it before any change happens. Use it for changes in many files, code you do not know and unclear requirements. Skip it for one-line fixes.
 
 **Full answer:**
@@ -800,6 +834,8 @@ Add a sandbox, a list of allowed domains and deny rules on secret files.
 ---
 
 ### Q10. Explain Claude Code's permission rules and permission modes.
+
+> **The idea:** Rules say what is allowed, what must ask and what is blocked. The mode decides what happens when no rule fits.
 
 **Short answer:** Rules in settings say which tool uses are allowed, which must ask you, and which are blocked (`permissions.allow`, `permissions.ask`, `permissions.deny`). Deny is checked first, then ask, then allow. The first match wins. The **mode** decides what happens when no rule matches:
 
@@ -926,6 +962,8 @@ Add `permissions.disableAutoMode` if policy requires it. Then check with telemet
 
 ### Q11. What is MCP? How do tools, resources and prompts differ, and when do you use stdio or Streamable HTTP?
 
+> **The idea:** MCP is one common way to plug AI apps into other systems. The three kinds differ by who chooses them: the model, the app or the user.
+
 **Short answer:** The Model Context Protocol (MCP) is an open standard for connecting AI apps to other systems. It is built on JSON-RPC 2.0 (a simple message format). A server can offer:
 
 - **tools**: actions that the model chooses to call;
@@ -1040,6 +1078,8 @@ In an Agent SDK app you can define tools inside the app with `@tool` and `create
 
 ### Q12. How does authorization work for a remote MCP server?
 
+> **The idea:** The server only accepts a token that was made for it. It must never hand that same token on to another system.
+
 **Short answer:** Over HTTP, the MCP server is an OAuth 2.1 **resource server** (the service that accepts access tokens).
 
 - It tells clients where to get tokens, using **Protected Resource Metadata** (RFC 9728).
@@ -1114,6 +1154,8 @@ At ApexBank, CI uses the first option, and the token can only read.
 ---
 
 ### Q13. How do you choose MCP servers safely?
+
+> **The idea:** A server is someone else's code that can see your data and steer your agent. Check it, limit its rights and keep one approved list.
 
 **Short answer:** Treat every MCP server as outside code that can reach your data and influence your agent.
 
@@ -1212,6 +1254,8 @@ That takes one afternoon and removes most of the risk. The central allow list an
 
 ### Q14. How do you write a good task prompt for a coding agent?
 
+> **The idea:** Write as if you're briefing a new contractor. Say the goal, the limits and how to tell that the work is done.
+
 **Short answer:** Give it what a skilled contractor needs on the first day:
 
 - the goal and why it matters;
@@ -1288,6 +1332,8 @@ That is why the prompt asks for assumptions and questions before any edit. Fix t
 ---
 
 ### Q15. How do you run several agents in parallel without them stepping on each other?
+
+> **The idea:** Separate copies of the code stop file clashes. You still have to separate shared things such as ports and databases.
 
 **Short answer:** Give each agent its own copy of the code and its own area of work. **Git worktrees** give each agent a separate folder and branch on the same repository, so their edits cannot clash. Then separate the things that worktrees do not separate: ports, databases, caches and migration numbers. Split the work along module borders, so the branches merge easily.
 
@@ -1369,6 +1415,8 @@ flowchart TB
 
 ### Q16. What is prompt injection, and why does it matter more for agents?
 
+> **The idea:** The model may obey instructions hidden in text it only meant to read. With tools, that can turn into real actions, so limit the harm.
+
 **Short answer:** Prompt injection is when text that the model reads, not text from its user, contains instructions and the model follows them. For a chatbot this is embarrassing. For an agent with tools it is dangerous. The hidden instructions can cause real actions: reading secrets, changing code, sending data out. You cannot fully stop it inside the model. So design the system so that a successful attack cannot do much harm.
 
 **Full answer:**
@@ -1444,6 +1492,8 @@ Then reduce access to private data with read-only, narrow MCP servers. Untrusted
 ---
 
 ### Q17. How do tokens and cost work for agents, and how do you choose a model tier?
+
+> **The idea:** The agent sends a growing context on every turn, so reading costs add up. Use a stronger model only for harder work, and set limits.
 
 **Short answer:** You pay per token, with one price for input and another for output. An agent sends its growing context again on every turn, so input tokens are usually most of the cost. Roughly:
 
@@ -1553,6 +1603,8 @@ On Foundry, fix each short name to one exact deployment with `ANTHROPIC_DEFAULT_
 
 ### Q18. What are coding agents bad at?
 
+> **The idea:** Agents struggle when nothing tells them quickly that they are wrong. They also struggle when the needed knowledge was never written down.
+
 **Short answer:** They are weakest where feedback is slow or missing, and where the decision depends on knowledge that nobody wrote down. Examples:
 
 - unclear requirements;
@@ -1630,6 +1682,8 @@ Any one of these means stop. Clear the context and define the task again, or do 
 
 ## Rapid-fire round
 
+These are quick questions with one-line answers. Use them to warm up before an interview.
+
 | Question | One-line answer |
 |---|---|
 | Who actually executes a tool call? | The harness, after hooks and permission checks. Never the model |
@@ -1647,6 +1701,20 @@ Any one of these means stop. Clear the context and define the task again, or do 
 | The lethal trifecta? | Private data, untrusted content, a way to send information outside |
 | Context window of the Claude 5-family models? | 1M tokens, with up to 128K output tokens |
 | What usually dominates agent cost? | Input tokens, because context is sent again every turn |
+
+## Summary
+
+- An agent has a goal, real tools and a loop that feeds results back.
+- Keep context small and true, because a crowded window lowers quality.
+- Use rules, hooks and modes to control actions, not prompts alone.
+- Treat every MCP server as outside code with limited rights.
+- Keep people at the spec, large plans, merges, deploys and anything you can't undo.
+
+## Next steps
+
+- [Interview bank · Tier 2, CI/CD, evaluation, testing and rollout](#agentic-interview-tier2)
+- [Chapter 4 · Context engineering, CLAUDE.md and system design](#agentic-context)
+- [Chapter 5 · Agentic coding, multi-agent workflows and MCP](#agentic-coding)
 
 ## Sources
 

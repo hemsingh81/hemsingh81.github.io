@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: The full option space for an agentic SDLC on Claude and Azure (Claude Code, MCP, the Agent SDK, Claude in Microsoft Foundry, the Anthropic API, Azure API Management, GitHub and Azure DevOps), an eight-criterion scorecard, and how a startup decides in a week while a bank runs a six-week bake-off.
 ---
 
+"Which AI should we use?" sounds like one question, but it is really five. This chapter helps you answer them one at a time and compare the options with facts.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain the five layers of a Claude and Azure stack.
+- Compare the places where Claude can run.
+- Choose tools with must-pass gates first and a scorecard second.
+- Explain why cost per PR tells you more than cost per token.
+
 ## In short
 
 "Claude on Azure" isn't one product. It is a set of five decisions:
@@ -44,6 +55,8 @@ This chapter:
 | Gate | A must-pass rule. Failing it removes an option. |
 
 ## The bottleneck
+
+Both teams have finished a first trial and now must choose for real. Notice that the small team has little time, and the bank has strict rules.
 
 ### SwiftLaunch
 
@@ -89,6 +102,13 @@ You have six weeks, and a room full of people who can each block one thing.
 > **Aha!** Both teams ask the same question at different sizes: **what are the options, and how do we compare them with facts, not opinions?** SwiftLaunch needs an answer by Friday. ApexBank needs one that an auditor can read. The method is the same. Only the level of care changes.
 
 ## How the agentic solution works
+
+This section walks through the five layers, then shows how to score them. Take one layer at a time.
+
+**Think of it like this:** choosing a stack is like planning a journey. You pick the car, the road and the checkpoints separately. A good choice for one does not decide the others.
+
+> [!IMPORTANT]
+> Check every option against your must-pass rules before you score it. A high score can't rescue an option that breaks a rule.
 
 ### The stack in five layers
 
@@ -702,6 +722,8 @@ A is the control. Without it, you can't tell what the gateway itself costs. A an
 
 ## Small team vs enterprise: the trade-offs
 
+The two teams face different limits, so they make different choices. The tables put their challenges and answers side by side.
+
 ### SwiftLaunch (6 engineers)
 
 | | SwiftLaunch |
@@ -727,6 +749,8 @@ A is the control. Without it, you can't tell what the gateway itself costs. A an
 > **How to choose:** choose **where the model runs** by your data and contract limits. Choose **the form of the tool** by how your developers work. Choose **the hub** by where your code already lives. Never move a hub for an agent feature. And whatever you choose, keep it **easy to undo**. In Claude Code, the provider is a few environment variables. So what really ties you is your safety rules and golden tasks, and you take those with you.
 
 ## The Claude + Azure blueprint
+
+Here are the setups for both teams, step by step. It ends with a test program that runs the same golden tasks on each option.
 
 ### SwiftLaunch setup
 
@@ -1365,6 +1389,11 @@ Chapter 12 turns this program into a permanent set of tests ([Evaluating agents]
 
 ## War stories
 
+This story shows how a test can give false results. The model changed while the team was still measuring it.
+
+> [!WARNING]
+> Fix the model version before you measure anything. If it can change by itself, your results may not compare.
+
 > **Production war story: the model that changed during the test.** A team ran a four-week test with a model deployment set to move to the latest version automatically. In week three the provider released a new version. Pass rates on the team's golden tasks moved by several points. Nobody noticed until the analysis showed two groups of results with a clear break between them. Three weeks of data had to be split and partly run again. **The lesson:** fix versions before you measure anything. Write the exact deployment in every result row. Treat a model upgrade as a change that needs its own test.
 
 > **Production war story: "it's in Foundry, so it's in Azure".** A product team chose the newest model in the Foundry list for a prototype. They thought that anything deployed through their Azure subscription stayed in Azure. The model's label was "hosted on Anthropic infrastructure". The data review of the prototype found this before any real data was sent, but only because one reviewer opened the model's information page. **The lesson:** the hosting label is per model and per deployment. Put it in your data path diagram. Check it in Gate 1, and check it again when someone adds a deployment. Consider an Azure Policy that limits which models can be deployed in regulated subscriptions (check the built-in policy definitions).
@@ -1378,6 +1407,8 @@ Chapter 12 turns this program into a permanent set of tests ([Evaluating agents]
 > Measured per merged PR, with human rework, the "cheap" setup cost more than twice as much. **The lesson:** choose models by task (small ones for sorting and summaries, mid-size for most coding, the largest for hard planning). Judge the result by cost per merged PR and human minutes, not by the token bill.
 
 ## Interview corner
+
+These questions check that you can defend a stack choice. Good answers start with your limits, not with features.
 
 **Q: How do you choose between the Anthropic API directly and Claude on Microsoft Foundry?**
 Start with your limits, not with features.
@@ -1466,6 +1497,11 @@ No. Run Claude Code headless in Azure Pipelines and use the Azure DevOps MCP Ser
 - Test with **gates first, then weighted scores**, on **golden tasks from your own history**, run several times. Judge cost **per merged PR**.
 - **Fix model versions** before you measure, and limit every automatic run.
 - SwiftLaunch decided in **a week** (Anthropic direct, Team plan, limited CI). ApexBank decided in **six weeks** (Foundry hosted on Azure, behind APIM, on Azure DevOps). Same method, different level of care.
+
+## Next steps
+
+- [Chapter 3 · Requirements and spec-driven development](#agentic-requirements)
+- [The agentic stack evaluation matrix and cheat sheet](#agentic-scorecard)
 
 ## Sources
 

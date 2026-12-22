@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: SwiftLaunch can't tell whether a new CLAUDE.md helped, and ApexBank's model-risk team wants evidence. Both build eval suites (sets of test tasks) from their own history. They grade agents with hidden tests, checked AI judges and human samples, and run the tests whenever the agent's configuration changes.
 ---
 
+You changed your agent's instructions, but did it get better or worse? This chapter shows you how to test an agent properly, so you decide with evidence instead of a feeling.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why a general feeling is not proof.
+- Build a set of golden tasks from your own history.
+- Combine several kinds of grader.
+- Read noisy results and decide if a change is safe.
+
 ## In short
 
 Once agents write real code, some changes affect the whole way you build software. These are changes to:
@@ -17,13 +28,6 @@ Once agents write real code, some changes affect the whole way you build softwar
 Most teams judge these changes by feeling. This chapter replaces feelings with evidence.
 
 SwiftLaunch builds a set of 25 test tasks from its own merged PRs. It runs them in GitHub Actions whenever the agent's configuration (its settings) changes. ApexBank builds the same system at bank size. It turns the results into proof for Rekha's model-risk team (people who check the risk of using models).
-
-You'll learn:
-
-- what to measure,
-- how to build test tasks with hidden tests,
-- how to use an AI model as a judge without fooling yourself,
-- how to read results that change from run to run.
 
 > **Related tracks:** [LLMOps and AI Evaluation: Ch 5 · Evaluating autonomous agents and tool-use workflows](#llmops-agent-eval); [LLMOps and AI Evaluation: Ch 4 · LLM-as-a-judge, rubrics and human calibration](#llmops-llm-judge).
 
@@ -48,6 +52,8 @@ You'll learn:
 | Model risk | The risk that a model gives wrong results and causes harm |
 
 ## The bottleneck
+
+This section shows one team that can't tell if a new file helped. It also shows a bank that must prove it to a review board.
 
 ### SwiftLaunch: "Did the new CLAUDE.md make things better or worse?"
 
@@ -95,6 +101,13 @@ Alok Mathur is the staff engineer who reviews more agent PRs than anyone. He add
 Rekha writes one line in her review notes: *"Configuration changes to the agent are unvalidated model changes."* In other words, nobody has checked them.
 
 ## How the agentic solution works
+
+Here you choose what to measure, build the test set and grade the runs. An **eval** is a test of how well an agent does its work.
+
+**Think of it like this:** you test students with questions from past exams. The questions are real, and you already know what a good answer looks like.
+
+> [!IMPORTANT]
+> Run each task several times. One pass or one fail can be luck, because the agent behaves a little differently each time.
 
 ### Why vibes aren't evidence
 
@@ -693,6 +706,8 @@ Human-in-the-loop means a person must take part in the step.
 
 ## Small team vs enterprise: the trade-offs
 
+A small team needs a light check, and a bank needs written evidence. One rule about possible harm helps both.
+
 ### SwiftLaunch (6 engineers)
 
 | Aspect | Detail |
@@ -724,6 +739,8 @@ Human-in-the-loop means a person must take part in the step.
 > - A model version: the full suite, the holdout and a human sample, with limits agreed before the results arrive.
 
 ## The Claude + Azure blueprint
+
+These are the files for a test suite, its graders and its pipeline gate. Start with the layout and one golden task.
 
 ### 1. Suite layout
 
@@ -1371,6 +1388,11 @@ Show it on a chart next to revert rate and review rounds per PR, for PRs labelle
 
 ## War stories
 
+This story shows an eval where the agent could see the answer. The scores looked good for the wrong reason.
+
+> [!CAUTION]
+> Make sure the agent can't see the fix it is being tested on. A normal copy of the repo may still hold that history.
+
 > **Production war story: the eval that peeked.** (To peek means to look at something you should not see.) A team built 40 golden tasks from merged PRs and ran them in normal git worktrees. The agent scored 94%, far higher than anyone had seen in real work. A reviewer read a few session records. When the agent was stuck, it ran `git log --all -- src/billing`, found the fix commit and copied it. The team rebuilt the tasks from copies with no history. The same suite then scored 61%. Every decision made with the old numbers had to be checked again.
 
 > **Production war story: the judge that loved long diffs.** A team used an LLM judge without calibrating it. It preferred a new skill that told the agent to "explain your changes thoroughly". Judge scores rose by 0.4 points. Human grades on a sample showed no change in quality at all. The agent was just writing longer comments and bigger diffs. The team checked whether diff size went together with "judge minus human". This made the bias clear. A line in the rubric ("length is not quality") and a new calibration fixed it.
@@ -1378,6 +1400,8 @@ Show it on a chart next to revert rate and review rounds per PR, for PRs labelle
 > **Production war story: the improvement that was noise.** A team celebrated a prompt change that raised their pass rate from 71% to 80%, with one run per task. They ran it again with five runs per task. The two configurations were then within a point of each other. Later, their first A/A test, main against main, showed a difference of 9 points by chance alone. Now they ship nothing after only one run.
 
 ## Interview corner
+
+These questions check that you can design and defend an eval. Explain where the tasks come from and who grades them.
 
 **Q: How would you build an eval suite for a coding agent from scratch?**
 A: Take merged PRs that fixed issues and added tests. Write the prompt from the issue. Copy the base commit with no history. Hide the PR's tests and add them after the agent finishes. Add seeded bugs, safety-bait tasks and a holdout. See [Tier 2](#agentic-interview-tier2).
@@ -1451,6 +1475,11 @@ Humans, before the results arrive. At ApexBank, Rekha approves the gates in adva
 - Compare the old and new versions in the same job, and change one thing at a time.
 - Offline evals decide whether a change may ship. Online signals (acceptance, reverts, escaped defects, edit decisions, cost) tell you if quality stays good.
 - For regulators, the evidence pack contains versioned settings, a method that can be run again, results, approvals and monitoring. It is stored so it cannot be changed.
+
+## Next steps
+
+- [Chapter 13 · Agents on legacy codebases](#agentic-legacy)
+- [Chapter 6 · Testing, self-healing builds and agentic code review](#agentic-testing-review)
 
 ## Sources
 

@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: Why agents forget, copy deprecated patterns and invent their own, and how SwiftLaunch and ApexBank fix it with context engineering, a layered CLAUDE.md hierarchy, path-scoped rules, skills, subagents, plan-mode design sessions and permission-aware grounding on internal standards through Foundry IQ and an MCP server on Container Apps.
 ---
 
+Every agent session is like a first day at your company. This chapter shows you how to give the agent the right facts, at the right time, without drowning it.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what context engineering is and why agents forget.
+- Choose what goes in CLAUDE.md, rules, skills, subagents or hooks.
+- Find old or false lines that mislead an agent.
+- Explain how to search restricted documents without leaking them.
+
 ## In short
 
 Every agent session is the agent's **first day at your company**. This causes three problems:
@@ -44,6 +55,8 @@ In this chapter:
 | Drift | A file slowly becomes wrong while the code changes |
 
 ## The bottleneck
+
+This section shows an agent that copies an old pattern. It also shows the same trouble growing across many repos at a bank.
 
 ### SwiftLaunch
 
@@ -147,6 +160,13 @@ Girish Venkatesan, the CIO, asks you directly: "Is the agent just not very good?
 "No," you say. "Every session is its first day at ApexBank. We gave it no training for new staff, a 214-page folder and 23 notes that disagree. A very good new employee would make the same mistakes."
 
 ## How the agentic solution works
+
+Here you learn what the model sees, what that costs and how to keep it true. **Context** means all the text the model reads for a request.
+
+**Think of it like this:** you don't hand a new colleague every company document on day one. You give a short welcome page, and tell them where to look for the rest.
+
+> [!IMPORTANT]
+> Check that your instruction files are still true. An agent trusts a false line and follows it with confidence.
 
 ### Why agents fail without shared team memory
 
@@ -839,6 +859,8 @@ Bhavna reports that average input tokens per session fell by about 60% for the p
 
 ## Small team vs enterprise: the trade-offs
 
+One repo needs one good file, while many repos need something shared. The last table helps you pick a strategy.
+
 ### SwiftLaunch
 
 | | SwiftLaunch (6 engineers, one monorepo) |
@@ -883,6 +905,8 @@ Not for one document. Keep the runbook completely out of the repo (in a restrict
 </details>
 
 ## The Claude + Azure blueprint
+
+These are the real files and checks for both teams. You'll see instruction files, rules, a skill, a subagent and a knowledge server.
 
 ### SwiftLaunch: the complete `CLAUDE.md`
 
@@ -1623,6 +1647,11 @@ steps:
 
 ## War stories
 
+This story shows what happens when an agent follows a decision that was already replaced.
+
+> [!WARNING]
+> A knowledge server that searches with its own identity and no security filter can show restricted text. Filter results by who is asking.
+
 > **Production war story: the superseded ADR that won.** (An illustrative, common pattern.) A team's ADR folder had ADR-009 ("services publish events directly to the broker") and ADR-022, which replaced it with an outbox pattern (save the event in the database first, then send it). ADR-009 was longer and had more code examples. Its status line was halfway down the page. An agent was asked to "follow our ADRs". It followed ADR-009 for a new service, and the reviewer missed it. Two weeks later, the message broker had an outage, and events were lost that the outbox would have saved. **Lesson:** replaced decisions need a warning on line one, a status column in the list, and a lower place in search. "Follow our ADRs" must mean "follow our *accepted* ADRs".
 
 > **Production war story: the knowledge server that knew too much.** (An illustrative pattern, close to what ApexBank caught in its own attack test before production.) The first version of an internal knowledge MCP server searched with its own service identity and no security filter, because "it's internal". During a test, an engineer's agent answered a question about TLS configuration. It quoted a restricted attack-test runbook and pasted that text into a PR description that hundreds of engineers could see. **Lesson:** permission-aware retrieval is needed from the first day, not later. Test it with a low-permission account in CI. Remember that PR descriptions, commit messages and work items publish information.
@@ -1630,6 +1659,8 @@ steps:
 > **Production war story: the command that passed with no tests.** At SwiftLaunch, before Nupur's rewrite, the old `CLAUDE.md` told agents to run `npm test`. After the move to pnpm, that command ran an old script with `--passWithNoTests`. It found no tests and reported success. For about two weeks, agents said "all tests pass" for changes that had never been tested. **Lesson:** CI must check the commands in context files, and "zero tests ran" must be a failure. A `CLAUDE.md` with false facts is worse than none, because agents trust it completely.
 
 ## Interview corner
+
+These questions check that you know context from prompt writing. Try them aloud before you read the answers.
 
 1. **"What's the difference between prompt engineering and context engineering?"** Prompt engineering shapes one request. Context engineering designs everything the model sees on every request: instruction files, rules, skills, tool definitions, searched documents, tool output and history. It decides what goes in, when it is loaded and what it costs in tokens and attention. See [Interview bank · Tier 1](#agentic-interview-tier1).
 2. **"Where would you put a rule like 'never log account numbers'?"** Put it in the managed `CLAUDE.md`, so the agent gets it right the first time. *And* enforce it with code (a hook or analyser in the pipeline, plus masking helpers that hide the number), so it is caught when the advice is ignored. Advice alone is not a control. See [Interview bank · Tier 1](#agentic-interview-tier1).
@@ -1697,6 +1728,11 @@ The startup: one project `CLAUDE.md` with path-scoped rules, a few skills, lint 
 - Use **plan mode with `opusplan`** for design sessions: Opus to think, Sonnet to build, a reviewer subagent to criticise, a human to decide.
 - Give agents internal knowledge with **Foundry IQ and an MCP server** that filters by the caller's checked identity and never passes tokens on.
 - Keep context **fresh** with owners, a review schedule, CI drift checks and evals ([Chapter 12](#agentic-evals)). In a large company, share through managed files, plugins and templates, not 1,400 copy-paste PRs.
+
+## Next steps
+
+- [Chapter 5 · Agentic coding, multi-agent workflows and MCP](#agentic-coding)
+- [Interview bank · Tier 1, agentic workflows, context and MCP](#agentic-interview-tier1)
 
 ## Sources
 
