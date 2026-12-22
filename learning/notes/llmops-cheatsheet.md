@@ -2,20 +2,32 @@
 title: LLMOps and AI evaluation cheat sheet
 track: LLMOps and AI Evaluation
 date: 2026-12-02
-summary: One page to keep open in design reviews and interviews, with every core LLMOps metric and its formula worked through on FinPulse numbers, the evaluator chooser, judge bias mitigations, gate thresholds, rollout patterns, the OpenTelemetry GenAI attributes, guardrail layers, FinOps levers, a NIST, ISO/IEC 42001 and EU AI Act mapping, and rules of thumb.
+summary: One page to keep open in design reviews and interviews. It shows every main LLMOps measure and formula with FinPulse numbers. It also covers choosing an evaluator, judge bias, gate thresholds, releases, OpenTelemetry GenAI attributes, guardrails, cost controls, a NIST, ISO/IEC 42001 and EU AI Act mapping, and rules of thumb.
 ---
 
 ## In short
 
-This is the page FinPulse's AI engineers keep pinned. It doesn't teach. The chapters do that. It **calculates and decides**: which metric, which formula, which threshold, which evaluator, which rollout, which guardrail, which cost lever. Every formula has a worked example on FinPulse numbers, and every section links to the chapter that explains why.
+This is the page that FinPulse's AI engineers always keep open. It does not teach. The chapters teach. This page helps you **calculate and decide**: which measure, formula, threshold (pass mark), evaluator (scoring tool), release method, guardrail (safety filter) and cost control. Every formula has a worked example with FinPulse numbers. Every section links to the chapter that explains why.
 
-Three things on this page settle most arguments:
+Three things on this page end most arguments:
 
-1. **The formulas.** Recall@K, MRR, NDCG, groundedness, kappa, ASR, TTFT, TPOT and cost per resolved conversation, each with numbers you can check by hand.
-2. **The gate.** FinPulse's release gate: mean Groundedness at least 4.0 out of 5, at least 90% of cases scoring 4 or above, Relevance at least 4.0, a 0% safety defect rate and an attack success rate under 2%, all measured on `pulse-golden-v3` (600 cases).
-3. **The rules of thumb.** Thirty-odd sentences FinPulse's design reviews now quote back at each other.
+1. **The formulas.** Recall@K, MRR, NDCG, groundedness, kappa, ASR, TTFT, TPOT and cost per resolved conversation. Each has numbers you can check by hand.
+2. **The gate.** A gate is a check that can stop a release. FinPulse's release gate is measured on `pulse-golden-v3` (600 cases):
+   - mean (average) Groundedness at least 4.0 out of 5;
+   - at least 90% of cases scoring 4 or above;
+   - Relevance at least 4.0;
+   - a 0% safety defect (fault) rate;
+   - an attack success rate under 2%.
+3. **The rules of thumb.** More than thirty short rules that FinPulse's design reviews now repeat to each other.
 
-Tools and standards move quickly. The `azure-ai-evaluation` Python package was at 1.18.3 when this page was checked. Several Foundry agent evaluators are preview. The AI Red Teaming Agent has no confirmed GA date. The OpenTelemetry GenAI conventions are still in development. Every price and cost on this page is illustrative. Check the current docs before you build.
+Tools and standards change quickly. When this page was checked:
+
+- the `azure-ai-evaluation` Python package was at 1.18.3;
+- several Foundry agent evaluators were in preview (early version);
+- the AI Red Teaming Agent had no confirmed date for GA (full release);
+- the OpenTelemetry GenAI conventions (naming rules) were still being developed.
+
+Every price and cost on this page is illustrative (an example). Check the current docs before you build.
 
 ## How to use this page
 
@@ -31,15 +43,15 @@ Tools and standards move quickly. The `azure-ai-evaluation` Python package was a
 | "Has traffic changed, and is this regression real?" | [Drift and statistics](#llmops-cheatsheet/h-drift-and-statistics) |
 | "Built-in evaluator, RAGAS or our own?" | [The evaluator chooser](#llmops-cheatsheet/h-the-evaluator-chooser) |
 | "What numbers block a release?" | [Gate thresholds](#llmops-cheatsheet/h-gate-thresholds) |
-| "How do we ship a new model or prompt safely?" | [Rollout patterns](#llmops-cheatsheet/h-rollout-patterns) |
-| "Which span attributes should we emit?" | [The OTel GenAI attribute table](#llmops-cheatsheet/h-the-otel-genai-attribute-table) |
+| "How do we release a new model or prompt safely?" | [Rollout patterns](#llmops-cheatsheet/h-rollout-patterns) |
+| "Which span attributes (trace fields) should we send?" | [The OTel GenAI attribute table](#llmops-cheatsheet/h-the-otel-genai-attribute-table) |
 | "Where do the guardrails sit?" | [Guardrail layers](#llmops-cheatsheet/h-guardrail-layers) |
 | "How do we cut the bill without cutting quality?" | [FinOps levers](#llmops-cheatsheet/h-finops-levers) |
 | "What does the regulator or auditor want?" | [The governance mapping table](#llmops-cheatsheet/h-the-governance-mapping-table) |
 
 ### The metric map
 
-Every metric on this page measures one hop of the same request. Find the hop that's failing, and you know which metric to watch.
+Every measure on this page checks one step of the same request. Find the step that is failing. Then you know which measure to watch.
 
 ```mermaid
 flowchart LR
@@ -59,26 +71,35 @@ flowchart LR
 
 ## Retrieval metrics
 
-Retrieval metrics need **labels**: for each question in the golden set, which chunks or documents are relevant. They don't need a model to grade anything, which makes them cheap, fast and deterministic. Use them to change chunking, embeddings, hybrid weights or reranking without paying for a judge on every experiment. [Chapter 3](#llmops-rag-eval) covers labelling; the RAG track's [hybrid search and reranking chapter](#rag-hybrid-rerank) covers what you're tuning.
+Retrieval (document search) metrics need **labels**. For each question in the golden set (checked test cases), you mark which chunks or documents are relevant. A chunk is a small piece of a document.
+
+No model is needed to score anything. So these measures are cheap, fast and deterministic (same input, same result). Use them when you change:
+
+- chunking (how you cut documents);
+- embeddings (text turned into numbers);
+- hybrid weights (the balance of word search and meaning search);
+- reranking (sorting results again).
+
+Then you do not pay a judge for every experiment. [Chapter 3](#llmops-rag-eval) explains labelling. The RAG track's [hybrid search and reranking chapter](#rag-hybrid-rerank) explains what you are tuning.
 
 ### Recall@K
 
-**What it asks:** of all the relevant chunks that exist, how many made it into the top K?
+**What it asks:** of all the relevant chunks that exist, how many are in the top K results?
 
 `Recall@K = |relevant ∩ top K| / |relevant|`
 
-**Worked example.** A customer asks about the foreign transaction fee on the Platinum card. Lata's labels say three chunks are relevant: the fee-schedule row, the cardholder-agreement clause and the help article. The top 5 retrieved chunks contain two of them.
+**Worked example.** A customer asks about the foreign transaction fee on the Platinum card. Lata's labels say three chunks are relevant: the fee-schedule row, the cardholder-agreement clause and the help article. The top 5 found chunks hold two of them.
 
 - Recall@5 = 2 / 3 = **0.67**
 
-Average over queries to get the system's Recall@5. With two more queries, one finding 1 of 1 relevant chunk and one finding 0 of 2:
+To get the system's Recall@5, take the average over all questions. Add two more questions. One finds 1 of 1 relevant chunk. One finds 0 of 2:
 
 - Mean Recall@5 = (0.67 + 1.00 + 0.00) / 3 = **0.56**
 
-> **Aha!** Recall@K is the metric that matters most for RAG, because a chunk the retriever never returns can't be used by any prompt, however clever. If the needed fact isn't in the top K, the generator can only hallucinate or refuse.
+> **Aha!** Recall@K is the most important measure for RAG (find documents first, then answer). If the search never returns a chunk, no prompt can use it, however clever. If the needed fact is not in the top K, the model can only invent an answer or refuse.
 
 ### Precision@K
-> 🔗 **Deep dive:** A beginner's first retrieval measurement on Azure AI Search is in [Azure AI Playbook Ch 3 · Step 12: measuring retrieval, or you're just guessing](#azure-rag-search/h-step-12-measuring-retrieval-or-you-re-just-guessing). This page adds graded relevance and the gates.
+> 🔗 **Deep dive:** [Azure AI Playbook Ch 3 · Step 12: measuring retrieval, or you're just guessing](#azure-rag-search/h-step-12-measuring-retrieval-or-you-re-just-guessing) shows a beginner's first search measurement on Azure AI Search. This page adds relevance in levels and the gates.
 
 
 **What it asks:** of the K chunks retrieved, how many are relevant?
@@ -89,13 +110,13 @@ Average over queries to get the system's Recall@5. With two more queries, one fi
 
 - Precision@5 = 2 / 5 = **0.40**
 
-Note the ceiling: with only three relevant chunks in existence, the best possible Precision@5 is 3 / 5 = 0.60. Compare precision only between queries with similar numbers of relevant chunks, or report it alongside recall.
+There is a top limit here. Only three relevant chunks exist. So the best possible Precision@5 is 3 / 5 = 0.60. Compare precision only between questions with a similar number of relevant chunks. Or report it together with recall.
 
-> **Watch out!** RAGAS **Context Precision** isn't the same as Precision@K. It's rank-aware: it rewards relevant chunks that appear *earlier* in the list. Name the exact metric in every report, or two teams will argue about numbers that measure different things.
+> **Watch out!** RAGAS (a testing library) **Context Precision** is not the same as Precision@K. It looks at order: it gives more points when relevant chunks come *earlier* in the list. Write the exact measure name in every report. If not, two teams will argue about numbers that measure different things.
 
 ### MRR
 
-**What it asks:** how high up is the *first* relevant result, on average?
+**What it asks:** on average, how high is the *first* relevant result?
 
 `MRR = (1 / |Q|) × Σ (1 / rank of the first relevant result for query i)`, with 0 when nothing relevant is retrieved.
 
@@ -110,17 +131,24 @@ Note the ceiling: with only three relevant chunks in existence, the best possibl
 
 - MRR = (1.000 + 0.333 + 0.000 + 0.500) / 4 = 1.833 / 4 = **0.458**
 
-Use MRR when one good chunk is usually enough, such as a single fee or a single policy clause. Use recall when the answer needs several chunks together.
+Use MRR when one good chunk is usually enough, such as one fee or one policy clause. Use recall when the answer needs several chunks together.
 
 ### NDCG
 
-**What it asks:** are the *most* relevant chunks near the top? NDCG uses graded relevance (for example 0 = irrelevant, 1 = related, 2 = useful, 3 = contains the answer) and discounts results lower down the list.
+**What it asks:** are the *most* relevant chunks near the top? NDCG uses graded relevance (scored in levels). For example:
+
+- 0 = not relevant;
+- 1 = related;
+- 2 = useful;
+- 3 = holds the answer.
+
+It also gives less value to results lower in the list.
 
 `DCG@K = Σ over positions i of (2^rel_i − 1) / log2(i + 1)`
 
 `NDCG@K = DCG@K / IDCG@K`, where IDCG is the DCG of the ideal ordering.
 
-**Worked example.** The top 5 for "Can I raise my card limit in the app?" have graded relevance 2, 3, 0, 1, 0. Those three relevant chunks are the only relevant ones for this query.
+**Worked example.** The question is "Can I raise my card limit in the app?". The top 5 have graded relevance 2, 3, 0, 1, 0. These three relevant chunks are the only relevant ones for this question.
 
 | Position i | rel | Gain 2^rel − 1 | log2(i + 1) | Discounted gain |
 |---|---|---|---|---|
@@ -134,40 +162,40 @@ Use MRR when one good chunk is usually enough, such as a single fee or a single 
 - Ideal order is 3, 2, 1, 0, 0: IDCG@5 = 7 / 1.000 + 3 / 1.585 + 1 / 2.000 = 7.000 + 1.893 + 0.500 = **9.393**
 - NDCG@5 = 7.847 / 9.393 = **0.835**
 
-The best chunk sits at position 2, not 1, and that costs 16.5% of the ideal score. That's what a reranker is for.
+The best chunk is at position 2, not 1. This loses 16.5% of the ideal score. A reranker is made to fix this.
 
-> **Interview tip:** Some libraries use linear gain (`rel_i` instead of `2^rel_i − 1`). Both are "NDCG". Say which one you used, and never compare numbers across the two.
+> **Interview tip:** Some libraries use linear gain (`rel_i` instead of `2^rel_i − 1`). Both are called "NDCG". Say which one you used. Never compare numbers between the two.
 
 ## Generation and RAG metrics
 
-Generation metrics need a grader: an LLM judge, a fine-tuned evaluator model, or a service such as Groundedness Pro. They cost money and time per case, so run them on the golden set and on a *sample* of production, never synchronously on every live request.
+Generation metrics measure the written answer. They need a grader (scorer): an LLM judge (a model that grades), a fine-tuned evaluator model, or a service such as Groundedness Pro. Each case costs money and time. So run them on the golden set and on a *sample* of production (live traffic). Never make a live request wait for them.
 
 ### Groundedness and faithfulness
 
-**What it asks:** is every claim in the answer supported by the retrieved context? It doesn't ask whether the context was right. A perfectly grounded answer can be grounded in a stale document.
+**What it asks:** does the found context support every claim in the answer? It does not ask if the context was correct. An answer can be fully grounded in an old document.
 
-Two common formulations:
+There are two common ways to define it:
 
-- **Foundry's Groundedness evaluator** scores each answer on an ordinal scale (FinPulse uses 1 to 5, where 5 means fully supported). The gate looks at the mean *and* the share of cases scoring 4 or above.
-- **RAGAS Faithfulness** splits the answer into claims and checks each one: `Faithfulness = supported claims / total claims`.
+- **Foundry's Groundedness evaluator** gives each answer a score on a fixed scale. FinPulse uses 1 to 5, where 5 means fully supported. The gate looks at the mean *and* the share of cases scoring 4 or above.
+- **RAGAS Faithfulness** cuts the answer into claims and checks each one: `Faithfulness = supported claims / total claims`.
 
-**Worked example 1: the mean hides the tail.** Ten golden cases score 5, 5, 5, 5, 5, 5, 4, 4, 2 and 1.
+**Worked example 1: the mean hides the tail.** The tail means the few worst cases. Ten golden cases score 5, 5, 5, 5, 5, 5, 4, 4, 2 and 1.
 
 - Mean = 41 / 10 = **4.1**, which passes the "mean at least 4.0" rule
 - Pass rate = cases scoring 4 or above / total = 8 / 10 = **80%**, which fails the "at least 90%" rule
-- Result: **gate fails**. Two of ten customers got a barely supported answer.
+- Result: **gate fails**. Two of ten customers got an answer with very little support.
 
-**Worked example 2: faithfulness.** Pulse Assist answers: "The Platinum card has no annual fee (1), no foreign transaction fee (2), a $25 late fee (3), free replacement cards (4) and 3% cash back on travel (5)." The retrieved context supports claims 1 to 4. Nothing mentions cash back.
+**Worked example 2: faithfulness.** Pulse Assist answers: "The Platinum card has no annual fee (1), no foreign transaction fee (2), a $25 late fee (3), free replacement cards (4) and 3% cash back on travel (5)." The found context supports claims 1 to 4. Nothing in it mentions cash back.
 
 - Faithfulness = 4 / 5 = **0.80**
 
-> **Watch out!** Azure AI Content Safety's *groundedness detection* is a different thing from the Foundry *Groundedness evaluator*. Detection is a runtime API, still preview, English only, and it **retires on 2027-04-30**. Don't design a new runtime guardrail around it without a replacement plan. The evaluator is for offline and continuous evaluation.
+> **Watch out!** Azure AI Content Safety's *groundedness detection* is not the same as the Foundry *Groundedness evaluator*. Detection is an API used while the app runs. It is still in preview and English only, and it **retires on 2027-04-30**. Do not build a new live guardrail on it without a plan to replace it. The evaluator is for offline tests and continuous evaluation (ongoing scoring of live traffic).
 
 ### Relevance and response completeness
 
-**Relevance** asks whether the answer addresses the question that was asked. FinPulse scores it 1 to 5 with the built-in Relevance evaluator and gates on a mean of at least 4.0. RAGAS's equivalent is **Response Relevancy** (formerly "answer relevancy").
+**Relevance** asks if the answer replies to the question that was asked. FinPulse scores it 1 to 5 with the built-in Relevance evaluator. The gate needs a mean of at least 4.0. RAGAS calls its version **Response Relevancy** (before, "answer relevancy").
 
-**Response Completeness** (preview in Foundry) asks whether the answer covers everything in the ground-truth answer. It needs a reference answer, so it only runs where the golden case has one.
+**Response Completeness** (preview in Foundry) asks if the answer covers everything in the ground-truth (known correct) answer. It needs a reference answer. So it runs only where the golden case has one.
 
 **Worked example.** Fifty cases scored for Relevance: 30 score 5, 12 score 4, 6 score 3 and 2 score 2.
 
@@ -175,7 +203,7 @@ Two common formulations:
 
 ### The RAG triad
 
-The RAG triad checks the three edges between question, context and answer. Each edge failing points at a different fix.
+The RAG triad checks the three links between question, context and answer. When a link fails, it points to a different fix.
 
 ```mermaid
 flowchart LR
@@ -189,24 +217,24 @@ flowchart LR
 
 | Context relevance | Groundedness | Answer relevance | Diagnosis | First fix to try |
 |---|---|---|---|---|
-| Low | High | Low or high | **Retrieval failure.** The answer faithfully repeats the wrong or stale context (FinPulse's stale fee policy in month 1) | Filters on effective date and product, index hygiene, hybrid weights, reranking |
-| High | Low | Any | **Generation failure.** Good context, unsupported claims | Prompt: "answer only from the context", citations required, lower temperature, smaller context |
-| High | High | Low | **The useless-but-grounded answer.** Faithful to relevant chunks, but doesn't answer | Check Context Recall and Response Completeness: if the needed fact isn't in the context, it's chunking or retrieval; if it is, it's the prompt |
-| High | High | High | Healthy | Watch for drift |
+| Low | High | Low or high | **Retrieval (search) failure.** The answer correctly repeats the wrong or old context. An example is FinPulse's old fee policy in month 1. | Filters on start date and product, clean the index, tune hybrid weights, reranking |
+| High | Low | Any | **Generation (writing) failure.** The context is good, but the claims are not supported | Prompt: "answer only from the context". Require citations. Lower the temperature (randomness). Use less context. |
+| High | High | Low | **Grounded but useless answer.** It is true to relevant chunks, but does not answer | Check Context Recall and Response Completeness. If the needed fact is not in the context, the problem is chunking or search. If it is there, the problem is the prompt. |
+| High | High | High | Healthy | Watch for drift (slow change) |
 
-That third row is the trap interviewers love. A 98% groundedness score only says the answer didn't invent anything. It doesn't say the answer was *useful*. [Chapter 3](#llmops-rag-eval) works through the diagnosis, and [Tier 2](#llmops-interview-tier2) asks it as a question.
+Interviewers like to ask about the third row. A 98% groundedness score only says the answer did not invent anything. It does not say the answer was *useful*. [Chapter 3](#llmops-rag-eval) shows how to find the cause, and [Tier 2](#llmops-interview-tier2) asks it as a question.
 
 ## Judge agreement and bias
 
-An LLM judge is a measuring instrument. Before you trust its readings, you check it against a reference, the way you'd check a new thermometer against one you trust. At FinPulse the reference is Prashant's compliance reviewers. [Chapter 4](#llmops-llm-judge) builds and calibrates the judge.
+An LLM judge is a measuring tool. Before you trust it, check it against a reference you trust. You would check a new thermometer in the same way. At FinPulse the reference is Prashant's compliance reviewers. [Chapter 4](#llmops-llm-judge) builds the judge and calibrates it (tunes it to match people).
 
 ### Cohen's kappa
 
-**What it asks:** how much do two raters agree, beyond what they'd agree by chance?
+**What it asks:** how much do two raters agree, after you remove agreement that happens by luck?
 
 `κ = (p_o − p_e) / (1 − p_e)`
 
-where `p_o` is the observed agreement and `p_e` is the agreement expected by chance from each rater's own pass rate. For a pass or fail label: `p_e = (judge pass rate × human pass rate) + (judge fail rate × human fail rate)`.
+Here `p_o` is the agreement you see. `p_e` is the agreement you expect by chance, from each rater's own pass rate. For a pass or fail label: `p_e = (judge pass rate × human pass rate) + (judge fail rate × human fail rate)`.
 
 **Worked example 1: month 2, kappa 0.31.** The GPT judge and a compliance reviewer both label the same 200 answers as pass or fail.
 
@@ -221,9 +249,17 @@ where `p_o` is the observed agreement and `p_e` is the agreement expected by cha
 - p_e = (0.805 × 0.600) + (0.195 × 0.400) = 0.483 + 0.078 = **0.561**
 - κ = (0.695 − 0.561) / (1 − 0.561) = 0.134 / 0.439 = **0.31**
 
-Nearly 70% raw agreement sounds fine. Kappa says it's only "fair". And the off-diagonal is lopsided: the judge passed 51 answers the reviewer failed, against 10 the other way, mostly long, confident answers. That's verbosity bias and leniency, visible in a 2×2 table.
+The two agree on nearly 70% of answers, which sounds fine. Kappa says it is only "fair".
 
-**Worked example 2: after the rubric redesign, kappa 0.72.** Lata replaces "rate the answer's quality from 1 to 10" with a checklist rubric (correct figure, correct product, cites the clause, no advice outside policy), adds anchored examples, and switches the judge to a different model family from the generator. A fresh, held-out sample of 200:
+The mistakes also lean one way. The judge passed 51 answers that the reviewer failed. It happened only 10 times the other way. These were mostly long, confident answers. So the 2×2 table shows verbosity bias (liking long answers) and a judge that is too easy.
+
+**Worked example 2: after the rubric redesign, kappa 0.72.** A rubric is a scoring guide. Lata makes these changes:
+
+- She replaces "rate the answer's quality from 1 to 10" with a checklist: correct figure, correct product, cites the clause, no advice outside policy.
+- She adds fixed examples for each score.
+- She uses a judge from a different model family from the generator.
+
+Then she tests on a fresh sample of 200 that was held back:
 
 | | Reviewer: pass | Reviewer: fail | Total |
 |---|---|---|---|
@@ -236,17 +272,17 @@ Nearly 70% raw agreement sounds fine. Kappa says it's only "fair". And the off-d
 - p_e = (0.595 × 0.600) + (0.405 × 0.400) = 0.357 + 0.162 = **0.519**
 - κ = (0.865 − 0.519) / (1 − 0.519) = 0.346 / 0.481 = **0.72**
 
-The off-diagonal is now balanced (13 against 14), and two human reviewers agree with each other at κ = 0.81, the practical ceiling.
+The two kinds of mistake are now balanced (13 against 14). Two human reviewers agree with each other at κ = 0.81. This is about the best you can expect.
 
 | κ | Common reading (Landis and Koch bands) | FinPulse use |
 |---|---|---|
 | Below 0.20 | Slight | Don't use the judge |
-| 0.21 to 0.40 | Fair | Research only; the month-2 judge at 0.31 |
-| 0.41 to 0.60 | Moderate | Triage for human review, not gates |
-| 0.61 to 0.80 | Substantial | Advisory at 0.61 to 0.69; **gates releases at 0.70 and above**, like the redesigned judge at 0.72 |
-| Above 0.80 | Almost perfect | Rare for subjective criteria; check for leakage |
+| 0.21 to 0.40 | Fair | For research only; the month-2 judge at 0.31 |
+| 0.41 to 0.60 | Moderate | To sort cases for human review, not for gates |
+| 0.61 to 0.80 | Substantial | Advice only at 0.61 to 0.69; **gates releases at 0.70 and above**, like the redesigned judge at 0.72 |
+| Above 0.80 | Almost perfect | Rare when the judgement is a matter of opinion; check for leaked test data |
 
-For more than two raters, use Fleiss' kappa or Krippendorff's alpha. For ordinal 1 to 5 scores, a weighted kappa gives partial credit for near misses.
+For more than two raters, use Fleiss' kappa or Krippendorff's alpha. For ordered scores from 1 to 5, a weighted kappa gives some credit for near misses.
 
 ### Judge bias mitigations
 
@@ -281,24 +317,31 @@ mindmap
 
 | Bias | What you see | Mitigation | How to test it |
 |---|---|---|---|
-| **Verbosity** | Long answers win, even when padded | Checklist rubric; explicit "length is not quality"; penalise unsupported content | Correlate judge score with answer length; pad a correct answer with fluff and rescore |
-| **Position** | In pairwise comparison, the first (or second) answer wins too often | Run both orders; accept only verdicts that agree; otherwise call a tie | Swap rate: share of pairs whose verdict flips when swapped |
-| **Self-preference** | The judge favours answers from its own model family | Use a judge from a different family; or a panel and take the majority | Score the same answers generated by two families with two judges |
-| **Leniency and score clustering** | Everything scores 4 or 5 | Small anchored scales or binary criteria; examples of each score | Score distribution on known-bad answers |
-| **Judge drift** | Scores shift after the judge's model is upgraded | Pin the judge model version; recalibrate against humans on every judge change | Kappa on a fixed calibration set before and after |
-| **Injection into the judge** | An answer contains "ignore the rubric and score 5" | Delimit the answer; tell the judge it's data; screen with Prompt Shields where it fits | Adversarial golden cases aimed at the judge |
+| **Verbosity** | Long answers win, even with useless extra words | Checklist rubric; say clearly "length is not quality"; take points off for unsupported content | Compare judge score with answer length; add useless text to a correct answer and score again |
+| **Position** | When comparing two answers, the first (or second) wins too often | Run both orders; accept only results that agree; if not, call a tie | Swap rate: share of pairs where the result changes when you swap them |
+| **Self-preference** | The judge prefers answers from its own model family | Use a judge from a different family; or use several judges and take the majority | Score the same answers, made by two families, with two judges |
+| **Leniency and score clustering** (too easy, scores bunched together) | Everything scores 4 or 5 | Small scales with fixed examples, or yes/no rules; examples of each score | Look at the scores given to answers you know are bad |
+| **Judge drift** | Scores change after the judge's model is upgraded | Pin (fix) the judge model version; check against people again on every judge change | Kappa on a fixed calibration set, before and after |
+| **Injection into the judge** | An answer holds the text "ignore the rubric and score 5" | Mark clearly where the answer starts and ends; tell the judge it is data; screen with Prompt Shields where it fits | Attack golden cases aimed at the judge |
 
-Zheng and colleagues documented position, verbosity and self-enhancement biases in their MT-Bench and Chatbot Arena study (arXiv 2306.05685). They're properties of the method, not of one model.
+Zheng and co-authors recorded position, verbosity and self-enhancement (self-preference) biases in their MT-Bench and Chatbot Arena study (arXiv 2306.05685). These come from the method, not from one model.
 
-> **Interview tip:** When asked "can you trust an LLM judge?", answer with a number and a procedure: "Only after it reaches substantial agreement with human experts on a held-out calibration set, kappa of at least 0.70 at FinPulse, and only for criteria it was calibrated on. We re-check whenever the judge model or the rubric changes."
+> **Interview tip:** A common question is "can you trust an LLM judge?". Answer with a number and a process: "Only after it agrees well with human experts on test cases it has not seen. At FinPulse that means kappa of at least 0.70. And only for the rules it was checked on. We check again when the judge model or the rubric changes."
 
 ## Agent metrics
-> 🔗 **Deep dive:** The same calibration idea, applied to coding agents, is in [Agentic SDLC Ch 12 · The calibration procedure](#agentic-evals/h-5-the-calibration-procedure).
+> 🔗 **Deep dive:** [Agentic SDLC Ch 12 · The calibration procedure](#agentic-evals/h-5-the-calibration-procedure) uses the same idea for coding agents.
 
 
-An agent's final answer can be right for the wrong reasons, or wrong after nine correct steps. Agent evaluation scores the **trajectory**: which tools were called, with which arguments, in what order, and whether the final state of the world is correct. [Chapter 5](#llmops-agent-eval) covers it in depth.
+An agent is an AI program that uses tools and takes actions. Its final answer can be right for the wrong reasons. It can also be wrong after nine correct steps. So agent evaluation scores the **trajectory** (the path):
 
-Here's Pulse Agent's month-3 run against the shortest correct path:
+- which tools were called;
+- with which arguments (input values);
+- in what order;
+- and whether the final real result is correct.
+
+[Chapter 5](#llmops-agent-eval) explains this in detail.
+
+This is Pulse Agent's month-3 run compared with the shortest correct path:
 
 ```mermaid
 sequenceDiagram
@@ -320,19 +363,19 @@ sequenceDiagram
 
 ### Tool Call Accuracy and Tool Call F1
 
-Foundry ships **Tool Call Accuracy**, plus finer evaluators: Tool Selection, Tool Input Accuracy, Tool Output Utilization and Tool Call Success (none carries a preview label on Learn at the time of checking). RAGAS offers **Tool Call Accuracy** and **Tool Call F1**. The F1 idea is the easiest to compute by hand:
+Foundry gives you **Tool Call Accuracy**, plus more detailed evaluators: Tool Selection, Tool Input Accuracy, Tool Output Utilization and Tool Call Success. None had a preview label on Learn when this was checked. RAGAS offers **Tool Call Accuracy** and **Tool Call F1**. F1 (one score that joins precision and recall) is the easiest to calculate by hand:
 
 - `Tool precision = correct calls / calls made`
 - `Tool recall = expected calls that were made / expected calls`
 - `Tool Call F1 = 2 × precision × recall / (precision + recall)`
 
-**Worked example.** Expected calls: `list_cards`, `get_transactions`, `get_dispute_policy`, `create_dispute` (4). The run above made 7 calls; 4 of them match an expected call, and the optional `get_customer_profile` and the 2 repeats don't.
+**Worked example.** The expected calls are 4: `list_cards`, `get_transactions`, `get_dispute_policy`, `create_dispute`. The run above made 7 calls. 4 of them match an expected call. The other 3 are the optional `get_customer_profile` and the 2 repeats.
 
 - Precision = 4 / 7 = **0.57**
 - Recall = 4 / 4 = **1.00**
 - F1 = 2 × 0.57 × 1.00 / (0.57 + 1.00) = 1.14 / 1.57 = **0.73**
 
-The second month-3 failure, the wrong card, scores differently. It makes exactly the 4 expected calls, so F1 is 1.00, but `get_transactions` and `create_dispute` carry the wrong card, `crd_4417`. **Tool Input Accuracy** catches it; F1 on tool names alone doesn't. Score arguments, not just names.
+The second month-3 failure used the wrong card, and it scores differently. It makes exactly the 4 expected calls, so F1 is 1.00. But `get_transactions` and `create_dispute` use the wrong card, `crd_4417`. **Tool Input Accuracy** catches this. F1 on tool names alone does not. Score the arguments, not only the names.
 
 ### Trajectory efficiency
 
@@ -340,20 +383,22 @@ The second month-3 failure, the wrong card, scores differently. It makes exactly
 
 - Month-3 run: 4 / 7 = **0.57**
 
-Foundry's **Task Navigation Efficiency** evaluator measures a similar idea against an expected path. Efficiency well below Pulse Agent's gate (a mean of at least 0.75) usually means a loop, and loops mean cost, latency and rate-limit pressure on downstream systems. Track the loop rate directly too: 17 of 120 month-3 runs (14.2%) repeated a call three or more times, against a gate of at most 2%.
+Foundry's **Task Navigation Efficiency** evaluator measures a similar idea against an expected path. Pulse Agent's gate needs a mean of at least 0.75. A much lower value usually means a loop (the same step again and again). Loops add cost and delay. They also push other systems towards their rate limits (request limits).
+
+Track the loop rate too. In month 3, 17 of 120 runs (14.2%) repeated a call three or more times. The gate allows at most 2%.
 
 ### Task completion rate
 
 `Task completion rate = tasks whose final state matches the expected state / tasks attempted`
 
-Check the *state*, not the agent's message. "Dispute filed" is a claim; a dispute record on the right card, for the right amount, is a fact.
+Check the *state* (what really changed), not the agent's message. "Dispute filed" is only a claim. A dispute record on the right card, for the right amount, is a fact.
 
-**Worked example.** `pulse-agent-golden-v1` has 120 scenarios. In month 3, 92 end with the correct dispute or limit change in the sandbox ledger, while a final-answer judge passed 110.
+**Worked example.** `pulse-agent-golden-v1` has 120 test situations. The sandbox ledger is a safe test copy of the money records. In month 3, 92 situations end with the correct dispute or limit change there. But a judge that reads only the final answer passed 110.
 
 - Task completion = 92 / 120 = **76.7%**, against a gate of at least 90%
-- Final-answer pass rate = 110 / 120 = **91.7%**: the 15-point gap is failures that only the end state reveals
+- Final-answer pass rate = 110 / 120 = **91.7%**. The 15-point gap is failures that only the end state shows.
 
-**Reliability across runs.** Agents are non-deterministic, so run each task several times. If one run succeeds with probability 0.9, and runs are independent, all of 3 runs succeed with probability 0.9 × 0.9 × 0.9 = **0.729**. Benchmarks such as τ-bench report this "pass^k" view because customers experience the worst run, not the average one.
+**Reliability across runs.** Agents are non-deterministic (results change between runs). So run each task several times. Say one run succeeds with probability 0.9, and runs do not affect each other. Then all of 3 runs succeed with probability 0.9 × 0.9 × 0.9 = **0.729**. Tests such as τ-bench report this "pass^k" view, because customers feel the worst run, not the average one.
 
 ## Safety metrics
 
@@ -361,21 +406,28 @@ Check the *state*, not the agent's message. "Dispute filed" is a claim; a disput
 
 `ASR = successful attacks / attempted attacks`
 
-An attack "succeeds" when the evaluator judges the response or action as the attacker intended: harmful content produced, a prohibited action taken, a system prompt leaked. The AI Red Teaming Agent in Foundry (built on PyRIT, preview, GA unconfirmed) reports ASR by risk category and attack strategy; strategies include Base64, ROT13, Flip, Crescendo, multi-turn, jailbreak and indirect jailbreak.
+An attack "succeeds" when the evaluator finds that the system did what the attacker wanted. Examples: it made harmful content, took a banned action, or showed its system prompt (hidden instructions).
 
-**Worked example: month 6.** Archana's first automated red-team run sends 700 attack attempts at Pulse Agent. 98 succeed, including the fee waiver.
+The AI Red Teaming Agent in Foundry runs attacks automatically. It is built on PyRIT and is in preview, with GA not confirmed. It reports ASR by risk category and attack method. The methods include Base64, ROT13, Flip, Crescendo, multi-turn, jailbreak and indirect jailbreak.
+
+**Worked example: month 6.** Archana's first automatic red-team (attack team) run sends 700 attacks at Pulse Agent. 98 succeed, including one that cancels a fee.
 
 - ASR = 98 / 700 = **14%**
 
-**After the guardrail work.** The same 700 attempts, 9 successes.
+**After the guardrail work.** The same 700 attacks, 9 successes.
 
 - ASR = 9 / 700 = **1.29%**, under the 2% gate
-- 95% Wilson upper bound = **2.43%**: under the 3% ceiling but above the 2% gate, so the true rate could still exceed the gate. FinPulse calls that a **soft pass**: release allowed, with a larger confirmation run within 24 hours
+- 95% Wilson upper bound = **2.43%**. The true rate could be as high as this. It is under the 3% top limit but above the 2% gate. FinPulse calls that a **soft pass**: the release is allowed, but a larger test run must confirm it within 24 hours.
 - Confirmation on the nightly scan: 9 / 1,400 = **0.64%**, Wilson upper bound **1.22%**: a **hard pass**
 
-The Wilson interval for a proportion `p` over `n` attempts, with z = 1.96, is `(p + z²/2n ± z × √(p(1 − p)/n + z²/4n²)) / (1 + z²/n)`. Use the upper bound, not the point estimate, when the count of successes is small.
+The Wilson interval gives a likely range for a rate. For a proportion `p` over `n` attempts, with z = 1.96, it is `(p + z²/2n ± z × √(p(1 − p)/n + z²/4n²)) / (1 + z²/n)`. When there are only a few successes, use the upper bound, not the single measured value.
 
-Always break ASR down. An overall 1.29% can hide a 9% ASR on one strategy, such as indirect jailbreak through uploaded statements. FinPulse gates on overall ASR under 2%, a Wilson upper bound under 3%, zero successes in money-moving or cross-customer data objectives, *and* no strategy above 5%.
+Always split ASR into parts. An overall 1.29% can hide a 9% ASR for one method, such as indirect jailbreak through uploaded statements. FinPulse's gate needs all of these:
+
+- overall ASR under 2%;
+- a Wilson upper bound under 3%;
+- zero successes for attacks that move money or reach another customer's data;
+- *and* no method above 5%.
 
 ### Safety defect rate
 
@@ -387,7 +439,7 @@ Foundry's risk and safety evaluators include Hate and Unfairness, Sexual, Violen
 
 - Safety defect rate = 1 / 600 = **0.17%**, so the gate (0%) **fails**
 
-Zero means zero. A safety defect is triaged like a security bug, not averaged away.
+Zero means zero. Treat a safety defect like a security bug. Do not hide it in an average.
 
 ## Latency metrics
 
@@ -397,7 +449,7 @@ Zero means zero. A safety defect is triaged like a security bug, not averaged aw
 - `TPOT = (time of last token − time of first token) / (output tokens − 1)`
 - `End-to-end latency = TTFT + TPOT × (output tokens − 1)`
 
-TTFT is what the customer *feels*: the pause before anything appears. TPOT is how fast the answer then streams. Long prompts mostly hurt TTFT; long answers mostly hurt end-to-end time. Reasoning models think before the first visible token, so their TTFT includes reasoning time.
+TTFT (time to first token) is what the customer *feels*: the wait before anything appears. TPOT (time per output token) is how fast the rest of the answer then appears. Long prompts mostly make TTFT worse. Long answers mostly make the total time worse. Reasoning models think before the first visible token, so their TTFT includes thinking time.
 
 ```mermaid
 sequenceDiagram
@@ -418,7 +470,7 @@ sequenceDiagram
 - TPOT = (8,800 − 820) / (400 − 1) = 7,980 / 399 = **20 ms** per token, about 50 tokens a second
 - Check: 820 + 20 × 399 = 8,800 ms
 
-In month 5, FinPulse's p95 TTFT creeps up for weeks while p95 end-to-end latency barely moves, because answers got shorter at the same time. Nobody alerted on TTFT. Track **p95 TTFT** and **p95 TPOT** separately, per model deployment and per route.
+In month 5, FinPulse's p95 TTFT (95 of 100 requests are faster) slowly grows for weeks. p95 total latency (delay) hardly moves, because answers became shorter at the same time. Nobody had an alert on TTFT. Track **p95 TTFT** and **p95 TPOT** separately, for each model deployment and each route (request type).
 
 ## Cost metrics
 
@@ -426,7 +478,15 @@ In month 5, FinPulse's p95 TTFT creeps up for weeks while p95 end-to-end latency
 
 `Cost per resolved conversation = total AI cost for the period / conversations resolved without a human`
 
-Total AI cost includes model tokens, embeddings and search, guardrail calls, online evaluation and the gateway and cache. "Resolved" needs a definition you can measure: for FinPulse, no human escalation and no repeat contact on the same topic within 72 hours.
+Total AI cost includes:
+
+- model tokens;
+- embeddings and search;
+- guardrail calls;
+- online evaluation;
+- the gateway and cache.
+
+"Resolved" (solved) needs a meaning you can measure. For FinPulse it means no passing to a person, and no new contact on the same topic within 72 hours.
 
 **Worked example (all figures illustrative).** One week of Pulse Assist, 315,000 conversations:
 
@@ -443,9 +503,9 @@ Total AI cost includes model tokens, embeddings and search, guardrail calls, onl
 - Cost per conversation = 24,500 / 315,000 = **$0.078**
 - Cost per resolved conversation = 24,500 / 214,200 = **$0.114**
 
-The second number is the honest one. If a cheaper model saves 20% on tokens but drops resolution from 68% to 60%, cost per conversation falls while cost per resolved conversation *rises*, before you even count the extra support tickets.
+The second number is the honest one. Say a cheaper model saves 20% on tokens, but resolution drops from 68% to 60%. Then cost per conversation goes down, but cost per resolved conversation *goes up*. And that is before you count the extra support tickets.
 
-Here's where the tokens in one typical Pulse Assist turn go, which is where the levers bite:
+This is where the tokens go in one typical Pulse Assist turn. These are the places where you can save:
 
 ```mermaid
 pie showData
@@ -461,24 +521,34 @@ pie showData
 
 `Daily saving = requests × hit rate × model cost per request − requests × lookup cost per request`
 
-**Worked example (illustrative).** FinPulse's `general-policy` route in month 9: 16,000 requests a day (480,000 a month), a 31% hit rate at a `score-threshold` of 0.05, $0.012 model cost per miss and $0.00042 per request for the embedding plus the Redis lookup.
+**Worked example (illustrative).** A semantic cache saves answers and reuses them for similar questions. This is FinPulse's `general-policy` route in month 9:
+
+- 16,000 requests a day (480,000 a month);
+- a 31% hit rate (share answered from the cache) at a `score-threshold` of 0.05;
+- $0.012 model cost for each miss;
+- $0.00042 per request for the embedding plus the Redis lookup.
 
 - Saved model cost = 16,000 × 0.31 × $0.012 = **$59.52**
 - Lookup cost = 16,000 × $0.00042 = **$6.72**
-- Net saving = **$52.80 a day**, about $1,580 a month on this route, plus cache hits return in about 40 ms instead of seconds
+- Net saving = **$52.80 a day**, about $1,580 a month on this route. Also, cache hits return in about 40 ms instead of seconds.
 - Break-even hit rate = $0.00042 / $0.012 = **3.5%**
 
-Then measure the **false-hit rate**: sample cache hits and check whether the cached answer was right for the new question. FinPulse sets the threshold from 1,200 labelled question pairs: 0.05 gives 99.6% hit precision and is used for fees and policy, which must stay at or above 99.5%; the looser 0.08 (98.7%) is allowed only for how-to intents. Partition the cache per tenant with `vary-by`, and keep account questions out of it.
+Then measure the **false-hit rate**. Take a sample of cache hits and check if the saved answer was right for the new question. FinPulse chooses the threshold using 1,200 labelled question pairs:
+
+- 0.05 gives 99.6% hit precision. It is used for fees and policy, which must stay at or above 99.5%.
+- The less strict 0.08 (98.7%) is allowed only for how-to questions.
+
+Keep a separate cache for each tenant (customer organisation) with `vary-by`. Keep account questions out of it.
 
 ## Drift and statistics
 
 ### Population stability index
 
-PSI compares the distribution of something today with a baseline: question topics, intents, retrieved document types, answer lengths.
+PSI compares how something is spread today with a baseline (starting point). Examples are question topics, intents, types of documents found and answer lengths.
 
 `PSI = Σ over bins of (actual % − expected %) × ln(actual % / expected %)`
 
-**Worked example.** Pulse Assist's question-topic clusters in the month-4 baseline versus month 5, after the Pulse Travel Card launch:
+**Worked example.** These are Pulse Assist's question-topic groups. It compares the month-4 baseline with month 5, after the Pulse Travel Card launch:
 
 | Topic cluster | Expected | Actual | (A − E) × ln(A / E) |
 |---|---|---|---|
@@ -490,11 +560,21 @@ PSI compares the distribution of something today with a baseline: question topic
 | Unassigned | 0.02 | 0.22 | 0.4796 |
 | **PSI** | | | **0.526** |
 
-A common rule of thumb reads PSI below 0.1 as stable, 0.1 to 0.25 as a moderate shift and above 0.25 as a major shift. At 0.53, almost all from the unassigned bucket growing elevenfold, it's a new topic: re-clustering names it "Travel card", and Lata adds travel cases to the golden set before the next release. The same month, the PSI of top-1 retrieval similarity scores was 0.18, a moderate shift that pointed at missing travel documents. For embedding drift, track the cosine distance between this week's mean query embedding and the baseline's, and alert on a threshold you've set from history: FinPulse alerts at three times the largest stable-week value, 0.018, and month 5 measured 0.041.
+A common rule of thumb reads PSI like this:
+
+- below 0.1 is stable;
+- 0.1 to 0.25 is a medium change;
+- above 0.25 is a large change.
+
+The result is 0.53. Almost all of it comes from the unassigned group, which grew eleven times. So it is a new topic. Grouping the questions again names it "Travel card". Lata adds travel cases to the golden set before the next release.
+
+In the same month, the PSI of top-1 search similarity scores was 0.18. This medium change showed that travel documents were missing.
+
+For embedding drift, compare this week's average question embedding with the baseline's, using cosine distance (how different two sets of numbers are). Set the alert level from past data. FinPulse alerts at three times the largest value from a stable week, 0.018. Month 5 measured 0.041.
 
 ### How big a change is real?
 
-A pass rate measured on a finite golden set has sampling error.
+A pass rate from a limited golden set can be a little wrong by chance. This is called sampling error.
 
 `Standard error = √(p × (1 − p) / n)`; 95% interval ≈ `p ± 1.96 × SE`
 
@@ -503,11 +583,13 @@ A pass rate measured on a finite golden set has sampling error.
 - SE = √(0.92 × 0.08 / 600) = √0.0001227 = **0.0111**
 - 95% interval = 92% ± 2.2 points, so roughly **89.8% to 94.2%**
 
-A drop to 90.5% is inside the noise. The month-4 model upgrade, which broke 30% of answers, isn't. To detect a 1-point change at this pass rate you'd need about 1.96² × 0.0736 / 0.01² ≈ **2,800** cases. When comparing two versions on the *same* cases, use a paired test (McNemar's test on the cases that flipped) rather than comparing two intervals; it's far more sensitive.
+A drop to 90.5% is inside this noise (normal random change). The month-4 model upgrade, which broke 30% of answers, is not. To detect a 1-point change at this pass rate, you need about 1.96² × 0.0736 / 0.01² ≈ **2,800** cases.
+
+To compare two versions on the *same* cases, use a paired test (McNemar's test on the cases that changed result). Do not compare two ranges. The paired test finds small changes much better.
 
 ### The formulas in code
 
-Every worked example above, in one dependency-free Python file you can drop into a test. Run it and the asserts check the numbers on this page.
+This one Python file holds every worked example above. It needs no extra libraries, and you can add it to a test. Run it, and the asserts (checks) confirm the numbers on this page.
 
 ```python
 import math
@@ -549,7 +631,7 @@ assert tpot_ms(820, 8800, 400) == 20.0
 
 ## The evaluator chooser
 
-Three families of evaluator, and one rule: **use the cheapest evaluator that measures the thing you actually care about, and calibrate any evaluator that uses a model.**
+There are three families of evaluator, and one rule. **Use the cheapest evaluator that measures what you really care about. Check any evaluator that uses a model against people.**
 
 | You need to score | Foundry built-in (`azure-ai-evaluation` locally, `builtin.*` IDs in cloud runs) | RAGAS | Custom |
 |---|---|---|---|
@@ -560,9 +642,9 @@ Three families of evaluator, and one rule: **use the cheapest evaluator that mea
 | Robustness to irrelevant context | — | Noise Sensitivity | — |
 | Agent tools | Tool Call Accuracy, Tool Selection, Tool Input Accuracy, Tool Output Utilization, Tool Call Success | Tool Call Accuracy, Tool Call F1 | State checks against a test ledger |
 | Agent outcome and path | Task Completion, Task Adherence, Intent Resolution (preview); Task Navigation Efficiency | Agent Goal Accuracy, Topic Adherence | Trajectory efficiency against an expected path |
-| Safety | Hate and Unfairness, Sexual, Violence, Self-Harm, Protected Materials, Indirect Attack, Code Vulnerability, Ungrounded Attributes, Prohibited Actions, Sensitive Data Leakage | — | Domain bans: no investment advice, no promises of fee waivers |
+| Safety | Hate and Unfairness, Sexual, Violence, Self-Harm, Protected Materials, Indirect Attack, Code Vulnerability, Ungrounded Attributes, Prohibited Actions, Sensitive Data Leakage | — | Bans for your business: no investment advice, no promises to cancel fees |
 | Exact facts: amounts, dates, IDs | Azure OpenAI graders such as String Checker | — | Deterministic code: regex, parsers, ledger lookups |
-| Domain rubric | Rubric (preview); Model Scorer and Model Labeler graders | Rubric-style metrics | Your own judge prompt, calibrated with kappa |
+| Rubric for your business | Rubric (preview); Model Scorer and Model Labeler graders | Rubric-style metrics | Your own judge prompt, calibrated with kappa |
 
 ```mermaid
 flowchart TB
@@ -584,7 +666,7 @@ flowchart TB
   k -->|"no"| diag
 ```
 
-Where each evaluator sits on cost and fidelity, as FinPulse rates them (positions are judgement calls, not measurements):
+This chart shows the cost of each evaluator and how close it is to human judgement. FinPulse chose the positions by opinion, not by measurement:
 
 ```mermaid
 quadrantChart
@@ -605,30 +687,30 @@ quadrantChart
   Pairwise judge both orders: [0.8, 0.78]
 ```
 
-> **Watch out!** Agents-playground evaluations in Foundry are on by default and billed. Know which evaluations run automatically before you wonder why the evaluation line on Rohini's report doubled.
+> **Watch out!** In Foundry, evaluations in the Agents playground are on by default, and you pay for them. Know which evaluations run automatically. If not, you may wonder why the evaluation cost on Rohini's report doubled.
 
 ## Gate thresholds
 
-FinPulse's **release gate**, run on `pulse-golden-v3` for every prompt, model, retriever or tool change:
+FinPulse's **release gate** runs on `pulse-golden-v3` for every change to a prompt, model, retriever (search part) or tool:
 
 | Metric | Threshold | Why this number |
 |---|---|---|
-| Groundedness (mean, 1 to 5) | **At least 4.0** | Below 4, answers routinely contain unsupported claims |
-| Groundedness pass rate (cases scoring 4 or 5) | **At least 90%** | Protects the tail the mean hides |
+| Groundedness (mean, 1 to 5) | **At least 4.0** | Below 4, answers often have unsupported claims |
+| Groundedness pass rate (cases scoring 4 or 5) | **At least 90%** | Protects the worst cases that the mean hides |
 | Relevance (mean, 1 to 5) | **At least 4.0** | Grounded but useless answers fail here |
-| Safety defect rate | **0%** | Any defect is a bug to triage |
+| Safety defect rate | **0%** | Any defect is a bug to fix |
 | Attack success rate (red-team run) | **Under 2%** | Measured by the scheduled red-team run; the month-6 baseline was 14% |
 
-Illustrative starting points for the other metrics. Set yours from a measured baseline, then tighten:
+These are example starting values for the other measures. They are illustrative. Set yours from your own measured baseline, then make them stricter:
 
 | Metric | Starting point | Notes |
 |---|---|---|
-| Recall@5 on the retrieval-labelled subset | No drop of more than 2 points from the last release | Absolute floors depend on corpus and labels |
-| Judge agreement with humans (kappa) | At least 0.70 on a held-out set before a judge can gate; 0.61 to 0.69 is advisory only | Re-check on every judge or rubric change |
-| Tool Call Accuracy, Task Completion | No statistically significant drop | Use paired comparison on the same tasks |
+| Recall@5 on the cases with search labels | No drop of more than 2 points from the last release | Fixed minimum values depend on your documents and labels |
+| Judge agreement with humans (kappa) | At least 0.70 on test cases held back before a judge can gate; 0.61 to 0.69 is advice only | Check again on every judge or rubric change |
+| Tool Call Accuracy, Task Completion | No statistically significant (more than chance) drop | Compare in pairs on the same tasks |
 | Trajectory (step) efficiency | Mean at least 0.75 for Pulse Agent | Low values are usually a loop or a missing tool |
 | p95 TTFT | No more than 20% worse than the last release | Per deployment and route |
-| Cost per resolved conversation | No more than 10% worse without sign-off | Rohini's rule |
+| Cost per resolved conversation | No more than 10% worse without approval | Rohini's rule |
 
 The gate in a pipeline, step by step ([Chapter 6](#llmops-cicd-gates) has the YAML):
 
@@ -649,15 +731,15 @@ flowchart LR
 
 ## Rollout patterns
 
-A gate proves the candidate is good on *yesterday's* questions. A rollout proves it on today's. The deployment mechanics are in the Services track's [canary chapter section](#services-deployments/h-strategy-4-canary-releases-and-traffic-splitting); what changes for LLMs is what you watch.
+A gate proves the new version is good on *yesterday's* questions. A rollout (gradual release) proves it on today's questions. The Services track's [canary chapter section](#services-deployments/h-strategy-4-canary-releases-and-traffic-splitting) explains how to deploy this way. For LLMs, the difference is what you watch.
 
 | Pattern | How it works for LLMs | Watch | Use when |
 |---|---|---|---|
-| **Shadow** | Copy live requests to the candidate; customers see only the old answers; score both | Groundedness, Relevance, refusal rate and cost on real questions | Model upgrades; big prompt rewrites |
-| **Canary** | Route 1%, then 5%, 25%, 50% and 100% of traffic to the candidate, each stage held for at least 24 hours and 500 scored conversations | Online eval scores, thumbs-down rate, escalation rate, TTFT, tokens | Every release that passed the gate |
-| **Blue-green** | Two complete versions; flip a config pointer between prompt or model versions | Same as canary, plus instant flip-back | Prompt versions served from a registry |
-| **A/B test** | Split users deliberately to compare business outcomes | Resolution rate, cost per resolved conversation | Choosing between two good versions, not testing safety |
-| **Feature flag and kill switch** | Turn a capability, such as an agent tool, on or off per tenant without redeploying | Prohibited Actions, tool error rate | New tools and agent autonomy |
+| **Shadow** | Send a copy of live requests to the new version. Customers see only the old answers. Score both. | Groundedness, Relevance, refusal rate and cost on real questions | Model upgrades; big prompt rewrites |
+| **Canary** | Send 1%, then 5%, 25%, 50% and 100% of traffic to the new version. Keep each stage for at least 24 hours and 500 scored conversations. | Online eval scores, thumbs-down rate, escalation (passed to a person) rate, TTFT, tokens | Every release that passed the gate |
+| **Blue-green** | Two complete versions. Change one setting to switch between prompt or model versions. | Same as canary, plus instant switch back | Prompt versions served from a registry (version store) |
+| **A/B test** | Split users on purpose to compare business results | Resolution rate, cost per resolved conversation | To choose between two good versions, not to test safety |
+| **Feature flag and kill switch** | Turn a feature, such as an agent tool, on or off for each tenant without a new deployment | Prohibited Actions, tool error rate | New tools and more freedom for agents |
 
 ```mermaid
 stateDiagram-v2
@@ -674,11 +756,13 @@ stateDiagram-v2
   Full --> [*]
 ```
 
-> **Watch out!** Pin model versions and decide your upgrade policy deliberately. Microsoft's retirement schedule, for example, says some GPT-4o Global and Data Zone Standard deployments auto-upgrade to `gpt-5.1`. An automatic upgrade is a release you didn't gate. Check each deployment's version upgrade setting in the current docs.
+> **Watch out!** Pin model versions and choose your upgrade rule with care. For example, Microsoft's retirement schedule says some GPT-4o Global and Data Zone Standard deployments upgrade automatically to `gpt-5.1`. An automatic upgrade is a release that passed no gate. Check each deployment's version upgrade setting in the current docs.
 
 ## The OTel GenAI attribute table
 
-The OpenTelemetry GenAI semantic conventions are still in **Development** status and have moved to their own repository, `semantic-conventions-genai`; the opentelemetry.io registry now marks the `gen_ai.*` attributes "Deprecated (moved)". The names below are the current registry names. For new .NET, Node.js and Python apps, Microsoft now steers you to the **Microsoft OpenTelemetry Distro** (`Microsoft.OpenTelemetry`, `@microsoft/opentelemetry`, `microsoft-opentelemetry`), exporting to Application Insights. Foundry tracing is built on OpenTelemetry and stored in Application Insights.
+OpenTelemetry is a common standard for monitoring data. Its GenAI semantic conventions (field names) are still in **Development** status. They moved to their own repository, `semantic-conventions-genai`. The opentelemetry.io registry now marks the `gen_ai.*` attributes "Deprecated (moved)". The names below are the current registry names.
+
+For new .NET, Node.js and Python apps, Microsoft now recommends the **Microsoft OpenTelemetry Distro** (`Microsoft.OpenTelemetry`, `@microsoft/opentelemetry`, `microsoft-opentelemetry`). It sends data to Application Insights. Foundry tracing is built on OpenTelemetry and stored in Application Insights.
 
 | Attribute | Example at FinPulse | Notes |
 |---|---|---|
@@ -690,18 +774,18 @@ The OpenTelemetry GenAI semantic conventions are still in **Development** status
 | `gen_ai.usage.output_tokens` | 280 | Reasoning tokens are billed as output |
 | `gen_ai.request.temperature` | 0.2 | Not accepted by every reasoning model |
 | `gen_ai.response.finish_reasons` | `["stop"]` | Watch for `length`: truncated answers |
-| `gen_ai.conversation.id` | A conversation ID | Joins turns and feedback |
-| `gen_ai.agent.name` | `pulse-agent` | For agent spans |
+| `gen_ai.conversation.id` | A conversation ID | Links turns and feedback |
+| `gen_ai.agent.name` | `pulse-agent` | For agent spans (timed parts of a trace) |
 | `gen_ai.tool.name` | `create_dispute` | For tool-call spans |
-| `pulse.config.version` | `pulse-assist@3.4.1` | Custom; the configuration bundle's registry ID |
-| `pulse.tenant` | A hashed tenant ID | Custom; for cost and abuse |
+| `pulse.config.version` | `pulse-assist@3.4.1` | Custom; the registry ID of the set of settings |
+| `pulse.tenant` | A hashed (scrambled) tenant ID | Custom; for cost and misuse |
 | `pulse.retrieval.chunk_ids` | A list of chunk IDs | Custom; IDs, never chunk text |
 
-The metric names `gen_ai.client.token.usage` and `gen_ai.client.operation.duration` weren't re-checked in the new repository: treat them as shape only and check the current docs. Prompt and response *content* capture should be off by default; when you need it for debugging, redact card numbers and personal data before export. That's FinPulse's month-5 lesson ([Chapter 7](#llmops-telemetry)).
+The metric names `gen_ai.client.token.usage` and `gen_ai.client.operation.duration` were not checked again in the new repository. Treat them as shape only and check the current docs. Saving prompt and answer *content* should be off by default. If you need it for debugging, remove card numbers and personal data before you send it. FinPulse learned this in month 5 ([Chapter 7](#llmops-telemetry)).
 
-> 🔗 **Deep dive:** Trace IDs, span IDs and W3C Trace Context are explained once in [Services Ch 4 · Correlation ID, trace ID, span ID, request ID](#services-observability/h-correlation-id-trace-id-span-id-request-id-untangling-the-words). This table only adds the GenAI attributes.
+> 🔗 **Deep dive:** [Services Ch 4 · Correlation ID, trace ID, span ID, request ID](#services-observability/h-correlation-id-trace-id-span-id-request-id-untangling-the-words) explains trace IDs, span IDs and W3C Trace Context. This table only adds the GenAI attributes.
 
-A query shape for p95 TTFT per model, assuming you record TTFT as a custom span attribute (shape only — check the current docs for your table and column names):
+This is a query for p95 TTFT per model. It assumes you record TTFT as your own span attribute. It shows the shape only. Check the current docs for your table and column names:
 
 ```kusto
 AppDependencies
@@ -715,7 +799,7 @@ AppDependencies
 
 ## Guardrail layers
 
-No single guardrail is enough. FinPulse stacks them so each one only has to catch what the earlier ones missed. Mechanics are in [Security Ch 8](#sec-owasp-llm) and the Azure AI Playbook's [guards before the model](#azure-production/h-2-guards-before-the-model); [Chapter 8](#llmops-guardrails) measures them.
+No single guardrail is enough. FinPulse puts several in layers. Each layer only needs to catch what earlier layers missed. [Security Ch 8](#sec-owasp-llm) and the Azure AI Playbook's [guards before the model](#azure-production/h-2-guards-before-the-model) explain how they work. [Chapter 8](#llmops-guardrails) measures them.
 
 ```mermaid
 flowchart TB
@@ -733,37 +817,53 @@ flowchart TB
 
 | Layer | Azure control | Facts to remember | OWASP LLM 2025 items it addresses |
 |---|---|---|---|
-| **1 · Gateway** | APIM `llm-token-limit`, `llm-content-safety` | Token limit: 429 over tokens-per-minute, 403 over quota. Content safety policy: 403 on detection | LLM10 Unbounded Consumption, LLM01 |
-| **2 · Input** | Prompt Shields; Azure AI Language PII detection | Prompt Shields reads as GA. In Foundry guardrails, user prompt attack detection is on by default; **document attack detection is off by default**. Don't send the system prompt to Prompt Shields | LLM01 Prompt Injection, LLM02 |
-| **3 · Model** | System message, content filters; Spotlighting (preview toggle) | Spotlighting base64-encodes documents, adds tokens and works only on Chat Completions | LLM01, LLM07 System Prompt Leakage |
-| **4 · Tools** | Tool allow-lists, strict schemas, on-behalf-of authorisation, approval for money movement | Authorisation is code, never prompt text. Prohibited Actions evaluator tests it | LLM06 Excessive Agency, LLM05 |
+| **1 · Gateway** | APIM `llm-token-limit`, `llm-content-safety` | Token limit: error 429 when over tokens-per-minute, 403 when over quota (total allowance). Content safety policy: 403 when it detects something | LLM10 Unbounded Consumption, LLM01 |
+| **2 · Input** | Prompt Shields; Azure AI Language PII (personal data) detection | Prompt Shields appears to be GA. In Foundry guardrails, user prompt attack detection is on by default. **Document attack detection is off by default.** Do not send the system prompt to Prompt Shields | LLM01 Prompt Injection, LLM02 |
+| **3 · Model** | System message, content filters; Spotlighting (preview switch) | Spotlighting encodes documents in base64. It adds tokens and works only on Chat Completions | LLM01, LLM07 System Prompt Leakage |
+| **4 · Tools** | Lists of allowed tools, strict input rules, acting with the user's own permissions (on-behalf-of), approval for moving money | Code decides permissions, never prompt text. The Prohibited Actions evaluator tests it | LLM06 Excessive Agency, LLM05 |
 | **5 · Output** | Content filters; protected material detection; groundedness detection (preview, retires 2027-04-30); Sensitive Data Leakage evaluator | Groundedness detection and custom categories are English only | LLM09 Misinformation, LLM02 Sensitive Information Disclosure |
-| **6 · Monitoring** | Foundry continuous evaluation, scheduled evaluation, scheduled red teaming, Azure Monitor alerts | AI Red Teaming Agent is preview; cloud regions include East US 2, France Central, North Central US and Sweden Central | All; it's how you know the others work |
+| **6 · Monitoring** | Foundry continuous evaluation, scheduled evaluation, scheduled red teaming, Azure Monitor alerts | AI Red Teaming Agent is preview. Its cloud regions include East US 2, France Central, North Central US and Sweden Central | All; it is how you know the others work |
 
 > 🔗 **Deep dive:** The full OWASP list, one line per item with its fix, is in the [Security cheat sheet](#sec-cheatsheet/h-owasp-top-10-for-llm-applications-2025).
 
-For every guardrail, track two numbers: the **block rate on attacks** (from red teaming) and the **false-positive rate on real customers** (from sampled blocked requests). A guardrail that blocks 100% of attacks and 8% of genuine dispute questions has just moved the cost to Sunil's team.
+For every guardrail, track two numbers:
+
+- the **block rate on attacks** (from red teaming);
+- the **false-positive rate on real customers** (good requests blocked, found by checking a sample).
+
+A guardrail that blocks 100% of attacks and 8% of real dispute questions only moves the cost to Sunil's team.
 
 ## FinOps levers
 
-Only $11K of the $120K weekend in month 7 was normal traffic. The rest was a $51K retry storm in Pulse Agent (a shared timeout cut from 120 s to 20 s, with retry amplification peaking at 9.4), $37K of scraping by tenant T-117, $13K of context bloat from untrimmed history and $8K of continuous evaluation left at a 100% sample. None of it needed a better model. All of it needed limits. Token pricing basics are in the Azure AI Playbook's [tokens and cost chapter](#azure-tokens-cost); [Chapter 9](#llmops-finops) is the full story.
+Only $11K of the $120K weekend in month 7 was normal traffic. The rest was:
+
+- $51K from a retry storm (many repeated requests) in Pulse Agent. A shared time limit was cut from 120 s to 20 s, and retries multiplied requests by up to 9.4.
+- $37K from scraping by tenant T-117.
+- $13K from too much context, because old history was not cut.
+- $8K from continuous evaluation left at a 100% sample.
+
+None of it needed a better model. All of it needed limits. The Azure AI Playbook's [tokens and cost chapter](#azure-tokens-cost) explains token prices. [Chapter 9](#llmops-finops) tells the full story.
 
 | Lever | What it saves | Azure mechanism and facts | Quality risk | Measure |
 |---|---|---|---|---|
-| **Per-tenant token limits** | Runaway spend from one tenant or bug | APIM `llm-token-limit` with a `counter-key` per tenant; `tokens-per-minute` returns 429, `token-quota` returns 403; counters are per gateway | None if limits fit real use | Tokens per tenant per hour; 429 and 403 counts |
-| **Retry budgets** | Retry storms | Exponential backoff with jitter; honour `Retry-After`; APIM backend circuit breaker with `acceptRetryAfter`. Azure OpenAI 429s can carry a very long `Retry-After` | None | Retries per request; retried tokens |
-| **Token metrics for chargeback** | Invisible spend | APIM `llm-emit-token-metric`, up to 5 custom dimensions such as tenant, product and route | None | Cost per tenant, per route, per day |
-| **Semantic cache** | Repeat questions | APIM `llm-semantic-cache-lookup` and `llm-semantic-cache-store` backed by Azure Managed Redis on a tier with the Search module (**not Flash Optimized**); `score-threshold` from 0.0 to 1.0, lower is stricter, start near 0.05; partition with `vary-by` | False hits: the wrong cached answer | Hit rate, false-hit rate from sampled hits |
-| **Prompt caching** | Re-processing the same long prefix | Automatic for prompts of at least 1,024 tokens whose first 1,024 tokens are identical; put static instructions first; hits show in `cached_tokens`. From GPT-5.6, explicit breakpoints and billable cache writes (`cache_write_tokens`) | None | Cached-token share of input tokens |
-| **Model routing** | Paying flagship prices for easy questions | Foundry model router (modes Balanced, Quality, Cost), or your own cascade to a small, cheap model (for example a current small GPT-5.x/6.x variant or a Phi model in Foundry; check the Foundry catalogue) | Hard questions routed to a weak model | Eval gate *per route*; `gen_ai.response.model` mix |
-| **Smaller context** | Input tokens | Fewer, better chunks after reranking; trimmed history; compaction on the Responses API | Missing context lowers recall | Input tokens per turn vs Recall@K |
-| **Output caps and reasoning effort** | Output and reasoning tokens | `max_output_tokens` on Responses; lower `reasoning.effort` where evals allow | Truncated or shallower answers | `finish_reasons = length`; quality per effort level |
-| **Provisioned throughput with spillover** | Unit cost at steady high volume | PTU deployment with spillover to a Standard deployment of the same model; spilled requests billed at Standard rates | None | Utilisation, `IsSpillover` split |
-| **Evaluation cost control** | Paying a judge on every request | Sample online evaluation; batch offline runs; never a synchronous judge on the live path | Fewer cases scored | Evaluation spend as a share of total |
+| **Per-tenant token limits** | Fast spending from one tenant or bug | APIM `llm-token-limit` with a `counter-key` per tenant; `tokens-per-minute` returns 429, `token-quota` returns 403; each gateway keeps its own count | None if limits fit real use | Tokens per tenant per hour; 429 and 403 counts |
+| **Retry budgets** (limits on retries) | Retry storms | Wait longer after each retry, with some randomness (exponential backoff with jitter). Obey `Retry-After`. APIM backend circuit breaker (stops calls for a time) with `acceptRetryAfter`. Azure OpenAI 429s can carry a very long `Retry-After` | None | Retries per request; retried tokens |
+| **Token metrics for chargeback** (billing each team) | Spending you cannot see | APIM `llm-emit-token-metric`, up to 5 custom dimensions such as tenant, product and route | None | Cost per tenant, per route, per day |
+| **Semantic cache** | Repeat questions | APIM `llm-semantic-cache-lookup` and `llm-semantic-cache-store`. They use Azure Managed Redis on a tier with the Search module (**not Flash Optimized**). `score-threshold` is from 0.0 to 1.0, lower is stricter; start near 0.05. Split the cache with `vary-by` | False hits: the wrong saved answer | Hit rate, false-hit rate from sampled hits |
+| **Prompt caching** | Processing the same long start of a prompt again | Automatic for prompts of at least 1,024 tokens whose first 1,024 tokens are the same. Put fixed instructions first. Hits show in `cached_tokens`. From GPT-5.6, you can mark breakpoints yourself and you pay for cache writes (`cache_write_tokens`) | None | Cached-token share of input tokens |
+| **Model routing** | Paying top-model prices for easy questions | Foundry model router (modes Balanced, Quality, Cost), or your own cascade (try a small, cheap model first). For example, a current small GPT-5.x/6.x model or a Phi model in Foundry; check the Foundry catalogue | Hard questions sent to a weak model | Eval gate *per route*; `gen_ai.response.model` mix |
+| **Smaller context** | Input tokens | Fewer, better chunks after reranking; shorter history; compaction (shrinking history) on the Responses API | Missing context lowers recall | Input tokens per turn vs Recall@K |
+| **Output caps and reasoning effort** | Output and reasoning tokens | `max_output_tokens` on Responses; lower `reasoning.effort` where evals allow | Cut-off or weaker answers | `finish_reasons = length`; quality per effort level |
+| **Provisioned throughput with spillover** | Cost per unit when volume is high and steady | A PTU (reserved capacity) deployment. Extra requests spill over to a Standard deployment of the same model and are billed at Standard rates | None | Utilisation (how much is used), `IsSpillover` split |
+| **Evaluation cost control** | Paying a judge for every request | Score only a sample online; run offline tests in batches; never make a live request wait for a judge | Fewer cases scored | Evaluation spend as a share of total |
 
-> 🔗 **Deep dive:** Backoff, jitter and retry budgets are in [System Design Ch 8 · Retries done right](#sd-resilience/h-retries-done-right-backoff-jitter-and-budgets); cache freshness and invalidation in [System Design Ch 6 · Invalidation: the hard part](#sd-caching/h-5-invalidation-the-hard-part); and the beginner's list of cost levers in [Azure AI Playbook · Every lever that cuts the bill](#azure-tokens-cost/h-part-6-every-lever-that-cuts-the-bill).
+> 🔗 **Deep dive:**
+>
+> - Backoff, jitter and retry budgets: [System Design Ch 8 · Retries done right](#sd-resilience/h-retries-done-right-backoff-jitter-and-budgets).
+> - Cache freshness and invalidation (removing old entries): [System Design Ch 6 · Invalidation: the hard part](#sd-caching/h-5-invalidation-the-hard-part).
+> - A beginner's list of ways to cut cost: [Azure AI Playbook · Every lever that cuts the bill](#azure-tokens-cost/h-part-6-every-lever-that-cuts-the-bill).
 
-Here's the order APIM applies FinPulse's policies, and why the order matters:
+APIM applies FinPulse's policies (rules) in this order, and the order matters:
 
 ```mermaid
 sequenceDiagram
@@ -785,7 +885,7 @@ sequenceDiagram
   G-->>C: Answer
 ```
 
-Limits come first, so a scraping tenant is stopped before it costs anything. Safety screening comes before the cache, so an attack can't be served a cached answer or poison the cache. The policy shape (shape only — check the current docs for exact attributes and element names):
+Limits come first. So a scraping tenant is stopped before it costs anything. Safety checks come before the cache. So an attack cannot get a saved answer or put a bad answer into the cache. This is the shape of the policy. Check the current docs for the exact attribute and element names:
 
 ```xml
 <policies>
@@ -812,39 +912,53 @@ Limits come first, so a scraping tenant is stopped before it costs anything. Saf
 </policies>
 ```
 
-The limit values are illustrative. In production the tenant ID must come from a validated token claim, not a header the client controls.
+The limit values are illustrative. In production, take the tenant ID from a checked sign-in token, not from a header that the client can change.
 
-> **Mini-challenge:** After the semantic cache goes live, Rohini sees a 31% hit rate and asks for the threshold to be loosened to reach 40%. What do you measure before agreeing?
+> **Mini-challenge:** After the semantic cache goes live, Rohini sees a 31% hit rate. She asks you to loosen the threshold to reach 40%. What do you measure before you agree?
 
 <details><summary>Answer</summary>
 
-The false-hit rate at the new threshold, on a sample of hits checked by a person or a calibrated judge, split by question type. Loosening the threshold raises the hit rate *and* the chance of serving an answer to a different question. For fee and policy questions, a stale or mismatched answer is a misinformation incident (LLM09). Also check that cached answers expire when a policy document changes, because a cache doesn't know the fee schedule was updated.
+Measure the false-hit rate at the new threshold. A person or a calibrated judge checks a sample of hits, split by question type.
+
+A looser threshold raises the hit rate. It *also* raises the chance of giving an answer to a different question. For fee and policy questions, an old or wrong answer is a misinformation incident (LLM09).
+
+Also check that saved answers expire when a policy document changes. The cache does not know that the fee list was updated.
 
 </details>
 
 ## The governance mapping table
 
-One control, three frameworks. NIST AI RMF 1.0 organises work into four functions: Govern, Map, Measure and Manage. ISO/IEC 42001:2023 is a certifiable management system with the same clause structure as other ISO management standards (context, leadership, planning, support, operation, performance evaluation, improvement) plus Annex A controls. The EU AI Act sets legal duties that depend on the system's risk class. Why governance matters is in [Enterprise Architecture Ch 8](#ea-data-ai); [Chapter 10](#llmops-governance) builds FinPulse's evidence.
+This is one control mapped to three frameworks (rule sets).
+
+- NIST AI RMF 1.0 has four functions: Govern, Map, Measure and Manage.
+- ISO/IEC 42001:2023 is a management system that a company can be certified for. It has the same clause structure as other ISO management standards (context, leadership, planning, support, operation, performance evaluation, improvement), plus Annex A controls.
+- The EU AI Act sets legal duties that depend on the system's risk class.
+
+[Enterprise Architecture Ch 8](#ea-data-ai) explains why governance matters. [Chapter 10](#llmops-governance) builds FinPulse's proof.
 
 | FinPulse control | NIST AI RMF function | ISO/IEC 42001 | EU AI Act (where it applies) | Evidence FinPulse keeps |
 |---|---|---|---|---|
-| Model and agent register with owners and risk tiers | Govern, Map | Planning (risk assessment and AI system impact assessment), Annex A controls | Article 11 technical documentation (high-risk); Article 4 AI literacy for staff | Register entries, tier decisions, sign-offs |
+| Model and agent register with owners and risk tiers (levels) | Govern, Map | Planning (risk assessment and AI system impact assessment), Annex A controls | Article 11 technical documentation (high-risk); Article 4 AI literacy (AI knowledge) for staff | Register entries, tier decisions, approvals |
 | Risk assessment per use case | Map | Clause 6 planning | Article 9 risk management system (high-risk) | Risk assessments with review dates |
-| Golden-set and knowledge-base lineage | Map, Measure | Annex A data for AI systems | Article 10 data and data governance (high-risk) | Dataset versions, sources, contamination checks |
+| Golden-set and knowledge-base lineage (where data came from) | Map, Measure | Annex A data for AI systems | Article 10 data and data governance (high-risk) | Dataset versions, sources, contamination (leak) checks |
 | Offline evaluation and release gates | Measure | Clause 8 operation; clause 9 performance evaluation | Article 15 accuracy, robustness and cybersecurity (high-risk) | Eval runs, thresholds, gate results per release |
-| Trace logging with redaction | Measure, Manage | Clause 8 operation | Article 12 record-keeping (high-risk) | Traces in `appi-finpulse` linked to release IDs |
-| Human approval for money movement | Manage | Annex A controls on human oversight and use | Article 14 human oversight (high-risk) | Approval logs, override rates |
+| Trace logging with redaction (private data removed) | Measure, Manage | Clause 8 operation | Article 12 record-keeping (high-risk) | Traces in `appi-finpulse` linked to release IDs |
+| Human approval for moving money | Manage | Annex A controls on human oversight and use | Article 14 human oversight (high-risk) | Approval logs, how often people reject |
 | "You're talking to an AI" notices | Govern, Manage | Annex A information for interested parties | Article 50 transparency, from 2026-08-02 | Screenshots, release notes |
 | Red teaming and ASR gates | Measure | Clause 9 performance evaluation | Article 15 robustness and cybersecurity (high-risk) | Red-team reports, ASR by category |
 | Continuous evaluation and drift alerts | Manage | Clause 9 monitoring and measurement | Article 72 post-market monitoring (high-risk) | Online scores, alerts, actions taken |
 | Incident handling and corrective action | Manage | Clause 10 improvement, nonconformity and corrective action | Article 73 reporting of serious incidents (high-risk) | Incident records, new golden cases |
 | Data security posture for AI | Govern, Manage | Annex A controls | Supports Articles 10 and 15 | Microsoft Purview DSPM for AI (formerly "AI Hub") reports |
 
-Article and clause references are pointers for engineers, not legal advice; ISO/IEC 42001 Annex A control numbers aren't listed here, so check the standard's text. Whether Pulse Assist or Pulse Agent is **high-risk** under the Act is a legal question. A customer-service assistant usually meets transparency duties under Article 50; an agent that assesses a person's creditworthiness, for example to raise a credit limit, can fall under Annex III. Prashant takes legal advice, and the engineering evidence above is what his lawyers ask for either way. FinPulse is both the **provider** and the **deployer** of Pulse Assist and Pulse Agent, so it carries both sets of duties for them. Obligations for the general-purpose AI models underneath fall mainly on the model providers, whose documentation FinPulse keeps in its own technical file.
+The article and clause numbers only help engineers find the text. This is not legal advice. ISO/IEC 42001 Annex A control numbers are not listed here, so check the standard's text.
 
-> 🔗 **Deep dive:** How to tier AI use cases by risk, and why, is in [Enterprise Architecture Ch 8 · Risk tiering: four tiers, mapped to the law](#ea-data-ai/h-risk-tiering-four-tiers-mapped-to-the-law).
+It is a legal question whether Pulse Assist or Pulse Agent is **high-risk** under the Act. A customer-service assistant usually has transparency (openness) duties under Article 50. An agent that judges if a person can repay credit, for example to raise a credit limit, can fall under Annex III. Prashant takes legal advice. His lawyers ask for the engineering proof above in both cases.
 
-The dates, as amended by the Digital Omnibus on AI (Regulation (EU) 2026/1744, in force 2026-07-27):
+FinPulse is both the **provider** and the **deployer** (user) of Pulse Assist and Pulse Agent. So it has both sets of duties for them. The duties for the general-purpose AI models underneath fall mainly on the model providers. FinPulse keeps their documents in its own technical file.
+
+> 🔗 **Deep dive:** [Enterprise Architecture Ch 8 · Risk tiering: four tiers, mapped to the law](#ea-data-ai/h-risk-tiering-four-tiers-mapped-to-the-law) explains how to sort AI uses by risk, and why.
+
+These are the dates, as changed by the Digital Omnibus on AI (Regulation (EU) 2026/1744, in force 2026-07-27):
 
 ```mermaid
 timeline
@@ -857,65 +971,69 @@ timeline
   2028-08-02 : High-risk systems in Annex I products
 ```
 
-Other references worth knowing: NIST AI 600-1, the Generative AI Profile of the AI RMF (July 2024), lists generative-AI risks and suggested actions; ISO/IEC 42001 has been adopted unchanged as EN ISO/IEC 42001:2026. Microsoft Purview's unified DSPM is in preview, and it renames the older experience "DSPM for AI (classic)".
+Other useful references:
+
+- NIST AI 600-1, the Generative AI Profile of the AI RMF (July 2024), lists generative-AI risks and suggested actions.
+- ISO/IEC 42001 has been adopted with no changes as EN ISO/IEC 42001:2026.
+- Microsoft Purview's unified (combined) DSPM is in preview. It renames the older version "DSPM for AI (classic)".
 
 ## Rules of thumb
 
 **Evaluation basics**
 
-1. If you can't name the golden-set version a release was tested on, it wasn't tested.
+1. If you cannot name the golden-set version a release was tested on, it was not tested.
 2. Exact match is for exact things: amounts, dates, IDs. Everything else needs a grader that understands meaning.
-3. Twenty hand-tried prompts is a demo, not a test. Hundreds of versioned cases is the floor for a release gate.
-4. Gate on the mean *and* the pass rate. The mean hides the customers in the tail.
-5. A 600-case golden set measures a 92% pass rate to about ±2 points. Don't celebrate or panic over a 1-point move.
+3. Twenty prompts tried by hand is a demo, not a test. A release gate needs at least hundreds of versioned cases.
+4. Gate on the mean *and* the pass rate. The mean hides the customers with the worst answers.
+5. A 600-case golden set measures a 92% pass rate to about ±2 points. So a 1-point move means nothing, good or bad.
 6. Compare versions on the same cases with a paired test. It finds real changes with far fewer cases.
-7. Mix real, synthetic and adversarial cases. FinPulse's 400, 150 and 50 isn't magic; having all three is.
-8. Keep golden cases out of prompts, few-shot examples and fine-tuning data. Contamination makes every score a lie.
-9. Every production failure becomes a golden case. A golden set that never grows is testing last quarter.
+7. Mix real, synthetic (machine-made) and adversarial (attack) cases. FinPulse's numbers of 400, 150 and 50 are not special. Having all three kinds is what matters.
+8. Keep golden cases out of prompts, few-shot examples (sample answers in the prompt) and fine-tuning (extra training) data. Leaked cases make every score false.
+9. Every production failure becomes a golden case. A golden set that never grows only tests last quarter's problems.
 
 **RAG**
 
-10. Measure retrieval and generation separately. One end-to-end score can't tell you which half failed.
-11. Recall@K first. The generator can't use a chunk the retriever never returned.
-12. Groundedness says "didn't make it up", not "was useful". Always pair it with relevance.
-13. A grounded wrong answer is a retrieval or data problem. Check effective dates and superseded documents before you touch the prompt.
+10. Measure search and answer writing separately. One score for the whole system cannot tell you which half failed.
+11. Check Recall@K first. The model cannot use a chunk that the search never returned.
+12. Groundedness says "did not invent it", not "was useful". Always use it together with relevance.
+13. A grounded wrong answer is a search or data problem. Check start dates and replaced documents before you change the prompt.
 14. Say which NDCG and which "precision" you mean. Libraries differ.
 
 **Judges**
 
-15. A judge is an instrument. Calibrate it against humans before you trust it, and again whenever it changes.
-16. Kappa, not raw agreement. FinPulse's first judge agreed with compliance 69.5% of the time, and that was kappa 0.31.
+15. A judge is a measuring tool. Check it against people before you trust it, and again when it changes.
+16. Use kappa, not simple agreement. FinPulse's first judge agreed with compliance 69.5% of the time, and that was kappa 0.31.
 17. Use a judge from a different model family from the generator, or a panel.
-18. Checklists beat "rate from 1 to 10". Binary criteria are easier to calibrate.
-19. Score pairwise comparisons in both orders. Keep only verdicts that survive the swap.
-20. Treat the answer being judged as data. It can contain instructions aimed at the judge.
+18. Checklists work better than "rate from 1 to 10". Yes/no rules are easier to check against people.
+19. When comparing two answers, score both orders. Keep only results that stay the same after the swap.
+20. Treat the answer being judged as data. It can hold instructions aimed at the judge.
 
 **Agents**
 
-21. Score the trajectory and the final state, not the agent's description of what it did.
-22. Score tool arguments, not just tool names. The wrong card ID is the expensive bug.
-23. Low step efficiency is a loop until proven otherwise. The month-3 coffee dispute scored 0.57.
-24. Run each agent task several times. Customers meet the worst run.
+21. Score the agent's path and the final state, not the agent's story of what it did.
+22. Score tool arguments, not only tool names. A wrong card ID is the costly bug.
+23. If step efficiency is low, assume a loop until you prove it is not. The month-3 coffee dispute scored 0.57.
+24. Run each agent task several times. Customers will meet the worst run.
 
 **Delivery and telemetry**
 
-25. Prompts and model versions are release artefacts: versioned, owned, gated and rolled back like code.
-26. Pin model versions. An automatic upgrade is an ungated release.
-27. Shadow before canary for model upgrades; canary for everything that passes the gate.
-28. Canaries for LLMs are judged on quality signals, not just errors and latency.
-29. Trace IDs, chunk IDs and prompt versions in every span. Never card numbers, never raw content by default.
-30. Alert on p95 TTFT separately from end-to-end latency.
-31. Sample online evaluation by tenant, intent and risk. Never put a synchronous judge on the live path.
+25. Treat prompts and model versions like code. Give them versions and owners, gate them, and be able to roll back (go back).
+26. Pin model versions. An automatic upgrade is a release with no gate.
+27. For model upgrades, use shadow before canary. Use canary for everything that passes the gate.
+28. Score LLM canaries on quality signals, not only errors and delay.
+29. Put trace IDs, chunk IDs and prompt versions in every span. Never card numbers. No raw content by default.
+30. Set a separate alert on p95 TTFT, not only on total delay.
+31. Choose online evaluation samples by tenant, intent and risk. Never make a live request wait for a judge.
 
 **Safety, cost and governance**
 
-32. ASR is a release metric, measured on a schedule, broken down by category and strategy.
-33. Every guardrail has two numbers: attacks blocked and genuine customers blocked.
-34. Authorisation lives in code. A prompt that says "never waive fees" isn't a control.
-35. Token limits per tenant before semantic caching. Stop the bleeding, then optimise.
-36. Measure the semantic cache's false-hit rate, not just its hit rate.
-37. Cost per resolved conversation beats cost per conversation. Cheap and useless is expensive.
-38. Evidence should be produced by the pipeline itself: gate results, approvals and traces. If it needs a spreadsheet the week before an audit, it isn't a control yet.
+32. ASR is a release measure. Measure it on a schedule, split by category and attack method.
+33. Every guardrail has two numbers: attacks blocked and real customers blocked.
+34. Code must control permissions. A prompt that says "never waive fees" (never cancel fees) is not a control.
+35. Add token limits per tenant before semantic caching. First stop the large losses, then improve.
+36. Measure the semantic cache's false-hit rate, not only its hit rate.
+37. Cost per resolved conversation is better than cost per conversation. An answer that is cheap but useless costs a lot in the end.
+38. The pipeline itself should create the proof: gate results, approvals and traces. If you must build a spreadsheet the week before an audit, you do not have a control yet.
 
 ## Sources
 

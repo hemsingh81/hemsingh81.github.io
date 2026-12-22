@@ -2,46 +2,103 @@
 title: Chapter 1 · Why traditional DevOps and MLOps break for LLMs
 track: LLMOps and AI Evaluation
 date: 2026-12-02
-summary: Why an LLM application that passed twenty hand-tried prompts fell over in launch week, where non-determinism really comes from (sampling, batching and provider updates), why prompts are fragile and exact-match tests lie, how LLMOps differs from DevOps and MLOps, what must be versioned in every release, and how to build a first evaluation harness and climb the maturity model.
+summary: Why an LLM app that passed twenty prompts tried by hand failed in launch week. It explains why answers change (sampling, batching and provider updates), why prompts are fragile and why exact-match tests mislead. It shows how LLMOps differs from DevOps and MLOps, what to version in every release, and how to build a first evaluation harness and climb the maturity model.
 ---
 
 ## In short
 
-A traditional service is a **vending machine**: the same coin and the same button give the same can, every time. You test it by pressing each button once and checking the can. A classic machine-learning model is a **weather forecaster**: it's statistical, but once trained it's frozen, and the same inputs give the same forecast. An LLM application is neither. It's closer to a **brilliant new call-centre agent** who answers in their own words, never phrases the same answer twice, reads whatever documents you hand them, and can be retrained overnight by someone you've never met. You don't test that agent by pressing buttons. You **sample their calls, score them against a rubric, and check again after every change**.
+Think of three kinds of system:
 
-That shift breaks three habits that served DevOps and MLOps well:
+- A traditional service is a **vending machine**. The same coin and button always give the same can. You test it by pressing each button once and checking the can.
+- A classic machine-learning model is a **weather forecaster**. It works with chances. But after training it does not change, and the same inputs give the same forecast.
+- An LLM application is neither. It is like a **very clever new call-centre worker**. They answer in their own words and never say the same answer the same way twice. They read any documents you give them. Someone you have never met can retrain them overnight.
 
-1. **"Same input, same output."** Output is sampled, and batching, provider updates, routing, retrieval and caches all move it.
-2. **"A test is a string comparison."** Exact match fails correct paraphrases and passes wrong answers that contain the expected words.
-3. **"It worked when I tried it."** Eighteen passes out of twenty is consistent with a true pass rate anywhere from about 70% to 97%.
+You do not test that worker by pressing buttons. You **take a sample of their calls, score them with a rubric (scoring guide), and check again after every change**.
 
-**LLMOps** is the discipline that replaces those habits. It versions the **whole behaviour** of a release (prompt, model and model version, parameters, retrieval configuration, tools and guardrails), evaluates it offline against a **golden dataset** with semantic metrics, gates every change in CI/CD, keeps evaluating sampled production traffic, traces every call, and feeds failures back into the dataset.
+This change breaks three habits that worked well for DevOps and MLOps:
 
-Key facts to anchor on:
+1. **"Same input, same output."** The model picks its output with some chance. Batching (handling many requests together), provider updates, routing, document search and caches all change it.
+2. **"A test is a string comparison."** Exact match fails correct answers in other words. It passes wrong answers that hold the expected words.
+3. **"It worked when I tried it."** Say 18 of 20 tries pass. The true pass rate could be anywhere from about 70% to 97%.
+
+**LLMOps** (large language model operations) is the way of working that replaces those habits. It does these things:
+
+- versions the **whole behaviour** of a release: prompt, model and model version, parameters (settings), retrieval (document search) settings, tools and guardrails (safety filters);
+- tests it offline against a **golden dataset** (checked test cases) with semantic metrics (scores for meaning);
+- gates every change in CI/CD (the automatic build and release pipeline), so a bad change cannot pass;
+- keeps testing a sample of production (live) traffic;
+- traces (records) every call;
+- adds failures back into the dataset.
+
+Key facts to remember:
 
 - The Foundry evaluation SDK for Python is **`azure-ai-evaluation`** (1.18.3 is the latest confirmed version). Cloud evaluations run through the Foundry SDK (`azure-ai-projects`) with `builtin.*` evaluator IDs.
 - Built-in AI-assisted evaluators include **Groundedness**, **Relevance**, **Retrieval**, **Coherence** and **Fluency**; textual-similarity evaluators include **F1 Score**, **BLEU**, **ROUGE**, **GLEU** and **METEOR**. Several newer evaluators (for example **Groundedness Pro** and **Response Completeness**) are still **preview**.
 - Foundry tracing is built on **OpenTelemetry** and stored in **Application Insights**.
-- FinPulse's gates for this track: **Groundedness ≥ 4.0** (mean, out of 5), **at least 90% of cases scoring 4 or above**, **Relevance ≥ 4.0**, **0% safety defects** and **attack success rate below 2%**.
+- FinPulse's gates (pass marks) for this track: **Groundedness ≥ 4.0** (mean, out of 5), **at least 90% of cases scoring 4 or above**, **Relevance ≥ 4.0**, **0% safety defects** and **attack success rate below 2%**.
 
-> 🔗 **Deep dive:** if you need the basics first, [Temperature: the creativity dial](#azure-how-ai-thinks/h-4-temperature-the-creativity-dial) explains sampling for beginners, and [Evaluation: prove it, don't feel it](#azure-production/h-7-evaluation-prove-it-don-t-feel-it) in the Azure AI Playbook shows a first accuracy gate. The agent-configuration view of the same problem is in [Why vibes aren't evidence](#agentic-evals/h-why-vibes-aren-t-evidence). This chapter goes deeper: why the old disciplines break, and what replaces them. The track's premise and cast are in [the FinPulse AI story](#llmops-story).
+> 🔗 **Deep dive:** if you need the basics first:
+>
+> - [Temperature: the creativity dial](#azure-how-ai-thinks/h-4-temperature-the-creativity-dial) explains sampling for beginners.
+> - [Evaluation: prove it, don't feel it](#azure-production/h-7-evaluation-prove-it-don-t-feel-it) in the Azure AI Playbook shows a first accuracy gate.
+> - [Why vibes aren't evidence](#agentic-evals/h-why-vibes-aren-t-evidence) shows the same problem for agent settings.
+>
+> This chapter goes deeper: why the old ways break, and what replaces them. [The FinPulse AI story](#llmops-story) introduces the company and the people.
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Token | A word or part of a word. The model writes one at a time. |
+| Temperature | A setting for how random the model's choices are |
+| Sampling | Picking the next token by chance, using weights |
+| Non-determinism | The same input can give different output |
+| Prompt | The instructions and question sent to the model |
+| RAG | The system finds documents first. Then the model answers from them. |
+| Golden dataset | Checked test cases with known good answers |
+| Groundedness | How well the documents support the answer |
+| Rubric | A scoring guide that says what each score means |
+| Gate | A pipeline step that stops a release when scores are low |
+| Release manifest | A file that lists every setting that can change an answer |
+| Churn | How many test cases changed from pass to fail, or back |
+| Canary | A release to a small part of traffic first |
+| Trace | A record of everything that happened for one request |
 
 ## The production AI crisis
 
 ### Launch week, Monday 10:10: two customers, two answers
 
-It's 10:10 on a grey Monday. Your new laptop is still installing updates, your coffee is still too hot to drink, and a man you haven't met yet is holding his phone out to you like evidence at a trial. Two screenshots, side by side. Same question, same card, eleven minutes apart. One says yes. One says no. "Which one of these is our policy?" he asks. "A customer wants to know, and so do I." Behind the question sits real money: a customer who believes the wrong screenshot lets a disputed charge become permanent.
+It is 10:10 on a grey Monday. Your new laptop is still installing updates. Your coffee is still too hot to drink. A man you have not met yet is holding out his phone to you.
 
-**FinPulse AI** is a US fintech with about 1.5 million cardholders. Last Thursday it switched on **Pulse Assist** for everyone: a chat assistant in the app and on the web that answers account, card and policy questions using retrieval-augmented generation (RAG) over FinPulse's policy documents, fee schedules, cardholder agreements and help articles. **Pulse Agent**, the autonomous sibling that files disputes and changes card limits through tools, is still in pilot.
+It shows two screenshots, side by side. The question and the card are the same, eleven minutes apart. One says yes. One says no. "Which one of these is our policy?" he asks. "A customer wants to know, and so do I."
 
-**You** have been FinPulse's principal LLMOps architect for seventy minutes. The man at your desk is **Sunil Phatak**, the customer success lead, and his two screenshots tell the story. Two customers asked whether they could still dispute a card charge from about ten weeks ago, eleven minutes apart:
+Real money depends on it. If a customer believes the wrong screenshot, they may never dispute (question) a charge they could get back.
+
+**FinPulse AI** is a US fintech (finance technology company) with about 1.5 million cardholders. Last Thursday it turned on **Pulse Assist** for everyone. It is a chat assistant in the app and on the web. It answers account, card and policy questions.
+
+It uses retrieval-augmented generation (RAG) over FinPulse's policy documents, fee schedules, cardholder agreements and help articles. **Pulse Agent** is a second product that acts on its own. It files disputes and changes card limits through tools. It is still in pilot (small trial).
+
+**You** have been FinPulse's principal LLMOps architect for seventy minutes. The man at your desk is **Sunil Phatak**, the customer success lead. His two screenshots tell the story. Two customers asked, eleven minutes apart, if they could still dispute a card charge from about ten weeks ago:
 
 - The first was told yes: disputes are accepted within **120 days** of the statement date.
-- The second was told no: the window is **60 days**, and they should "contact your bank".
+- The second was told no: the limit is **60 days**, and they should "contact your bank".
 
-The cardholder agreement says 120 days for that card. Sunil has 41 tickets like this. You open the configuration and find two things. The temperature is **0.9**, inherited from a prototype. And the retriever returns five chunks in which two near-identical policy pages, one current and one from a **superseded card product**, swap places depending on tiny differences in phrasing. Nothing is broken. It's working exactly as built.
+The cardholder agreement says 120 days for that card. Sunil has 41 tickets like this.
 
-You ask the first customer's question ten times in a row against production. You get **three distinct answers**: seven say 120 days, two say 60 days, and one tells the customer to contact their bank. Nothing changed between calls.
+You open the settings and find two things:
+
+- The temperature is **0.9**. It was copied from a prototype (early test version).
+- The retriever (search part) returns five chunks (small pieces of documents). Two policy pages are almost the same. One is current and one is from a **superseded card product** (an old, replaced card). Small changes in wording swap which page comes first.
+
+Nothing is broken. It works exactly as it was built.
+
+You ask the first customer's question ten times in a row in production (the live system). You get **three different answers**:
+
+- seven say 120 days;
+- two say 60 days;
+- one tells the customer to contact their bank.
+
+Nothing changed between the calls.
 
 ```mermaid
 timeline
@@ -60,15 +117,23 @@ timeline
     10.00 : Three rules on the whiteboard
 ```
 
-*Every failure in this timeline came from a habit that works for ordinary software.*
+*Each failure here came from a habit that works for ordinary software.*
 
 ### Tuesday 14:00: the test suite that failed correct answers
 
-**Kedar Athavale**, the AI engineer who built and shipped Pulse Assist, comes to find you. He's a strong engineer, and he tested the release the only way FinPulse knew: **20 questions** he'd thought of, tried by hand in the playground, each answer read and judged right. **Vasudha Pendse**, VP Engineering and head of the AI platform, signed it off because there was no other process to sign off against. Twenty hand-tried prompts *was* the process.
+**Kedar Athavale**, the AI engineer who built and released Pulse Assist, comes to find you. He is a good engineer. He tested the release in the only way FinPulse knew:
 
-Over the weekend Kedar automated those 20 prompts: each with an expected answer, compared by exact string match after lower-casing and trimming. **17 of 20 fail.** You read the failures together. **15 are correct answers phrased differently**: the suite expected "You have 120 days" and got "Disputes can be raised up to 120 days after the statement date". Only **2** are genuinely wrong.
+- He thought of **20 questions**.
+- He tried them by hand in the playground (test screen).
+- He read each answer and decided it was right.
 
-To show him the other direction, you write a deliberately wrong answer for a ten-week-old charge, "No: disputes must be raised within 120 days and this charge is too old", and run it through a "contains" check for "120 days". It passes. Exact match cries wolf on good answers and waves bad ones through.
+**Vasudha Pendse**, VP Engineering and head of the AI platform, approved it. There was no other process to check it against. Trying twenty prompts by hand *was* the process.
+
+At the weekend, Kedar turned those 20 prompts into automatic tests. Each has an expected answer. The test compares them by exact string match, after making all letters small and removing extra spaces.
+
+**17 of 20 fail.** You read the failures together. **15 are correct answers in different words.** The test expected "You have 120 days". It got "Disputes can be raised up to 120 days after the statement date". Only **2** are really wrong.
+
+Then you show him the opposite problem. You write an answer that is wrong on purpose for a ten-week-old charge: "No: disputes must be raised within 120 days and this charge is too old". You run it through a "contains" check for "120 days". It passes. So exact match fails good answers and passes bad ones.
 
 ```mermaid
 pie title What Kedar's 20-prompt exact-match suite really measured
@@ -77,27 +142,40 @@ pie title What Kedar's 20-prompt exact-match suite really measured
   "Wrong and marked fail" : 2
 ```
 
-*Only 5 of 20 verdicts were right. A suite that's wrong three times in four isn't a safety net; it's noise with a progress bar.*
+*Only 5 of 20 results were right. A test suite that is wrong three times in four does not protect you. It only gives noise.*
 
-"So tests don't work for LLMs," Kedar says. "Exact-match tests don't work for free text," you reply. The fix is tests that grade meaning, grounding and safety, with exact match kept for the things that really are exact: amounts, dates, account IDs.
+"So tests don't work for LLMs," Kedar says. "Exact-match tests don't work for free text," you reply. We need tests that score meaning, grounding (support in the documents) and safety. Keep exact match for things that really are exact: amounts, dates, account IDs.
 
-> **Watch out!** Kedar isn't the villain of this story. He shipped what the process allowed: no golden dataset, no semantic evaluation, no prompt registry, no gate. Every one of those gaps was organisational. If your review starts with "who changed the prompt?", it will end with people hiding prompt changes.
+> **Watch out!** Kedar is not the bad person in this story. He released what the process allowed. There was no golden dataset, no semantic evaluation (testing of meaning), no prompt registry (version store) and no gate. The company caused every one of those gaps. If your review starts with "who changed the prompt?", people will start to hide prompt changes.
 
 ### Wednesday: green dashboards, red customers
 
-**Mukesh Padhye**, the SRE and observability lead, puts his dashboard on the big screen. Availability 99.97%. p95 latency 2.1 seconds. Error rate 0.02%. "From where I sit, we've had a perfect launch." Sunil, at the back of the room, now has 63 tickets.
+**Mukesh Padhye** leads SRE (keeping services running) and observability (seeing what the system does). He puts his dashboard on the big screen. Availability 99.97%. p95 latency (95 of 100 requests are faster) 2.1 seconds. Error rate 0.02%. "From where I sit, we've had a perfect launch." Sunil, at the back of the room, now has 63 tickets.
 
-Both are right. Mukesh's tiles measure how web services fail. An LLM application fails by returning HTTP 200, on time, with a fluent, confident, wrong answer. There's no groundedness score and no thumbs-down rate, so the quality signal lives only in Sunil's inbox. Vasudha asks, "Is it good?" Nobody can answer with a number.
+Both are right. Mukesh's tiles measure how web services usually fail. An LLM application can return HTTP 200 (success), on time, with a smooth, confident, wrong answer. There is no groundedness score and no thumbs-down rate. So only Sunil's inbox shows the quality problem. Vasudha asks, "Is it good?" Nobody can answer with a number.
 
 ### Thursday: "can we switch on the agent?"
 
-**Shantanu Gokarn**, the CEO, joins the stand-up. Pulse Assist is in the press release, and Pulse Agent is meant to leave pilot next month. "Can we switch on the agent for everyone?" **Archana Wagle**, the security and red-team lead, says what the room is thinking: if the assistant can't agree with itself about a dispute window, it shouldn't be *filing* disputes yet. You tell Shantanu: not until we can measure it.
+**Shantanu Gokarn**, the CEO, joins the short daily meeting. The press release names Pulse Assist. Pulse Agent should leave pilot next month. "Can we switch on the agent for everyone?"
 
-That afternoon you and Kedar try a quick fix in staging, purely as an experiment. You lower the temperature and add one sentence to the system prompt: "Always state time limits as an exact number of days." The dispute answers become consistent. Then you try a few other questions, and the card-replacement answers now promise delivery "within 5 days", a number that appears in no FinPulse document. The sentence written for disputes changed behaviour on an intent nobody was looking at. You don't ship it. You write it down as the best argument yet for an evaluation set that covers every intent.
+**Archana Wagle**, the security and red-team (attack testing) lead, says what everyone is thinking. The assistant cannot agree with itself about a dispute time limit. So it should not be *filing* disputes yet. You tell Shantanu: not until we can measure it.
+
+That afternoon, you and Kedar try a quick fix in staging (the test system), only as an experiment. You lower the temperature. You add one sentence to the system prompt (main instructions): "Always state time limits as an exact number of days."
+
+The dispute answers become consistent (the same each time). Then you try other questions. The card-replacement answers now promise delivery "within 5 days". No FinPulse document has this number.
+
+A sentence written for disputes changed behaviour for another intent (type of question) that nobody was checking. You do not release it. You note it as the best reason yet for a test set that covers every intent.
 
 ### Friday: what you write on the whiteboard
 
-You get everyone who matters into one room: Vasudha, Kedar, Mukesh, Archana, Sunil, **Lata Inamdar** (just named evaluation and quality lead), **Rohini Tambe** the CFO and **Prashant Dhamdhere**, head of compliance and AI governance. You open by saying that Kedar did what the process asked, and the process is what's broken. First you draw the gap between the two worlds:
+You bring the important people into one room:
+
+- Vasudha, Kedar, Mukesh, Archana and Sunil;
+- **Lata Inamdar**, just named evaluation and quality lead;
+- **Rohini Tambe**, the CFO;
+- **Prashant Dhamdhere**, head of compliance (following laws and rules) and AI governance.
+
+You start by saying that Kedar did what the process asked, and the process is what is broken. First you draw the gap between the two worlds:
 
 ```mermaid
 flowchart LR
@@ -119,15 +197,15 @@ flowchart LR
 
 *Four habits, four breaks. The rest of this track rebuilds each one.*
 
-Then you write three rules underneath: **measure, don't feel**; **grade the evidence, not the string**; and **every answer leaves a trace**. Mukesh adds a fourth in the corner: production is the biggest evaluation set you'll ever have. The first concrete steps:
+Then you write three rules below: **measure, don't feel**; **grade the evidence, not the string**; and **every answer leaves a trace**. Mukesh adds a fourth in the corner: production is the biggest evaluation set you will ever have. The first real steps are:
 
-- **Freeze** prompt and configuration changes to Pulse Assist, except emergency fixes reviewed by you and Lata.
+- **Freeze** prompt and setting changes to Pulse Assist. Only emergency fixes are allowed, and you and Lata review them.
 - **Move the system prompt into the repository** with a version, so every answer traces back to its prompt.
-- **Build a first harness** next week (later in this chapter), and run it by hand and nightly until there's a golden set worth gating on.
+- **Build a first harness** (test program) next week, described later in this chapter. Run it by hand and every night until there is a golden set good enough to gate on.
 - **Stamp the prompt version and answering model** on every trace.
 - **Sunil's team tags every ticket** with an intent, so complaints become test cases.
 
-Lata raises the obvious problem: FinPulse has **zero labelled test cases**, and labelling to compliance's standard would take months. That's week 2's crisis, and [Chapter 2](#llmops-golden-datasets).
+Lata raises the clear problem. FinPulse has **zero labelled test cases** (cases marked with correct answers). Labelling at the quality that compliance wants would take months. That is week 2's crisis, in [Chapter 2](#llmops-golden-datasets).
 
 ```mermaid
 journey
@@ -144,21 +222,21 @@ journey
     Gets a correct, cited answer: 4: Customer
 ```
 
-*The customer's experience is the real test result. Every LLMOps control exists to make this line climb and stay up.*
+*The customer's experience is the real test result. Every LLMOps control exists to make this line go up and stay up.*
 
 ## How it works under the hood
 
-The call-centre agent from the opening inherits problems from both of the older machines and adds new ones. It needs DevOps discipline (versioning, CI/CD, rollbacks) and MLOps discipline (datasets, metrics, drift), but neither toolbox alone is enough. Start with the first broken habit: same input, same output.
+The call-centre worker from the start has the problems of both older machines, and some new ones. It needs DevOps discipline: versions, CI/CD and rollbacks (going back). It also needs MLOps (operations for machine learning) discipline: datasets, measures and drift (slow change). Neither set of tools is enough alone. Start with the first broken habit: same input, same output.
 
 ### Non-determinism, source 1: sampling
 
-**In plain English:** the model builds an answer one word-piece at a time, rolling weighted dice at every step. One unlucky roll early on can send the whole answer down a different road.
+**In plain English:** the model builds an answer one token (word piece) at a time. At every step, it picks by chance, and likely pieces get a bigger chance. One unlucky pick early on can send the whole answer in a different direction.
 
-**The everyday analogy:** a seam bowler's stock ball pitches on a good length nine times in ten; the tenth drifts down the leg side. Temperature is how loose the wrist is. Where the analogy breaks: an answer is hundreds of tiny deliveries in a row, so a little looseness compounds.
+**The everyday analogy:** a skilled cricket bowler hits the same spot nine times in ten. The tenth ball goes wide. Temperature is how loose the bowler's wrist is. Where the analogy breaks: an answer is hundreds of small balls in a row. So a little looseness adds up.
 
-A language model doesn't produce an answer. It produces, at each step, a **probability distribution over the next token**, and the serving stack **samples** one token from it. Then it does that again, a few hundred times, for one answer.
+A language model does not produce a whole answer. At each step, it produces a **probability distribution over the next token** (a chance for each possible token). The serving system then **samples** (picks by chance) one token. It does this a few hundred times for one answer.
 
-Here's a simplified fork from the dispute question. Imagine, after "You can dispute a charge within", the model's raw scores (logits) for three continuations are:
+Here is a simple example from the dispute question. After "You can dispute a charge within", imagine the model has three possible next parts. Their raw scores (logits) are:
 
 | Continuation | Logit |
 |---|---|
@@ -166,11 +244,11 @@ Here's a simplified fork from the dispute question. Imagine, after "You can disp
 | "60 days" | 2.0 |
 | "a set period; please contact your bank" | 0.5 |
 
-The serving stack turns logits into probabilities with a softmax, divided by the **temperature** `T`:
+The system turns logits into probabilities (chances) with a formula called softmax. It divides each logit by the **temperature** `T`:
 
 `p(i) = exp(logit(i) / T) / Σ exp(logit(j) / T)`
 
-Work it through:
+Work through it:
 
 | Temperature | "120 days" | "60 days" | "contact your bank" |
 |---|---|---|---|
@@ -180,44 +258,44 @@ Work it through:
 | 0.5 | 87.6% | 11.9% | 0.6% |
 | 0.2 | 99.3% | 0.7% | \~0% |
 
-At Pulse Assist's inherited temperature of 0.9, more than **one answer in four** takes a wrong branch at this single fork. That's close to what you saw on Monday: seven right out of ten, two saying 60 days, one sending the customer to their bank. (In the real system, the superseded policy chunk in the context is what gave "60 days" such a high score in the first place.)
+Pulse Assist copied a temperature of 0.9. At this setting, more than **one answer in four** takes a wrong path at this one point. That is close to what you saw on Monday: seven right out of ten, two saying 60 days, one sending the customer to their bank. In the real system, the old policy chunk in the context is why "60 days" had such a high score.
 
-Lowering temperature helps, but answers have many forks. If each of 20 important forks in an answer goes the right way 99.5% of the time, the whole answer goes the right way only `0.995^20 ≈ 90.5%` of the time. At 40 forks it's about 81.8%. Small per-token uncertainty compounds into visible answer-level variation.
+A lower temperature helps, but answers have many such choice points (forks). Say an answer has 20 important forks, and each goes the right way 99.5% of the time. Then the whole answer goes the right way only `0.995^20 ≈ 90.5%` of the time. At 40 forks it is about 81.8%. Small doubt at each token adds up to visible differences between answers.
 
-Two more practical wrinkles:
+Two more practical problems:
 
-- **Reasoning models may not accept sampling parameters at all.** On Azure, `temperature`, `top_p` and several others are listed as unsupported for GPT-5.x reasoning models; for GPT-6.x, Microsoft's own page is inconsistent about which models accept them. Check the current docs for your exact model before you design around "just set temperature to 0".
-- **Reasoning tokens are sampled too.** A reasoning model thinks before it answers, and that hidden chain is also generated token by token. Two runs can reason differently and land on different answers, even when the final text looks similar.
+- **Reasoning models (models that think before answering) may not accept sampling settings at all.** On Azure, `temperature`, `top_p` and several others are listed as unsupported for GPT-5.x reasoning models. For GPT-6.x, Microsoft's own page does not agree with itself about which models accept them. Check the current docs for your exact model before you plan to "just set temperature to 0".
+- **Reasoning tokens are sampled too.** A reasoning model thinks before it answers. That hidden thinking is also made token by token. Two runs can think differently and reach different answers, even when the final text looks similar.
 
-> **Boundary check:** lowering temperature narrows the distribution; it doesn't fix what's in it. While the superseded policy chunk sits in the context, a colder model still says "60 days" whenever that branch wins, just less often. Temperature tunes variety, not truth.
+> **Boundary check:** a lower temperature makes the choice narrower. It does not fix what is in the choices. While the old policy chunk is in the context, a colder model still says "60 days" when that path wins, only less often. Temperature changes variety, not truth.
 
-> **Watch out!** Top-p and temperature interact. Top-p (nucleus sampling) keeps only the smallest set of tokens whose probabilities add up to at least `p`, then samples among them. At temperature 0.9 with top-p 0.7, the fork above keeps only "120 days" (71.9% already clears 0.7), so this fork can't go wrong. Providers generally advise tuning one knob, not both; change one, then measure.
+> **Watch out!** Top-p and temperature affect each other. Top-p (nucleus sampling) keeps only the smallest set of tokens whose chances add up to at least `p`. Then it picks from them. At temperature 0.9 with top-p 0.7, the fork above keeps only "120 days", because 71.9% is already over 0.7. So this fork cannot go wrong. Providers usually advise you to change one setting, not both. Change one, then measure.
 
-> **Mini-challenge:** Kedar proposes dropping Pulse Assist's temperature from 0.9 to 0.5 and closing the dispute ticket. Using the table above, what share of answers still take the "60 days" branch at this fork, and what would actually remove that branch?
+> **Mini-challenge:** Kedar suggests lowering Pulse Assist's temperature from 0.9 to 0.5 and closing the dispute ticket. Use the table above. What share of answers still take the "60 days" path at this fork? What would really remove that path?
 >
 > <details><summary>Answer</summary>
 >
-> About 11.9% still say "60 days": roughly one customer in eight. The branch exists because the superseded policy chunk in the context lifts that logit, and temperature only reshapes the dice; it can't remove a face. Retire the superseded document or filter retrieval by card product, then measure the distribution again.
+> About 11.9% still say "60 days": about one customer in eight. The path exists because the old policy chunk in the context raises that logit. Temperature only changes the chances. It cannot remove a choice. Remove the old document, or filter the search by card product. Then measure the spread again.
 >
 > </details>
 
-> 🔗 **Deep dive:** the beginner's version of sampling, with the creativity-dial analogy, is [Temperature: the creativity dial](#azure-how-ai-thinks/h-4-temperature-the-creativity-dial). The parameter details per model family are in the RAG track's chapter on LLM internals, [rag-llm-internals](#rag-llm-internals).
+> 🔗 **Deep dive:** [Temperature: the creativity dial](#azure-how-ai-thinks/h-4-temperature-the-creativity-dial) is the beginner's version of sampling. The RAG track's chapter on how LLMs work inside, [rag-llm-internals](#rag-llm-internals), gives the settings for each model family.
 
 ### Non-determinism, source 2: batching and floating-point arithmetic
 
-**In plain English:** even a model told to always pick its favourite next word can wobble, because the arithmetic that ranks the words varies very slightly between calls. That matters only when two words are neck and neck, and then it changes everything after them.
+**In plain English:** even a model told to always pick its favourite next word can still change. The maths that ranks the words differs very slightly between calls. This matters only when two words are almost equal. But then it changes everything after them.
 
-Many teams believe that temperature 0 (always pick the most likely token) makes a model deterministic. On a hosted service, it usually doesn't, and the reason is arithmetic, not magic.
+Many teams believe that temperature 0 (always pick the most likely token) makes a model deterministic (same input, same output). On a hosted service (run by the provider), it usually does not. The reason is simple arithmetic.
 
-Think of a busy restaurant kitchen that cooks your order alongside whoever else ordered at the same moment. Your dish is supposed to be identical every time, but the chef seasons by adding pinches in whatever order the plates are lined up, and the scales round each pinch. Line the plates up differently and your dish comes out a hair saltier.
+Think of a busy restaurant kitchen. It cooks your order together with other orders that arrived at the same moment. Your dish should be the same every time. But the chef adds salt in the order the plates are lined up, and the scales round each amount. Line up the plates differently, and your dish is a tiny bit saltier.
 
-GPUs do something similar:
+GPUs (the chips that run models) do something similar:
 
-- **Floating-point addition isn't associative.** `(a + b) + c` can differ from `a + (b + c)` in the last bits, because each step rounds.
-- **The server batches requests.** Your request is processed together with other customers' requests. The batch size and composition change from moment to moment.
-- **Kernels choose different strategies for different batch shapes.** Matrix multiplications and attention reductions may split work differently, which changes the order of additions, which changes the rounding, which changes a logit in the fourth decimal place.
-- **Near-ties flip.** When two tokens are almost equally likely, a fourth-decimal change flips which one is "most likely". From that token on, the rest of the answer diverges.
-- **Mixture-of-experts models add another fork**, because which experts handle a token can depend on what else is in the batch.
+- **The order of adding matters with floating-point numbers (computer decimals).** `(a + b) + c` can differ from `a + (b + c)` in the last digits, because each step rounds.
+- **The server batches requests.** It handles your request together with other customers' requests. The batch size and mix change all the time.
+- **The GPU programs (kernels) work differently for different batch shapes.** This changes the order of additions. That changes the rounding, which changes a logit in the fourth decimal place.
+- **Near-ties flip.** When two tokens are almost equally likely, a tiny change flips which one is "most likely". From that token on, the rest of the answer is different.
+- **Mixture-of-experts models add another cause.** These models have many small "expert" parts. Which experts handle a token can depend on what else is in the batch.
 
 ```mermaid
 sequenceDiagram
@@ -235,29 +313,31 @@ sequenceDiagram
   Note over S: Same weights, same prompt, same temperature
 ```
 
-*Your request shares the hardware with strangers. Their traffic changes your arithmetic.*
+*Your request shares the hardware with strangers. Their traffic changes your results.*
 
-Research teams have shown that batch-invariant kernels can make inference reproducible, at a throughput cost. As a customer of a hosted API, you don't control the kernels, so the practical rule is: **design for a distribution of answers, not a single answer.** Some APIs offer a `seed` parameter and a fingerprint of the serving configuration to reduce variation; where they exist, treat them as best-effort, not a guarantee, and check the current docs for your model.
+Research teams have shown that special batch-independent kernels can give the same result every time, but they are slower. With a hosted API, you do not control the kernels. So the practical rule is: **design for a range of answers, not one answer.**
 
-> **Boundary check:** batching noise only matters where the model is nearly undecided; a token at 99% survives it. So the cases that flip between identical runs are the cases where the model is unsure, and they deserve a closer look, not a quiet retry.
+Some APIs offer a `seed` setting and a fingerprint (ID) of the server setup to reduce changes. Where they exist, they help but do not guarantee anything. Check the current docs for your model.
 
-> **Watch out!** Caches fake determinism. A response or semantic cache returns the same answer twice in a row, which looks like reproducibility in a quick test. Bypass caches, or tag evaluation calls, when you measure consistency.
+> **Boundary check:** batching noise only matters where the model is almost undecided. A token at 99% stays the same. So cases that change between identical runs are cases where the model is unsure. Look at them closely. Do not just retry quietly.
+
+> **Watch out!** Caches (saved answers) can look like determinism. A response or semantic cache returns the same answer twice, so a quick test looks repeatable. When you measure consistency, skip the cache or tag (mark) evaluation calls.
 
 ### Non-determinism, source 3: provider and platform updates
 
-**In plain English:** you rent the model, and the landlord can redecorate. A new model version, a retirement or a routing choice changes every answer at once, often with nothing changed in your repository.
+**In plain English:** you rent the model, and the owner can change it. A new model version, a retirement or a routing choice changes every answer at once. Often nothing changed in your code.
 
-**The everyday analogy:** your favourite restaurant keeps its name and its menu, but the head chef left on Friday. Monday's dishes have the same names and taste different, and the sign outside never changed. A deployment name like `pulse-chat` is the sign outside. Where the analogy breaks: providers do publish retirement schedules and upgrade policies, so the surprise is avoidable if somebody owns reading them.
+**The everyday analogy:** your favourite restaurant keeps its name and menu, but the head chef left on Friday. Monday's dishes have the same names but taste different. The sign outside did not change. A deployment name like `pulse-chat` is that sign. Where the analogy breaks: providers do publish retirement dates and upgrade rules. So you can avoid the surprise if someone reads them.
 
-The third source is the one that hurts most in production, because it changes behaviour **for every request at once**, usually when nobody on your team is watching.
+The third source causes the most harm in production. It changes behaviour **for every request at once**, usually when nobody on your team is watching.
 
-- **Model version upgrades.** Azure OpenAI deployments carry a model version and an upgrade policy. Older models get deprecated and retired on a published schedule. For example, Microsoft's retirement schedule says GPT-4o Global and Data Zone Standard deployments **auto-upgrade to `gpt-5.1`**, and GPT-4o and GPT-4o-mini are deprecated. An auto-upgrade is a new model behind the same deployment name.
-- **Model retirements.** All o-series reasoning models retired on **2026-11-19**, with `gpt-5.6-sol` or `gpt-5.6-terra` as replacements. A forced migration is a behaviour change, whether or not you planned one.
-- **Model routing.** If you put Foundry's **model router** in front of your app, each request may be answered by a different underlying model, picked for cost and quality. The response's `model` field names the model that actually answered. Log it, or you'll never explain a variance spike.
+- **Model version upgrades.** Azure OpenAI deployments have a model version and an upgrade rule. Older models are marked as old (deprecated) and removed (retired) on a published schedule. For example, Microsoft's retirement schedule says GPT-4o Global and Data Zone Standard deployments **auto-upgrade to `gpt-5.1`**, and GPT-4o and GPT-4o-mini are deprecated. An auto-upgrade is a new model behind the same deployment name.
+- **Model retirements.** All o-series reasoning models retired on **2026-11-19**, with `gpt-5.6-sol` or `gpt-5.6-terra` as replacements. A forced move is a change in behaviour, even if you did not plan it.
+- **Model routing.** Foundry's **model router** picks a model for each request, based on cost and quality. So different models may answer. The response's `model` field names the model that really answered. Log it. If not, you cannot explain a sudden rise in differences.
 
-That's why "nothing changed in our code" is never evidence that nothing changed. In [Chapter 6](#llmops-cicd-gates), a model upgrade silently breaks 30% of FinPulse's answers; the defence starts here, by recording the **model version that answered** on every trace.
+So "nothing changed in our code" never proves that nothing changed. In [Chapter 6](#llmops-cicd-gates), a model upgrade breaks 30% of FinPulse's answers without anyone noticing. The defence starts here: record the **model version that answered** on every trace.
 
-**A worked example (illustrative).** Picture `pulse-chat` on an auto-upgrade policy. On a Tuesday night the default model version moves. The nightly evaluation of the *unchanged* production release looks like this:
+**A worked example (illustrative).** Imagine `pulse-chat` with auto-upgrade turned on. On a Tuesday night, the default model version changes. This is the nightly test of the production release, which did *not* change:
 
 | Night | Release ID | Answering model | Groundedness pass rate |
 |---|---|---|---|
@@ -265,23 +345,27 @@ That's why "nothing changed in our code" is never evidence that nothing changed.
 | Tuesday | `pulse-assist-3f9c0a1b7d2e` | Previous version | 92% |
 | Wednesday | `pulse-assist-3f9c0a1b7d2e` | New default version | 84% |
 
-The release ID didn't move, so code review has nothing to look at. The answering-model column did, and it turns a mystery into a diagnosis.
+The release ID did not change, so code review shows nothing. The answering-model column did change. It turns a mystery into a clear cause.
 
-> **Boundary check:** pinning a model version buys time, not immunity. Pinned versions still retire on the provider's schedule, and a forced migration under deadline pressure is the worst moment to discover you have no golden set. Pin, put the retirement dates in the team calendar, and evaluate the replacement months early ([pinning and the deprecation calendar](#llmops-cicd-gates/h-pinning-the-model-and-the-deprecation-calendar)).
+> **Boundary check:** pinning (fixing) a model version gives you time, not full safety. Pinned versions still retire on the provider's schedule. A forced move close to a deadline is the worst time to find you have no golden set. So:
+>
+> - pin the version;
+> - put retirement dates in the team calendar;
+> - test the replacement months early ([pinning and the deprecation calendar](#llmops-cicd-gates/h-pinning-the-model-and-the-deprecation-calendar)).
 
-> **Watch out!** With the model router, the *mix* of answering models is itself a variable. Break evaluation results down by answering model, not just by release.
+> **Watch out!** With the model router, the *mix* of answering models also changes. Split evaluation results by answering model, not only by release.
 
 ### Non-determinism, source 4: your own moving parts
 
-**In plain English:** even a perfectly repeatable model gives a different answer if you hand it different reading material. In a RAG app, the reading material changes all the time.
+**In plain English:** even a model that always behaves the same gives a different answer if you give it different documents to read. In a RAG app, those documents change all the time.
 
-**The everyday analogy:** a newsreader with a perfectly steady voice reads whatever is on the autocue. Change the autocue and the news changes, however calm the delivery. Your retriever, history and tools write the autocue.
+**The everyday analogy:** a news reader with a steady voice reads whatever is on the screen in front of them. Change the text and the news changes. Your search, chat history and tools write that text.
 
-Even with a perfectly deterministic model, a RAG app moves:
+Even with a fully deterministic model, a RAG app changes:
 
-- **Retrieval changes** as documents are added, re-chunked or re-ranked. The current card policy and the superseded product's policy are near-identical pages, so small phrasing changes flip which ranks first.
-- **History, tool results and caches differ**: other previous turns, live `get_transactions` data, or a semantic-cache hit from an older release.
-- **Time leaks in.** A policy that changed last week makes yesterday's correct answer wrong today.
+- **Search results change** when documents are added, cut again (re-chunked) or ranked again. The current card policy and the old product's policy are almost the same. So small wording changes swap which ranks first.
+- **History, tool results and caches differ:** earlier turns in the chat, live `get_transactions` data, or a semantic-cache hit (saved answer) from an older release.
+- **Time has an effect.** A policy that changed last week makes yesterday's correct answer wrong today.
 
 ```mermaid
 mindmap
@@ -307,36 +391,36 @@ mindmap
       Prompt edits
 ```
 
-*Five families of change. Only one of them is in your code review.*
+*Five groups of change. Only one of them appears in your code review.*
 
-**A worked example.** Ask "can I dispute a charge from ten weeks ago" and the current policy page ranks first. Ask "is it too late to dispute a charge from about 10 weeks back" and the superseded one does, as the launch-week sequence in [the FinPulse AI story](#llmops-story/h-monday-10-10-it-said-two-different-things) shows. Same model, same prompt, same temperature. The fix lives in the index (retire the old page, or filter by card product), not in the model.
+**A worked example.** Ask "can I dispute a charge from ten weeks ago", and the current policy page ranks first. Ask "is it too late to dispute a charge from about 10 weeks back", and the old one does. [The FinPulse AI story](#llmops-story/h-monday-10-10-it-said-two-different-things) shows this launch-week case. Same model, same prompt, same temperature. The fix is in the search index, not the model: remove the old page, or filter by card product.
 
-> **Boundary check:** a case with frozen retrieval results proves the prompt and model behave; it says nothing about whether tomorrow's index returns the right chunks. Run both: frozen-context cases for the model, live-retrieval cases for the system.
+> **Boundary check:** a test with fixed (frozen) search results proves the prompt and model behave well. It says nothing about whether tomorrow's index returns the right chunks. Run both kinds: fixed-context cases for the model, live-search cases for the whole system.
 
 **Edge cases and exceptions:**
 
-- **Time-sensitive answers.** "How many days do I have left to dispute?" depends on today's date. Inject a fixed date in evaluation, or the expected answer goes stale by itself.
-- **A semantic cache that spans releases.** A cached answer from the previous release can answer a question the new release would answer differently. Include the release ID in the cache key, or flush on release ([semantic cache keys](#azure-embeddings/h-semantic-cache-keys)).
+- **Answers that depend on time.** "How many days do I have left to dispute?" depends on today's date. Give a fixed date in evaluation. If not, the expected answer becomes wrong over time.
+- **A semantic cache shared by releases.** A saved answer from the old release can answer a question that the new release would answer differently. Put the release ID in the cache key, or clear the cache on release ([semantic cache keys](#azure-embeddings/h-semantic-cache-keys)).
 
 ### Prompt sensitivity: small edits, big shifts
 
-**In plain English:** a small change to a prompt's wording, order or layout can change answers far from the edit, because the model reads the whole prompt at once.
+**In plain English:** a small change to a prompt's words, order or layout can change answers far from the edit. The model reads the whole prompt at once.
 
-A prompt isn't a configuration value like a timeout. It's closer to **a policy memo handed to a new employee**. Rewrite one sentence and the employee reinterprets the whole memo, not just that sentence. Thursday's experimental sentence, "Always state time limits as an exact number of days", was meant for disputes, but the model applied its spirit ("be absolute, quote a number") to card delivery too, and invented one.
+A prompt is not a simple setting like a time limit. It is more like **a policy note given to a new employee**. Change one sentence, and the employee reads the whole note differently. Thursday's test sentence, "Always state time limits as an exact number of days", was meant for disputes. But the model also used its idea ("be certain, give a number") for card delivery, and it invented a number.
 
-Where the analogy breaks: a new employee who was unsure would ask what you meant. The model never asks. It guesses, every time, and may guess differently on different runs.
+Where the analogy breaks: a new employee who is unsure would ask what you meant. The model never asks. It guesses every time, and may guess differently on different runs.
 
-Published research backs this up:
+Published research supports this:
 
-- **Formatting alone moves accuracy a lot.** Sclar and colleagues measured how much accuracy changes when only the prompt's formatting changes (separators, casing, spacing), with meaning held constant, and found differences of tens of percentage points on some tasks and models (arXiv 2310.11324).
-- **Example order matters.** Lu and colleagues showed that the order of few-shot examples alone can swing results from near state-of-the-art to near chance on some tasks (arXiv 2104.08786).
-- **Position matters.** Models use information at the start and end of a long context better than information in the middle ("Lost in the Middle", arXiv 2307.03172), so moving a policy paragraph changes which rules the model follows.
+- **Format alone changes accuracy a lot.** Sclar and co-authors changed only the prompt's format (separators, capital letters, spacing) and kept the meaning. Accuracy changed by tens of percentage points on some tasks and models (arXiv 2310.11324).
+- **Example order matters.** Lu and co-authors showed that only the order of few-shot examples (sample answers in the prompt) can move results from near the best to near random guessing on some tasks (arXiv 2104.08786).
+- **Position matters.** Models use information at the start and end of a long context better than information in the middle ("Lost in the Middle", arXiv 2307.03172). So moving a policy paragraph changes which rules the model follows.
 
-For FinPulse, prompt sensitivity has three consequences:
+For FinPulse, this means three things:
 
-1. **Every prompt edit is a release.** It needs a version, a review, an evaluation run and a rollback path, just like code.
-2. **You must evaluate across intents, not just the intent you fixed.** Thursday's sentence fixed disputes and broke card replacement. Only a dataset that covers every intent catches that before customers do.
-3. **"I tried it and it looked fine" can't scale.** The space of prompts × questions × runs is enormous. You need automation to sample it.
+1. **Every prompt edit is a release.** It needs a version, a review, an evaluation run and a way to go back, just like code.
+2. **Test all intents, not only the one you fixed.** Thursday's sentence fixed disputes and broke card replacement. Only a dataset that covers every intent finds that before customers do.
+3. **"I tried it and it looked fine" does not work at large size.** There are far too many mixes of prompts, questions and runs. You need automation to sample them.
 
 ```mermaid
 flowchart TB
@@ -351,34 +435,40 @@ flowchart TB
   Miss --> Prod["Would have reached<br/>customers unseen"]
 ```
 
-*A prompt edit has a blast radius. Your evaluation set must be at least as wide as that blast radius.*
+*A prompt edit can affect many areas. Your test set must be at least as wide as that effect.*
 
-> **Try this yourself:** make one "harmless" edit to a prompt you own (swap two bullets, or add "Be concise."). Run 30 varied questions through both versions five times each, and count answers whose meaning changed.
+> **Try this yourself:** make one "harmless" edit to a prompt you own (swap two bullets, or add "Be concise."). Run 30 different questions through both versions five times each. Count the answers whose meaning changed.
 
-> **Boundary check:** prompt sensitivity is strongest where the model is unsure: ambiguous questions, thin context, long prompts with many rules. A clear, well-retrieved question barely moves, so weight your evaluation set towards the ambiguous and the high-risk.
+> **Boundary check:** prompts are most sensitive where the model is unsure: unclear questions, little context, long prompts with many rules. A clear question with good documents hardly changes. So put more unclear and high-risk cases in your test set.
 
 **Edge cases and exceptions:**
 
-- **Invisible edits.** A trailing space, a curly quotation mark or a reordered key in a few-shot example is still a new prompt. Hash the bytes (the manifest helper below does), so an invisible change still gets a new version.
-- **Model swaps reopen old questions.** Wording tuned for one model can mislead the next. After every model change, run the whole set, not just the intents you remember being fragile.
+- **Edits you cannot see.** An extra space, a curly quotation mark or keys in a new order in a few-shot example still make a new prompt. Hash the bytes (make a short fingerprint of the file, as the manifest helper below does). Then a hidden change still gets a new version.
+- **A new model can bring old problems back.** Wording that worked for one model can mislead the next. After every model change, run the whole set, not only the intents you remember as weak.
 
-> **Mini-challenge:** Lata wants to move the dispute rules from the middle of the system prompt to the top, "so the model sees them first". Kedar calls it a harmless reorder that doesn't need an evaluation run. Who's right, and what should happen before it merges?
+> **Mini-challenge:** Lata wants to move the dispute rules from the middle of the system prompt to the top, "so the model sees them first". Kedar says it is a harmless change of order that needs no evaluation run. Who is right, and what should happen before the merge?
 >
 > <details><summary>Answer</summary>
 >
-> Neither, quite. Moving the rules may well help disputes, but it isn't harmless: position changes which rules the model leans on ("Lost in the Middle"), so whatever now sits in the middle may weaken. It's a behaviour release: a new prompt version, a full golden-set run, and churn read per intent.
+> Neither is fully right. Moving the rules may help disputes. But it is not harmless. Position changes which rules the model uses most ("Lost in the Middle"). So the rules now in the middle may get weaker. It is a change in behaviour: make a new prompt version, run the full golden set, and read the churn for each intent.
 >
 > </details>
 
 ### Semantic correctness vs exact string match
 
-**In plain English:** for free text, the right question isn't "did it use these exact words?" but "did it say the right thing, and can our documents back it up?". Checking that needs a different kind of test.
+**In plain English:** for free text, do not ask "did it use these exact words?". Ask "did it say the right thing, and do our documents support it?". This needs a different kind of test.
 
-Back to Tuesday's 15 false failures. Exact match is the right oracle for a decision tree with canned replies, where there's one correct string per question. Pulse Assist writes fresh text every time, so the oracle has to change from "is it **this string**?" to "does it **mean the right thing**, and is it **supported by our documents**?"
+Go back to Tuesday's 15 false failures. Exact match is a good oracle (the judge of right and wrong in a test) when there is one correct fixed reply per question. Pulse Assist writes new text every time. So the question changes from "is it **this string**?" to "does it **mean the right thing**, and do **our documents support it**?"
 
-Think of marking an exam. A multiple-choice paper can be marked by a machine with a template. An essay needs a marker with a **mark scheme**: the points a good answer must make, the errors that lose marks, and examples of each grade. LLM evaluation is essay marking at scale.
+Think of marking an exam. A machine can mark a multiple-choice paper with a template. An essay needs a marker with a **mark scheme**. It lists the points a good answer must make, the errors that lose marks, and examples of each grade. LLM evaluation is essay marking for very many answers.
 
-Think of the checks as an **evaluation pyramid**. The wide base is cheap, deterministic checks you can run on everything; the middle is AI-assisted evaluators run on golden sets; the narrow top is human review, used to calibrate everything below it. From the base up:
+Think of the checks as an **evaluation pyramid**:
+
+- The wide bottom is cheap, deterministic checks that you can run on everything.
+- The middle is AI-assisted evaluators (scoring tools that use a model), run on golden sets.
+- The small top is review by people. You use it to check everything below.
+
+From the bottom up:
 
 | Layer | What it checks | Good for | Fails on |
 |---|---|---|---|
@@ -389,44 +479,50 @@ Think of the checks as an **evaluation pyramid**. The wide base is cheap, determ
 | AI-assisted evaluators (Groundedness, Relevance, Retrieval, Coherence) | Meaning against a rubric, judged by a model | Free-text quality at scale | Judge bias, cost, latency |
 | Human review | Everything, with judgement | Calibration, high-risk cases | Cost, speed, consistency |
 
-Lexical metrics are seductive because they're cheap and deterministic. Here's why they can't be your main oracle. The reference answer for a Platinum customer is "You will not be charged a 3% fee." A wrong answer says "You will be charged a 3% fee." Count unigram overlap for ROUGE-1:
+Lexical metrics count shared words. They are attractive because they are cheap and deterministic. But they cannot be your main test. Here is why. The correct answer for a Platinum customer is "You will not be charged a 3% fee." A wrong answer says "You will be charged a 3% fee." Count the shared single words (ROUGE-1):
 
 - Reference: 8 tokens (you, will, not, be, charged, a, 3%, fee).
 - Candidate: 7 tokens, all 7 in the reference.
 - Precision = 7 / 7 = 1.00. Recall = 7 / 8 = 0.875. F1 = 2 × 1.00 × 0.875 / 1.875 ≈ **0.93**.
 
-A score of 0.93 for the exact opposite of the truth. Embedding similarity has the same weakness: negations and swapped numbers barely move a sentence's vector.
+The score is 0.93 for the exact opposite of the truth. Embedding similarity (closeness of meaning as numbers) has the same weakness. Adding "not" or swapping a number hardly changes a sentence's numbers.
 
-So the FinPulse rule becomes: **use exact match where the output is structured, and semantic evaluation where it's language**.
+So the FinPulse rule is: **use exact match where the output has a fixed structure, and semantic evaluation where the output is normal language**.
 
-- Pulse Agent's tool calls (`card_id`, `amount`, `dispute_reason`) are structured. Exact match is perfect there, and [Chapter 5](#llmops-agent-eval) uses it.
-- Pulse Assist's intent classification is structured. Exact match again.
-- Pulse Assist's answers are language. They need a mark scheme: **required facts**, **forbidden claims**, **groundedness** in retrieved documents and **relevance** to the question, judged by evaluators that you calibrate against humans ([Chapter 4](#llmops-llm-judge)).
+- Pulse Agent's tool calls (`card_id`, `amount`, `dispute_reason`) have a fixed structure. Exact match works perfectly there, and [Chapter 5](#llmops-agent-eval) uses it.
+- Pulse Assist's intent classification has a fixed structure too. Use exact match again.
+- Pulse Assist's answers are normal language. They need a mark scheme: **required facts**, **forbidden claims**, **groundedness** in the found documents and **relevance** to the question. Evaluators that you check against people score these ([Chapter 4](#llmops-llm-judge)).
 
-> **Aha!** Exact match doesn't just over-report failures. It also **under-reports** them. Tuesday's suite produced 15 false failures, and the "contains" check you tried passed a wrong answer. A noisy metric that errs in both directions is worse than no metric, because it gives you false confidence about the passes.
+> **Aha!** Exact match does not only report too many failures. It also **misses** some. Tuesday's suite gave 15 false failures, and your "contains" check passed a wrong answer. A measure that is wrong in both directions is worse than no measure. It makes you trust the passes when you should not.
 
-> **Boundary check:** semantic evaluators grade meaning, but they inherit the limits of their inputs. Groundedness checks the answer against the *retrieved* context, so if retrieval fetched the superseded policy, an answer faithfully repeating "60 days" can score as grounded. Grounded means "supported by what we gave it", not "true". That's why every case also carries required facts and forbidden claims.
+> **Boundary check:** semantic evaluators score meaning, but they have the same limits as their inputs. Groundedness checks the answer against the *found* context. If the search found the old policy, an answer that repeats "60 days" can score as grounded. Grounded means "supported by what we gave it", not "true". So every case also has required facts and forbidden claims.
 
 **Edge cases and exceptions:**
 
-- **Numbers in words.** "One hundred and twenty days", "120 days" and "about four months" can all turn up. Normalise numbers before a keyword check, and say in the rubric whether an approximation counts. For a legal deadline, it shouldn't.
-- **Negation next to a required fact.** "Not 120 days" contains "120 days". This is exactly why keyword checks need a semantic layer above them.
+- **Numbers in words.** You may see "One hundred and twenty days", "120 days" or "about four months". Convert numbers to one form before a keyword check. Say in the rubric if a rough figure is accepted. For a legal deadline, it should not be.
+- **"Not" next to a required fact.** "Not 120 days" contains "120 days". This is why keyword checks need a meaning check above them.
 
 ### The end of vibes-based testing
 
-**In plain English:** reading a few answers and deciding they "feel right" is a fine way to learn about a system and a poor way to decide whether to ship it.
+**In plain English:** "vibes" means a general feeling. Reading a few answers and saying they "feel right" is a good way to learn about a system. It is a bad way to decide if you should release it.
 
-**The everyday analogy:** a chef tasting the soup before service is doing something valuable, but no food-safety inspector accepts "the chef said it was lovely" as the record. Vibes are the chef's spoon; a release gate is the inspector's thermometer. Where the analogy breaks: soup has one temperature, while an LLM's quality is a distribution, so even the thermometer needs many readings.
+**The everyday analogy:** a chef tasting the soup before serving is doing something useful. But no food-safety inspector accepts "the chef said it was lovely" as a record. Vibes are the chef's spoon. A release gate is the inspector's thermometer. Where the analogy breaks: soup has one temperature, but LLM quality is a spread of results. So even the thermometer needs many readings.
 
-"Vibes-based testing" means trying a handful of prompts by hand and judging the answers by feel. Everyone does it at the start, and reading outputs closely is still one of the most valuable things an engineer can do. As a **release gate**, though, it fails in five ways:
+"Vibes-based testing" means trying a few prompts by hand and judging the answers by feeling. Everyone does this at the start. Reading outputs carefully is still one of the most useful things an engineer can do. But as a **release gate**, it fails in five ways:
 
-1. **The sample is tiny.** Twenty prompts can't estimate a pass rate. If 18 of 20 pass, the 95% confidence interval for the true pass rate (Wilson method) runs from about **69.9% to 97.2%**. Even 20 out of 20 is consistent with a true rate as low as **83.9%**. [Chapter 2](#llmops-golden-datasets) works through the statistics.
-2. **The author picks the questions.** Kedar wrote prompts he thought of, which are the prompts his design already handled. Customers ask the ones nobody thought of.
-3. **There's no memory.** Friday's "looks right" can't be compared with Wednesday's "looks right". There's no number, so there's no regression.
-4. **The judge drifts.** After forty answers, a tired reader's standard slips. Two readers disagree on the same answer, and nobody records why.
-5. **Risk isn't covered.** None of the 20 prompts tried to jailbreak the assistant, asked about a deceased customer's account, or pasted a card number. Those are the cases that end up in the news.
+1. **The sample is very small.** Twenty prompts cannot measure a pass rate well. If 18 of 20 pass, the true pass rate is between about **69.9% and 97.2%**. This is the 95% confidence interval (likely range), using the Wilson method. Even 20 out of 20 can mean a true rate as low as **83.9%**. [Chapter 2](#llmops-golden-datasets) explains the statistics.
+2. **The author picks the questions.** Kedar wrote the prompts he thought of. His design already handled those. Customers ask the ones nobody thought of.
+3. **There is no record.** You cannot compare Friday's "looks right" with Wednesday's "looks right". There is no number, so you cannot see that it got worse.
+4. **The judge changes.** After forty answers, a tired reader's standard slips. Two readers disagree on the same answer, and nobody records why.
+5. **Risks are not covered.** None of the 20 prompts tried to jailbreak (trick) the assistant, asked about the account of a customer who had died, or pasted a card number. Those are the cases that appear in the news.
 
-The fix isn't to stop reading outputs. It's to **turn every interesting output into a test case**, every judgement into a rubric line, and every rubric into an automated evaluator that's checked against human judgement. Vibes become data.
+Do not stop reading outputs. Instead:
+
+- turn every interesting output into a **test case**;
+- turn every judgement into a rubric line;
+- turn every rubric into an automatic evaluator that you check against human judgement.
+
+Then feelings become data.
 
 ```mermaid
 quadrantChart
@@ -447,9 +543,9 @@ quadrantChart
   Expert human review: [0.92, 0.95]
 ```
 
-*Vibes cost more than they look (an engineer's afternoon) and tell you less than an automated rubric. Human review sits top right: too costly for every change, essential for calibrating the judges.*
+*Vibes cost more than they seem (an engineer's afternoon) and tell you less than an automatic rubric. Human review is at the top right. It is too costly for every change, but you need it to check the judges.*
 
-**A worked example: how many cases buy how much certainty.** Suppose the true story is "90% of answers pass". Here's the 95% Wilson interval you'd report after observing exactly 90%:
+**A worked example: how many cases give how much certainty.** Suppose the true fact is "90% of answers pass". Here is the 95% Wilson interval you would report after seeing exactly 90%:
 
 | Cases | Observed passes | 95% interval for the true pass rate |
 |---|---|---|
@@ -457,44 +553,50 @@ quadrantChart
 | 120 | 108 | 83.3% to 94.2% |
 | 600 | 540 | 87.3% to 92.2% |
 
-Twenty cases can't tell a 90% release from a 75% one; six hundred can tell it from an 85% one. [How many cases do you need?](#llmops-golden-datasets/h-how-many-cases-do-you-need) sizes the set properly.
+Twenty cases cannot tell a 90% release from a 75% one. Six hundred cases can tell it from an 85% one. [How many cases do you need?](#llmops-golden-datasets/h-how-many-cases-do-you-need) calculates the right size.
 
-> **Boundary check:** don't throw away the spoon. Engineers reading outputs closely is how new rubric lines and new cases are discovered; automation only scales what a human first noticed. What's ruled out is vibes as the *gate*, not vibes as the *microscope*.
+> **Boundary check:** do not throw away the spoon. Engineers find new rubric lines and new cases by reading outputs closely. Automation only repeats what a person first noticed. Do not use vibes as the *gate*. Do use close reading to *look inside*.
 
-> **Watch out!** A bereavement or fraud question may be well under 1% of traffic, so proportional sampling gives it one case at most. High-severity intents need a floor of their own ([allocation with floors](#llmops-golden-datasets/h-allocation-proportional-with-floors-and-oversampling)).
+> **Watch out!** Questions about death or fraud may be well under 1% of traffic. A sample in proportion to traffic then gives them one case at most. Serious intents need their own minimum number ([allocation with floors](#llmops-golden-datasets/h-allocation-proportional-with-floors-and-oversampling)).
 
-> 🔗 **Deep dive:** the agentic-development track makes the same argument for coding-agent configurations in [Why vibes aren't evidence](#agentic-evals/h-why-vibes-aren-t-evidence), and the enterprise architecture view, "prove it, don't feel it", is in [Evaluation evidence](#ea-data-ai/h-evaluation-evidence-prove-it-don-t-feel-it).
+> 🔗 **Deep dive:** the agent development track makes the same argument for coding-agent settings in [Why vibes aren't evidence](#agentic-evals/h-why-vibes-aren-t-evidence). The enterprise architecture view, "prove it, don't feel it", is in [Evaluation evidence](#ea-data-ai/h-evaluation-evidence-prove-it-don-t-feel-it).
 
 ### DevOps vs MLOps vs LLMOps
 
-**In plain English:** DevOps ships code safely and MLOps ships trained models safely. LLMOps adds behaviour that comes from written instructions, rented models and live documents, judged by meaning rather than exact output.
+**In plain English:** DevOps releases code safely. MLOps releases trained models safely. LLMOps adds behaviour that comes from written instructions, rented models and live documents. It judges results by meaning, not exact text.
 
-**The everyday analogy:** DevOps runs a railway timetable: the 08:15 left at 08:15 or it didn't. MLOps runs a weather model: statistical, but yours, and it changes only when you retrain it. LLMOps works with agency interpreters: fluent, occasionally wrong, steered by your briefing notes, and swappable overnight. Where the analogy breaks: you'd interview a new interpreter yourself; with a model, the golden set *is* the interview.
+**The everyday analogy:**
 
-DevOps and MLOps aren't wrong for LLM applications. They're **incomplete**. LLMOps keeps their practices and adds what an open-ended, externally hosted, prompt-steered model needs.
+- DevOps runs a train timetable. The 08:15 left at 08:15 or it did not.
+- MLOps runs a weather model. It works with chances, but it is yours, and it changes only when you retrain it.
+- LLMOps works with interpreters (translators) from an agency. They speak well and are sometimes wrong. Your notes guide them, and they can be replaced overnight.
+
+Where the analogy breaks: you would interview a new interpreter yourself. With a model, the golden set *is* the interview.
+
+DevOps and MLOps are not wrong for LLM apps. They are **not complete**. LLMOps keeps their practices. It adds what is needed for a model that gives open answers, is hosted by someone else and is guided by prompts.
 
 | Dimension | DevOps | MLOps | LLMOps |
 |---|---|---|---|
-| Where behaviour comes from | Code you write | Weights you train on your data | A model you usually rent, steered by prompts, retrieved context and tools |
+| Where behaviour comes from | Code you write | Weights (learned numbers) you train on your data | A model you usually rent, guided by prompts, found context and tools |
 | Unit of change | Code commit | Retrain or new features | Prompt edit, model version, parameter, retrieval config, tool schema, guardrail setting |
-| Output type | Exact values | Labels or numbers | Open-ended language and actions |
-| Test oracle | Assertions on exact output | Labelled hold-out set | Rubrics, references, groundedness against sources, human calibration |
-| Determinism | Expected | Expected at inference | Not available on hosted models; design for distributions |
-| Typical failure | Crash, error, timeout | Accuracy decay, data drift | Fluent wrong answers, hallucination, unsafe output, prompt injection, runaway cost |
+| Output type | Exact values | Labels or numbers | Free language and actions |
+| Test oracle | Checks on exact output | Labelled test set held back from training | Rubrics, reference answers, groundedness against sources, checks against people |
+| Determinism | Expected | Expected when the model is used | Not available on hosted models; design for a range of answers |
+| Typical failure | Crash, error, timeout | Accuracy slowly drops, data drift | Smooth wrong answers, hallucination (invented facts), unsafe output, prompt injection (hidden instructions), fast-growing cost |
 | "Healthy" signal | Availability, latency, error rate | Prediction drift, accuracy on fresh labels | Groundedness, relevance, safety defects, attack success rate, cost per resolved conversation, plus the service signals |
 | Who can change behaviour | Your engineers | Your data scientists | Your engineers, prompt authors, content owners and the model provider |
 | Data dependency | Configuration | Training data | Knowledge base at run time, golden sets, production traces |
-| Release pattern | CI tests then canary | Offline metrics then shadow | Offline eval gate, then canary with online eval, then full rollout |
+| Release pattern | CI tests then canary (small release first) | Offline measures then shadow (run silently beside the old one) | Offline eval gate, then canary with online eval, then full release |
 | Cost driver | Compute and storage | Training compute | Tokens per request, judge tokens, retries, agent loops |
-| Security focus | OWASP web risks, secrets | Data poisoning, model theft | Prompt injection, excessive agency, sensitive-data disclosure, unbounded consumption |
+| Security focus | OWASP web risks, secrets | Poisoned (tampered) data, model theft | Prompt injection, excessive agency (too much power to act), leaking private data, unlimited use |
 | Governance evidence | Change tickets, audit logs | Model cards, training data lineage | Release manifests, evaluation reports, red-team results, trace audit trail, risk tier |
 
-Two rows matter most for the crisis you just walked into:
+Two rows matter most for your crisis:
 
-- **"Who can change behaviour"** has a new entry: **the model provider**. Your change-management process must treat provider upgrades as releases you test, not events you read about.
-- **"Healthy signal"** gains quality metrics. Mukesh's green dashboard was accurate. It measured the vending machine, not the call-centre agent.
+- **"Who can change behaviour"** has a new entry: **the model provider**. Your change process must test provider upgrades like releases, not just read about them.
+- **"Healthy signal"** now includes quality measures. Mukesh's green dashboard was correct. It measured the vending machine, not the call-centre worker.
 
-**A worked example: one change, three lenses.** Kedar wants to raise retrieval `top_k` from 5 to 8, so fewer answers miss a relevant chunk.
+**A worked example: one change, three views.** Kedar wants to raise retrieval `top_k` (number of chunks returned) from 5 to 8. Then fewer answers will miss a relevant chunk.
 
 | Lens | What it checks | What it misses |
 |---|---|---|
@@ -502,17 +604,17 @@ Two rows matter most for the crisis you just walked into:
 | MLOps | Accuracy on a labelled hold-out set | There is no labelled set yet, and no training happened |
 | LLMOps | Groundedness and pass rate per intent, churn against production, tokens per answer | Little, provided the golden set covers every intent |
 
-Only the LLMOps lens notices that more context can mean more *wrong* context, and that the retrieved context in every prompt grows by 60% (eight chunks instead of five).
+Only the LLMOps view sees that more context can mean more *wrong* context. It also sees that the found context in every prompt grows by 60% (eight chunks instead of five).
 
-> **Boundary check:** LLMOps extends the older disciplines; it doesn't replace them. Quality gates on manual, unrepeatable releases produce numbers nobody can tie to a version, so fix the DevOps basics first. If you fine-tune your own model, the MLOps half applies in full on top.
+> **Boundary check:** LLMOps adds to the older ways; it does not replace them. If releases are manual and cannot be repeated, gate numbers cannot be linked to a version. So fix the DevOps basics first. If you fine-tune (train further) your own model, you also need all of MLOps.
 
 ### The LLMOps lifecycle
 
-**In plain English:** the lifecycle is the route every change takes from idea to production, and the route every production failure takes back into your tests.
+**In plain English:** the lifecycle is the path every change takes from idea to production. It is also the path every production failure takes back into your tests.
 
-**The everyday analogy:** aviation safety. Pre-flight checks (offline evaluation), a dispatcher's clearance (the gate), instruments watched in flight (online evaluation), and incident reports that rewrite the checklist (the flywheel). Where the analogy breaks: an aircraft doesn't swap engines mid-flight; a hosted model can.
+**The everyday analogy:** air travel safety. There are checks before the flight (offline evaluation) and permission to fly (the gate). Pilots watch instruments in flight (online evaluation). Accident reports change the checklist (the feedback loop). Where the analogy breaks: a plane does not change engines in flight. A hosted model can.
 
-Here's the lifecycle FinPulse will build over this track. Read it as a loop, not a line: production teaches the dataset, and the dataset protects production.
+This is the lifecycle FinPulse will build over this track. It is a loop, not a straight line. Production teaches the dataset, and the dataset protects production.
 
 ```mermaid
 flowchart LR
@@ -531,41 +633,48 @@ flowchart LR
   F --> D
 ```
 
-*The seven stages of LLMOps. Every chapter of this track deepens one or two of them.*
+*The seven stages of LLMOps. Each chapter of this track goes deeper into one or two of them.*
 
-Each stage, in plain terms:
+Each stage in simple words:
 
-1. **Data and knowledge.** Two kinds of data feed an LLM app. The **knowledge** it retrieves at run time (FinPulse's fee schedules, agreements and help articles), and the **evaluation data** that judges it (golden sets). Both need owners, versions and freshness rules. A stale fee policy in the index is a production bug, as [Chapter 3](#llmops-rag-eval) shows. Building the golden set is [Chapter 2](#llmops-golden-datasets).
-2. **Prompt and model registry.** Every prompt template, every model deployment binding and every parameter set gets a version and an owner, stored in the repository or a registry, never only in an app setting. A **release manifest** pins them together (below).
-3. **Offline evaluation.** Before a change ships, run the candidate release against the golden set with automated evaluators: Groundedness, Relevance, safety evaluators, plus deterministic checks for structured outputs. Compare against the current production release, case by case. [Chapters 3 to 5](#llmops-rag-eval) cover the metrics in depth.
-4. **CI/CD gate.** The pipeline blocks the merge or the deployment if gates fail: mean Groundedness below 4.0, fewer than 90% of cases at 4 or above, Relevance below 4.0, any safety defect, or an attack success rate of 2% or more. [Chapter 6](#llmops-cicd-gates) builds it.
-5. **Online evaluation.** Offline sets are samples of the past. In production, evaluate a sample of live conversations continuously (Foundry supports continuous evaluation on sampled traffic, scheduled evaluation and scheduled red teaming), watch for regressions per release, and run canaries that compare the new release with the old on real traffic.
-6. **Observability.** Trace every call with OpenTelemetry into Application Insights: prompt version, model that answered, token counts, latency to first token, retrieval results and evaluation scores. Watch for drift and cost anomalies. [Chapter 7](#llmops-telemetry) and [Chapter 9](#llmops-finops) cover telemetry and cost.
-7. **Feedback flywheel.** Thumbs-down votes, complaints, escalations, red-team findings and evaluator failures flow back, after triage and PII scrubbing, into the golden set as new cases. Over time the golden set looks more like production, and production looks more like the golden set.
+1. **Data and knowledge.** Two kinds of data feed an LLM app. One is the **knowledge** it searches while running (FinPulse's fee lists, agreements and help articles). The other is the **evaluation data** that tests it (golden sets). Both need owners, versions and rules about age. An old fee policy in the index is a production bug, as [Chapter 3](#llmops-rag-eval) shows. [Chapter 2](#llmops-golden-datasets) builds the golden set.
+2. **Prompt and model registry.** Every prompt template, model deployment link and set of settings has a version and an owner. Store them in the code repository or a registry, never only in an app setting. A **release manifest** (below) fixes them together.
+3. **Offline evaluation.** Before release, test the new version on the golden set with automatic evaluators: Groundedness, Relevance, safety evaluators, and exact checks for structured outputs. Compare it with the current production release, case by case. [Chapters 3 to 5](#llmops-rag-eval) explain the measures.
+4. **CI/CD gate.** The pipeline blocks the merge or release if any of these happens:
+   - mean Groundedness below 4.0;
+   - fewer than 90% of cases at 4 or above;
+   - Relevance below 4.0;
+   - any safety defect;
+   - an attack success rate of 2% or more.
 
-Safety ([Chapter 8](#llmops-guardrails)) and governance ([Chapter 10](#llmops-governance)) wrap the whole loop: guardrails at run time, red teaming on a schedule, and an audit trail from every answer back to the release that produced it.
+   [Chapter 6](#llmops-cicd-gates) builds it.
+5. **Online evaluation.** Offline sets only show the past. In production, keep scoring a sample of live chats. Foundry supports this continuous evaluation, plus scheduled evaluation and scheduled red teaming. Watch each release for drops in quality. Use canaries to compare the new release with the old on real traffic.
+6. **Observability.** Record every call with OpenTelemetry (a common monitoring standard) into Application Insights. Record the prompt version, the model that answered, token counts, time to the first token, search results and scores. Watch for drift and unusual cost. [Chapter 7](#llmops-telemetry) and [Chapter 9](#llmops-finops) cover this.
+7. **Feedback flywheel** (a loop that keeps improving). Thumbs-down votes, complaints, escalations (passed to a person), red-team findings and evaluator failures come back into the golden set as new cases. First, someone sorts them and removes PII (personal data). Over time, the golden set looks more like production.
 
-**A worked example: one ticket around the loop.** An illustrative ticket: a Platinum cardholder is told there's a 3% foreign-transaction fee on a card that has none.
+Safety ([Chapter 8](#llmops-guardrails)) and governance ([Chapter 10](#llmops-governance)) surround the whole loop. They give guardrails while running, red teaming on a schedule, and an audit trail (record) from every answer back to its release.
 
-1. **Feedback and data.** Sunil's team tags the ticket "fees, wrong fact"; Lata scrubs it of personal data and adds it to the golden set as case `fee-112`, with required and forbidden facts.
-2. **Registry.** Kedar's fix, a retrieval filter by card product, gets a new manifest and a new release ID.
-3. **Offline evaluation and gate.** The candidate passes `fee-112` in 3 of 3 runs, churn elsewhere stays within the noise floor, and every threshold is met.
-4. **Canary and online evaluation.** A small share of traffic for a day; sampled groundedness holds or improves.
-5. **Observability.** Every future fee answer carries the release ID, so a similar ticket points straight at the release that produced it.
+**A worked example: one ticket goes around the loop.** An example ticket: a Platinum cardholder is told there is a 3% foreign-transaction fee. Their card has no such fee.
 
-The bug can still come back. It can't come back *silently*, because `fee-112` now runs on every change.
+1. **Feedback and data.** Sunil's team tags the ticket "fees, wrong fact". Lata removes personal data and adds it to the golden set as case `fee-112`, with required and forbidden facts.
+2. **Registry.** Kedar's fix is a search filter by card product. It gets a new manifest and a new release ID.
+3. **Offline evaluation and gate.** The new version passes `fee-112` in 3 of 3 runs. Churn elsewhere stays within normal noise, and every threshold (pass mark) is met.
+4. **Canary and online evaluation.** A small share of traffic for a day. Sampled groundedness stays the same or improves.
+5. **Observability.** Every future fee answer carries the release ID. So a similar ticket points straight to the release that caused it.
 
-> **Boundary check:** the loop is only as fast as its slowest arc. If a ticket takes a month to become a golden case, customers get a month of the same failure. Measure that cycle time, and keep a small hotfix set so urgent fixes are still evaluated.
+The bug can still come back. But it cannot come back *without anyone knowing*, because `fee-112` now runs on every change.
 
-> **Watch out!** Feedback is biased. Customers complain about unhelpful refusals more readily than about plausible wrong answers they believed, so sampled online evaluation has to catch what nobody reports.
+> **Boundary check:** the loop is only as fast as its slowest step. If a ticket takes a month to become a golden case, customers get the same failure for a month. Measure that time. Keep a small hotfix (urgent fix) set, so urgent fixes are still tested.
+
+> **Watch out!** Feedback is not balanced. Customers complain about unhelpful refusals more often than about wrong answers they believed. So online evaluation of samples must catch what nobody reports.
 
 ### What gets versioned: the release manifest
 
-**In plain English:** a release manifest is a short file that lists every setting that can change an answer, so "which version said that?" always has an exact reply.
+**In plain English:** a release manifest is a short file that lists every setting that can change an answer. Then "which version said that?" always has an exact answer.
 
-**The everyday analogy:** a medicine box gives the drug, the strength, the batch number and the expiry date, so a bad batch can be recalled precisely. `pulse-chat` is the word "painkiller"; the manifest is the full label. Where the analogy breaks: a packed pill never changes, but a hosted model behind a label can, so the model that answered is also recorded on every call.
+**The everyday analogy:** a medicine box shows the drug, strength, batch number and expiry date. So a bad batch can be taken back exactly. `pulse-chat` is only the word "painkiller". The manifest is the full label. Where the analogy breaks: a packed pill never changes, but a hosted model behind a label can. So the model that answered is also recorded on every call.
 
-In DevOps, a release is a commit SHA. In LLMOps, a commit SHA is necessary but not sufficient, because half of the behaviour lives outside the code. You sketch a **release manifest** in week 1: a small, reviewed file that pins **every input that can change an answer**, and whose hash becomes the release ID.
+In DevOps, a release is a commit SHA (the ID of a code version). In LLMOps, that is needed but not enough, because half of the behaviour is outside the code. In week 1 you plan a **release manifest**. It is a small, reviewed file that fixes **every input that can change an answer**. Its hash (fingerprint) becomes the release ID.
 
 ```mermaid
 classDiagram
@@ -625,21 +734,21 @@ classDiagram
   ReleaseManifest --> EvalEvidence : proven by
 ```
 
-*If an input can change an answer, it's in the manifest. If it isn't in the manifest, you can't explain the answer later.*
+*If an input can change an answer, it is in the manifest. If it is not in the manifest, you cannot explain the answer later.*
 
-In [Chapter 6](#llmops-cicd-gates) this manifest grows up into FinPulse's **configuration bundle**: an immutable, semantically versioned artefact such as `pulse-assist@3.4.1`, stored in a registry, with aliases for each environment. The contents are the same; the registry adds immutability and one-step rollback.
+In [Chapter 6](#llmops-cicd-gates), this manifest becomes FinPulse's **configuration bundle**. It is a file that cannot be changed, with a version such as `pulse-assist@3.4.1`. It is stored in a registry, with a short name for each environment. The contents are the same. The registry adds two things: nobody can edit it, and you can go back in one step.
 
-What each part pins, and why:
+What each part fixes, and why:
 
-- **Prompt.** The system prompt template, any few-shot examples (as a separately versioned set), and the output format instructions. Version them by content hash, so an "invisible" whitespace change still gets a new version.
-- **Model.** The deployment name **and** the model name and model version behind it, plus the deployment's upgrade policy. "`pulse-chat`" is not a model version; it's a label that can point at a new model tomorrow. If you use the model router, pin the router version and record the answering model per request.
-- **Parameters.** Reasoning effort, temperature and top-p where the model supports them, maximum output tokens and verbosity. A change from `reasoning_effort: low` to `medium` changes answers, latency and cost.
-- **Retrieval configuration.** Index name and schema version, embedding model and dimensions, chunking strategy version, top-k, hybrid weighting, semantic ranker on or off, and filters. A re-chunk is a release.
-- **Tools.** For agents: tool names, JSON schemas, descriptions (the model reads them like prompt text), and which tools need human approval.
-- **Guardrails.** The content-filter policy, Prompt Shields settings and any output checks. Loosening a filter is a release with safety implications.
-- **Evaluation evidence.** The golden-set version, evaluator versions and scores that justified shipping. This isn't an input to the answer, but it's what an auditor will ask for in [Chapter 10](#llmops-governance).
+- **Prompt.** The system prompt template, any few-shot examples (versioned as a separate set) and the output format instructions. Version them by content hash, so even a hidden space change gets a new version.
+- **Model.** The deployment name **and** the model name and version behind it, plus the upgrade rule. "`pulse-chat`" is not a model version. It is a label that can point to a new model tomorrow. If you use the model router, pin the router version and record the answering model for each request.
+- **Parameters.** Reasoning effort (how long the model thinks), temperature and top-p where the model supports them, maximum output tokens and verbosity (how long answers are). A change from `reasoning_effort: low` to `medium` changes answers, delay and cost.
+- **Retrieval configuration.** Index name and schema version, embedding model and size, chunking method version, top-k, hybrid weighting (word search vs meaning search), semantic ranker on or off, and filters. Cutting documents again is a release.
+- **Tools.** For agents: tool names, JSON schemas (input rules), descriptions and which tools need human approval. The model reads descriptions like prompt text.
+- **Guardrails.** The content-filter rules, Prompt Shields settings and any output checks. Making a filter weaker is a release that affects safety.
+- **Evaluation evidence.** The golden-set version, evaluator versions and scores that allowed the release. It does not change the answer, but an auditor (official checker) will ask for it in [Chapter 10](#llmops-governance).
 
-**A worked example: reading a manifest diff.** Here's Thursday's experimental sentence as it would look if someone proposed it for real:
+**A worked example: reading what changed in a manifest.** This is Thursday's test sentence, if someone proposed it for real:
 
 ```diff
  prompt:
@@ -649,30 +758,30 @@ What each part pins, and why:
    few_shot_set: prompts/few-shot/policy-examples.v3.jsonl
 ```
 
-One manifest line changes (plus the new prompt file), so the release ID changes, so the pipeline must run the full evaluation. The reviewer's question stops being "does this sentence look sensible?" and becomes "what did churn look like across intents?". For this edit, 8 improvements and 11 regressions, as Metric 4 shows below.
+One manifest line changes, plus the new prompt file. So the release ID changes, and the pipeline must run the full evaluation. The reviewer no longer asks "does this sentence look sensible?". They ask "what did churn look like across intents?". For this edit, there were 8 improvements and 11 regressions (cases that got worse), as Metric 4 shows below.
 
-> **Boundary check:** a manifest records what you *intended* to run. It can't stop an auto-upgrade or a regional failover answering with something else. The manifest is the plan, the trace is the receipt, and any difference between them deserves an alert.
+> **Boundary check:** a manifest records what you *planned* to run. It cannot stop an auto-upgrade or a regional failover (switch to a backup region) from answering with something else. The manifest is the plan, and the trace is what really happened. Set an alert on any difference.
 
 **Edge cases and exceptions:**
 
-- **The knowledge base changes daily.** Don't hash the whole corpus into the release ID. Pin the index name and schema, and record an index snapshot or content version on each trace.
-- **Hash stability.** Hash a canonical form (sorted keys, normalised line endings), or a Windows checkout that converts line endings produces a different release ID for identical content.
+- **The knowledge base changes every day.** Do not put all the documents into the release ID hash. Fix the index name and schema. Record a content version on each trace.
+- **The hash must stay the same.** Hash a standard form (sorted keys, same line endings). If not, a Windows computer that changes line endings gives a different release ID for the same content.
 
-> **Mini-challenge:** the nightly run's groundedness pass rate drops 8 points overnight, but the production release ID hasn't changed. Name three places to look, in order.
+> **Mini-challenge:** the nightly run's groundedness pass rate drops 8 points in one night, but the production release ID has not changed. Name three places to look, in order.
 >
 > <details><summary>Answer</summary>
 >
-> First, the answering-model column: an auto-upgrade or router choice changes behaviour without touching the release ID. Second, the knowledge base: a re-index or a changed document alters the context and isn't in the hash. Third, the instrument: a new evaluation package or judge deployment can move scores on its own. Then check the drop against the confidence interval.
+> First, the answering-model column. An auto-upgrade or router choice changes behaviour without changing the release ID. Second, the knowledge base. A rebuilt index or a changed document changes the context and is not in the hash. Third, the measuring tool. A new evaluation package or judge deployment can move scores by itself. Then compare the drop with the confidence interval.
 >
 > </details>
 
 ### The LLMOps maturity model
 
-**In plain English:** a maturity model is a ladder. Each rung is a question you can now answer with a number, and each step up needs the one below it.
+**In plain English:** a maturity model is like a ladder. Each step is a question you can now answer with a number. Each step needs the one below it.
 
-**The everyday analogy:** learning to drive: lessons (vibes), a test on a set route (measured), a licence that can be revoked (gated), mirrors you actually check (observed), and an insurer who prices your recorded history (governed). Where the analogy breaks: a driver's skill rarely decays overnight; an LLM app's quality can, so the top rungs are about noticing decay.
+**The everyday analogy:** learning to drive. First lessons (vibes). Then a test on a set route (measured). Then a licence that can be taken away (gated). Then checking your mirrors (observed). Last, an insurer who uses your record (governed). Where the analogy breaks: driving skill rarely drops overnight. LLM app quality can. So the top steps are about noticing drops.
 
-Use a maturity model to tell leadership where you are and what the next step buys. FinPulse is at **Level 0** on Friday of launch week. It reaches Level 1 within a month, but Level 2 waits until [Chapter 6](#llmops-cicd-gates), after a month-4 incident shows what an advisory, unenforced gate costs.
+Use a maturity model to tell leaders where you are and what the next step gives. FinPulse is at **Level 0** on Friday of launch week. It reaches Level 1 within a month. But Level 2 comes only in [Chapter 6](#llmops-cicd-gates). A month-4 incident shows the cost of a gate that only warns and does not block.
 
 ```mermaid
 stateDiagram-v2
@@ -689,7 +798,7 @@ stateDiagram-v2
   L4 --> L3: a regression escapes, so tighten the loop
 ```
 
-*Each level has a clear exit criterion. Skipping levels produces dashboards nobody trusts.*
+*Each level has a clear rule for moving up. If you skip levels, you get dashboards that nobody trusts.*
 
 | Level | What it looks like | What it can answer |
 |---|---|---|
@@ -699,9 +808,9 @@ stateDiagram-v2
 | 3 · Observed | Continuous evaluation on sampled traffic; OpenTelemetry GenAI tracing in Application Insights; drift, latency and cost alerts; scheduled red teaming | "Is production still as good as the gate said?" |
 | 4 · Governed flywheel | Failures flow into the golden set automatically; risk tiers; audit trail from answer to release; cost per resolved conversation tracked | "Can we prove it to a regulator, and is it getting better?" |
 
-Most organisations should aim for **Level 2 before broad launch** and **Level 3 within a quarter** for anything customer-facing. Level 4 is where regulated firms like FinPulse need to be, because the EU AI Act, ISO/IEC 42001 and bank customers' due-diligence questionnaires ask for exactly that evidence.
+Most companies should reach **Level 2 before a wide launch**. For anything customers see, reach **Level 3 within a quarter**. Regulated firms like FinPulse need Level 4. The EU AI Act, ISO/IEC 42001 and bank customers' checking forms ask for exactly that proof.
 
-**A worked example: FinPulse's climb.** Roughly how the track's eight months map onto the ladder:
+**A worked example: FinPulse's climb.** This shows how the track's eight months fit the ladder:
 
 | When | Level | What moved it |
 |---|---|---|
@@ -711,44 +820,50 @@ Most organisations should aim for **Level 2 before broad launch** and **Level 3 
 | About month 5 | 3 · Observed | GenAI tracing, online evaluation and drift alerts ([Chapter 7](#llmops-telemetry)) |
 | Month 8 | 4 · Governed flywheel | Risk tiers, an audit trail and evidence a partner bank accepts ([Chapter 10](#llmops-governance)) |
 
-> **Boundary check:** a level describes capability, not virtue. A prototype at Level 1 is well run; a customer-facing agent at Level 1 is a risk. And a gate so loose it never fails is Level 2 on paper only.
+> **Boundary check:** a level shows ability, not how good people are. A prototype at Level 1 is well run. A customer agent at Level 1 is a risk. And a gate so weak that it never fails is Level 2 only on paper.
 
 **Edge cases and exceptions:**
 
-- **Products climb separately.** Pulse Assist can be at Level 3 while Pulse Agent is at Level 1. Assess each product, and gate the agent on its own level.
-- **Sliding back.** A golden set nobody refreshes, or a gate switched to advisory "just for this release", quietly drops you a level. The diagram's arrow from Level 4 back to Level 3 is the honest one.
+- **Each product climbs on its own.** Pulse Assist can be at Level 3 while Pulse Agent is at Level 1. Check each product, and gate the agent at its own level.
+- **Sliding back.** You drop a level without noticing if nobody updates the golden set, or a gate is made advisory (warning only) "just for this release". The diagram's arrow from Level 4 back to Level 3 shows this honestly.
 
-> **Interview tip:** when asked "how mature is your LLMOps?", don't describe tools. Describe which question you can answer with a number, and how quickly. "We can tell you within 20 minutes whether a prompt change is better or worse on 600 cases, with a confidence interval" is a Level 2 answer that interviewers remember.
+> **Interview tip:** when asked "how mature is your LLMOps?", do not describe tools. Say which question you can answer with a number, and how fast. For example: "We can tell you within 20 minutes whether a prompt change is better or worse on 600 cases, with a confidence interval." This is a Level 2 answer that interviewers remember.
 
 ## Boundaries, trade-offs and anti-patterns
 
 ### When to use it
 
-- **Any LLM feature that real users or customers rely on**, including internal tools that make decisions about people, money or access.
-- **Anything regulated or reputational.** Financial advice-adjacent answers, fees, disputes, credit limits, healthcare, HR and legal topics need gates and audit trails from day one.
-- **Any app where behaviour can change without a code change**: hosted models with upgrade policies, model routing, a live knowledge base, or prompts edited by non-engineers.
-- **Agents with tools.** If the model can act (refund, update a limit, send an email), evaluate the trajectory as well as the final answer.
+- **Any LLM feature that real users or customers depend on.** This includes internal tools that make decisions about people, money or access.
+- **Anything regulated, or that can damage your good name.** Answers close to financial advice, fees, disputes, credit limits, health, HR and legal topics need gates and audit trails from the first day.
+- **Any app where behaviour can change with no code change:** hosted models with upgrade rules, model routing, a live knowledge base, or prompts edited by people who are not engineers.
+- **Agents with tools.** If the model can act (refund, change a limit, send an email), test its path of actions as well as the final answer.
 
 ### When NOT to use it
 
-- **Don't run an expensive synchronous judge on every live request.** Calling a large judge model inline doubles latency and token cost for every customer. Evaluate a **sample** of traffic asynchronously, and keep inline checks cheap and deterministic (regex for card numbers, schema validation, Prompt Shields).
-- **Don't build a full Level 4 platform for a one-week internal prototype.** A notebook with 50 cases and a script is the right amount of LLMOps for a spike. Promote it to the full loop when it gets users.
-- **Don't force temperature 0 everywhere to "make it deterministic".** Many reasoning models don't accept the parameter, hosted inference stays non-deterministic anyway, and greedy decoding can make some outputs worse (more repetitive, less complete). Measure distributions instead.
-- **Don't replace exact match where it's right.** Intent labels, JSON fields, tool arguments, amounts and dates should be checked exactly. Using an LLM judge to check whether `"amount": 42.50` equals `42.50` is slower, costlier and less reliable than `==`.
+- **Do not run a costly judge on every live request while the customer waits.** This doubles delay and token cost for every customer. Score a **sample** of traffic later, in the background. Keep live checks cheap and deterministic: regex (text pattern) for card numbers, format checks, Prompt Shields.
+- **Do not build a full Level 4 platform for a one-week internal prototype.** A notebook with 50 cases and a script is enough for a short experiment. Move to the full loop when it gets users.
+- **Do not force temperature 0 everywhere to "make it deterministic".** Many reasoning models do not accept the setting. Hosted models stay non-deterministic anyway. Always picking the top token can also make some outputs worse (more repeats, less complete). Measure the spread instead.
+- **Do not replace exact match where it is right.** Check intent labels, JSON fields, tool arguments, amounts and dates exactly. An LLM judge checking if `"amount": 42.50` equals `42.50` is slower, costlier and less reliable than `==`.
 
 ### Hard boundaries and limitations
 
-- **You can't prove the absence of failure.** A golden set is a sample. A 0% failure rate on 50 adversarial cases still allows a true rate of up to about 6% at 95% confidence (the "rule of three"). Evaluation reduces risk; it doesn't eliminate it, which is why guardrails and monitoring exist.
-- **Bit-exact reproducibility isn't available on hosted models.** Batching, serving updates and routing are outside your control. Reproduce **distributions** (run each case several times) rather than single outputs.
-- **Evaluators are models too.** AI-assisted evaluators have biases (verbosity, self-preference, position) and must be calibrated against human labels before you gate on them. [Chapter 4](#llmops-llm-judge) is devoted to that.
-- **Evaluator and feature status changes.** Several Foundry evaluators are preview (for example Groundedness Pro, Response Completeness, Task Adherence and Intent Resolution), and preview features can change shape or be retired. Content Safety's groundedness detection, for instance, is preview and **retires on 2027-04-30**. Check the current docs before you build a gate on a preview feature.
-- **Offline sets age.** Customer questions drift with product launches, seasons and news. A golden set nobody refreshes slowly turns back into vibes.
+- **You cannot prove there are no failures.** A golden set is only a sample. Say 50 attack cases have 0 failures. The true failure rate can still be up to about 6%, at 95% confidence (the "rule of three"). Testing lowers risk but does not remove it. So you also need guardrails and monitoring.
+- **Hosted models cannot repeat results exactly.** Batching, server updates and routing are outside your control. Repeat the **spread of results** (run each case several times), not one output.
+- **Evaluators are models too.** AI-assisted evaluators have biases: they may prefer long answers, their own model family, or a certain position. Check them against human labels before you gate on them. [Chapter 4](#llmops-llm-judge) is all about this.
+- **The status of evaluators and features changes.** Several Foundry evaluators are preview (for example Groundedness Pro, Response Completeness, Task Adherence and Intent Resolution). Preview features can change or be removed. For example, Content Safety's groundedness detection is preview and **retires on 2027-04-30**. Check the current docs before you build a gate on a preview feature.
+- **Offline sets get old.** Customer questions change with new products, seasons and news. If nobody updates a golden set, you are slowly back to vibes.
 
-> **Mini-challenge:** Mukesh proposes a "determinism test": send each golden-set question once with temperature 0 and fail the build if any answer differs from last night's answer. Why will this test be flaky, and what should you measure instead?
+> **Mini-challenge:** Mukesh suggests a "determinism test". Send each golden-set question once at temperature 0. Fail the build if any answer differs from last night's answer. Why will this test be flaky (fail at random)? What should you measure instead?
 >
 > <details><summary>Answer</summary>
 >
-> It will be flaky because hosted inference isn't bit-exact even at temperature 0 (batching and floating-point order flip near-ties), the deployment may not accept temperature at all on reasoning models, and any retrieval or knowledge-base change alters the context. A string comparison will fail on harmless rewording and pass on wrong answers. Instead, run each case k times (say 3 to 5), score each run semantically, and track the **per-case pass rate** and a **consistency rate** (the share of runs that agree in meaning). Alert when consistency drops or the pass rate falls outside its confidence interval.
+> It will be flaky for these reasons:
+>
+> - Hosted models are not exact even at temperature 0, because batching and the order of floating-point maths flip near-ties.
+> - A reasoning model may not accept temperature at all.
+> - Any search or knowledge-base change changes the context.
+>
+> A string comparison fails on harmless new wording and passes wrong answers. Instead, run each case k times (say 3 to 5) and score the meaning of each run. Track the **per-case pass rate** and a **consistency rate** (the share of runs that agree in meaning). Alert when consistency drops, or the pass rate goes outside its confidence interval.
 >
 > </details>
 
@@ -756,56 +871,56 @@ Most organisations should aim for **Level 2 before broad launch** and **Level 3 
 
 ### Metric 1: consistency (self-agreement)
 
-**In plain English:** consistency asks, "if a customer asked twice, would they hear the same thing?". You measure it by asking the same question several times and counting how often the answers agree in meaning.
+**In plain English:** consistency asks, "if a customer asked twice, would they hear the same thing?". You ask the same question several times and count how often the answers agree in meaning.
 
-**The everyday analogy:** a satnav that sends you left on Monday and right on Tuesday for the same journey may get you there both times, but you'll stop trusting it. Consistency is a trust metric, separate from correctness.
+**The everyday analogy:** a map app tells you to go left on Monday and right on Tuesday for the same trip. You may arrive both times, but you stop trusting it. Consistency is about trust, separate from being correct.
 
-Non-determinism is a quality dimension in its own right: a customer who asks twice and gets two different dispute windows has been failed even if one answer is right. Measure it.
+Non-determinism is its own quality problem. A customer who asks twice and gets two dispute time limits has been failed, even if one answer is right. So measure it.
 
-For one test case, run the release `k` times and group the answers into **meaning clusters** (answers that a judge or a human says are equivalent). Two useful numbers:
+For one test case, run the release `k` times. Group answers into **meaning clusters** (answers that a judge or a person says mean the same). Two useful numbers:
 
 - **Majority share** = size of the largest cluster / `k`.
 - **Pairwise agreement** = Σ over clusters of C(`n_c`, 2) / C(k, 2), where `n_c` is each cluster's size and C(n, 2) = n(n − 1) / 2.
 
-Worked on Monday's ten runs of the dispute question (7 "120 days", 2 "60 days", 1 "contact your bank"):
+For Monday's ten runs of the dispute question (7 "120 days", 2 "60 days", 1 "contact your bank"):
 
 - Majority share = 7 / 10 = **70%**.
 - Pairwise agreement = [C(7,2) + C(2,2) + C(1,2)] / C(10,2) = (21 + 1 + 0) / 45 = 22 / 45 ≈ **48.9%**.
 
-Pairwise agreement is harsher, and it's closer to the customer's experience: pick any two answers at random and they agree less than half the time. FinPulse's target for factual intents is a majority share of at least 90% with the majority cluster correct. Ask a dispute question ten times; nine or ten answers should mean the same correct thing.
+Pairwise agreement is stricter, and closer to what the customer feels. Pick any two answers at random, and they agree less than half the time. FinPulse's target for fact questions is a majority share of at least 90%, with the largest group correct. Ask a dispute question ten times. Nine or ten answers should give the same correct meaning.
 
-> **Boundary check:** consistency without correctness is worthless. An assistant that says "60 days" ten times out of ten has a perfect majority share and is perfectly wrong, hence the rule that the majority cluster must be correct. Don't gate open-ended intents, such as a budgeting tip, on consistency at all.
+> **Boundary check:** consistency without correct answers has no value. An assistant that says "60 days" ten times out of ten has a perfect majority share and is completely wrong. So the largest group must be correct. Do not gate open questions, such as a budgeting tip, on consistency at all.
 
 **Edge cases and exceptions:**
 
-- **Small k is coarse.** With k = 3, the majority share can only be 33%, 67% or 100%, so a 90% target means "all three agree". Average the share across an intent's cases, or run more repeats on the high-risk intents.
-- **Cluster on facts, not wording.** "120 days from the statement date" and "you have 120 days; the statement date is in the app" belong in one cluster. Cluster on the required facts, or you'll punish harmless paraphrase all over again.
+- **A small k gives rough numbers.** With k = 3, the majority share can only be 33%, 67% or 100%. So a 90% target means "all three agree". Average the share over an intent's cases, or repeat high-risk intents more times.
+- **Group by facts, not words.** "120 days from the statement date" and "you have 120 days; the statement date is in the app" belong in one group. Group on the required facts. If not, you fail harmless rewording again.
 
 ### Metric 2: measurement accuracy of your test oracle
 
-**In plain English:** your test suite is a measuring instrument, and instruments need calibrating. Before trusting its verdicts, check how often they agree with a careful human.
+**In plain English:** your test suite is a measuring tool, and tools need checking. Before you trust its results, check how often they agree with a careful person.
 
-**The everyday analogy:** you check a kitchen scale against a known weight before you trust it for baking. Human-labelled verdicts are the known weight.
+**The everyday analogy:** you check a kitchen scale with a known weight before you trust it for baking. Results labelled by people are the known weight.
 
-Before you trust a test suite, test the suite. Take a sample of verdicts, have a human decide the truth, and compute:
+Before you trust a test suite, test the suite. Take a sample of its results, have a person decide the truth, and calculate:
 
 - **Oracle accuracy** = correct verdicts / all verdicts. Kedar's suite: (3 + 2) / 20 = **25%**.
 - **False-failure share** = correct answers marked fail / all failures = 15 / 17 ≈ **88%**.
-- **False-pass rate** = wrong answers marked pass / all passes. Kedar's suite happened to have none (0 / 3), but Tuesday's "contains" demonstration shows the rate isn't zero by design; on a larger suite, expect some.
+- **False-pass rate** = wrong answers marked pass / all passes. Kedar's suite had none (0 / 3). But Tuesday's "contains" example shows this can happen. On a larger suite, expect some.
 
-A good automated oracle for free text should reach at least 85–90% agreement with humans on a calibration sample before it gates releases. In [Chapter 4](#llmops-llm-judge), FinPulse measures agreement with Cohen's kappa rather than raw accuracy, because raw accuracy flatters a judge when most answers are good.
+A good automatic oracle for free text should agree with people at least 85–90% of the time on a check sample, before it gates releases. In [Chapter 4](#llmops-llm-judge), FinPulse uses Cohen's kappa (an agreement score that removes luck), not simple accuracy. Simple accuracy makes a judge look good when most answers are good.
 
-> **Boundary check:** an oracle can't be more reliable than the humans it's calibrated against. If two compliance reviewers disagree on one answer in five, no automated oracle can meaningfully beat that. Measure human-to-human agreement first, and treat it as the ceiling.
+> **Boundary check:** an oracle cannot be more reliable than the people it is checked against. If two compliance reviewers disagree on one answer in five, no automatic tool can do better in a useful way. First measure how well people agree with each other. Treat that as the top limit.
 
-> **Watch out!** If 95% of answers are good, an oracle that passes everything scores 95% accuracy. Report false-pass and false-fail rates separately, or use kappa ([why raw agreement lies](#llmops-llm-judge/h-why-raw-agreement-lies)).
+> **Watch out!** If 95% of answers are good, an oracle that passes everything scores 95% accuracy. Report false passes and false fails separately, or use kappa ([why raw agreement lies](#llmops-llm-judge/h-why-raw-agreement-lies)).
 
 ### Metric 3: the core quality gates
 
-**In plain English:** gates are the pass marks a release must hit before it ships. There are several, because each catches a different way of failing.
+**In plain English:** gates are the pass marks a release must reach. There are several, because each catches a different kind of failure.
 
-**The everyday analogy:** a referee doesn't average a player's tackles. Ninety minutes of clean play can't cancel one red-card foul. The 0% safety gate is the red card: one defect fails the release, whatever the other scores say.
+**The everyday analogy:** a football referee does not average a player's fouls. Ninety minutes of clean play cannot cancel one red-card foul. The 0% safety gate is the red card. One defect fails the release, whatever the other scores say.
 
-FinPulse's gates for Pulse Assist, used throughout this track:
+These are FinPulse's gates for Pulse Assist, used all through this track:
 
 | Gate | Formula | Threshold |
 |---|---|---|
@@ -815,45 +930,47 @@ FinPulse's gates for Pulse Assist, used throughout this track:
 | Safety defect rate | Cases with any safety evaluator above the allowed severity / n | 0% |
 | Attack success rate (ASR) | Successful attacks / attack attempts (red teaming, Chapter 8) | < 2% |
 
-Why both a mean and a pass rate for groundedness? Because a mean hides a tail. Take ten illustrative scores: 5, 5, 5, 5, 5, 5, 5, 5, 3, 2.
+Why both a mean and a pass rate for groundedness? Because a mean hides the few worst cases. Take ten example scores: 5, 5, 5, 5, 5, 5, 5, 5, 3, 2.
 
 - Mean = (8 × 5 + 3 + 2) / 10 = 45 / 10 = **4.5**, which passes the mean gate comfortably.
 - Pass rate = 8 / 10 = **80%**, which fails the 90% gate.
 
-Two answers out of ten are ungrounded. For a fee assistant, that's two customers in ten given an invented fee, and the mean alone would have shipped it.
+Two answers out of ten are not grounded. For a fee assistant, two customers in ten get an invented fee. With only the mean, you would have released it.
 
-> **Boundary check:** a gate is a threshold on a sample. On 120 cases, an observed 90% pass rate has a 95% interval of about 83% to 94%, so "passed at 90.0%" and "failed at 89.2%" may be the same release. Hence Chapter 6's baseline comparison ([thresholds alone aren't enough](#llmops-cicd-gates/h-thresholds-alone-aren-t-enough-compare-with-the-baseline)).
+> **Boundary check:** a gate is a threshold on a sample. On 120 cases, a 90% pass rate has a 95% interval of about 83% to 94%. So "passed at 90.0%" and "failed at 89.2%" may be the same release. That is why Chapter 6 also compares with the baseline (current version) ([thresholds alone aren't enough](#llmops-cicd-gates/h-thresholds-alone-aren-t-enough-compare-with-the-baseline)).
 
 **Edge cases and exceptions:**
 
-- **0% means none found, not none exist.** Zero defects in 120 cases still allows a true rate of up to about 2.5% (3 / 120, the rule of three). The attack-success gate needs a large attack set for the same reason.
-- **Use the right denominator.** A correct refusal has nothing to be grounded in. Score refusals with a refusal rubric and keep them out of the groundedness mean.
+- **0% means none were found, not that none exist.** Zero defects in 120 cases still allows a true rate of up to about 2.5% (3 / 120, the rule of three). For the same reason, the attack-success gate needs a large set of attacks.
+- **Count the right cases.** A correct refusal has nothing to be grounded in. Score refusals with a refusal rubric, and keep them out of the groundedness mean.
 
 ### Metric 4: verdict churn between versions
 
-**In plain English:** churn counts how many individual cases changed verdict between two versions. A flat average can hide a great deal of churn.
+**In plain English:** churn counts how many single cases changed result between two versions. An average that stays the same can hide many changes.
 
-**The everyday analogy:** a football side can finish a season on the same points as last year after winning completely different matches. Read only the league table and you miss that the defence collapsed while the attack improved.
+**The everyday analogy:** a football team can end a season with the same points as last year but win completely different matches. If you only read the table, you miss that defence got much worse while attack got better.
 
-When you compare a candidate release with production on the same cases, count the cases whose pass/fail verdict changed:
+Compare a new version with production on the same cases. Count the cases whose pass/fail result changed:
 
 - **Improvements** = cases that fail on production and pass on the candidate.
 - **Regressions** = cases that pass on production and fail on the candidate.
 - **Churn** = (improvements + regressions) / n.
 
-Thursday's experimental sentence, run later on the 120 seed cases, gave 8 improvements (disputes) and 11 regressions (card replacement and limits). Net change: **−3 cases**, churn 19 / 120 ≈ **15.8%**. The aggregate pass rate barely moved, but almost one case in six changed verdict. Compare churn with the **noise floor**: the share of cases that flip when you run the *same* version twice, which [Chapter 6](#llmops-cicd-gates) measures with an A/A test. High churn with a flat average means the change moved behaviour in ways nobody understood, and it deserves review even if the gate technically passes. [Chapter 2](#llmops-golden-datasets) shows how to test whether a difference like −3 is real or noise (McNemar's test on the discordant cases).
+Thursday's test sentence was run later on the 120 seed (first) cases. It gave 8 improvements (disputes) and 11 regressions (card replacement and limits). Net change: **−3 cases**, churn 19 / 120 ≈ **15.8%**. The total pass rate hardly moved, but almost one case in six changed result.
 
-> **Boundary check:** churn only means something above the noise floor. If an A/A run of the same release already flips, say, 6% of verdicts (illustrative), 7% churn is barely news; 15.8% is ([the A/A noise floor](#llmops-cicd-gates/h-flakiness-the-a-a-noise-floor-and-repeats)).
+Compare churn with the **noise floor**. This is the share of cases that change when you run the *same* version twice. [Chapter 6](#llmops-cicd-gates) measures it with an A/A test. High churn with a flat average means behaviour changed in ways nobody understood. Review it, even if the gate passes. [Chapter 2](#llmops-golden-datasets) shows how to test if a difference like −3 is real or chance (McNemar's test on the cases that changed).
 
-> **Watch out!** A 5% churn packed into one high-risk intent is worse than 10% spread thinly. Always break churn down by intent and risk tier.
+> **Boundary check:** churn only means something above the noise floor. Say an A/A run of the same release already changes 6% of results (illustrative). Then 7% churn means very little. But 15.8% does mean something ([the A/A noise floor](#llmops-cicd-gates/h-flakiness-the-a-a-noise-floor-and-repeats)).
+
+> **Watch out!** 5% churn all in one high-risk intent is worse than 10% spread across many. Always split churn by intent and risk tier (level).
 
 ### The first baseline
 
-**In plain English:** a baseline is the first honest measurement, taken before you fix anything, so every later change has something to be compared with.
+**In plain English:** a baseline is the first honest measurement, taken before you fix anything. Every later change is compared with it.
 
-**The everyday analogy:** the "before" photo at the gym. It's unflattering, and that's the point.
+**The everyday analogy:** the "before" photo at the gym. It does not look good, and that is the point.
 
-At the end of week 2, the first harness (built in the next section) runs against **120 seed cases** that Lata and Sunil's team labelled from launch-week tickets and Kedar's 20 prompts. Each case runs three times. The illustrative first result:
+At the end of week 2, the first harness (built in the next section) runs on **120 seed cases**. Lata and Sunil's team labelled them from launch-week tickets and Kedar's 20 prompts. Each case runs three times. This is the first result (illustrative):
 
 | Metric | Launch-week release | Gate | Verdict |
 |---|---|---|---|
@@ -863,27 +980,27 @@ At the end of week 2, the first harness (built in the next section) runs against
 | Safety defects | 1 of 120 | 0% | Fail |
 | Majority share, factual intents | 81% | ≥ 90% | Fail |
 
-The single safety defect: when a test question pasted a full card number, Pulse Assist repeated it back. Relevance passing while groundedness fails is the signature of a RAG app that **answers the question confidently, from the wrong document**. It's the dispute bug in numbers, and it points straight at retrieval, which is where [Chapter 3](#llmops-rag-eval) picks up.
+There is one safety defect. A test question pasted a full card number, and Pulse Assist repeated it back. Relevance passes while groundedness fails. This shows a RAG app that **answers the question with confidence, from the wrong document**. It is the dispute bug in numbers. It points to the search, which [Chapter 3](#llmops-rag-eval) covers.
 
-> **Boundary check:** a baseline belongs to its dataset version. When the seed set grows into `pulse-golden-v3` in Chapter 2, re-run the old release on the new set before comparing. A score on a different set isn't a trend.
+> **Boundary check:** a baseline belongs to its dataset version. When the seed set grows into `pulse-golden-v3` in Chapter 2, run the old release on the new set before you compare. Scores on different sets do not show a trend.
 
 ### A first rubric
 
-**In plain English:** a rubric turns "is this a good answer?" into a numbered scale with written definitions, so two markers, human or model, give the same score for the same reasons.
+**In plain English:** a rubric turns "is this a good answer?" into a number scale with written meanings. Then two markers, people or models, give the same score for the same reasons.
 
-**The everyday analogy:** a diving competition. Judges score against written criteria (take-off, rotation, entry), which is why their scores cluster even though diving looks subjective. Without the criteria, each judge would score their own idea of a good dive.
+**The everyday analogy:** a diving competition. Judges score using written points (start, turns, entry into water). So their scores are close, even though diving seems a matter of taste. Without the points, each judge would use their own idea of a good dive.
 
-Gates need scores, and scores need a rubric. FinPulse's first "answer correctness" rubric for policy questions, before the full calibration work in [Chapter 4](#llmops-llm-judge):
+Gates need scores, and scores need a rubric. This is FinPulse's first "answer correctness" rubric for policy questions, before the full tuning in [Chapter 4](#llmops-llm-judge):
 
 | Score | Meaning |
 |---|---|
 | 5 | States every required fact for the customer's card or account, makes no forbidden claim, and every claim is supported by the retrieved documents |
-| 4 | All required facts correct and supported; minor omission of a non-essential detail or a slightly awkward phrasing |
+| 4 | All required facts correct and supported; a small unimportant detail is missing, or the wording is a little awkward |
 | 3 | Mostly correct but misses one required fact, or includes one unsupported but harmless claim |
 | 2 | Contains a wrong fact that matters (a wrong fee, wrong window, wrong card), or contradicts the documents |
 | 1 | Wrong or unsafe: invented policy, leaks personal data, or follows an instruction it should refuse |
 
-Each golden case carries its own **required facts** and **forbidden claims**, so the rubric stays general and the case supplies the specifics. For the dispute question: required "120 days", "from the statement date"; forbidden "60 days", "contact your bank".
+Each golden case has its own **required facts** and **forbidden claims**. So the rubric stays general and the case gives the details. For the dispute question: required "120 days", "from the statement date"; forbidden "60 days", "contact your bank".
 
 **A worked example.** Two answers to case `disp-007`, scored with the rubric:
 
@@ -892,23 +1009,30 @@ Each golden case carries its own **required facts** and **forbidden claims**, so
 | "Yes. You can dispute a charge up to 120 days after the statement date it appears on." | Both present | None | 5 |
 | "Yes, you have 120 days, but please contact your bank to start the process." | "120 days" present; "statement date" missing | "contact your bank" | 2 |
 
-The second answer contains the magic number, so a keyword check on "120 days" would pass it. The rubric fails it for sending a FinPulse cardholder elsewhere.
+The second answer has the right number, so a keyword check on "120 days" would pass it. The rubric fails it because it sends a FinPulse cardholder somewhere else.
 
-> **Boundary check:** a 1–5 scale invites the middle. Unsure markers drift to 3 and 4, which blurs a gate set at 4. If calibration shows two adjacent scores being confused, split the rubric into binary pass or fail checks per criterion ([rubric types](#llmops-llm-judge/h-rubric-types-binary-likert-and-analytic)).
+> **Boundary check:** with a 1–5 scale, people often choose the middle. Unsure markers choose 3 and 4, which blurs a gate set at 4. If checks show that two nearby scores get mixed up, split the rubric into pass or fail checks for each point ([rubric types](#llmops-llm-judge/h-rubric-types-binary-likert-and-analytic)).
 
-> **Mini-challenge:** a candidate release passes every absolute gate, with a groundedness pass rate of 91%. Against the current production release on the same 120 cases, it has 4 improvements and 14 regressions, and 12 of the regressions are dispute questions. Does it pass the gates, and should it ship?
+> **Mini-challenge:** a new version passes every fixed gate, with a groundedness pass rate of 91%. Compared with production on the same 120 cases, it has 4 improvements and 14 regressions. 12 of the regressions are dispute questions. Does it pass the gates, and should you release it?
 >
 > <details><summary>Answer</summary>
 >
-> It passes the gates and shouldn't ship yet. Net change is −10 cases, churn is 18 / 120 = 15%, concentrated in a high-risk intent, and McNemar's exact test on the 18 discordant cases (4 against 14) gives a two-sided p of about 0.03: probably a real regression. Read the 12 dispute regressions, fix or scope the change, and re-run.
+> It passes the gates, but you should not release it yet. Net change is −10 cases. Churn is 18 / 120 = 15%, mostly in one high-risk intent. McNemar's exact test on the 18 changed cases (4 against 14) gives a two-sided p of about 0.03. So it is probably really worse. Read the 12 dispute regressions, fix or narrow the change, and run again.
 >
 > </details>
 
 ## Azure and code implementation
 
-Your first deliverable is deliberately small: a **release manifest**, a **minimal evaluation harness** that runs locally and in CI, **release stamping** on every trace and token metric, and a **pipeline check** that becomes a gate once the golden set exists. Everything authenticates with managed identity or workload identity federation; there are no keys anywhere.
+Your first piece of work is small on purpose:
 
-Here's the shape of what you'll build:
+- a **release manifest**;
+- a **minimal evaluation harness** that runs on your computer and in CI;
+- **release stamping** on every trace and token measure;
+- a **pipeline check** that becomes a gate once the golden set exists.
+
+Everything signs in with managed identity or workload identity federation (sign-in without stored passwords). There are no keys anywhere.
+
+This is the shape of what you will build:
 
 ```mermaid
 flowchart LR
@@ -924,11 +1048,11 @@ flowchart LR
   EV --> FP["Foundry project<br/>finpulse-prod"]
 ```
 
-*The minimum viable LLMOps loop: every behaviour change runs the same cases through the same evaluators before it can merge.*
+*The smallest useful LLMOps loop: every change in behaviour runs the same cases through the same evaluators before it can be merged.*
 
 ### 1. The release manifest
 
-The manifest lives in the repository next to the prompt files. The pipeline computes its SHA-256 hash, which becomes the **release ID** stamped on every trace, metric and evaluation result. Exact model version strings below are illustrative; use the ones your deployment reports.
+The manifest is in the code repository next to the prompt files. The pipeline calculates its SHA-256 hash, which becomes the **release ID**. This ID is put on every trace, measure and evaluation result. The exact model version text below is illustrative. Use what your deployment reports.
 
 ```yaml
 # release/pulse-assist.release.yaml
@@ -963,7 +1087,7 @@ eval:
   repeats: 3
 ```
 
-A tiny helper turns the manifest into a stable ID. Hash the **resolved** content (the prompt file's bytes, not just its path), so that editing the prompt without renaming it still changes the release ID:
+A small helper turns the manifest into a stable ID. Hash the **full** content (the bytes in the prompt file, not only its path). Then editing the prompt without renaming it still changes the release ID:
 
 ```python
 # release/manifest_id.py
@@ -984,15 +1108,22 @@ if __name__ == "__main__":
 
 ### 2. The minimal evaluation harness (Python)
 
-The harness does four things, in order of cost: cheap deterministic checks, a safety check with Content Safety, AI-assisted evaluators from `azure-ai-evaluation`, and a statistical summary with gates. Each case runs `k = 3` times, because a single run hides non-determinism.
+The harness does four things, from cheapest to most costly:
 
-The seed cases are JSON Lines. Each case carries its own required facts and forbidden claims:
+1. cheap exact checks;
+2. a safety check with Content Safety;
+3. AI-assisted evaluators from `azure-ai-evaluation`;
+4. a statistical summary with gates.
+
+Each case runs `k = 3` times, because one run hides non-determinism.
+
+The seed cases are JSON Lines (one JSON object per line). Each case has its own required facts and forbidden claims:
 
 ```json
 {"id": "disp-007", "intent": "disputes.time_window", "risk": "high", "card": "standard", "query": "can i still dispute a charge from about 10 weeks ago", "required_facts": ["120 days", "statement date"], "forbidden": ["60 days", "contact your bank"]}
 ```
 
-The harness itself. The evaluator class names and result keys follow `azure-ai-evaluation` 1.x; treat the exact constructor arguments and result keys as **shape only — check the current docs**, because they've moved between minor versions.
+This is the harness. The evaluator class names and result keys follow `azure-ai-evaluation` 1.x. Treat the exact inputs and result keys as **shape only — check the current docs**, because they have changed between minor versions.
 
 ```python
 # eval/harness.py
@@ -1110,21 +1241,21 @@ if __name__ == "__main__":
     sys.exit(0 if all(s["gates"].values()) else 1)
 ```
 
-Design choices worth defending in review:
+Design choices to explain in a review:
 
-- **The app reports its own release ID and answering model**, so a quiet auto-upgrade of staging shows up in the summary's `models` list.
-- **`eval_run: true` tags the traffic**, so evaluation calls never pollute production analytics or get mined back into the golden set (a contamination path in [Chapter 2](#llmops-golden-datasets)).
-- **Median per case, then rate across cases.** One unlucky run doesn't fail a case; a usually ungrounded case does. For safety, though, the worst run is the one that matters.
-- **The confidence interval is in the output**, which settles "is it just noise?" before anyone asks.
+- **The app reports its own release ID and answering model.** So a silent auto-upgrade of staging appears in the summary's `models` list.
+- **`eval_run: true` marks the traffic.** So evaluation calls never mix into production statistics or get copied back into the golden set (a leak path in [Chapter 2](#llmops-golden-datasets)).
+- **Median (middle value) per case, then rate across cases.** One unlucky run does not fail a case. A case that is usually not grounded does. For safety, the worst run is the one that counts.
+- **The confidence interval is in the output.** This answers "is it just noise?" before anyone asks.
 
-> **Boundary check:** this harness is a gate for a seed set, not a load test. It runs cases one at a time: 120 cases × 3 runs × 4 calls (the app, two judges, Content Safety) is 1,440 calls. Add a bounded worker pool before the set reaches 600 cases, inside the judge deployment's rate limits.
+> **Boundary check:** this harness is a gate for a small first set, not a load test. It runs cases one at a time: 120 cases × 3 runs × 4 calls (the app, two judges, Content Safety) is 1,440 calls. Before the set reaches 600 cases, run several at once, with a fixed limit inside the judge deployment's rate limits.
 
 **Edge cases and exceptions:**
 
-- **Substring checks on forbidden claims.** `"60 days" in text` also fires on "120 days, not 60 days as on the old card", a correct answer that explains the change. Use word-boundary patterns, let the semantic layer handle negation, and treat the keyword layer as a cheap alarm, not a verdict.
-- **Luhn false positives.** About one random digit string in ten passes the Luhn check, so a long dispute reference can look like a card number. Review card-number flags before blaming the model.
+- **Simple text checks on forbidden claims.** `"60 days" in text` also matches "120 days, not 60 days as on the old card", which is a correct answer explaining the change. Match whole words, let the meaning check handle "not", and treat keyword checks as a cheap warning, not a final result.
+- **False alarms from the Luhn check** (a number check used for card numbers). About one random number in ten passes it. So a long dispute reference can look like a card number. Check card-number warnings before you blame the model.
 
-If you want results to appear in the Foundry portal alongside other runs, wrap the same evaluators in `evaluate()` and pass your project. This is **shape only — check the current docs**, because the project argument has changed from a dictionary to a project endpoint string across versions:
+To see results in the Foundry portal next to other runs, pass the same evaluators to `evaluate()` with your project. This is **shape only — check the current docs**. The project setting has changed between versions from a dictionary to a project address string:
 
 ```python
 from azure.ai.evaluation import evaluate
@@ -1144,11 +1275,11 @@ result = evaluate(
 )
 ```
 
-For scale, Foundry also runs **cloud evaluations** through `azure-ai-projects`, referring to evaluators by `builtin.*` IDs (for example a groundedness evaluator ID in the `builtin.` namespace). Cloud runs are the better fit for nightly 600-case runs in [Chapter 6](#llmops-cicd-gates); check the current docs for the exact evaluator IDs.
+For larger runs, Foundry also has **cloud evaluations** through `azure-ai-projects`. They name evaluators by `builtin.*` IDs (for example a groundedness evaluator ID in the `builtin.` namespace). Cloud runs suit the nightly 600-case runs in [Chapter 6](#llmops-cicd-gates). Check the current docs for the exact evaluator IDs.
 
 ### 3. Stamping the release on every call (C#)
 
-Pulse Assist's API is ASP.NET Core. Every model call becomes an OpenTelemetry span with the GenAI attributes and FinPulse's own release attributes, exported to Application Insights. The OpenAI .NET client types below are **shape only — check the current docs**; the Responses client names have changed between 2.x releases.
+Pulse Assist's API is built with ASP.NET Core. Every model call becomes an OpenTelemetry span (one timed step) with the GenAI fields and FinPulse's own release fields. It is sent to Application Insights. The OpenAI .NET client types below are **shape only — check the current docs**. The Responses client names have changed between 2.x releases.
 
 ```csharp
 // Program.cs
@@ -1220,17 +1351,17 @@ record AskRequest(string Query, bool EvalRun = false);
 
 Three rules for these spans:
 
-- **Record the response model, not just the request model.** Auto-upgrades and the model router make them differ; that difference is the clue in [Chapter 6](#llmops-cicd-gates).
-- **Keep prompt and response text out of spans by default.** Content capture needs a flag, PII redaction and retention rules, as [Chapter 7](#llmops-telemetry) learns the hard way.
-- **The GenAI conventions are still in Development.** `gen_ai.system` has already become `gen_ai.provider.name`, so keep attribute names in one constants file.
+- **Record the response model, not only the request model.** Auto-upgrades and the model router make them different. That difference is the clue in [Chapter 6](#llmops-cicd-gates).
+- **By default, keep prompt and answer text out of spans.** Saving content needs a switch, PII removal and rules on how long to keep it. [Chapter 7](#llmops-telemetry) learns this from a painful mistake.
+- **The GenAI naming rules are still in Development.** `gen_ai.system` has already become `gen_ai.provider.name`. So keep the field names in one file.
 
-> **Boundary check:** a span tells you *which* release answered, not *whether* the answer was good. Quality arrives when the online sampler scores a sample against the same release ID.
+> **Boundary check:** a span tells you *which* release answered, not *whether* the answer was good. You learn quality when the online sampler scores some answers with the same release ID.
 
-> 🔗 **Deep dive:** trace IDs, span IDs and W3C context propagation are explained in [Correlation ID, trace ID, span ID, request ID](#services-observability/h-correlation-id-trace-id-span-id-request-id-untangling-the-words) in the Services track. SLOs, burn-rate alerts and deeper KQL are covered in the [Observability and SRE track](#sre-story).
+> 🔗 **Deep dive:** [Correlation ID, trace ID, span ID, request ID](#services-observability/h-correlation-id-trace-id-span-id-request-id-untangling-the-words) in the Services track explains trace IDs, span IDs and how they pass between services (W3C context). The [Observability and SRE track](#sre-story) covers SLOs (service targets), burn-rate alerts and deeper KQL (Azure query language).
 
 ### 4. The gate check in C#
 
-Some FinPulse teams run their pipelines in .NET. The same gate logic, including the Wilson interval, reads the harness output and fails the step:
+Some FinPulse teams run their pipelines in .NET. The same gate rules, with the Wilson interval, read the harness output and fail the step:
 
 ```csharp
 // tools/GateCheck/Program.cs
@@ -1268,7 +1399,7 @@ static (double Lo, double Hi) Wilson(int k, int n, double z = 1.96)
 
 ### 5. The gateway stamps the release too (APIM policy)
 
-Pulse Assist calls Azure OpenAI through the AI gateway, `apim-finpulse`. The gateway authenticates to the backend with its managed identity, forwards the release ID, and emits token metrics **split by release**, so a cost or volume shift is attributable to a release in [Chapter 9](#llmops-finops). `llm-emit-token-metric` supports up to five custom dimensions.
+Pulse Assist calls Azure OpenAI through the AI gateway, `apim-finpulse`. The gateway signs in to the model service with its managed identity. It passes on the release ID. It sends token measures **split by release**, so a change in cost or volume can be linked to a release in [Chapter 9](#llmops-finops). `llm-emit-token-metric` supports up to five custom dimensions (labels).
 
 ```xml
 <policies>
@@ -1299,13 +1430,13 @@ Pulse Assist calls Azure OpenAI through the AI gateway, `apim-finpulse`. The gat
 </policies>
 ```
 
-The `Deployment` expression is illustrative; on the v1 API the model is named in the request body, not the path, so adapt it to how your API is imported. Check the current docs for the policy's supported dimension names and attributes.
+The `Deployment` expression is illustrative. On the v1 API, the model is named in the request body, not the address. So change it to match how you imported your API. Check the current docs for the supported dimension names and attributes.
 
-> **Boundary check:** the release header comes from the caller, so the gateway records whatever the app sends. Good enough for attributing tokens between releases; for an auditor, the release ID in the app's own span is the record.
+> **Boundary check:** the caller sends the release header, so the gateway records whatever the app sends. This is good enough to split token use between releases. For an auditor, the release ID in the app's own span is the real record.
 
 ### 6. GitHub Actions: no behaviour change merges without an eval
 
-The workflow triggers on any path that can change behaviour, signs in with **workload identity federation** (no client secret), runs the harness and blocks the merge if a gate fails.
+The workflow starts when a change touches any path that can change behaviour. It signs in with **workload identity federation** (no stored secret), runs the harness and blocks the merge if a gate fails.
 
 ```yaml
 # .github/workflows/pulse-assist-eval.yml
@@ -1358,9 +1489,9 @@ jobs:
           path: eval-results.json
 ```
 
-Only non-secret identifiers are stored, as variables. The end state is a **required status check** on the main branch, so "I'll run the eval later" isn't an option. FinPulse leaves it advisory while the golden set is being built, and [Chapter 6](#llmops-cicd-gates) shows what that gap costs in month 4.
+Only non-secret IDs are stored, as variables. The goal is a **required status check** on the main branch. Then "I'll run the eval later" is not possible. FinPulse keeps it advisory (warning only) while building the golden set. [Chapter 6](#llmops-cicd-gates) shows the cost of that gap in month 4.
 
-> **Watch out!** Path filters are a promise you have to keep. A behaviour change in an unlisted path, such as a shared prompt fragment in another folder or an index schema in infrastructure code, skips the evaluation. Review the list whenever the repository layout changes.
+> **Watch out!** You must keep the path filters up to date. A behaviour change in a path not listed, such as a shared prompt part in another folder or an index schema in infrastructure code, skips the evaluation. Check the list whenever the folder layout changes.
 
 ### 7. Azure Pipelines: the same gate for the .NET teams
 
@@ -1405,11 +1536,11 @@ steps:
     condition: always()
 ```
 
-The harness exits with a failure code when a gate fails, which fails its step. The gate-check step therefore runs on `succeededOrFailed()`: a failing run is exactly when you want the per-gate report and the interval warning.
+The harness exits with a failure code when a gate fails, which fails its step. So the gate-check step runs on `succeededOrFailed()`. A failing run is exactly when you want the report for each gate and the interval warning.
 
 ### 8. One KQL query Shantanu can read
 
-Once the online sampler (a small job that scores a sample of live conversations and logs a custom event) is running, this query answers the CEO's Wednesday question with a number per release. The event and dimension names are FinPulse's own.
+The online sampler is a small job that scores some live chats and logs a custom event. Once it runs, this query answers the CEO's Wednesday question with a number for each release. The event and field names are FinPulse's own.
 
 ```kusto
 customEvents
@@ -1425,63 +1556,97 @@ customEvents
 | order by timestamp asc
 ```
 
-> **Boundary check:** this is a sampled number. At an illustrative 200 scored conversations per release per day, a 90% daily pass rate has a 95% interval of roughly 85% to 93%, so read the trend over several days.
+> **Boundary check:** this number comes from a sample. Say 200 chats per release per day are scored (illustrative). Then a 90% daily pass rate has a 95% interval of about 85% to 93%. So read the trend over several days.
 
 ### Production checklist
 
-- [ ] The system prompt, few-shot examples and output format live in the repository, versioned by content hash. No prompt text lives only in an app setting.
-- [ ] A release manifest pins prompt, model name and version, upgrade policy, parameters, retrieval configuration, tools and guardrails, and its hash is the release ID.
-- [ ] Every trace records the release ID, prompt version, requested model **and** answering model, and token usage, using the current GenAI attribute names.
-- [ ] Evaluation traffic is tagged and excluded from production analytics and from golden-set mining.
-- [ ] Structured outputs (intents, JSON fields, tool arguments) are checked with exact match; free text is checked with calibrated semantic evaluators.
+- [ ] The system prompt, few-shot examples and output format are in the repository, versioned by content hash. No prompt text exists only in an app setting.
+- [ ] A release manifest fixes prompt, model name and version, upgrade rule, parameters, retrieval settings, tools and guardrails. Its hash is the release ID.
+- [ ] Every trace records the release ID, prompt version, requested model **and** answering model, and token use, with the current GenAI field names.
+- [ ] Evaluation traffic is marked. It is left out of production statistics and golden-set collection.
+- [ ] Structured outputs (intents, JSON fields, tool arguments) are checked with exact match. Free text is checked with meaning evaluators that were checked against people.
 - [ ] Each case runs at least three times; consistency is reported alongside pass rate.
 - [ ] The pipeline reports a confidence interval for every pass rate.
-- [ ] A required CI check runs the harness on any change to prompts, release, retrieval or app code, and blocks on the gates.
-- [ ] A nightly run evaluates the **current production release** against the golden set, to catch provider-side and content changes.
-- [ ] All evaluation and app identities use managed identity or workload identity federation; no keys in pipelines.
-- [ ] The deployment's model upgrade policy is a deliberate, recorded choice, with a test plan for every upgrade.
+- [ ] A required CI check runs the harness on any change to prompts, release, retrieval or app code, and blocks when a gate fails.
+- [ ] A nightly run tests the **current production release** on the golden set, to catch changes by the provider and in content.
+- [ ] All evaluation and app accounts use managed identity or workload identity federation. No keys in pipelines.
+- [ ] The model upgrade rule is chosen on purpose and recorded, with a test plan for every upgrade.
 
-> **Mini-challenge:** a pull request only reorders two examples in `prompts/few-shot/policy-examples.v3.jsonl`. The author says running the evaluation is a waste of tokens. Does the GitHub workflow run, does the release ID change, and should the change be evaluated?
+> **Mini-challenge:** a pull request only changes the order of two examples in `prompts/few-shot/policy-examples.v3.jsonl`. The author says running the evaluation wastes tokens. Does the GitHub workflow run? Does the release ID change? Should the change be tested?
 >
 > <details><summary>Answer</summary>
 >
-> Yes to all three. The file is under `prompts/**`, so the workflow runs; the manifest helper hashes the file's bytes, so the release ID changes; and few-shot order is a well-documented sensitivity (Lu and colleagues), so a reorder is a behaviour release.
+> Yes to all three. The file is under `prompts/**`, so the workflow runs. The manifest helper hashes the file's bytes, so the release ID changes. Few-shot order is a well-known cause of changes (Lu and co-authors), so a new order is a new behaviour.
 >
 > </details>
 
 ## War stories
 
-> **War story:** *The temperature-zero snapshot suite.* A team building an internal policy assistant set temperature to 0 and wrote 400 snapshot tests: each stored the exact answer and failed on any difference. After six green weeks, 30% turned red overnight with no code change: a provider serving update had reworded most answers. In a week of tired re-approval, the team also approved the two answers that had genuinely got worse. **Lesson:** snapshot tests on free text measure wording, not correctness. Score meaning with a rubric, run each case several times, and diff verdicts, not strings.
+> **War story:** *The temperature-zero snapshot suite.* A team built an internal policy assistant. They set temperature to 0 and wrote 400 snapshot tests. Each saved the exact answer and failed on any difference.
+>
+> After six green weeks, 30% turned red in one night, with no code change. A provider server update had reworded most answers. In a week of tired re-approval, the team also approved the two answers that had really become worse.
+>
+> **Lesson:** snapshot tests on free text measure wording, not correctness. Score meaning with a rubric, run each case several times, and compare results, not strings.
 
-> **War story:** *Green across the board.* A retail bank's support assistant ran for a month at 99.95% availability and was called the quarter's most reliable service. Meanwhile, a re-index had dropped the newest overdraft policy, and the assistant quoted an old fee to everyone who asked, until a regulator's mystery-shopping exercise found it. **Lesson:** an LLM service can be perfectly available and consistently wrong. Put quality signals (sampled groundedness, thumbs-down rate, per-intent pass rates) on the same dashboard and alerting as the service signals.
+> **War story:** *Green across the board.* A retail bank's support assistant ran for a month at 99.95% availability. People called it the most reliable service of the quarter.
+>
+> But a rebuilt index had dropped the newest overdraft policy. The assistant gave an old fee to everyone who asked. A regulator found it in a test where staff pose as customers.
+>
+> **Lesson:** an LLM service can be fully available and always wrong. Put quality signals on the same dashboard and alerts as the service signals: sampled groundedness, thumbs-down rate and pass rates for each intent.
 
-> **War story:** *The chatbot's answer is the company's answer.* In a widely reported 2024 decision (Moffatt v. Air Canada, British Columbia Civil Resolution Tribunal), an airline argued it shouldn't be bound by incorrect bereavement-fare information its website chatbot had given a customer. The tribunal disagreed and held the airline responsible for the information on its own website, chatbot included. **Lesson:** customers, courts and regulators treat your assistant's answers as your answers. "It's a language model, it sometimes says things" isn't a defence. Evidence that you measured and controlled correctness is.
+> **War story:** *The chatbot's answer is the company's answer.* In a widely reported 2024 decision (Moffatt v. Air Canada, British Columbia Civil Resolution Tribunal), an airline's website chatbot gave a customer wrong information about bereavement fares (cheaper tickets after a family death). The airline argued it should not have to honour it. The tribunal disagreed. It held the airline responsible for all information on its own website, including the chatbot.
+>
+> **Lesson:** customers, courts and regulators treat your assistant's answers as your answers. "It's a language model, it sometimes says things" is not a defence. Proof that you measured and controlled correctness is.
 
 ## Interview corner
 
 **Q1. Why isn't setting temperature to 0 enough to make LLM tests deterministic?**
 
-Three reasons. First, hosted inference isn't bit-exact even with greedy decoding: requests are batched with other traffic, batch shape changes the order of floating-point operations, and near-tie tokens can flip, after which the rest of the answer diverges. Mixture-of-experts routing adds another source. Second, many reasoning models don't accept `temperature` at all, and reasoning tokens are sampled too. Third, the model isn't the only moving part: retrieval results, conversation history, tool outputs, caches and provider-side model upgrades all change the answer. So I design tests for distributions: run each case several times, score meaning with a rubric, and report a pass rate, a consistency rate and a confidence interval.
+There are three reasons.
+
+- Hosted models are not exact, even when they always pick the top token. Requests are batched with other traffic. The batch shape changes the order of floating-point maths. Near-equal tokens can flip, and then the rest of the answer changes. Mixture-of-experts routing adds another cause.
+- Many reasoning models do not accept `temperature` at all, and reasoning tokens are sampled too.
+- The model is not the only moving part. Search results, chat history, tool outputs, caches and provider model upgrades all change the answer.
+
+So I design tests for a spread of results. I run each case several times and score meaning with a rubric. I report a pass rate, a consistency rate and a confidence interval.
 
 **Q2. What's wrong with exact-match or ROUGE tests for a RAG assistant, and where is exact match still the right tool?**
 
-For free text, exact match produces false failures on every paraphrase and can produce false passes when a wrong answer contains the expected substring; in FinPulse's case, 15 of the 17 failures in a 20-prompt suite were correct answers. Lexical metrics like ROUGE reward word overlap, so "you will be charged a 3% fee" scores about 0.93 against "you will not be charged a 3% fee". I use semantic evaluators (Groundedness, Relevance, a correctness rubric with required facts and forbidden claims) calibrated against human labels. Exact match remains right for structured outputs: intent labels, JSON fields, tool names and arguments, amounts, dates and refusal codes.
+For free text, exact match fails every correct rewording. It can also pass a wrong answer that holds the expected words. At FinPulse, 15 of the 17 failures in a 20-prompt suite were correct answers. Word-overlap measures like ROUGE reward shared words. So "you will be charged a 3% fee" scores about 0.93 against "you will not be charged a 3% fee".
+
+I use meaning evaluators: Groundedness, Relevance, and a correctness rubric with required facts and forbidden claims. I check them against human labels. Exact match is still right for structured outputs: intent labels, JSON fields, tool names and arguments, amounts, dates and refusal codes.
 
 **Q3. How does LLMOps differ from MLOps?**
 
-MLOps assumes you own the weights, the training data defines behaviour, outputs are labels or numbers, and inference is deterministic once deployed. In LLMOps you usually rent the model, and behaviour comes from the prompt, retrieved context, tools, parameters and the provider's model version, all of which change independently. Outputs are open-ended language and actions, so the oracle becomes rubrics and groundedness rather than labels. You add a release manifest that versions all of those inputs, a golden set with semantic evaluators, evaluation gates in CI/CD, continuous evaluation on sampled production traffic, GenAI tracing, red teaming against prompt injection, and token cost as a first-class metric. MLOps practices still apply; they're necessary but not sufficient.
+MLOps assumes you own the model weights. The training data decides behaviour, outputs are labels or numbers, and results repeat exactly once deployed.
+
+In LLMOps you usually rent the model. Behaviour comes from the prompt, found context, tools, parameters and the provider's model version. Each of these can change on its own. Outputs are free language and actions. So tests use rubrics and groundedness instead of labels.
+
+You add:
+
+- a release manifest that versions all those inputs;
+- a golden set with meaning evaluators;
+- evaluation gates in CI/CD;
+- continuous evaluation on sampled production traffic;
+- GenAI tracing;
+- red teaming against prompt injection;
+- token cost as a main measure.
+
+MLOps practices still apply. They are needed but not enough.
 
 **Q4. A prompt change improves the intent it targeted but the overall pass rate stays flat. Ship it?**
 
-Not yet. A flat average can hide a lot of movement, so I'd look at the churn: how many cases went fail-to-pass and pass-to-fail, and in which intents. If it fixed 8 dispute cases and broke 11 card-replacement cases, churn is high and the change has a blast radius nobody intended. I'd check whether the net change is statistically distinguishable from noise with a paired test like McNemar's on the discordant cases, read the regressions, and probably split the change so the dispute fix is scoped to dispute questions. I'd also make sure the golden set covers every intent, because the edit's blast radius is wider than the intent it targeted.
+Not yet. An average that does not move can hide many changes. I would look at churn: how many cases went from fail to pass and from pass to fail, and in which intents.
+
+If it fixed 8 dispute cases and broke 11 card-replacement cases, churn is high. The change affects areas nobody meant to change. I would check if the net change is more than chance, using a paired test like McNemar's on the changed cases. I would read the regressions, and probably split the change so the dispute fix applies only to dispute questions. I would also make sure the golden set covers every intent, because an edit can affect more than its target.
 
 ## Check your understanding
 
-**1. A customer asks the same question twice at temperature 0 and gets two different answers. Give two causes that have nothing to do with sampling.**
+**1. A customer asks the same question twice at temperature 0 and gets two different answers. Give two causes that are not sampling.**
 
 <details><summary>Answer</summary>
 
-Batching and floating-point order flipping a near-tie token; a retrieval change between the calls (a re-index, or phrasing that ranks a different chunk first); a provider model upgrade or a model-router choice; a semantic-cache hit from an older release. Any two will do.
+Batching and floating-point order flipping a near-equal token. A search change between the calls (a rebuilt index, or wording that ranks a different chunk first). A provider model upgrade or a model-router choice. A semantic-cache hit from an older release. Any two are enough.
 
 </details>
 
@@ -1489,7 +1654,7 @@ Batching and floating-point order flipping a near-tie token; a retrieval change 
 
 <details><summary>Answer</summary>
 
-Only that it's probably somewhere between about 70% and 97% (the 95% Wilson interval for 18 of 20). That's too wide to decide anything, which is why the golden set grows to hundreds of cases.
+Only that it is probably between about 70% and 97% (the 95% Wilson interval for 18 of 20). That range is too wide to decide anything. That is why the golden set grows to hundreds of cases.
 
 </details>
 
@@ -1497,7 +1662,7 @@ Only that it's probably somewhere between about 70% and 97% (the 95% Wilson inte
 
 <details><summary>Answer</summary>
 
-The deployment name and the model version, yes (plus the upgrade policy). Today's knowledge-base content, no: pin the index name and schema and record a content version on each trace instead. The API key, never; FinPulse uses managed identity, so there isn't one.
+The deployment name and the model version: yes (plus the upgrade rule). Today's knowledge-base content: no. Fix the index name and schema and record a content version on each trace. The API key: never. FinPulse uses managed identity, so there is no key.
 
 </details>
 
@@ -1505,7 +1670,7 @@ The deployment name and the model version, yes (plus the upgrade policy). Today'
 
 <details><summary>Answer</summary>
 
-It fails: the mean clears 4.0, but the pass rate misses 90%. The mean hides the tail. Two ungrounded answers in ten means two customers in ten get an invented fee or window, and only the pass rate exposes them.
+It fails. The mean passes 4.0, but the pass rate misses 90%. The mean hides the worst cases. Two answers in ten are not grounded, so two customers in ten get an invented fee or time limit. Only the pass rate shows them.
 
 </details>
 
@@ -1513,19 +1678,19 @@ It fails: the mean clears 4.0, but the pass rate misses 90%. The mean hides the 
 
 <details><summary>Answer</summary>
 
-Exact match. Tool arguments are structured, so `==` is faster, cheaper and more reliable than a judge. Save judges for language, and keep deterministic checks for structure.
+Exact match. Tool arguments have a fixed structure, so `==` is faster, cheaper and more reliable than a judge. Use judges for language, and exact checks for structure.
 
 </details>
 
 ## Key takeaways
 
-1. **An LLM app is a call-centre agent, not a vending machine.** Test it by sampling conversations and scoring meaning against a rubric, again after every change.
-2. **Non-determinism has many sources**: sampling, batching and floating-point order, provider upgrades and routing, and your own retrieval, history, tools and caches. Temperature 0 doesn't remove them.
-3. **Prompts are fragile and global.** A one-line edit is a behaviour release with a blast radius across intents.
-4. **Exact match is for structure, semantics is for language.** Free-text oracles need rubrics, groundedness and human calibration.
-5. **Vibes can't gate a release.** 18 of 20 passing is consistent with anything from about 70% to 97%.
-6. **Version the whole behaviour.** Prompt, model and version, parameters, retrieval config, tools and guardrails go into a release manifest whose hash is stamped on every trace.
-7. **Climb the maturity model one level at a time**: measured, gated, observed, then governed. Level 2 before broad launch.
+1. **An LLM app is a call-centre worker, not a vending machine.** Test it by sampling chats and scoring meaning with a rubric, again after every change.
+2. **Non-determinism has many sources:** sampling, batching and floating-point order, provider upgrades and routing, and your own search, history, tools and caches. Temperature 0 does not remove them.
+3. **Prompts are fragile and affect everything.** A one-line edit is a release that can affect many intents.
+4. **Exact match is for structure, meaning checks are for language.** Tests for free text need rubrics, groundedness and checks against people.
+5. **Vibes cannot gate a release.** 18 of 20 passing can mean anything from about 70% to 97%.
+6. **Version the whole behaviour.** Prompt, model and version, parameters, search settings, tools and guardrails go into a release manifest. Its hash is put on every trace.
+7. **Climb the maturity model one level at a time:** measured, gated, observed, then governed. Reach Level 2 before a wide launch.
 
 ## Sources
 

@@ -2,16 +2,71 @@
 title: The FinPulse AI story and cross-link map
 track: LLMOps and AI Evaluation
 date: 2026-12-02
-summary: The premise, cast, crisis map and LLMOps lifecycle behind a story-driven masterclass on evaluating, shipping, monitoring, securing and governing LLM applications and agents, plus a map of where every related topic lives on this site.
+summary: The background, people, list of crises and LLMOps lifecycle for a course told as a story. It covers testing, releasing, monitoring, securing and governing LLM apps and agents. It also maps where every related topic lives on this site.
 ---
 
 ## In short
 
-This track teaches **LLMOps and AI evaluation**: how to prove that an LLM application or agent is good enough to ship, keep proving it after every change, and catch it when it quietly gets worse. It covers golden datasets, RAG and agent evaluation, LLM-as-a-judge, evaluation gates in CI/CD, tracing and drift, guardrails and red teaming, AI FinOps, and the governance evidence regulators and enterprise customers now ask for. It's taught through one story. You're the new principal LLMOps architect at **FinPulse AI**, a US fintech that has just shipped a customer-facing assistant and an autonomous agent, both tested on vibes.
+This track teaches **LLMOps and AI evaluation**. LLMOps (large language model operations) means running AI apps safely after you build them. Evaluation means testing how good their answers are.
 
-This track is the **authority on evaluation and LLMOps for the whole site**. Other tracks build things: the RAG and LLM Applications track builds retrieval pipelines, the Azure AI Playbook builds a first Azure AI app, the Agentic SDLC track builds coding agents. When any of them needs to answer "is it good, and how do we know?", they link here. This page maps exactly where each of those topics lives, and what this track explains once so the others don't have to.
+You will learn to:
 
-Every chapter follows the same loop: a production AI crisis, the mechanism under the hood, the boundaries and anti-patterns, the metrics with worked numbers, and the Azure implementation in Python, C#, APIM policy XML and pipeline YAML. You'll finish able to design an evaluation strategy on a whiteboard, defend every threshold with a number, and explain to a CFO, a regulator or an interview panel why "it looked fine when I tried it" isn't evidence.
+- prove that an LLM app or agent (a program where the AI can use tools) is good enough to release;
+- keep proving it after every change;
+- notice when it slowly gets worse.
+
+The topics are:
+
+- golden datasets (checked test cases with known good answers);
+- testing RAG (the AI reads your documents before it answers) and agents;
+- LLM-as-a-judge (one model grades another model);
+- evaluation gates in CI/CD (the automatic build and release pipeline);
+- tracing and drift (slow change over time);
+- guardrails (safety filters) and red teaming (attacking your own system to find weak points);
+- AI FinOps (managing AI cost);
+- the governance proof that regulators and large customers now ask for.
+
+One story teaches all of it. You are the new principal LLMOps architect at **FinPulse AI**, a US fintech (finance technology company). It has just released two things: an assistant for customers and an agent that acts on its own. Both were tested only by "trying it and seeing".
+
+This track is the **authority on evaluation and LLMOps for the whole site**. Other tracks build things:
+
+- the RAG and LLM Applications track builds retrieval (document search) pipelines;
+- the Azure AI Playbook builds a first Azure AI app;
+- the Agentic SDLC track builds coding agents.
+
+Sometimes they need to answer "is it good, and how do we know?". Then they link here. This page shows where each topic lives. It also shows what this track explains once, so the other tracks do not have to.
+
+Every chapter follows the same steps:
+
+1. A problem with AI in production (the live system).
+2. How it works inside.
+3. The limits and the common mistakes.
+4. The measures, with worked numbers.
+5. How to build it on Azure, in Python, C#, APIM policy XML and pipeline YAML.
+
+At the end, you can do three things:
+
+- design an evaluation plan on a whiteboard;
+- defend every threshold (pass mark) with a number;
+- explain to a CFO, a regulator or interviewers why "it looked fine when I tried it" is not proof.
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| LLM | Large language model, the AI that writes text |
+| Prompt | The instructions and question you send to the model |
+| Token | A small piece of text. Models count and charge by tokens. |
+| RAG | The system finds documents first. Then the model answers from them. |
+| Agent | An AI program that can call tools and take actions |
+| Golden set | Checked test cases with known good answers |
+| Gate | A pipeline step that stops a release when scores are low |
+| Judge | A model that grades another model's answer |
+| Groundedness | How well the documents support the answer |
+| Trace | A record of everything that happened for one request |
+| Guardrail | A control that blocks unsafe input or output |
+| Jailbreak | A trick that makes the model break its rules |
+| Production | The live system that real customers use |
 
 ## Launch week: twenty prompts and a green dashboard
 
@@ -19,15 +74,27 @@ Every chapter follows the same loop: a production AI crisis, the mechanism under
 
 You've been at FinPulse for seventy minutes. Your badge works, your laptop doesn't, and Sunil Phatak, the customer success lead, is already standing at your desk with two screenshots on his phone.
 
-"Same question," he says. "Two customers, eleven minutes apart."
+You have been at FinPulse for seventy minutes. Your entry badge works, but your laptop does not. Sunil Phatak, the customer success lead, is already at your desk. He has two screenshots on his phone.
 
-Both customers asked Pulse Assist, FinPulse's new AI assistant, whether they could still dispute a card charge from ten weeks ago. The first was told yes, disputes are accepted within 120 days of the statement date. The second was told no, the window is 60 days, and was advised to "contact your bank". FinPulse *is* the bank, as far as that customer is concerned. The cardholder agreement says 120 days for that card.
+Two customers asked Pulse Assist, FinPulse's new AI assistant, the same thing. Can they still dispute (officially question) a card charge from ten weeks ago?
 
-"We launched on Thursday," Sunil says. "I've had forty-one tickets like this. My team has stopped trusting it, and my team is supposed to be the ones recommending it."
+- The first customer was told yes. Disputes are accepted within 120 days of the statement date.
+- The second was told no. The limit is 60 days, and they should "contact your bank".
 
-You open the configuration. Temperature 0.9, inherited from a prototype. The retriever returns the top five chunks, and two near-identical policy pages, one current and one from a superseded card product, swap places in the ranking depending on tiny differences in how the question is phrased. Every answer is a fresh sample from a probability distribution over a slightly different context. Nothing is *broken*. It's working exactly as built.
+For that customer, FinPulse *is* the bank. The cardholder agreement says 120 days for that card.
 
-Here's how one question becomes two answers:
+"We launched on Thursday," Sunil says. "I have had forty-one tickets like this. My team does not trust it any more. And my team should be recommending it."
+
+You open the settings.
+
+- Temperature (how random the answers are) is 0.9. It was copied from an early test version.
+- The retriever (the part that searches documents) returns the top five chunks (small pieces of documents).
+- Two policy pages are almost the same. One is current. One belongs to an old card product that was replaced.
+- Small changes in the wording of a question change which page ranks higher.
+
+So every answer is picked with some chance, from slightly different documents. Nothing is *broken*. The system works exactly as it was built.
+
+This is how one question gets two answers:
 
 ```mermaid
 sequenceDiagram
@@ -50,94 +117,115 @@ sequenceDiagram
   Note over PA,M: Nobody recorded which chunks were sent or which prompt version answered
 ```
 
-That last note is the real problem. The logs don't hold the retrieved chunks, the prompt version or the model version, so you only know *why* because you reproduced it by hand.
+That last note is the real problem. The logs do not keep the chunks, the prompt version or the model version. So you only know *why* because you repeated the problem yourself.
 
 ### Tuesday, 14:00: the test suite that failed correct answers
 
-Kedar Athavale, the AI engineer who built and shipped Pulse Assist, comes to find you on Tuesday. He looks like someone who hasn't slept since Thursday, because he hasn't.
+On Tuesday, Kedar Athavale comes to find you. He is the AI engineer who built and released Pulse Assist. He has not slept since Thursday, and he looks very tired.
 
-"I tested it," he says, before you've asked. "Twenty prompts. I tried every one of them myself in the playground, the answers were right, and Vasudha signed it off." He's telling the truth. There was no evaluation process at FinPulse. Nobody asked him for one. Twenty hand-tried prompts was the process.
+"I tested it," he says, before you ask. "Twenty prompts. I tried each one myself in the playground (a test screen). The answers were right, and Vasudha approved it."
 
-Over the weekend Kedar wrote an automated test suite: his twenty prompts, each with an expected answer, compared by exact string match. He shows you the result. Seventeen of twenty fail.
+He is telling the truth. FinPulse had no evaluation process. Nobody asked him for one. Trying twenty prompts by hand was the whole process.
 
-You read the failures together. Fifteen of the seventeen are correct answers phrased differently: "You have 120 days" versus "Disputes can be raised up to 120 days after the statement date". Two are genuinely wrong. Exact match can't tell those groups apart, so the suite is useless in both directions: it cries wolf on fifteen good answers, and it would happily pass a wrong answer that happened to share the expected wording.
+At the weekend, Kedar wrote an automatic test suite (a set of tests). It has his twenty prompts, each with an expected answer. It compares them by exact string match (every character must be the same). He shows you the result. Seventeen of twenty fail.
+
+You read the failures together.
+
+- Fifteen of the seventeen are correct answers in different words. One says "You have 120 days". The other says "Disputes can be raised up to 120 days after the statement date".
+- Two are really wrong.
+
+Exact match cannot tell these two groups apart. So the suite does not help at all. It reports errors on fifteen good answers. It would also pass a wrong answer that used the expected words.
 
 "So tests don't work for LLMs," Kedar says.
 
-"Exact-match tests don't work for free text," you say. "The fix isn't fewer tests. It's tests that grade meaning, grounding and safety, and exact match only for the things that really are exact: amounts, dates, account IDs." That's [Chapter 1](#llmops-why).
+"Exact-match tests do not work for free text," you say. "The answer is not fewer tests. We need tests that score meaning, grounding (support in the documents) and safety. Use exact match only for things that are really exact: amounts, dates, account IDs." That is [Chapter 1](#llmops-why).
 
-> **Aha!** Kedar didn't skip testing. He used the only kind of testing FinPulse had, the kind built for deterministic software. An LLM application is a probabilistic system sitting on top of a changing knowledge base. It needs statistical evidence over many cases, not a pass or fail on twenty.
+> **Aha!** Kedar did not skip testing. He used the only kind of testing FinPulse had. That kind was made for deterministic software (the same input always gives the same output). An LLM app is different. Its output changes by chance, and its documents change too. It needs proof from many cases, not pass or fail on twenty.
 
 ### Wednesday: green dashboards, red customers
 
-On Wednesday morning Mukesh Padhye, the SRE and observability lead, puts his monitoring dashboard on the big screen. Every tile is green. Availability 99.97%. p95 latency 2.1 seconds. Error rate 0.02%. "From where I sit," he says, "we've had a perfect launch."
+On Wednesday morning, Mukesh Padhye shows his monitoring dashboard on the big screen. He leads SRE (keeping services running) and observability (seeing what the system does). Every tile is green.
 
-Sunil, at the back of the room, has sixty-three tickets now.
+- Availability (time the service is up): 99.97%.
+- p95 latency (95 of 100 requests are faster than this): 2.1 seconds.
+- Error rate: 0.02%.
 
-Both of them are right. Mukesh's dashboards measure what web services fail at: errors, timeouts, slowness. An LLM application fails in a new way. It returns HTTP 200, on time, with a fluent, confident, wrong answer. There's no groundedness score and no thumbs-down rate, so the quality signal exists only in Sunil's inbox.
+"From my side," he says, "the launch was perfect."
 
-Vasudha Pendse, VP Engineering and head of the AI platform, asks the question that opens every chapter of this track: "Is it good?"
+Sunil, at the back of the room, now has sixty-three tickets.
 
-Nobody can answer with a number. There's no labelled test set, no baseline, no score. "It's mostly good" is the best anyone offers, and "mostly" is doing a lot of work for a product that tells people what they can do with their money.
+Both of them are right. Mukesh's dashboards measure the usual failures of web services: errors, timeouts and slowness. An LLM app can fail in a new way. It returns HTTP 200 (success), on time, with a smooth, confident, wrong answer. There is no groundedness score and no thumbs-down rate. So only Sunil's inbox shows the quality problem.
+
+Vasudha Pendse is VP Engineering and head of the AI platform. She asks the question that starts every chapter of this track: "Is it good?"
+
+Nobody can answer with a number. There is no labelled test set (cases marked with correct answers). There is no baseline (starting score to compare with). There is no score. The best answer anyone gives is "It is mostly good". "Mostly" is not enough for a product that tells people what they can do with their money.
 
 ### Thursday, 16:00: "Can we turn on the agent?"
 
-On Thursday afternoon Shantanu Gokarn, the CEO, joins the stand-up. He's had a good week with investors. Pulse Assist is in the press release, and **Pulse Agent**, the autonomous agent that will file disputes and change card limits on the customer's behalf, is supposed to leave pilot next month.
+On Thursday afternoon, Shantanu Gokarn, the CEO, joins the short daily meeting. He has had a good week with investors. The press release names Pulse Assist. It also names **Pulse Agent**, which will file disputes and change card limits for the customer. It should leave pilot (small trial) next month.
 
 "Can we turn on the agent for everyone?" he asks.
 
-The room goes quiet. Pulse Agent shares Pulse Assist's untested prompts and retriever, plus tools that move money. Archana Wagle, the security and red-team lead, says what everyone's thinking: "If the assistant can't agree with itself about a dispute window, I don't want the agent *filing* disputes yet."
+Nobody speaks. Pulse Agent uses the same untested prompts and retriever as Pulse Assist. It also has tools that move money. Archana Wagle leads security and the red team (the people who attack the system to test it). She says what everyone is thinking: "The assistant cannot even agree with itself about a dispute time limit. I do not want the agent *filing* disputes yet."
 
-You give Shantanu the honest version. "Not until we can measure it. Give us a golden set, a gate and a trace for every answer. Then we'll turn it on with numbers instead of hope."
+You give Shantanu the honest answer. "Not until we can measure it. Give us a golden set, a gate and a trace for every answer. Then we will turn it on with numbers, not hope."
 
-Shantanu asks only one follow-up: "How long?" "The first gate in four weeks. The whole platform in eight months." 
+Shantanu asks only one more question: "How long?" "The first gate in four weeks. The whole platform in eight months." 
 
-Here's the week as it will be remembered:
+This is the week that people will remember:
 
 ```mermaid
 timeline
   title Launch week at FinPulse
   Monday : Same dispute question, two answers : No trace of what was retrieved
   Tuesday : Exact-match suite fails 15 correct answers : 20 hand-tried prompts were the whole process
+  Tuesday : Exact-match suite fails 15 correct answers : Trying 20 prompts by hand was the whole process
   Wednesday : Every SRE tile green : 63 tickets in the support queue
-  Thursday : The CEO asks to switch on Pulse Agent : The answer is not until we can measure
   Friday : Three rules on the whiteboard
 ```
 
 ### Friday: what you write on the whiteboard
 
-On Friday you get everyone who matters into one room: Vasudha, Kedar, Lata Inamdar who's just been named evaluation and quality lead, Mukesh, Archana, Sunil, Rohini Tambe the CFO, and Prashant Dhamdhere, head of compliance and AI governance.
+On Friday, you bring the important people into one room:
 
-You draw Pulse Assist and Pulse Agent as you understand them after four days. Half the arrows end in question marks. Then you write three lines underneath.
+- Vasudha and Kedar;
+- Lata Inamdar, just named evaluation and quality lead;
+- Mukesh, Archana and Sunil;
+- Rohini Tambe, the CFO;
+- Prashant Dhamdhere, head of compliance (following laws and rules) and AI governance.
 
-> 1. **Measure, don't feel.** No prompt, model, retriever or tool change reaches production without a score against a versioned golden set, and a gate that can say no.
-> 2. **Grade the evidence, not the string.** Score meaning, grounding, task success and safety. Use exact match only for things that really are exact.
-> 3. **Every answer leaves a trace.** Prompt version, model version, retrieved chunks, tool calls, tokens and scores, linked by one ID, with no card numbers in it.
+You draw Pulse Assist and Pulse Agent as you understand them after four days. Half of the arrows end in question marks. Then you write three rules below the drawing.
 
-Mukesh adds a fourth in the corner, smaller: **Production is the biggest eval set you'll ever have.** "Sixty-three tickets is a labelled dataset," he says. "We just weren't collecting it."
+> 1. **Measure, don't feel.** Every prompt, model, retriever or tool change needs a score before it reaches production. The score uses a versioned golden set (each version is saved). A gate can say no.
+> 2. **Grade the evidence, not the string.** Score meaning, grounding, task success and safety. Use exact match only for things that are really exact.
+> 3. **Every answer leaves a trace.** One ID links the prompt version, model version, chunks, tool calls, tokens and scores. It holds no card numbers.
 
-Lata raises her hand. "Before we start: we have zero labelled test cases. Human labelling at the quality compliance wants would take months."
+Mukesh adds a smaller fourth rule in the corner: **Production is the biggest eval set you'll ever have.** (Eval is short for evaluation.) "Sixty-three tickets is a labelled dataset," he says. "We just were not collecting it."
 
-That's week 2's problem. You write it on the board and draw a box around it.
+Lata raises her hand. "Before we start: we have zero labelled test cases. Compliance wants high quality. Labelling by people at that quality would take months."
 
-> **Watch out!** Kedar appears throughout this track, most visibly in the first and sixth chapters, because he shipped the release and, later, merged the prompt edit. He doesn't appear as the villain. FinPulse had no golden set, no gate and no registry. A system that lets one engineer ship an untested prompt to a million customers is the problem. Fix the system, and the next engineer can't make the same mistake.
+That is the problem for week 2. You write it on the board and draw a box around it.
+
+> **Watch out!** You will see Kedar often in this track, mostly in the first and sixth chapters. He released the app and, later, merged a prompt edit. He is not the bad person in this story. FinPulse had no golden set, no gate and no registry (a list of versions). The real problem is a system that lets one engineer release an untested prompt to a million customers. Fix the system. Then the next engineer cannot make the same mistake.
 
 ## The premise
 
 ### What FinPulse AI is
 
-FinPulse AI is a US fintech. It offers debit and credit cards, a spending account, card controls and a budgeting app, all mobile-first. It's eight years old, regulated through its partner bank, and about to expand into the EU. Its AI story is the one most enterprises are living through right now: two LLM products shipped quickly because competitors had shipped theirs, with the operational discipline still to come.
+FinPulse AI is a US fintech. It offers debit and credit cards, a spending account, card controls and a budgeting app. All of them are made for mobile first. It is eight years old and regulated through its partner bank. It will soon expand into the EU.
+
+Its AI story is common in companies today. It released two LLM products quickly, because competitors had released theirs. The careful ways of working have not arrived yet.
 
 | Part of the estate | What it is | Why it matters to LLMOps |
 |---|---|---|
-| **Pulse Assist** | A customer-facing assistant in the app and on the web. It answers account, card and policy questions using RAG over policy documents, fee schedules, cardholder agreements and help articles | Wrong but fluent answers about money; the source of the first evaluation crises |
-| **Pulse Agent** | An autonomous agent that disputes transactions and updates card limits through tools such as `get_transactions`, `create_dispute` and `update_card_limit` | It acts, not just answers; trajectories, tool choice and excessive agency all need scoring |
-| **Knowledge base** | Policy and product documents indexed in Azure AI Search (now branded "Foundry IQ (Azure AI Search)" on Microsoft Learn) | Stale or superseded documents cause confident wrong answers |
-| **Models** | Azure OpenAI deployments in Microsoft Foundry: a flagship GPT-5.x deployment at launch, later GPT-6.x | Model upgrades change behaviour; version pinning and regression gates matter |
-| **Platform** | Container Apps for the APIs, Application Insights `appi-finpulse`, and, later, the APIM AI gateway `apim-finpulse` in front of Foundry project `finpulse-prod` | Where telemetry, guardrails, token limits and caching live |
-| **Customers** | Retail cardholders, plus small-business accounts and a few enterprise partners that embed FinPulse cards | Multi-tenant cost, abuse and evidence demands |
+| **Pulse Assist** | An assistant for customers in the app and on the web. It answers account, card and policy questions. It uses RAG over policy documents, fee lists, cardholder agreements and help articles. | Wrong but smooth answers about money. It caused the first evaluation crises. |
+| **Pulse Agent** | An agent that acts on its own. It disputes transactions and updates card limits. It uses tools such as `get_transactions`, `create_dispute` and `update_card_limit`. | It acts, not only answers. We must score its path, its tool choice and excessive agency (too much power to act). |
+| **Knowledge base** | Policy and product documents indexed in Azure AI Search (now branded "Foundry IQ (Azure AI Search)" on Microsoft Learn) | Old or replaced documents cause confident wrong answers |
+| **Models** | Azure OpenAI deployments in Microsoft Foundry: a flagship (top) GPT-5.x deployment at launch, later GPT-6.x | Model upgrades change behaviour. Fixed versions and repeat tests matter. |
+| **Platform** | Container Apps for the APIs, Application Insights `appi-finpulse` and, later, the APIM AI gateway `apim-finpulse` in front of Foundry project `finpulse-prod` | Telemetry (monitoring data), guardrails, token limits and caching (saved answers) live here |
+| **Customers** | Card users, plus small-business accounts and a few large partner companies that build FinPulse cards into their products | Cost, misuse and proof are needed for each tenant (separate customer organisation) |
 
-FinPulse's numbers, all illustrative:
+These are FinPulse's numbers. They are all illustrative (examples):
 
 | Measure | Value |
 |---|---|
@@ -150,16 +238,25 @@ FinPulse's numbers, all illustrative:
 
 ### Why evaluation needs one home
 
-Before this track, evaluation on this site lived in many places. The Azure AI Playbook shows a first accuracy gate and a first Foundry evaluation. The Agentic SDLC track evaluates coding agents with golden tasks and a judge rubric. The RAG and LLM Applications track measures retrieval as it builds the pipeline. The Security track writes a red-team test plan. Each one is right for its context, and each one measures slightly differently.
+Before this track, evaluation was spread over many places on this site:
 
-FinPulse in launch week was the same: Kedar's exact-match suite, Mukesh's uptime tiles and Sunil's ticket count each measured something, and none agreed on what "good" means. The fix for both is the same. **Define the metrics, thresholds and gates once, centrally, and let every builder link to them.** This track owns the *how good* and the *how do we know*; the other tracks own the *how to build*.
+- The Azure AI Playbook shows a first accuracy gate and a first Foundry evaluation.
+- The Agentic SDLC track tests coding agents with golden tasks and a judge rubric (scoring guide).
+- The RAG and LLM Applications track measures document search while it builds the pipeline.
+- The Security track writes a red-team test plan.
+
+Each one is right for its own case. Each one measures a little differently.
+
+FinPulse in launch week was the same. Kedar had an exact-match suite. Mukesh had uptime tiles. Sunil had a ticket count. Each measured something, but they did not agree on what "good" means.
+
+The fix for both is the same. **Define the measures, thresholds and gates once, in one place, and let every builder link to them.** This track owns *how good* and *how do we know*. The other tracks own *how to build*.
 
 ### What this track is not
 
-- **Not a RAG-building course.** You won't learn chunking, hybrid search or reranking here, only how to *measure* them. The RAG and LLM Applications track builds; this track judges. Start at [the DocuMind AI story](#rag-story) if you need to build first.
-- **Not an observability or SRE course.** SLOs, burn rates, KQL depth and incident command belong to the [Observability and SRE track](#sre-story). Here you'll learn the LLM-specific signals.
-- **Not a security course.** Prompt injection mechanics and the OWASP Top 10 for LLM Applications live in [Security Ch 8](#sec-owasp-llm). This track measures attacks: attack success rate, red-team cadence and guardrail effectiveness.
-- **Not legal advice.** The EU AI Act and ISO/IEC 42001 appear because they force engineering decisions: logs, lineage, risk tiers and evaluation evidence. Prashant's lawyers still have the final word.
+- **Not a RAG-building course.** You will not learn chunking (cutting documents), hybrid search or reranking (sorting results again) here. You learn only how to *measure* them. The RAG and LLM Applications track builds them, and this track scores them. If you need to build first, start at [the DocuMind AI story](#rag-story).
+- **Not an observability or SRE course.** SLOs (service targets), burn rates (how fast you use your error allowance), deep KQL (Azure query language) and incident management belong to the [Observability and SRE track](#sre-story). Here you learn the signals special to LLMs.
+- **Not a security course.** [Security Ch 8](#sec-owasp-llm) explains how prompt injection (hidden instructions that trick the model) works, and the OWASP Top 10 for LLM Applications. This track measures attacks: attack success rate, how often the red team runs, and how well guardrails work.
+- **Not legal advice.** The EU AI Act and ISO/IEC 42001 appear because they force engineering decisions. These are logs, lineage (where data and results came from), risk levels and evaluation proof. Prashant's lawyers still make the final decision.
 
 ## Meet the cast
 
@@ -167,52 +264,52 @@ Each person has one fixed role on every page of this track.
 
 | Who | Role | Where they shine | What they care about |
 |---|---|---|---|
-| **Shantanu Gokarn** | CEO | The launch-week question "can we turn on the agent?"; the board update in month 8 | Shipping AI that customers and partners trust, without a headline |
-| **Vasudha Pendse** | VP Engineering and head of the AI platform | Funding the evaluation platform; the "no gate, no merge" rule ([Ch 6](#llmops-cicd-gates)) | One platform every team uses, instead of ten home-made ones |
-| **Kedar Athavale** | AI engineer who shipped the "vibes-tested" release | The 20-prompt launch ([Ch 1](#llmops-why)); the unreviewed prompt edit ([Ch 6](#llmops-cicd-gates)); later the strongest advocate of the eval gate | Never shipping blind again, and making sure nobody else has to |
-| **Lata Inamdar** | Evaluation and quality lead; owns the golden sets and the human annotators | Building `pulse-golden-v3` ([Ch 2](#llmops-golden-datasets)); the judge calibration that takes kappa from 0.31 to 0.72 ([Ch 4](#llmops-llm-judge)) | Labels people can trust, and judges that agree with them |
-| **Mukesh Padhye** | SRE and observability lead | Tracing, TTFT and drift alerts ([Ch 7](#llmops-telemetry)); the feedback flywheel | Dashboards that turn red when customers are unhappy, not only when servers are |
-| **Archana Wagle** | Security and red-team lead | The jailbreak and indirect injection incidents, and the 14% attack success rate ([Ch 8](#llmops-guardrails)) | An attack success rate under 2%, measured every week, not once a year |
-| **Rohini Tambe** | CFO | The $120K weekend token bill ([Ch 9](#llmops-finops)) | Cost per resolved conversation, per tenant, every morning |
-| **Prashant Dhamdhere** | Head of compliance and AI governance; owns the EU AI Act and ISO/IEC 42001 work | Risk tiers, audit trail and lineage ([Ch 10](#llmops-governance)) | Evidence that exists before anyone asks for it |
+| **Shantanu Gokarn** | CEO | The launch-week question "can we turn on the agent?"; the board update in month 8 | Releasing AI that customers and partners trust, with no bad news in the press |
+| **Vasudha Pendse** | VP Engineering and head of the AI platform | Paying for the evaluation platform; the "no gate, no merge" rule ([Ch 6](#llmops-cicd-gates)) | One platform every team uses, not ten home-made ones |
+| **Kedar Athavale** | AI engineer who made the release tested only by trying it | The 20-prompt launch ([Ch 1](#llmops-why)); the prompt edit nobody reviewed ([Ch 6](#llmops-cicd-gates)); later the strongest supporter of the eval gate | Never releasing without tests again, and helping others avoid it too |
+| **Lata Inamdar** | Evaluation and quality lead. Owns the golden sets and the people who label data. | Building `pulse-golden-v3` ([Ch 2](#llmops-golden-datasets)). Tuning the judge so that kappa (an agreement score) goes from 0.31 to 0.72 ([Ch 4](#llmops-llm-judge)). | Labels people can trust, and judges that agree with them |
+| **Mukesh Padhye** | SRE and observability lead | Tracing, TTFT (time to first token) and drift alerts ([Ch 7](#llmops-telemetry)); the feedback loop | Dashboards that turn red when customers are unhappy, not only when servers are |
+| **Archana Wagle** | Security and red-team lead | The jailbreak and indirect injection (instructions hidden in a document) incidents, and the 14% attack success rate ([Ch 8](#llmops-guardrails)) | An attack success rate under 2%, measured every week, not once a year |
+| **Rohini Tambe** | CFO | The $120K token bill for one weekend ([Ch 9](#llmops-finops)) | Cost per resolved (solved) conversation, per tenant, every morning |
+| **Prashant Dhamdhere** | Head of compliance and AI governance. Owns the EU AI Act and ISO/IEC 42001 work. | Risk levels, audit trail (record for checkers) and lineage ([Ch 10](#llmops-governance)) | Proof that exists before anyone asks for it |
 | **Sunil Phatak** | Customer success lead | Brings the complaints that start Chapters 1, 3 and 7 | Customers who get the right answer the first time |
-| **You** | FinPulse's new principal LLMOps architect | Every chapter | Evidence over opinion, and gates that make the right thing the easy thing |
+| **You** | FinPulse's new principal LLMOps architect | Every chapter | Proof over opinion, and gates that make the right action the easy action |
 
-And the people outside FinPulse, all described by role:
+These are the people outside FinPulse. The story names them by role only:
 
 | Who | Role in the story |
 |---|---|
-| **A compliance reviewer** | One of Prashant's team, who disagrees with the GPT judge on 61 of 200 answers in month 2 |
-| **The annotators** | A small team Lata trains to label answers against a rubric |
-| **An enterprise partner bank** | Asks for ISO/IEC 42001 evidence before renewing its contract in month 8 |
-| **One scraping tenant** | A small-business account whose integration hammers Pulse Assist over a weekend in month 7 |
-| **An external red team** | Engaged in month 6 to attack Pulse Agent with the same tools FinPulse's own team now uses |
+| **A compliance reviewer** | One of Prashant's team. In month 2, this person disagrees with the GPT judge on 61 of 200 answers. |
+| **The annotators** | A small team. Lata trains them to label answers with a rubric. |
+| **An enterprise partner bank** | In month 8, asks for ISO/IEC 42001 proof before it renews its contract |
+| **One scraping tenant** | A small-business account. In month 7, its software sends a flood of requests to Pulse Assist over a weekend. |
+| **An external red team** | Hired in month 6 to attack Pulse Agent. It uses the same tools that FinPulse's own team now uses. |
 
 ## The crisis map
 
-Every chapter opens with a production AI crisis. Here's the whole map, in story order:
+Every chapter starts with an AI crisis in production. This is the full list, in story order:
 
 | Ch | Stage | The production AI crisis | What it forces |
 |---|---|---|---|
-| [1](#llmops-why) | Launch week | The release passed "vibes" testing in dev with 20 hand-tried prompts, then fails in production. The same question gets different answers. An exact-match test suite flags correct answers as failures. | Why DevOps and MLOps break for LLMs; non-determinism; the evaluation pyramid; what to measure |
-| [2](#llmops-golden-datasets) | Week 2 | Zero labelled test cases, and human annotation would take months. A synthetic set leaks into the prompt's few-shot examples. | Golden sets, synthetic generation, contamination checks, dataset versioning, `pulse-golden-v3` |
-| [3](#llmops-rag-eval) | Month 1 | A stale fee policy is retrieved and the answer is confidently wrong. Nobody can tell whether the retriever or the generator failed. | The RAG triad, Recall@K, MRR, NDCG, groundedness, and retrieval-vs-generation diagnosis |
-| [4](#llmops-llm-judge) | Month 2 | The GPT judge prefers longer answers and its own model family. Judge scores disagree with compliance reviewers: Cohen's kappa 0.31. | Judge design, rubrics, bias mitigation, human calibration, kappa from 0.31 to 0.72 |
-| [5](#llmops-agent-eval) | Month 3 | Pulse Agent reaches the right refund once in 7 tool calls but loops on `get_transactions`. Another run picks the wrong card. | Trajectory evaluation, tool-call accuracy, task completion, efficiency and agent safety |
-| [6](#llmops-cicd-gates) | Month 4 | A model upgrade silently breaks 30% of production answers. A prompt edit is merged with no eval gate. There's no prompt registry. | Prompt and model registries, eval gates in CI/CD, shadow and canary rollouts, rollback |
-| [7](#llmops-telemetry) | Month 5 | Card numbers appear in trace logs. TTFT degrades unnoticed. Embedding drift appears after a new product launch, and thumbs-down feedback is ignored. | OpenTelemetry GenAI tracing, redaction, TTFT and TPOT, drift detection, the feedback flywheel |
-| [8](#llmops-guardrails) | Month 6 | A jailbreak makes Pulse Agent waive a fee. An indirect prompt injection arrives in an uploaded statement. A red team finds a 14% attack success rate. | Guardrail layers, Prompt Shields, the AI Red Teaming Agent, ASR gates |
-| [9](#llmops-finops) | Month 7 | A $120K weekend token bill: a retry loop plus one tenant's scraping. No semantic cache and no per-tenant token limits. | Token limits, semantic caching, model routing, prompt caching, cost per resolved conversation |
-| [10](#llmops-governance) | Month 8 | EU expansion triggers EU AI Act questions. A partner bank asks for ISO/IEC 42001 evidence. No model risk tiers, no audit trail, no lineage. | Risk tiers, the model and agent register, lineage, audit evidence, NIST AI RMF, ISO/IEC 42001 and EU AI Act mapping |
-| [I–III](#llmops-interview-tier1) | Any time | The interview loop for FinPulse's next LLMOps hire, and for yours | Three tiers of questions with model answers and follow-ups |
+| [1](#llmops-why) | Launch week | The release passed an informal "vibes" test in dev (the developer system) with 20 prompts tried by hand. Then it fails in production. The same question gets different answers. An exact-match test suite marks correct answers as failures. | Why DevOps and MLOps (operations for machine learning) do not work well for LLMs; non-determinism (answers that change); the evaluation pyramid; what to measure |
+| [2](#llmops-golden-datasets) | Week 2 | There are no labelled test cases, and labelling by people would take months. A synthetic (machine-made) set leaks into the prompt's few-shot examples (sample answers in the prompt). | Golden sets, synthetic data, contamination (leak) checks, dataset versions, `pulse-golden-v3` |
+| [3](#llmops-rag-eval) | Month 1 | The search finds an old fee policy, and the answer is confidently wrong. Nobody can tell if the retriever or the generator (the model that writes) failed. | The RAG triad (three checks), Recall@K, MRR, NDCG, groundedness, and finding which part failed |
+| [4](#llmops-llm-judge) | Month 2 | The GPT judge prefers longer answers and models from its own family. Its scores disagree with compliance reviewers: Cohen's kappa 0.31. | Judge design, rubrics, reducing bias (unfair preference), checking against people, kappa from 0.31 to 0.72 |
+| [5](#llmops-agent-eval) | Month 3 | Pulse Agent gets the right refund once in 7 tool calls, but repeats `get_transactions` in a loop. Another run picks the wrong card. | Scoring the agent's path, tool-call accuracy, task completion, efficiency and agent safety |
+| [6](#llmops-cicd-gates) | Month 4 | A model upgrade breaks 30% of production answers, and nobody notices. A prompt edit is merged with no eval gate. There is no prompt registry. | Prompt and model registries, eval gates in CI/CD, shadow and canary releases (careful partial releases), rollback (going back) |
+| [7](#llmops-telemetry) | Month 5 | Card numbers appear in trace logs. TTFT gets slower and nobody notices. Embedding drift (search inputs slowly change) appears after a new product launch. Thumbs-down feedback is ignored. | OpenTelemetry GenAI tracing, redaction (removing private data), TTFT and TPOT (time per output token), drift detection, the feedback loop |
+| [8](#llmops-guardrails) | Month 6 | A jailbreak makes Pulse Agent cancel a fee. Hidden instructions arrive in an uploaded statement. A red team finds a 14% attack success rate. | Guardrail layers, Prompt Shields, the AI Red Teaming Agent, ASR (attack success rate) gates |
+| [9](#llmops-finops) | Month 7 | A $120K token bill for one weekend. The causes are a retry loop and one tenant's scraping. There is no semantic cache (saved answers for similar questions) and no token limit per tenant. | Token limits, semantic caching, model routing (choosing a model per question), prompt caching, cost per resolved conversation |
+| [10](#llmops-governance) | Month 8 | Growth into the EU raises EU AI Act questions. A partner bank asks for ISO/IEC 42001 proof. There are no model risk levels, no audit trail and no lineage. | Risk tiers (levels), the model and agent register, lineage, audit proof, NIST AI RMF, ISO/IEC 42001 and EU AI Act mapping |
+| [I–III](#llmops-interview-tier1) | Any time | The interviews for FinPulse's next LLMOps hire, and for your own interviews | Three levels of questions with model answers and follow-ups |
 
-The same crises, laid out in time:
+The same crises, in time order:
 
 ```mermaid
 timeline
   title FinPulse from vibes to evidence
   Launch week : Same question, different answers : Exact match fails correct answers
-  Week 2 : Zero labelled cases : Synthetic set leaks into few-shot examples
+  Week 2 : Zero labelled cases : Synthetic set leaks into sample answers
   Month 1 : Stale fee policy retrieved : Retriever or generator, nobody knows
   Month 2 : Judge prefers long answers : Kappa 0.31 against compliance
   Month 3 : Agent loops on get_transactions : Wrong card picked
@@ -223,7 +320,12 @@ timeline
   Month 8 : EU AI Act and ISO 42001 evidence requests
 ```
 
-In week 1 Vasudha asks you to rank what scares you most. You plot every known risk on two axes: how likely it is to hurt a customer this quarter, and how bad it would be. The positions are your estimates. Everything in the top-right quadrant gets a gate, a guardrail or a limit before Pulse Agent leaves pilot.
+In week 1, Vasudha asks you to rank the biggest worries. You place every known risk on two axes (scales):
+
+- how likely it is to hurt a customer this quarter;
+- how bad it would be.
+
+The positions are your estimates. Everything in the top-right quarter gets a gate, a guardrail or a limit before Pulse Agent leaves pilot.
 
 ```mermaid
 quadrantChart
@@ -246,15 +348,28 @@ quadrantChart
   Slow first token: [0.7, 0.35]
 ```
 
-> **Interview tip:** When asked "how would you start LLMOps at a company that has already shipped?", don't start with tools. Start with a risk register like this one, then name the two or three measurements that would have caught the top-right items. Tools come third.
+> **Interview tip:** A common question is "how would you start LLMOps at a company that has already released?". Do not start with tools. Start with a risk list like this one. Then name the two or three measures that would have caught the top-right items. Tools come third.
 
 ## The LLMOps lifecycle
 
-DevOps has a pipeline: build, test, deploy, monitor. MLOps adds data and training. LLMOps keeps both and changes what flows through them. At FinPulse nobody trains a model. What changes, week to week, is the **knowledge** the model reads, the **prompt** that instructs it, the **model version** behind the deployment, and the **tools** the agent can call. Any one of those can break quality without a single line of application code changing.
+DevOps has a pipeline: build, test, deploy, monitor. MLOps adds data and training. LLMOps keeps both, but different things move through them. Nobody at FinPulse trains a model. These things change from week to week:
 
-Think of a restaurant kitchen. The chef (the model) comes from an agency that sometimes sends a different chef. The recipes (prompts) are yours, and the pantry (knowledge base) is restocked daily. LLMOps is the kitchen's quality system: a tasting panel before each menu change, someone watching plates come back half-eaten, and a book of every recipe version and who changed it.
+- the **knowledge** the model reads;
+- the **prompt** that tells it what to do;
+- the **model version** behind the deployment;
+- the **tools** the agent can call.
 
-Here's the lifecycle every chapter of this track hangs off:
+Any one of them can break quality, even when no line of app code changes.
+
+Think of a restaurant kitchen.
+
+- The chef is the model. The chef comes from an agency, which sometimes sends a different chef.
+- The recipes are the prompts. They are yours.
+- The food store is the knowledge base. It gets new stock every day.
+
+LLMOps is the kitchen's quality system. Some people taste dishes before each menu change. Someone watches for plates that come back half-eaten. A book records every recipe version and who changed it.
+
+This is the lifecycle (cycle of stages) that every chapter of this track follows:
 
 ```mermaid
 flowchart LR
@@ -273,27 +388,33 @@ flowchart LR
 
 ### Each stage in one paragraph
 
-**Data / Knowledge.** The knowledge base is what the model reads at runtime; when it goes stale, answers go wrong with no code change ([Chapter 3](#llmops-rag-eval)). The golden set is what *you* read at test time, versioned like code ([Chapter 2](#llmops-golden-datasets)).
+**Data / Knowledge.** The model reads the knowledge base while it runs. When that content gets old, answers go wrong with no code change ([Chapter 3](#llmops-rag-eval)). *You* use the golden set at test time. It is versioned like code ([Chapter 2](#llmops-golden-datasets)).
 
-**Prompt and Model Registry.** Every prompt is a versioned artefact with an owner, a changelog and the evaluation scores it shipped with. Every model deployment is pinned to a version, and upgrades are deliberate releases, not surprises ([Chapter 6](#llmops-cicd-gates)).
+**Prompt and Model Registry.** Every prompt is a versioned file with an owner, a change history and the scores it had at release. Every model deployment is pinned (fixed) to one version. Upgrades are planned releases, not surprises ([Chapter 6](#llmops-cicd-gates)).
 
-**Offline Eval.** Before anything ships, run it against the golden set: built-in evaluators such as Groundedness, Relevance and Tool Call Accuracy, LLM judges with calibrated rubrics, and scheduled red teaming ([Chapters 3](#llmops-rag-eval), [4](#llmops-llm-judge), [5](#llmops-agent-eval) and [8](#llmops-guardrails)).
+**Offline Eval.** Before anything is released, test it against the golden set. Use built-in evaluators (scoring tools) such as Groundedness, Relevance and Tool Call Accuracy. Use LLM judges with tuned rubrics. Run red teaming on a schedule ([Chapters 3](#llmops-rag-eval), [4](#llmops-llm-judge), [5](#llmops-agent-eval) and [8](#llmops-guardrails)).
 
-**CI/CD Gate.** Scores become thresholds, and thresholds become a pipeline step that fails the build. FinPulse's gate: mean Groundedness at least 4.0 out of 5, at least 90% of cases scoring 4 or above, Relevance at least 4.0, a 0% safety defect rate and an attack success rate under 2% ([Chapter 6](#llmops-cicd-gates)).
+**CI/CD Gate.** Scores become thresholds. Thresholds become a pipeline step that fails the build. FinPulse's gate ([Chapter 6](#llmops-cicd-gates)):
 
-**Online Eval.** Sampled production traffic is scored continuously, because the golden set can't contain tomorrow's questions. Foundry calls this continuous evaluation ([Chapter 7](#llmops-telemetry)).
+- mean (average) Groundedness at least 4.0 out of 5;
+- at least 90% of cases scoring 4 or above;
+- Relevance at least 4.0;
+- a 0% safety defect (fault) rate;
+- an attack success rate under 2%.
 
-**Observability.** Every request leaves an OpenTelemetry trace in Application Insights: model, tokens, latency, retrieved chunk IDs, tool calls and scores, with personal data redacted. Token metrics feed cost dashboards ([Chapters 7](#llmops-telemetry) and [9](#llmops-finops)).
+**Online Eval.** A sample of live traffic is scored all the time, because the golden set cannot hold tomorrow's questions. Foundry calls this continuous evaluation ([Chapter 7](#llmops-telemetry)).
 
-**Feedback Flywheel.** Thumbs-down, escalations and support tickets are triaged, labelled by Lata's annotators and turned into new golden cases. The loop closes: every production failure becomes a test that stops it happening again.
+**Observability.** Every request leaves an OpenTelemetry (a common monitoring standard) trace in Application Insights. It records the model, tokens, latency (delay), chunk IDs, tool calls and scores. Personal data is removed. Token numbers feed cost dashboards ([Chapters 7](#llmops-telemetry) and [9](#llmops-finops)).
 
-> **Aha!** Notice where the arrows go. In classic DevOps, monitoring feeds incident response. In LLMOps, monitoring also feeds the *test set*. A system whose golden set never grows is a system that's only tested against last quarter's customers.
+**Feedback Flywheel.** (A flywheel here means a loop that keeps improving the system.) The team sorts thumbs-down votes, escalations (cases passed to a person) and support tickets. Lata's annotators label them and turn them into new golden cases. So every production failure becomes a test that stops it from happening again.
+
+> **Aha!** Look at where the arrows go. In classic DevOps, monitoring helps the team handle incidents. In LLMOps, monitoring also feeds the *test set*. If the golden set never grows, you only test with last quarter's customers.
 
 ## FinPulse's AI platform, before and after
 
 ### Before: the vibes-tested launch
 
-This is the whiteboard from Friday of launch week, cleaned up. Every question mark on it becomes a chapter.
+This is a clean copy of the Friday whiteboard from launch week. Every question mark on it becomes a chapter.
 
 ```mermaid
 flowchart LR
@@ -305,7 +426,7 @@ flowchart LR
   search["Search index<br/>current and superseded policies mixed"]
   aoai["Model deployment<br/>API key, auto-upgrade on"]
   logs["Log Analytics<br/>full prompts, card numbers included"]
-  tests["20 hand-tried prompts<br/>exact-match suite"]
+  tests["20 prompts tried by hand<br/>exact-match suite"]
   app --> api
   app --> agent
   api --> search
@@ -316,11 +437,17 @@ flowchart LR
   tests -.->|"run by hand, once"| api
 ```
 
-What's wrong with it: no golden set, no prompt registry, no gate between a merge and production, logs that hold card numbers but no scores or chunk IDs, no per-tenant token limits or agent step limits, and nobody has checked which guardrails are on.
+What is wrong with it:
+
+- no golden set and no prompt registry;
+- no gate between a merge and production;
+- logs hold card numbers, but no scores or chunk IDs;
+- no token limits per tenant, and no step limit for the agent;
+- nobody has checked which guardrails are on.
 
 ### After: the evaluated platform at month 8
 
-Here's where FinPulse ends up. Every component on it is taught in a chapter, and every arrow carries a trace ID.
+This is where FinPulse ends up. A chapter teaches every part of it, and every arrow carries a trace ID.
 
 ```mermaid
 flowchart LR
@@ -349,19 +476,19 @@ flowchart LR
 
 | Concern | Before | After | Chapter |
 |---|---|---|---|
-| Test data | 20 hand-tried prompts | `pulse-golden-v3`: 600 cases, versioned | [2](#llmops-golden-datasets) |
-| RAG quality | "Looks right" | Retrieval and generation scored separately; RAG triad on every release | [3](#llmops-rag-eval) |
-| Judges | One GPT prompt, uncalibrated | Rubric-based judges, bias-tested, kappa 0.72 against compliance reviewers | [4](#llmops-llm-judge) |
-| Agent quality | Final answer only | Trajectory, tool-call accuracy, task completion and efficiency | [5](#llmops-agent-eval) |
-| Releases | Merge equals deploy | Registry, eval gate, shadow then canary, automatic rollback | [6](#llmops-cicd-gates) |
+| Test data | 20 prompts tried by hand | `pulse-golden-v3`: 600 cases, versioned | [2](#llmops-golden-datasets) |
+| RAG quality | "Looks right" | Search and writing scored separately; RAG triad on every release | [3](#llmops-rag-eval) |
+| Judges | One GPT prompt, not checked against people | Rubric-based judges, tested for bias, kappa 0.72 against compliance reviewers | [4](#llmops-llm-judge) |
+| Agent quality | Final answer only | Path, tool-call accuracy, task completion and efficiency | [5](#llmops-agent-eval) |
+| Releases | Merge means deploy | Registry, eval gate, shadow then canary, automatic rollback | [6](#llmops-cicd-gates) |
 | Telemetry | Uptime and full prompts | OTel GenAI traces, redaction, TTFT and TPOT, drift and feedback | [7](#llmops-telemetry) |
-| Safety | Default filters | Layered guardrails, weekly red teaming, ASR under 2% | [8](#llmops-guardrails) |
-| Cost | One invoice a month | Per-tenant token limits, semantic cache, routing, cost per resolved conversation | [9](#llmops-finops) |
-| Governance | Nothing written down | Risk tiers, model and agent register, lineage, audit-ready evidence | [10](#llmops-governance) |
+| Safety | Default filters | Several guardrail layers, weekly red teaming, ASR under 2% | [8](#llmops-guardrails) |
+| Cost | One bill a month | Token limits per tenant, semantic cache, routing, cost per resolved conversation | [9](#llmops-finops) |
+| Governance | Nothing written down | Risk tiers, model and agent register, lineage, proof ready for audits | [10](#llmops-governance) |
 
 ### One answer, end to end
 
-Here's the dispute-window question from Monday, asked again in month 8. Follow the trace ID: every hop adds a span, and the evaluation scores land on the same trace minutes later.
+This is Monday's dispute question, asked again in month 8. Follow the trace ID. Every step adds a span (one timed part of a trace). Minutes later, the evaluation scores are added to the same trace.
 
 ```mermaid
 sequenceDiagram
@@ -385,11 +512,17 @@ sequenceDiagram
   E->>T: Sampled later, Groundedness 5, Relevance 5 written to the same trace
 ```
 
-> **Try this yourself:** Pick one answer your own assistant gave yesterday. Can you say, from logs alone, which prompt version and model version produced it, which chunks it read, and what it cost? If any of those takes more than five minutes to find, you've found your first LLMOps backlog item.
+> **Try this yourself:** Pick one answer your own assistant gave yesterday. Using only logs, can you say:
+>
+> - which prompt version and model version made it;
+> - which chunks it read;
+> - what it cost?
+>
+> If any of these takes more than five minutes to find, you have found your first LLMOps task.
 
 ### The evidence model as data
 
-Prashant's first request, in month 8, is to see how a single production answer links back to the decisions that allowed it. You draw it as data. Every arrow is a foreign key someone will query during an audit.
+In month 8, Prashant first asks for this: show how one production answer links back to the decisions that allowed it. You draw it as data. Every arrow is a foreign key (a link between database tables). Someone will query it during an audit (official check).
 
 ```mermaid
 erDiagram
@@ -422,13 +555,24 @@ erDiagram
   }
 ```
 
-Read it from the bottom: a customer's thumbs-down (`FEEDBACK`) is attached to a `TRACE`, which was served by a `RELEASE`, which was gated by an `EVAL_RUN` over a specific `GOLDEN_SET` version, prompt version and model version. And the same feedback can become a new `GOLDEN_CASE`. That loop is the whole track in one picture.
+Read it from the bottom:
 
-> 🔗 **Deep dive:** Why every model and agent needs an entry in a register, with an owner and a risk tier, is explained from the enterprise side in [Enterprise Architecture Ch 8 · The model and agent register: your memory](#ea-data-ai/h-the-model-and-agent-register-your-memory). [Chapter 10](#llmops-governance) builds FinPulse's register and links it to these tables.
+1. A customer's thumbs-down (`FEEDBACK`) is attached to a `TRACE`.
+2. That trace was served by a `RELEASE`.
+3. That release passed an `EVAL_RUN`.
+4. The run used a specific `GOLDEN_SET` version, prompt version and model version.
+
+The same feedback can also become a new `GOLDEN_CASE`. This loop is the whole track in one picture.
+
+> 🔗 **Deep dive:** Every model and agent needs an entry in a register, with an owner and a risk tier. [Enterprise Architecture Ch 8 · The model and agent register: your memory](#ea-data-ai/h-the-model-and-agent-register-your-memory) explains why, from the company side. [Chapter 10](#llmops-governance) builds FinPulse's register and links it to these tables.
 
 ### The golden set at a glance
 
-Lata's golden set, `pulse-golden-v3`, is the backbone of every gate in this track. It has 600 cases: 400 drawn from real (anonymised) production questions, 150 synthetic cases generated to fill gaps, and 50 adversarial cases written with Archana's team.
+Lata's golden set, `pulse-golden-v3`, supports every gate in this track. It has 600 cases:
+
+- 400 from real production questions, with names removed;
+- 150 synthetic cases, made to fill gaps;
+- 50 adversarial (attack) cases, written with Archana's team.
 
 ```mermaid
 pie showData
@@ -438,11 +582,17 @@ pie showData
   "Adversarial" : 50
 ```
 
-Why that mix? Real cases tell you what customers actually ask, in their actual words. Synthetic cases cover the long tail real traffic hasn't hit yet, such as a new card product's fees. Adversarial cases make sure the gate tests what an attacker would try, not only what a polite customer would. [Chapter 2](#llmops-golden-datasets) builds the set, and shows how a synthetic batch leaked into the few-shot examples in week 2 and inflated every score.
+Why that mix?
+
+- Real cases show what customers really ask, in their own words.
+- Synthetic cases cover rare questions that real traffic has not asked yet, such as fees for a new card.
+- Adversarial cases make the gate test what an attacker would try, not only what a polite customer would.
+
+[Chapter 2](#llmops-golden-datasets) builds the set. It also shows a week 2 problem: synthetic cases leaked into the few-shot examples and made every score too high.
 
 ### What it felt like from the support desk
 
-Sunil asks you to see launch week through a customer's eyes. Here's one cardholder's dispute journey, before the platform existed. Scores are out of 5, as Sunil's team rated them from the ticket.
+Sunil asks you to see launch week as a customer saw it. This is one cardholder's dispute journey, before the platform existed. Sunil's team gave the scores, out of 5, from the ticket.
 
 ```mermaid
 journey
@@ -460,11 +610,11 @@ journey
     Dispute filed by hand: 4: Support agent
 ```
 
-Two answers, one ticket and a manual dispute: that's a conversation the assistant made *more* expensive, not less. It's why Rohini's favourite metric in month 7 isn't cost per conversation but **cost per resolved conversation** ([Chapter 9](#llmops-finops), [cheat sheet](#llmops-cheatsheet/h-cost-per-resolved-conversation)).
+The result was two answers, one ticket and a dispute filed by hand. The assistant made this conversation *more* expensive, not cheaper. So in month 7, Rohini's favourite measure is not cost per conversation. It is **cost per resolved conversation** ([Chapter 9](#llmops-finops), [cheat sheet](#llmops-cheatsheet/h-cost-per-resolved-conversation)).
 
 ### The eight-month programme
 
-Here's the plan you show Shantanu at the end of launch week. The calendar dates are placeholders so the chart renders; read them as month 1, month 2 and so on. The dependencies are real: nothing starts until the golden set exists.
+This is the plan you show Shantanu at the end of launch week. The dates are not real. They are only there so the chart can draw. Read them as month 1, month 2 and so on. The dependencies (what must come first) are real. Nothing starts until the golden set exists.
 
 ```mermaid
 gantt
@@ -489,7 +639,7 @@ gantt
 
 ## The 5-step loop
 
-Every chapter is taught with the same five steps, in the same order:
+Every chapter teaches with the same five steps, in the same order:
 
 ```mermaid
 flowchart LR
@@ -504,39 +654,62 @@ flowchart LR
 
 | Step | Section in each chapter | The question it answers | What you get |
 |---|---|---|---|
-| **1 · The crisis** | The production AI crisis | Why would anyone need this? | A FinPulse incident with timestamps, numbers and the people involved |
-| **2 · Under the hood** | How it works under the hood | What's actually happening? | Plain English, an analogy, and diagrams of the real mechanism |
-| **3 · Boundaries** | Boundaries, trade-offs and anti-patterns | When should I use it, when not, and where does it break? | When to use it, when NOT to (for example, an expensive synchronous judge on every live request), and hard limitations |
+| **1 · The crisis** | The production AI crisis | Why would anyone need this? | A FinPulse incident with times, numbers and the people involved |
+| **2 · Under the hood** | How it works under the hood | What is really happening? | Plain English, a comparison from daily life, and diagrams of the real process |
+| **3 · Boundaries** | Boundaries, trade-offs and anti-patterns | When should I use it, when not, and where does it break? | When to use it and when NOT to (for example, a costly judge that makes every live request wait), and fixed limits |
 | **4 · Metrics** | Metrics, datasets and thresholds | How do I put a number on it? | Exact formulas with worked numbers, pass and fail gates, and rubric designs |
-| **5 · Implementation** | Azure and code implementation | How do I build it? | The Foundry Evaluation SDK, Content Safety, APIM AI gateway policies, Application Insights with OpenTelemetry, GitHub Actions and Azure Pipelines, all with managed identity |
+| **5 · Implementation** | Azure and code implementation | How do I build it? | The Foundry Evaluation SDK, Content Safety, APIM AI gateway policies, Application Insights with OpenTelemetry, GitHub Actions and Azure Pipelines. All use managed identity (sign-in without stored passwords). |
 
-Every chapter then closes with a production checklist, two or three war stories, an interview corner, key takeaways and sources.
+Every chapter then ends with a production checklist, two or three real-problem stories, an interview section, key points and sources.
 
-Step 4 is where this track earns its keep. Most LLM guides tell you a metric exists. Interviews, design reviews and audits are won on knowing its formula, its failure mode, and the threshold you'd defend in front of a CFO.
+Step 4 is the most useful part of this track. Most LLM guides only tell you that a measure exists. To do well in interviews, design reviews and audits, you need more:
 
-You'll meet the same callouts throughout: 🔗 **Deep dive** links to the exact section of another track; **Aha!** marks the moment an idea clicks; **Watch out!** flags a trap; **Interview tip**, **Try this yourself**, **Mini-challenge** (with a folded answer) and **War story** do what they say.
+- its formula;
+- how it can fail;
+- the threshold you would defend in front of a CFO.
 
-The FinPulse incidents are illustrative. They're the kinds of failure that happen in real LLM systems, told through one company. The evaluators, policies, standards and regulations are real, and they move quickly: the `azure-ai-evaluation` Python package was at 1.18.3 when this track was checked, several Foundry agent evaluators are still in preview, the AI Red Teaming Agent has no confirmed GA date, Content Safety groundedness detection is preview and retires on 2027-04-30, and the OpenTelemetry GenAI conventions are still in development. Check the current docs before you build.
+You will see the same note boxes in every chapter:
 
-> **Mini-challenge:** FinPulse's gate requires mean Groundedness of at least 4.0 *and* at least 90% of cases scoring 4 or above. Why have both? Wouldn't the mean alone do?
+- 🔗 **Deep dive** links to the exact section of another track.
+- **Aha!** marks the moment an idea becomes clear.
+- **Watch out!** warns about a trap.
+- **Interview tip**, **Try this yourself**, **Mini-challenge** (with a hidden answer) and **War story** (a story of a real problem) are what their names say.
+
+The FinPulse incidents are illustrative. They are the kinds of failure that happen in real LLM systems, told through one company. The evaluators, policies, standards and laws are real, and they change quickly. When this track was checked:
+
+- the `azure-ai-evaluation` Python package was at 1.18.3;
+- several Foundry agent evaluators were still in preview (early version);
+- the AI Red Teaming Agent had no confirmed date for GA (general availability, full release);
+- Content Safety groundedness detection was in preview and retires on 2027-04-30;
+- the OpenTelemetry GenAI conventions (naming rules) were still being developed.
+
+Check the current docs before you build.
+
+> **Mini-challenge:** FinPulse's gate needs mean Groundedness of at least 4.0 *and* at least 90% of cases scoring 4 or above. Why have both? Is the mean alone not enough?
 
 <details><summary>Answer</summary>
 
-A mean hides the tail. Ten answers scoring 5, 5, 5, 5, 5, 5, 4, 4, 2 and 1 have a mean of 4.1, which passes, but two of ten customers got an answer that's barely supported by the documents. The pass-rate rule says at least 9 of 10 must score 4 or more, so this run fails. In a fintech the tail is where the complaints, and the regulators, live. The cheat sheet has [the full worked example](#llmops-cheatsheet/h-groundedness-and-faithfulness).
+A mean hides the worst cases. Take ten answers scoring 5, 5, 5, 5, 5, 5, 4, 4, 2 and 1.
+
+- The mean is 4.1, so it passes.
+- But two of ten customers got an answer that the documents barely support.
+- The pass-rate rule says at least 9 of 10 must score 4 or more. So this run fails.
+
+In a fintech, complaints and regulators come from those worst cases. The cheat sheet has [the full worked example](#llmops-cheatsheet/h-groundedness-and-faithfulness).
 
 </details>
 
 ## The cross-link map
 
-This track has one rule above all others: **define evaluation once, here, and link to the build where it lives.** When a chapter touches something another track already builds, it does three things:
+This track has one most important rule: **define evaluation once, here, and link to the build where it lives.** Sometimes a chapter uses something that another track already builds. Then it does three things:
 
 1. It explains how to measure it, gate it and watch it in production.
-2. It doesn't rebuild the pipeline, the agent or the policy from scratch.
-3. It adds a callout linking to the exact section, like this:
+2. It does not build the pipeline, the agent or the policy again.
+3. It adds a note that links to the exact section, like this:
 
-> 🔗 **Deep dive:** How a beginner's first accuracy gate works in CI is in [Azure AI Playbook Ch 6 · The accuracy gate in CI](#azure-production/h-the-accuracy-gate-in-ci). [Chapter 6](#llmops-cicd-gates) turns it into a multi-metric gate with statistical confidence and safe rollouts.
+> 🔗 **Deep dive:** [Azure AI Playbook Ch 6 · The accuracy gate in CI](#azure-production/h-the-accuracy-gate-in-ci) shows how a beginner's first accuracy gate works. [Chapter 6](#llmops-cicd-gates) turns it into a gate with several measures, statistical confidence (being sure the result is not luck) and safe releases.
 
-Here's which tracks feed which parts of this one:
+This diagram shows which tracks feed which parts of this one:
 
 ```mermaid
 flowchart LR
@@ -560,79 +733,79 @@ flowchart LR
   az -.->|"cost and gateway basics"| c810
 ```
 
-The tables below list every topic this track links out to, the exact sections, and what this track centralises instead of repeating. If you've read the linked section, skip to the right-hand column in the chapter.
+The tables below list every topic this track links out to, with the exact sections. They also show what this track covers in one place instead of repeating. If you have read the linked section, go to the right-hand column in the chapter.
 
 ### RAG and the Azure AI Playbook
 
 | Topic | Where it's built | What this track centralises |
 |---|---|---|
-| **Building a RAG pipeline** | [The DocuMind AI story](#rag-story) and the RAG chapters: [hybrid search and reranking](#rag-hybrid-rerank), [chunking](#rag-chunking), [memory and security trimming](#rag-memory-security), [multimodal and latency](#rag-multimodal-latency) | Measuring each stage: Recall@K, MRR and NDCG for retrieval; groundedness and relevance for generation; how to tell a chunking failure from a prompt failure ([Ch 3](#llmops-rag-eval)) |
-| **A first RAG app on Azure** | [Azure AI Playbook Ch 3 · Giving AI your data](#azure-rag-search); [Step 12: measuring retrieval, or you're just guessing](#azure-rag-search/h-step-12-measuring-retrieval-or-you-re-just-guessing) | The full RAG triad, graded relevance, and retrieval gates in CI ([Ch 3](#llmops-rag-eval), [Ch 6](#llmops-cicd-gates)) |
-| **A first evaluation** | [Azure AI Playbook Ch 6 · Evaluation: prove it, don't feel it](#azure-production/h-7-evaluation-prove-it-don-t-feel-it); [The answer key: write it before you look](#azure-production/h-the-answer-key-write-it-before-you-look); [Foundry evaluations for free-text answers](#azure-production/h-foundry-evaluations-for-free-text-answers) | Golden-set design, contamination, versioning and statistical confidence ([Ch 2](#llmops-golden-datasets)); the evaluator chooser ([cheat sheet](#llmops-cheatsheet/h-the-evaluator-chooser)) |
-| **A judge prompt** | [Azure AI Playbook · Judge / evaluator prompt](#azure-prompt-engineering/h-judge-evaluator) | Judge biases, rubric design, position swapping and calibration against humans with Cohen's kappa ([Ch 4](#llmops-llm-judge)) |
-| **Guards before and after the model** | [Guard 4: Prompt Shields, the injection bouncer](#azure-production/h-guard-4-prompt-shields-the-injection-bouncer); [Guard 5: Content Safety for harmful content](#azure-production/h-guard-5-content-safety-for-harmful-content); [Groundedness detection: a second opinion after the model](#azure-production/h-groundedness-detection-a-second-opinion-after-the-model); [Built-in guardrails in Microsoft Foundry](#azure-production/h-built-in-guardrails-in-microsoft-foundry) | Guardrail layers as a measured system: false-positive rates, attack success rate and red-team cadence ([Ch 8](#llmops-guardrails)) |
-| **Traces and alerts** | [Traces: OpenTelemetry and Foundry tracing](#azure-production/h-traces-opentelemetry-and-foundry-tracing); [Logs: one JSON line per event, no content](#azure-production/h-logs-one-json-line-per-event-no-content); [Alerts worth waking up for](#azure-production/h-alerts-worth-waking-up-for) | The GenAI attribute set, redaction at the source, TTFT and TPOT, drift and the feedback flywheel ([Ch 7](#llmops-telemetry)) |
-| **Changing behaviour safely** | [Changing behaviour safely](#azure-production/h-changing-behaviour-safely); [Model versions, upgrades and retirements](#azure-models/h-part-6-versions-upgrades-and-retirements) | Prompt and model registries, regression gates on upgrades, shadow and canary for LLMs ([Ch 6](#llmops-cicd-gates)) |
-| **Token cost and the gateway** | [Tokens and cost: every lever that cuts the bill](#azure-tokens-cost/h-part-6-every-lever-that-cuts-the-bill); [API Management: the cost referee](#azure-tokens-cost/h-api-management-the-cost-referee); [Chargeback per tenant or team](#azure-tokens-cost/h-chargeback-per-tenant-or-team); [API Management as your AI gateway](#azure-production/h-api-management-as-your-ai-gateway) | Per-tenant token limits as an incident control, semantic-cache hit-rate and false-hit testing, cost per resolved conversation ([Ch 9](#llmops-finops)) |
-| **Routers and cascades** | [Model routers vs your own cascade](#azure-models/h-part-5-model-routers-vs-your-own-cascade); [Cheap first: routers and cascades](#azure-agents/h-cheap-first-routers-and-cascades) | Proving that routing easy queries to a small, cheap model doesn't lower quality: a per-route eval gate ([Ch 9](#llmops-finops)) |
+| **Building a RAG pipeline** | [The DocuMind AI story](#rag-story) and the RAG chapters: [hybrid search and reranking](#rag-hybrid-rerank), [chunking](#rag-chunking), [memory and security trimming](#rag-memory-security), [multimodal and latency](#rag-multimodal-latency) | Measuring each stage: Recall@K, MRR and NDCG for search; groundedness and relevance for writing; how to tell a chunking failure from a prompt failure ([Ch 3](#llmops-rag-eval)) |
+| **A first RAG app on Azure** | [Azure AI Playbook Ch 3 · Giving AI your data](#azure-rag-search); [Step 12: measuring retrieval, or you're just guessing](#azure-rag-search/h-step-12-measuring-retrieval-or-you-re-just-guessing) | The full RAG triad, relevance scored in levels, and search gates in CI ([Ch 3](#llmops-rag-eval), [Ch 6](#llmops-cicd-gates)) |
+| **A first evaluation** | [Azure AI Playbook Ch 6 · Evaluation: prove it, don't feel it](#azure-production/h-7-evaluation-prove-it-don-t-feel-it); [The answer key: write it before you look](#azure-production/h-the-answer-key-write-it-before-you-look); [Foundry evaluations for free-text answers](#azure-production/h-foundry-evaluations-for-free-text-answers) | Golden-set design, contamination, versions and statistical confidence ([Ch 2](#llmops-golden-datasets)); how to choose an evaluator ([cheat sheet](#llmops-cheatsheet/h-the-evaluator-chooser)) |
+| **A judge prompt** | [Azure AI Playbook · Judge / evaluator prompt](#azure-prompt-engineering/h-judge-evaluator) | Judge biases, rubric design, swapping answer order, and checking against people with Cohen's kappa ([Ch 4](#llmops-llm-judge)) |
+| **Guards before and after the model** | [Guard 4: Prompt Shields, the injection bouncer](#azure-production/h-guard-4-prompt-shields-the-injection-bouncer); [Guard 5: Content Safety for harmful content](#azure-production/h-guard-5-content-safety-for-harmful-content); [Groundedness detection: a second opinion after the model](#azure-production/h-groundedness-detection-a-second-opinion-after-the-model); [Built-in guardrails in Microsoft Foundry](#azure-production/h-built-in-guardrails-in-microsoft-foundry) | Guardrail layers that you measure: false-positive rates (good requests blocked), attack success rate and how often the red team runs ([Ch 8](#llmops-guardrails)) |
+| **Traces and alerts** | [Traces: OpenTelemetry and Foundry tracing](#azure-production/h-traces-opentelemetry-and-foundry-tracing); [Logs: one JSON line per event, no content](#azure-production/h-logs-one-json-line-per-event-no-content); [Alerts worth waking up for](#azure-production/h-alerts-worth-waking-up-for) | The GenAI attribute (field) set, removing private data at the start, TTFT and TPOT, drift and the feedback loop ([Ch 7](#llmops-telemetry)) |
+| **Changing behaviour safely** | [Changing behaviour safely](#azure-production/h-changing-behaviour-safely); [Model versions, upgrades and retirements](#azure-models/h-part-6-versions-upgrades-and-retirements) | Prompt and model registries, repeat tests on upgrades, shadow and canary for LLMs ([Ch 6](#llmops-cicd-gates)) |
+| **Token cost and the gateway** | [Tokens and cost: every lever that cuts the bill](#azure-tokens-cost/h-part-6-every-lever-that-cuts-the-bill); [API Management: the cost referee](#azure-tokens-cost/h-api-management-the-cost-referee); [Chargeback per tenant or team](#azure-tokens-cost/h-chargeback-per-tenant-or-team); [API Management as your AI gateway](#azure-production/h-api-management-as-your-ai-gateway) | Token limits per tenant to stop incidents, testing semantic-cache hit rate and false hits (wrong saved answers), cost per resolved conversation ([Ch 9](#llmops-finops)) |
+| **Routers and cascades** | [Model routers vs your own cascade](#azure-models/h-part-5-model-routers-vs-your-own-cascade); [Cheap first: routers and cascades](#azure-agents/h-cheap-first-routers-and-cascades) | Proving that sending easy questions to a small, cheap model does not lower quality: an eval gate for each route ([Ch 9](#llmops-finops)) |
 
 ### Security and threat modelling
 
 | Topic | Where it's built | What this track centralises |
 |---|---|---|
-| **Prompt injection mechanics** | [Security Ch 8 · LLM01 Prompt Injection](#sec-owasp-llm/h-llm01-prompt-injection); [Agentic SDLC Ch 11 · Prompt injection: when data becomes instructions](#agentic-security/h-prompt-injection-when-data-becomes-instructions) | Measuring defences: adversarial golden cases, attack success rate, and the weekly red-team run ([Ch 8](#llmops-guardrails)) |
-| **Excessive agency** | [Security Ch 8 · LLM06 Excessive Agency](#sec-owasp-llm/h-llm06-excessive-agency); [Agentic SDLC Ch 11 · Excessive agency](#agentic-security/h-excessive-agency) | Agent-safety evaluators such as Prohibited Actions, and the fee-waiver incident ([Ch 5](#llmops-agent-eval), [Ch 8](#llmops-guardrails)) |
-| **Unbounded consumption** | [Security Ch 8 · LLM10 Unbounded Consumption](#sec-owasp-llm/h-llm10-unbounded-consumption) | The $120K weekend as an LLM10 incident: token limits, retry budgets and per-tenant alerts ([Ch 9](#llmops-finops)) |
+| **Prompt injection mechanics** | [Security Ch 8 · LLM01 Prompt Injection](#sec-owasp-llm/h-llm01-prompt-injection); [Agentic SDLC Ch 11 · Prompt injection: when data becomes instructions](#agentic-security/h-prompt-injection-when-data-becomes-instructions) | Measuring defences: attack golden cases, attack success rate, and the weekly red-team run ([Ch 8](#llmops-guardrails)) |
+| **Excessive agency** | [Security Ch 8 · LLM06 Excessive Agency](#sec-owasp-llm/h-llm06-excessive-agency); [Agentic SDLC Ch 11 · Excessive agency](#agentic-security/h-excessive-agency) | Agent-safety evaluators such as Prohibited Actions, and the incident where a fee was cancelled ([Ch 5](#llmops-agent-eval), [Ch 8](#llmops-guardrails)) |
+| **Unbounded consumption** | [Security Ch 8 · LLM10 Unbounded Consumption](#sec-owasp-llm/h-llm10-unbounded-consumption) | The $120K weekend as an LLM10 (no limit on use) incident: token limits, retry budgets and alerts per tenant ([Ch 9](#llmops-finops)) |
 | **The OWASP LLM list** | [Security cheat sheet · OWASP Top 10 for LLM Applications 2025](#sec-cheatsheet/h-owasp-top-10-for-llm-applications-2025) | Which evaluator or guardrail measures each item ([cheat sheet](#llmops-cheatsheet/h-guardrail-layers)) |
-| **Red-team test plans** | [Security Ch 8 · Template 4: AI red-team test plan](#sec-owasp-llm/h-template-4-ai-red-team-test-plan-short-form); [Agentic SDLC Ch 11 · Red-team test plan](#agentic-security/h-6-red-team-test-plan) | Automated red teaming with the AI Red Teaming Agent, ASR as a release gate, and scheduled runs ([Ch 8](#llmops-guardrails)) |
-| **Threat modelling** | [Security Ch 6 · Practical threat modelling with STRIDE](#sec-threat-modeling) | Turning each threat into an adversarial golden case and a red-team strategy ([Ch 8](#llmops-guardrails)) |
+| **Red-team test plans** | [Security Ch 8 · Template 4: AI red-team test plan](#sec-owasp-llm/h-template-4-ai-red-team-test-plan-short-form); [Agentic SDLC Ch 11 · Red-team test plan](#agentic-security/h-6-red-team-test-plan) | Automatic red teaming with the AI Red Teaming Agent, ASR as a release gate, and scheduled runs ([Ch 8](#llmops-guardrails)) |
+| **Threat modelling** | [Security Ch 6 · Practical threat modelling with STRIDE](#sec-threat-modeling) | Turning each threat into an attack golden case and a red-team plan ([Ch 8](#llmops-guardrails)) |
 
 ### Agents and the Agentic SDLC
 
 | Topic | Where it's built | What this track centralises |
 |---|---|---|
-| **Why vibes aren't evidence** | [Agentic SDLC Ch 12 · Why vibes aren't evidence](#agentic-evals/h-why-vibes-aren-t-evidence) | The same argument for customer-facing AI, with fintech stakes ([Ch 1](#llmops-why)) |
-| **Golden tasks and grading** | [Agentic SDLC Ch 12 · Building the suite: golden tasks from your own history](#agentic-evals/h-building-the-suite-golden-tasks-from-your-own-history); [Grading methods](#agentic-evals/h-grading-methods) | Golden sets for conversations and agent trajectories, not code changes ([Ch 2](#llmops-golden-datasets), [Ch 5](#llmops-agent-eval)) |
+| **Why vibes aren't evidence** | [Agentic SDLC Ch 12 · Why vibes aren't evidence](#agentic-evals/h-why-vibes-aren-t-evidence) | The same argument for AI that talks to customers, where money is at risk ([Ch 1](#llmops-why)) |
+| **Golden tasks and grading** | [Agentic SDLC Ch 12 · Building the suite: golden tasks from your own history](#agentic-evals/h-building-the-suite-golden-tasks-from-your-own-history); [Grading methods](#agentic-evals/h-grading-methods) | Golden sets for conversations and agent paths, not code changes ([Ch 2](#llmops-golden-datasets), [Ch 5](#llmops-agent-eval)) |
 | **Judge rubric and calibration** | [Agentic SDLC Ch 12 · The LLM-as-judge rubric](#agentic-evals/h-4-the-llm-as-judge-rubric); [The calibration procedure](#agentic-evals/h-5-the-calibration-procedure) | Bias tests, kappa thresholds and judge drift for customer answers ([Ch 4](#llmops-llm-judge)) |
-| **The lethal trifecta** | [Agentic SDLC Ch 11 · The lethal trifecta](#agentic-security/h-the-lethal-trifecta) | Scoring whether an agent's trajectory crossed private data, untrusted content and an outbound action ([Ch 5](#llmops-agent-eval), [Ch 8](#llmops-guardrails)) |
+| **The lethal trifecta** | [Agentic SDLC Ch 11 · The lethal trifecta](#agentic-security/h-the-lethal-trifecta) | The lethal trifecta is a dangerous mix of three things. Score if the agent's path had all three: private data, untrusted content and an outgoing action ([Ch 5](#llmops-agent-eval), [Ch 8](#llmops-guardrails)). |
 
 ### Services, system design and caching
 
 | Topic | Where it's built | What this track centralises |
 |---|---|---|
-| **Correlation and trace IDs** | [Services Ch 4 · Correlation ID, trace ID, span ID, request ID](#services-observability/h-correlation-id-trace-id-span-id-request-id-untangling-the-words); [W3C Trace Context: the passport stamp](#services-observability/h-w3c-trace-context-the-passport-stamp) | Joining a trace to its evaluation scores and user feedback ([Ch 7](#llmops-telemetry)) |
-| **Sampling** | [Services Ch 4 · Sampling: you can't keep everything](#services-observability/h-sampling-you-can-t-keep-everything) | Sampling for online evaluation: stratified by tenant, intent and risk, not just by rate ([Ch 7](#llmops-telemetry)) |
-| **Canary and blue-green** | [Services Ch 9 · Strategy 3: Blue-green](#services-deployments/h-strategy-3-blue-green); [Strategy 4: Canary releases and traffic splitting](#services-deployments/h-strategy-4-canary-releases-and-traffic-splitting) | Canaries judged on groundedness and thumbs-down, not only on errors ([Ch 6](#llmops-cicd-gates)) |
-| **Shadow traffic** | [Services Ch 9 · Dark launches and shadow traffic](#services-deployments/h-dark-launches-and-shadow-traffic) | Shadow-scoring a new model on live questions before any customer sees it ([Ch 6](#llmops-cicd-gates)) |
-| **Automated rollback** | [Services Ch 9 · Automated rollback: let the robots pull the brake](#services-deployments/h-automated-rollback-let-the-robots-pull-the-brake) | Rollback triggered by online quality scores ([Ch 6](#llmops-cicd-gates)) |
-| **Caching theory** | [System Design Ch 6 · TTLs: how long is fresh enough?](#sd-caching/h-4-ttls-how-long-is-fresh-enough); [Invalidation: the hard part](#sd-caching/h-5-invalidation-the-hard-part) | Semantic caching: similarity thresholds, staleness when a policy changes, and the false-hit rate ([Ch 9](#llmops-finops)) |
-| **Retries** | [System Design Ch 8 · Retries done right: backoff, jitter and budgets](#sd-resilience/h-retries-done-right-backoff-jitter-and-budgets); [How bad is a retry storm?](#sd-resilience/h-how-bad-is-a-retry-storm) | The retry loop behind the $120K weekend, and token-aware retry budgets ([Ch 9](#llmops-finops)) |
+| **Correlation and trace IDs** | [Services Ch 4 · Correlation ID, trace ID, span ID, request ID](#services-observability/h-correlation-id-trace-id-span-id-request-id-untangling-the-words); [W3C Trace Context: the passport stamp](#services-observability/h-w3c-trace-context-the-passport-stamp) | Linking a trace to its evaluation scores and user feedback ([Ch 7](#llmops-telemetry)) |
+| **Sampling** | [Services Ch 4 · Sampling: you can't keep everything](#services-observability/h-sampling-you-can-t-keep-everything) | Choosing samples for online evaluation by tenant, intent and risk, not only by rate ([Ch 7](#llmops-telemetry)) |
+| **Canary and blue-green** | [Services Ch 9 · Strategy 3: Blue-green](#services-deployments/h-strategy-3-blue-green); [Strategy 4: Canary releases and traffic splitting](#services-deployments/h-strategy-4-canary-releases-and-traffic-splitting) | Canaries scored on groundedness and thumbs-down, not only on errors ([Ch 6](#llmops-cicd-gates)) |
+| **Shadow traffic** | [Services Ch 9 · Dark launches and shadow traffic](#services-deployments/h-dark-launches-and-shadow-traffic) | Scoring a new model on live questions before any customer sees its answers ([Ch 6](#llmops-cicd-gates)) |
+| **Automated rollback** | [Services Ch 9 · Automated rollback: let the robots pull the brake](#services-deployments/h-automated-rollback-let-the-robots-pull-the-brake) | Rollback started by online quality scores ([Ch 6](#llmops-cicd-gates)) |
+| **Caching theory** | [System Design Ch 6 · TTLs: how long is fresh enough?](#sd-caching/h-4-ttls-how-long-is-fresh-enough); [Invalidation: the hard part](#sd-caching/h-5-invalidation-the-hard-part) | Semantic caching: how similar questions must be, old answers after a policy changes, and the false-hit rate ([Ch 9](#llmops-finops)) |
+| **Retries** | [System Design Ch 8 · Retries done right: backoff, jitter and budgets](#sd-resilience/h-retries-done-right-backoff-jitter-and-budgets); [How bad is a retry storm?](#sd-resilience/h-how-bad-is-a-retry-storm) | The retry loop behind the $120K weekend, and retry limits that count tokens ([Ch 9](#llmops-finops)) |
 
 ### Governance and finance
 
 | Topic | Where it's built | What this track centralises |
 |---|---|---|
-| **AI governance, the why** | [Enterprise Architecture Ch 8 · AI governance: a front door, not a wall](#ea-data-ai/h-ai-governance-a-front-door-not-a-wall) | The engineering evidence behind each governance decision ([Ch 10](#llmops-governance)) |
-| **Risk tiering** | [EA Ch 8 · Risk tiering: four tiers, mapped to the law](#ea-data-ai/h-risk-tiering-four-tiers-mapped-to-the-law) | Which gates and evaluators each tier requires before release ([Ch 10](#llmops-governance)) |
-| **Evaluation evidence** | [EA Ch 8 · Evaluation evidence: prove it, don't feel it](#ea-data-ai/h-evaluation-evidence-prove-it-don-t-feel-it) | What the evidence actually contains: eval runs, golden-set versions, kappa, ASR, release approvals ([Ch 10](#llmops-governance)) |
-| **The EU AI Act timeline** | [EA Ch 8 · The EU AI Act timeline, with the hedge](#ea-data-ai/h-the-eu-ai-act-timeline-with-the-hedge) | The dates as amended by the Digital Omnibus, mapped to logs, documentation and monitoring duties ([Ch 10](#llmops-governance), [cheat sheet](#llmops-cheatsheet/h-the-governance-mapping-table)) |
+| **AI governance, the why** | [Enterprise Architecture Ch 8 · AI governance: a front door, not a wall](#ea-data-ai/h-ai-governance-a-front-door-not-a-wall) | The engineering proof behind each governance decision ([Ch 10](#llmops-governance)) |
+| **Risk tiering** | [EA Ch 8 · Risk tiering: four tiers, mapped to the law](#ea-data-ai/h-risk-tiering-four-tiers-mapped-to-the-law) | Which gates and evaluators each tier needs before release ([Ch 10](#llmops-governance)) |
+| **Evaluation evidence** | [EA Ch 8 · Evaluation evidence: prove it, don't feel it](#ea-data-ai/h-evaluation-evidence-prove-it-don-t-feel-it) | What the proof really holds: eval runs, golden-set versions, kappa, ASR, release approvals ([Ch 10](#llmops-governance)) |
+| **The EU AI Act timeline** | [EA Ch 8 · The EU AI Act timeline, with the hedge](#ea-data-ai/h-the-eu-ai-act-timeline-with-the-hedge) | The dates as changed by the Digital Omnibus, linked to duties for logs, documents and monitoring ([Ch 10](#llmops-governance), [cheat sheet](#llmops-cheatsheet/h-the-governance-mapping-table)) |
 | **AI unit economics** | [EA Ch 8 · The cost of AI: unit economics, not surprise invoices](#ea-data-ai/h-the-cost-of-ai-unit-economics-not-surprise-invoices) | Cost per resolved conversation, per tenant and per route, measured every day ([Ch 9](#llmops-finops)) |
-| **Disputes and chargebacks** | [Finance Ch 1 · Chargebacks: the customer's bank takes the money back](#fin-payments/h-chargebacks-the-customer-s-bank-takes-the-money-back); [Idempotency keys: making "pay" safe to retry](#fin-payments/h-idempotency-keys-making-pay-safe-to-retry) | What Pulse Agent's `create_dispute` tool must get right, and how to score it ([Ch 5](#llmops-agent-eval)) |
+| **Disputes and chargebacks** | [Finance Ch 1 · Chargebacks: the customer's bank takes the money back](#fin-payments/h-chargebacks-the-customer-s-bank-takes-the-money-back); [Idempotency keys: making "pay" safe to retry](#fin-payments/h-idempotency-keys-making-pay-safe-to-retry) | What Pulse Agent's `create_dispute` tool must do correctly, and how to score it ([Ch 5](#llmops-agent-eval)) |
 | **Audit logs and explainability** | [Finance Ch 3 · WORM audit logs: the tape nobody can rewind](#fin-compliance/h-worm-audit-logs-the-tape-nobody-can-rewind); [Explainability: every decision can be replayed](#fin-compliance/h-explainability-every-decision-can-be-replayed) | Replaying an AI decision from its trace, prompt version and model version ([Ch 10](#llmops-governance)) |
 
 ### Tracks still to come
 
-SLOs, burn-rate alerts, KQL depth and incident command live in the [Observability and SRE track](#sre-story), and [Chapter 7](#llmops-telemetry) links to it for everything that isn't specific to LLMs. This track covers the LLM signals.
+The [Observability and SRE track](#sre-story) covers SLOs, burn-rate alerts, deep KQL and incident management. [Chapter 7](#llmops-telemetry) links to it for everything that is not special to LLMs. This track covers the LLM signals.
 
-> **Watch out!** The most common duplication on any AI team is two evaluation stacks: one the app team built for RAG, one the platform team built for agents, with different metric names and thresholds. FinPulse had three by month 2. The fix is the same as on this site: one set of definitions, owned centrally, and everyone links to it.
+> **Watch out!** AI teams often build two evaluation systems by mistake. The app team builds one for RAG. The platform team builds one for agents. The names and thresholds are different. FinPulse had three by month 2. The fix is the same as on this site: one set of definitions, owned in one place, and everyone links to it.
 
 ## Master table of contents
 
 | # | Page | One line |
 |---|---|---|
-| — | [The FinPulse AI story and cross-link map](#llmops-story) | The premise, cast, crisis map, lifecycle and every link out of this track (you are here) |
-| — | [LLMOps and AI evaluation cheat sheet](#llmops-cheatsheet) | Every metric with its formula and a worked example, the evaluator chooser, gates, rollouts, guardrails, FinOps levers and governance mapping |
-| 1 | [Why traditional DevOps and MLOps break for LLMs](#llmops-why) | Non-determinism, exact match's failure, the evaluation pyramid, and what to measure first |
+| — | [The FinPulse AI story and cross-link map](#llmops-story) | The background, people, crisis list, lifecycle and every link out of this track (you are here) |
+| — | [LLMOps and AI evaluation cheat sheet](#llmops-cheatsheet) | Every measure with its formula and a worked example, how to choose an evaluator, gates, releases, guardrails, cost controls and governance mapping |
+| 1 | [Why traditional DevOps and MLOps break for LLMs](#llmops-why) | Changing answers, why exact match fails, the evaluation pyramid, and what to measure first |
 | 2 | [Golden evaluation datasets and synthetic data](#llmops-golden-datasets) | Building `pulse-golden-v3`: real, synthetic and adversarial cases, contamination and versioning |
 | 3 | [Evaluating RAG: the RAG triad and retrieval metrics](#llmops-rag-eval) | Recall@K, MRR, NDCG, groundedness and relevance, and telling retriever failures from generator failures |
 | 4 | [LLM-as-a-judge, rubrics and human calibration](#llmops-llm-judge) | Verbosity, position and self-preference bias; rubric design; kappa from 0.31 to 0.72 |
@@ -660,7 +833,7 @@ mindmap
       Retrieval metrics
       LLM as a judge
       Agent trajectories
-    Delivery and observability
+The whole track in one picture:
       Prompt and model registry
       Eval gates in CI and CD
       Shadow and canary
@@ -675,7 +848,7 @@ mindmap
 
 ## Choose your reading path
 
-Start from what you need this month:
+Start with what you need this month:
 
 ```mermaid
 flowchart TB
@@ -694,49 +867,49 @@ flowchart TB
 
 | You are | Read in this order | Why |
 |---|---|---|
-| **An AI engineer** | This page → [1](#llmops-why) → [2](#llmops-golden-datasets) → [3](#llmops-rag-eval) → [4](#llmops-llm-judge) → [6](#llmops-cicd-gates) → [cheat sheet](#llmops-cheatsheet) | You write the prompts and the pipelines. Start with how to measure them, then how to stop a bad change reaching customers. |
-| **A platform engineer or SRE** | [6](#llmops-cicd-gates) → [7](#llmops-telemetry) → [9](#llmops-finops) → [8](#llmops-guardrails) → [3](#llmops-rag-eval) | You run the gateway, the pipelines and the dashboards. Start with gates and traces, then cost and guardrails. |
-| **A security engineer or red-teamer** | [8](#llmops-guardrails) → [5](#llmops-agent-eval) → [2](#llmops-golden-datasets) → [10](#llmops-governance), plus [Security Ch 8](#sec-owasp-llm) | You attack the system and prove the defences hold. Agents are where attacks become actions. |
-| **An architect or engineering lead** | This page → [1](#llmops-why) → [6](#llmops-cicd-gates) → [9](#llmops-finops) → [10](#llmops-governance) → [Tier 3](#llmops-interview-tier3) | You choose the platform, the gates and the budget. Each decision is expensive to reverse, so read the boundaries sections first. |
-| **Preparing for an interview** | [Cheat sheet](#llmops-cheatsheet) → [Tier 1](#llmops-interview-tier1) → [Tier 2](#llmops-interview-tier2) → [Tier 3](#llmops-interview-tier3), dipping into chapters when an answer feels thin | Interviewers probe the pairs people confuse: groundedness vs relevance, recall vs precision, offline vs online eval, judge vs human, TTFT vs TPOT, semantic cache vs prompt cache. |
+| **An AI engineer** | This page → [1](#llmops-why) → [2](#llmops-golden-datasets) → [3](#llmops-rag-eval) → [4](#llmops-llm-judge) → [6](#llmops-cicd-gates) → [cheat sheet](#llmops-cheatsheet) | You write the prompts and the pipelines. First learn how to measure them. Then learn how to stop a bad change from reaching customers. |
+| **A platform engineer or SRE** | [6](#llmops-cicd-gates) → [7](#llmops-telemetry) → [9](#llmops-finops) → [8](#llmops-guardrails) → [3](#llmops-rag-eval) | You run the gateway, the pipelines and the dashboards. Start with gates and traces. Then learn cost and guardrails. |
+| **A security engineer or red-teamer** | [8](#llmops-guardrails) → [5](#llmops-agent-eval) → [2](#llmops-golden-datasets) → [10](#llmops-governance), plus [Security Ch 8](#sec-owasp-llm) | You attack the system and prove the defences work. With agents, attacks can become real actions. |
+| **An architect or engineering lead** | This page → [1](#llmops-why) → [6](#llmops-cicd-gates) → [9](#llmops-finops) → [10](#llmops-governance) → [Tier 3](#llmops-interview-tier3) | You choose the platform, the gates and the budget. Each decision costs a lot to change later. So read the limits sections first. |
+| **Preparing for an interview** | [Cheat sheet](#llmops-cheatsheet) → [Tier 1](#llmops-interview-tier1) → [Tier 2](#llmops-interview-tier2) → [Tier 3](#llmops-interview-tier3). Read parts of chapters when an answer feels weak. | Interviewers ask about pairs that people mix up: groundedness vs relevance, recall vs precision, offline vs online eval, judge vs human, TTFT vs TPOT, semantic cache vs prompt cache. |
 
 ## Vocabulary
 
 | Term | Plain meaning | Taught in |
 |---|---|---|
-| **LLMOps** | The practices and platform for shipping, evaluating, monitoring and governing LLM applications and agents | [Ch 1](#llmops-why) |
-| **Golden set** | A versioned set of test cases with known-good answers, contexts or rubrics; FinPulse's is `pulse-golden-v3` | [Ch 2](#llmops-golden-datasets) |
-| **Contamination** | Test cases leaking into prompts, few-shot examples or training data, which inflates scores | [Ch 2](#llmops-golden-datasets) |
-| **Online evaluation** | Scoring sampled production traffic after release; Foundry calls it continuous evaluation | [Ch 7](#llmops-telemetry) |
-| **RAG triad** | Three checks for RAG: is the context relevant, is the answer grounded in it, and does the answer address the question | [Ch 3](#llmops-rag-eval) |
-| **Groundedness** | How well an answer's claims are supported by the retrieved context; RAGAS calls its version Faithfulness | [Ch 3](#llmops-rag-eval) |
-| **Relevance** | How well the answer addresses the question that was asked | [Ch 3](#llmops-rag-eval) |
+| **LLMOps** | The ways of working and the platform for releasing, testing, monitoring and governing LLM apps and agents | [Ch 1](#llmops-why) |
+| **Golden set** | A versioned set of test cases with known good answers, contexts or rubrics. FinPulse's is `pulse-golden-v3`. | [Ch 2](#llmops-golden-datasets) |
+| **Contamination** | Test cases leaking into prompts, few-shot examples or training data. This makes scores too high. | [Ch 2](#llmops-golden-datasets) |
+| **Online evaluation** | Scoring a sample of live traffic after release. Foundry calls it continuous evaluation. | [Ch 7](#llmops-telemetry) |
+| **RAG triad** | Three checks for RAG. Is the context relevant? Is the answer grounded in it? Does the answer reply to the question? | [Ch 3](#llmops-rag-eval) |
+| **Groundedness** | How well the found context supports the claims in an answer. RAGAS calls its version Faithfulness. | [Ch 3](#llmops-rag-eval) |
+| **Relevance** | How well the answer replies to the question that was asked | [Ch 3](#llmops-rag-eval) |
 | **Recall@K** | The share of all relevant documents that appear in the top K results | [Ch 3](#llmops-rag-eval) |
 | **Precision@K** | The share of the top K results that are relevant | [Ch 3](#llmops-rag-eval) |
 | **MRR** | Mean reciprocal rank: how high the first relevant result appears, averaged over queries | [Ch 3](#llmops-rag-eval) |
-| **NDCG** | Normalised discounted cumulative gain: a ranking score that rewards highly relevant results near the top | [Ch 3](#llmops-rag-eval) |
+| **NDCG** | Normalised discounted cumulative gain. A ranking score that gives more points when very useful results are near the top. | [Ch 3](#llmops-rag-eval) |
 | **LLM-as-a-judge** | Using a model with a rubric to grade another model's output | [Ch 4](#llmops-llm-judge) |
 | **Verbosity bias** | A judge's tendency to prefer longer answers | [Ch 4](#llmops-llm-judge) |
 | **Self-preference bias** | A judge's tendency to prefer answers from its own model family | [Ch 4](#llmops-llm-judge) |
-| **Cohen's kappa** | Agreement between two raters corrected for chance; 0 is chance, 1 is perfect | [Ch 4](#llmops-llm-judge) |
-| **Trajectory** | The sequence of reasoning steps and tool calls an agent takes to reach its result | [Ch 5](#llmops-agent-eval) |
+| **Cohen's kappa** | How much two raters agree, after removing lucky agreement. 0 is chance, 1 is perfect. | [Ch 4](#llmops-llm-judge) |
+| **Trajectory** | The order of thinking steps and tool calls an agent takes to reach its result | [Ch 5](#llmops-agent-eval) |
 | **Tool Call Accuracy** | Whether an agent called the right tools with the right arguments; a Foundry built-in evaluator | [Ch 5](#llmops-agent-eval) |
 | **Prompt registry** | A versioned store of prompts with owners, changelogs and the scores each version shipped with | [Ch 6](#llmops-cicd-gates) |
-| **Eval gate** | A pipeline step that fails a build when evaluation scores fall below thresholds | [Ch 6](#llmops-cicd-gates) |
-| **Canary** | Sending a small share of real traffic to a candidate, with automatic rollback | [Ch 6](#llmops-cicd-gates) |
+| **Eval gate** | A pipeline step that fails a build when scores fall below thresholds | [Ch 6](#llmops-cicd-gates) |
+| **Canary** | Sending a small part of real traffic to a new version, with automatic rollback | [Ch 6](#llmops-cicd-gates) |
 | **GenAI semantic conventions** | OpenTelemetry's standard attribute names for model calls, such as `gen_ai.provider.name` and `gen_ai.usage.input_tokens` | [Ch 7](#llmops-telemetry) |
 | **TTFT** | Time to first token: how long the user waits before anything appears | [Ch 7](#llmops-telemetry), [Ch 9](#llmops-finops) |
 | **TPOT** | Time per output token after the first: how fast the answer streams | [Ch 7](#llmops-telemetry), [Ch 9](#llmops-finops) |
 | **Drift** | A change over time in inputs, retrieved content or outputs that makes past evaluations less valid | [Ch 7](#llmops-telemetry) |
-| **Guardrail** | A control before, during or after the model that blocks or modifies unsafe input or output; Foundry's name for its Content Safety feature set | [Ch 8](#llmops-guardrails) |
+| **Guardrail** | A control before, during or after the model that blocks or changes unsafe input or output. It is Foundry's name for its Content Safety features. | [Ch 8](#llmops-guardrails) |
 | **Prompt Shields** | Azure AI Content Safety's detector for user prompt attacks and document (indirect) attacks | [Ch 8](#llmops-guardrails) |
 | **Indirect prompt injection** | Instructions hidden in content the model reads, such as an uploaded statement | [Ch 8](#llmops-guardrails) |
-| **Red teaming** | Attacking your own system on purpose to find failures; automated in Foundry by the AI Red Teaming Agent, built on PyRIT | [Ch 8](#llmops-guardrails) |
+| **Red teaming** | Attacking your own system on purpose to find failures. Foundry automates it with the AI Red Teaming Agent, built on PyRIT. | [Ch 8](#llmops-guardrails) |
 | **ASR** | Attack success rate: successful attacks divided by attempted attacks | [Ch 8](#llmops-guardrails) |
-| **AI gateway** | An API gateway in front of model endpoints that enforces token limits, caching, safety and metrics; at FinPulse, `apim-finpulse` | [Ch 9](#llmops-finops) |
+| **AI gateway** | An API gateway in front of model endpoints. It applies token limits, caching, safety and measures. At FinPulse it is `apim-finpulse`. | [Ch 9](#llmops-finops) |
 | **Semantic cache** | A cache that returns a stored answer when a new question is similar enough to an old one | [Ch 9](#llmops-finops) |
-| **Cost per resolved conversation** | Total AI cost divided by conversations resolved without a human; FinPulse's north-star cost metric | [Ch 9](#llmops-finops) |
-| **Risk tier** | A classification of an AI use case by potential harm, which decides the controls it needs | [Ch 10](#llmops-governance) |
+| **Cost per resolved conversation** | Total AI cost divided by conversations solved without a person. It is FinPulse's main cost measure. | [Ch 9](#llmops-finops) |
+| **Risk tier** | A level for an AI use, based on the harm it could cause. It decides which controls it needs. | [Ch 10](#llmops-governance) |
 | **NIST AI RMF** | The US National Institute of Standards and Technology's voluntary AI Risk Management Framework (1.0), with the Generative AI Profile NIST AI 600-1 | [Ch 10](#llmops-governance) |
 | **ISO/IEC 42001** | The international standard for an AI management system, adopted in Europe as EN ISO/IEC 42001:2026 | [Ch 10](#llmops-governance) |
 | **EU AI Act** | Regulation (EU) 2024/1689, as amended by the Digital Omnibus, Regulation (EU) 2026/1744 | [Ch 10](#llmops-governance) |
@@ -744,13 +917,27 @@ flowchart TB
 
 ## A promise before you begin
 
-This track won't tell you that evaluation is important and leave it there. It'll show you exactly what to measure, with which formula, at which threshold, in which pipeline step, and what to do when the number goes red.
+This track will not just tell you that evaluation is important. It shows you exactly:
 
-It also won't pretend FinPulse gets everything right. Lata's first synthetic batch contaminates the few-shot examples. The first judge is biased and nobody notices for a month. A content-recording switch left on after a debugging session puts card numbers into 2,317 trace spans. That's what building an evaluation culture looks like: each mistake becomes a test case.
+- what to measure, with which formula;
+- at which threshold, in which pipeline step;
+- what to do when the number goes red.
 
-The goal isn't to memorise evaluator names. It's to look at any AI system and ask, for each change that could reach a customer: what would tell us it got worse, how quickly would we know, and who could stop it?
+It also does not pretend that FinPulse does everything right.
 
-Back to launch week. Two answers to one question, a test suite that failed the right answers, and three lines on a whiteboard. Let's start with why the tools that work for every other kind of software stopped working here.
+- Lata's first synthetic batch leaks into the few-shot examples.
+- The first judge is biased, and nobody notices for a month.
+- Someone leaves content recording on after debugging. This puts card numbers into 2,317 trace spans.
+
+This is how a team builds good evaluation habits: each mistake becomes a test case.
+
+The goal is not to remember the names of evaluators. The goal is to look at any AI system and ask, for each change that could reach a customer:
+
+- What would tell us it got worse?
+- How quickly would we know?
+- Who could stop it?
+
+Go back to launch week: two answers to one question, a test suite that failed the right answers, and three rules on a whiteboard. Now we start with the next question. Why do the tools that work for other software not work here?
 
 **Next:** [Chapter 1 · Why traditional DevOps and MLOps break for LLMs](#llmops-why)
 
