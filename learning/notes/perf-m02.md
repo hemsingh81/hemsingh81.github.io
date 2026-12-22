@@ -55,7 +55,7 @@ Some root-cause sections end with a **worked example**. It uses the scenario's n
 
 ### Q53. Seven synchronous hops blow an instant-payment deadline
 
-> **Scenario.** A pan-European instant-payments processor runs seven steps, one after another, on every payment. These are sanctions screening, fraud scoring, limits, ledger posting, the fee engine, customer notification and the scheme gateway. Its internal deadline is 5 seconds. At 1,200 TPS (transactions per second), the chain's p99 is 3.8 s. At month-end, at 3,000 TPS, p99 reaches 6.2 s and 0.8% of payments time out and are rejected. Which steps must stay on the critical path, and which move to after the ledger commit? How do you share the 5-second budget between them?
+> **Scenario.** A pan-European instant-payments processor runs seven steps, one after another, on every payment: sanctions screening, fraud scoring, limits, ledger posting, the fee engine, customer notification and the scheme gateway. Its internal deadline is 5 seconds. At 1,200 TPS (transactions per second), the chain's p99 is 3.8 s. At month-end, at 3,000 TPS, p99 reaches 6.2 s and 0.8% of payments time out and are rejected. Which steps must stay on the critical path, and which move to after the ledger commit? How do you share the 5-second budget between them?
 
 **Level:** Solution Architect · **Domain:** Finance and banking
 
@@ -899,7 +899,7 @@ That is 400 ms at p50, with four calls on the path. Give each its own bulkhead, 
 
 ### Q62. Two overlapping flash sales on one shared checkout
 
-> **Scenario.** A retail group's 14 national online shops share one checkout platform that handles 3,000 orders a second. Each country plans its own flash sales. Last month two sales overlapped. Traffic reached 60 times normal, both sales failed, and 40,000 baskets were abandoned in 15 minutes. How do you control who gets in across the group? Think about a shared waiting room, a limit per brand and a capacity booking calendar? Who pays when one brand's sale uses another's spare capacity?
+> **Scenario.** A retail group's 14 national online shops share one checkout platform that handles 3,000 orders a second. Each country plans its own flash sales. Last month two sales overlapped. Traffic reached 60 times normal, both sales failed, and 40,000 baskets were abandoned in 15 minutes. How do you control who gets in across the group, for example with a shared waiting room, a limit per brand and a capacity booking calendar? Who pays when one brand's sale uses another's spare capacity?
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
@@ -1926,7 +1926,7 @@ The published evidence is strong when the conditions are met. "The Tail at Scale
 
 ### Q73. Default breaker settings trip on deliberate shedding
 
-> **Scenario.** A social feed service calls a ranking model 20,000 times a second through the .NET standard resilience handler. The circuit breaker (it stops calls for a while after failures) has these defaults. They are: 10% failure ratio, 100 minimum calls, a 30-second sampling window and a 5-second break. Under load, the ranking service refuses 12% of requests on purpose with 429s. The breaker opens every few minutes. Each time, every user gets the simple time-ordered feed, and engagement falls 7%. Should refused requests count as failures? How do you tune the breaker for this service?
+> **Scenario.** A social feed service calls a ranking model 20,000 times a second through the .NET standard resilience handler. The circuit breaker (it stops calls for a while after failures) has these defaults: 10% failure ratio, 100 minimum calls, a 30-second sampling window and a 5-second break. Under load, the ranking service refuses 12% of requests on purpose with 429s. The breaker opens every few minutes. Each time, every user gets the simple time-ordered feed, and engagement falls 7%. Should refused requests count as failures? How do you tune the breaker for this service?
 
 **Level:** Solution Architect · **Domain:** Social networks
 
@@ -2107,7 +2107,7 @@ flowchart LR
 
 ### Q75. Seventy services and four resilience libraries disagree
 
-> **Scenario.** An online shop's 70 services use four different resilience libraries, with timeout and retry values each team chose. The team reviewed last year's severity-1 (most serious) incidents. In 60% of them, the caller's timeout was shorter than the called service's own timeout or retry chain. So work went on after the caller gave up. How do you set one company standard for timeout budgets? What belongs in the service mesh and what in the libraries? How do you check it automatically in the build pipeline and in chaos tests (planned failures)?
+> **Scenario.** An online shop's 70 services use four different resilience libraries, with timeout and retry values each team chose. A review of last year's severity-1 (most serious) incidents finds that in 60% of them, the caller's timeout was shorter than the called service's own timeout or retry chain. So work went on after the caller gave up. How do you set one company standard for timeout budgets? What belongs in the service mesh and what in the libraries? How do you check it automatically in the build pipeline and in chaos tests (planned failures)?
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
@@ -2384,7 +2384,7 @@ The mainframe capacity owner and the API platform owner own it together. Costs a
 
 ### Q78. Adaptive concurrency limits for 300 services
 
-> **Scenario.** A social platform's 300 services protect themselves with fixed rate limits and timeouts set by hand. After each change in traffic, a third of them either refuse good traffic or let too much through. The platform team suggests adaptive concurrency limits in the service mesh as the default. These change each limit based on measured delay. How do you judge the idea and roll it out without breaking everything? How do you measure whether it beats fixed limits on slowest requests and useful work done?
+> **Scenario.** A social platform's 300 services protect themselves with fixed rate limits and timeouts set by hand. After each change in traffic, a third of them either refuse good traffic or let too much through. The platform team suggests adaptive concurrency limits in the service mesh as the default. These change each limit based on measured delay. How do you judge the idea, roll it out without breaking everything, and measure whether it beats fixed limits on slowest requests and useful work done?
 
 **Level:** Enterprise Architect · **Domain:** Social networks
 
@@ -2476,7 +2476,7 @@ The idea wins if goodput at 1.5x load improves, and manual changes fall towards 
 
 ### Q79. Mobile send timeouts below server p99 double write load
 
-> **Scenario.** A messaging app's phone clients give up on sending a message after 5 s and retry at once. At evening peaks, the server's p99 for sending is 6 s. So about 30% of sends are retried while the first try is still running. Writes to the message store double at the worst time, and users see the same message twice. How do you match client timeouts to server speed? How do you make sends safe to repeat at low cost, and shorten the server path so retries stop adding to the overload?
+> **Scenario.** A messaging app's phone clients give up on sending a message after 5 s and retry at once. At evening peaks, the server's p99 for sending is 6 s. So about 30% of sends are retried while the first try is still running. Writes to the message store double at the worst time, and users see the same message twice. How do you match client timeouts to server speed, make sends safe to repeat at low cost, and shorten the server path so retries stop adding to the overload?
 
 **Level:** Solution Architect · **Domain:** Social networks
 
@@ -2582,7 +2582,7 @@ return Accepted(msg.ServerSeq);
 
 ### Q80. Four stacked TTLs delay price changes 41 minutes
 
-> **Scenario.** A global electronics shop caches its catalogue in four layers. These are Front Door for 20 minutes, an API Management response cache for 10, Azure Managed Redis for 10. The last is a cache inside the app for 1. A price cut can take up to 41 minutes to reach every shopper. 0.6% of orders now fail at payment because the basket price differs from the price shown. Explain how the TTLs (cache lifetimes) add up. Which layers should hold prices at all, and how do you clear the others?
+> **Scenario.** A global electronics shop caches its catalogue in four layers: Front Door for 20 minutes, an API Management response cache for 10, Azure Managed Redis for 10 and a cache inside the app for 1. A price cut can take up to 41 minutes to reach every shopper. 0.6% of orders now fail at payment because the basket price differs from the price shown. Explain how the TTLs (cache lifetimes) add up. Which layers should hold prices at all, and how do you clear the others?
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -3172,7 +3172,7 @@ flowchart LR
 
 ### Q86. Personalisation drops the edge hit ratio to 31 percent
 
-> **Scenario.** A beauty marketplace adds personal banners and an A/B-test cookie to its product pages. Both now change the cache key. The edge hit ratio falls from 92% to 31%, origin traffic rises six times, and product-page p95 doubles from 600 ms to 1.2 s. Do you vary by a dozen audience groups instead of single users? Do you build the page at the edge? Or do you cache a shared page and add personal parts in the browser? How do you measure the effect on sales?
+> **Scenario.** A beauty marketplace adds personal banners and an A/B-test cookie to its product pages. Both now change the cache key. The edge hit ratio falls from 92% to 31%, origin traffic rises six times, and product-page p95 doubles from 600 ms to 1.2 s. Do you vary by a dozen audience groups instead of single users, build the page at the edge, or cache a shared page and add personal parts in the browser? How do you measure the effect on sales?
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -3726,7 +3726,7 @@ Illustrative target: first page under 100 KB raw and under 25 KB sent, with feed
 
 ### Q92. Nine sidecar hops eat half a payments budget
 
-> **Scenario.** A payment processor's authorisation path passes through nine services in a sidecar-based service mesh (a proxy next to each service) with mutual TLS. Each pair of sidecars adds about 0.4 ms at p50 but 3 ms at p99. So the mesh uses about 27 ms of a 50 ms p99 budget. The risk team wants every step to stay encrypted. Do you merge services on the busy path? Do you use a mesh mode without sidecars? Or do you take the path out of the mesh with its own TLS? How do you measure the extra time honestly?
+> **Scenario.** A payment processor's authorisation path passes through nine services in a sidecar-based service mesh (a proxy next to each service) with mutual TLS. Each pair of sidecars adds about 0.4 ms at p50 but 3 ms at p99. So the mesh uses about 27 ms of a 50 ms p99 budget. The risk team wants every step to stay encrypted. Do you merge services on the busy path, use a mesh mode without sidecars, or take the path out of the mesh with its own TLS? How do you measure the extra time honestly?
 
 **Level:** Solution Architect · **Domain:** Finance and banking
 
@@ -3809,7 +3809,7 @@ Also, "every hop encrypted" needs **encryption and identity for each service**. 
 
 ### Q93. Fourteen sequential Redis round trips per cart view
 
-> **Scenario.** A fashion shop's cart service makes 14 Redis calls, one after another, to show one cart: items, prices, stock, offers and saved-for-later. Calls inside one zone take 0.6 ms. But half the pods talk to a primary in another availability zone, at 1.4 ms. So Redis alone adds up to 20 ms, and cart p99 is 180 ms. Do you pipeline (send many calls at once) or read many keys in one call? Do you move logic into a server script, or change how data is stored? What does keeping calls in one zone cost in resilience?
+> **Scenario.** A fashion shop's cart service makes 14 Redis calls, one after another, to show one cart: items, prices, stock, offers and saved-for-later. Calls inside one zone take 0.6 ms. But half the pods talk to a primary in another availability zone, at 1.4 ms. So Redis alone adds up to 20 ms, and cart p99 is 180 ms. Do you pipeline (send many calls at once), read many keys in one call, move logic into a script on the server, or change how data is stored? What does keeping calls in one zone cost in resilience?
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -4074,7 +4074,7 @@ flowchart LR
 
 ### Q96. One central gateway for 900 APIs including gRPC
 
-> **Scenario.** A global shop group has 900 APIs. Its architecture board wants them all to use one API Management system, even for internal calls. The aim is rules and reporting. Tests show the gateway adds 6 to 9 ms at p99 for each pass. The stock teams' gRPC streaming services also break, because the chosen v2 tier does not support gRPC APIs. Which traffic belongs on the central gateway, and which on a mesh or direct path? How do you write that as a standard?
+> **Scenario.** A global shop group's architecture board wants all 900 APIs, including calls between internal services, to go through one API Management system for rules and reporting. Tests show the gateway adds 6 to 9 ms at p99 for each pass. The stock teams' gRPC streaming services also break, because the chosen v2 tier does not support gRPC APIs. Which traffic belongs on the central gateway, and which on a mesh or direct path? How do you write that as a standard?
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
@@ -4705,7 +4705,7 @@ spec:
 
 ### Q103. Sixty-four services on the critical path of one post
 
-> **Scenario.** A social network has 1,100 microservices. Tracing shows that creating a post calls 64 of them while the user waits. Each claims 99.95% availability, yet the post journey reaches only about 96.9%. Its p99 is set by whichever service is slowest at that moment. How do you explain to leaders how these numbers add up? How do you set importance levels and dependency rules, and pay for the work to shorten the critical path?
+> **Scenario.** A social network has 1,100 microservices. Tracing shows that creating a post calls 64 of them while the user waits. Each claims 99.95% availability, yet the post journey reaches only about 96.9%. Its p99 is set by whichever service is slowest at that moment. How do you explain to the leaders how these numbers add up, set importance levels and dependency rules for all systems, and pay for the work to shorten the critical path?
 
 **Level:** Enterprise Architect · **Domain:** Social networks
 
@@ -4790,7 +4790,7 @@ The other 58 services (notifications, fan-out, ranking signals, analytics, recom
 
 ### Q104. Black Friday kill switches nobody has tested
 
-> **Scenario.** A retail group's plan for overload lists 40 feature flags to turn off on Black Friday, in order, to protect checkout. Nobody knows how much capacity each one frees. Last year, turning off reviews saved almost nothing, while live stock labels were using 30% of database reads. How do you work out the capacity cost of each feature? How do you control who may switch flags under pressure, and test the plan at production size before the peak?
+> **Scenario.** A retail group's plan for overload lists 40 feature flags to turn off on Black Friday, in order, to protect checkout. Nobody knows how much capacity each one frees. Last year, turning off reviews saved almost nothing, while live stock labels were using 30% of database reads. How do you work out the capacity cost of each feature, control who may switch flags under pressure, and test the plan at production size before the peak?
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 

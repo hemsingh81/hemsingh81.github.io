@@ -1405,7 +1405,7 @@ sequenceDiagram
 
 ### Q17. On-premises primary leaves cloud replicas 40 seconds behind
 
-> **Scenario.** A social platform is leaving its own data centres. Its MySQL user-graph primary (the main database of who follows whom) is still on-premises (in its own building). Reads come from Azure Database for MySQL replicas (read-only copies) over ExpressRoute (a private network line to Azure). At the evening peak, replication lag (delay before a copy sees a change) reaches 40 seconds. Unfollowed accounts come back into feeds. Moving the primary is nine months away, and 25 teams depend on it. How do you find the cause: the network link, the speed the replica applies changes, or bursts of writes? What temporary design keeps feeds correct?
+> **Scenario.** A social platform is leaving its own data centres. Its MySQL user-graph primary is still on-premises (in its own building). Reads come from Azure Database for MySQL replicas over ExpressRoute. At the evening peak, replication lag reaches 40 seconds, and unfollowed accounts come back into feeds. Moving the primary is nine months away, and 25 teams depend on it. How do you find the cause: the network link, the speed the replica applies changes, or bursts of writes? What temporary design keeps feeds correct?
 
 **Level:** Enterprise Architect · **Domain:** Social networks
 
@@ -1501,7 +1501,7 @@ Success means zero reports of unfollowed accounts coming back, and overlay hits 
 
 ### Q18. Consensus store caps flash-sale reservations
 
-> **Scenario.** A flash-sale platform holds stock using leases (time-limited locks) in a three-node key-value store based on Raft (a method where nodes agree on each write). At 30 times normal traffic, all 12,000 lease writes a second go through the single leader node. Lease p99 (the time that 99% are under) rises to 900 ms and checkouts time out. Someone suggests growing the cluster to seven nodes. Why will more nodes not raise write throughput? How do you split the coordination work, or remove it from the busy request path?
+> **Scenario.** A flash-sale platform holds stock using leases (time-limited locks) in a three-node key-value store based on Raft. At 30 times normal traffic, all 12,000 lease writes a second go through the single leader. Lease p99 rises to 900 ms and checkouts time out. Someone suggests growing the cluster to seven nodes. Why will more nodes not raise write throughput? How do you split the coordination work, or remove it from the busy request path?
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -1593,7 +1593,7 @@ The design mistake comes earlier. **Stock reservation does not need one consensu
 
 ### Q19. Marketplace merchant balance row serialises captures
 
-> **Scenario.** A payment company adds every card capture (taking the money) to the merchant's balance row in Azure SQL. One marketplace merchant now gets 3,500 captures a second at peak. All of them wait in line for the lock on that row. Posting p99 (the time that 99% are under) reaches 1.9 s. There are 40 deadlocks (two transactions blocking each other) a minute with the payout job. Compare three options: split into sub-accounts, only add entries and total them now and then, or net them (add them together) in batches. Explain what each does to live balance checks.
+> **Scenario.** A payment company adds every card capture to the merchant's balance row in Azure SQL. One marketplace merchant now gets 3,500 captures a second at peak. All of them wait in line for the lock on that row. Posting p99 reaches 1.9 s, and there are 40 deadlocks a minute with the payout job. Compare three options: split into sub-accounts, add entries only and total them from time to time, or net them in batches. Explain what each does to real-time balance checks.
 
 **Level:** Solution Architect · **Domain:** Finance and banking
 
@@ -1684,7 +1684,7 @@ Batched netting is the right answer when the burst comes from a **single source*
 
 ### Q20. Payroll funding account locks up salary day
 
-> **Scenario.** On salary day, a payroll company's funding account at a neobank (online-only bank) gets 1,200 debits a second. Each one runs `SELECT ... FOR UPDATE` on one row in Azure Database for PostgreSQL flexible server. Waiting for that lock pushes debit p99 to 3 s. Waiting connections fill the pool (the shared set of database connections) to its limit, and other customers' transfers time out. How do you still stop overdrafts while removing the one-row queue? How do you limit the damage until the new design ships?
+> **Scenario.** On salary day, a payroll company's funding account at a neobank (online-only bank) gets 1,200 debits a second. Each runs `SELECT ... FOR UPDATE` on one row in Azure Database for PostgreSQL flexible server. Waiting for the lock pushes debit p99 to 3 s. Connections pile up to the pool limit, and other customers' transfers time out. How do you still stop overdrafts while removing the one-row queue? How do you limit the damage until the new design ships?
 
 **Level:** Solution Architect · **Domain:** Finance and banking
 
@@ -1778,7 +1778,7 @@ RETURNING balance;
 
 ### Q21. Shared fee and suspense accounts cap the ledger
 
-> **Scenario.** A bank is moving 14 product ledgers onto one shared cloud general ledger (the bank's main accounting book). Every product posts fees to the same 40 internal income and suspense (holding) accounts. These get 22% of all postings. Load tests run at twice today's 15,000 postings a second, but these accounts limit throughput to 9,000. How do you change the chart of accounts, the posting model and the platform contract across product teams? What must finance controllers and auditors agree to?
+> **Scenario.** A bank is moving 14 product ledgers onto one shared cloud general-ledger platform. Every product posts fees to the same 40 internal income and suspense (holding) accounts. These take 22% of all postings. Load tests run at twice today's 15,000 postings a second, but these accounts limit throughput to 9,000. How do you change the chart of accounts, the posting model and the platform contract across product teams? What must finance controllers and auditors agree to?
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -1849,7 +1849,7 @@ No product team caused this. The platform offered "post to GL 4010" (general led
 
 ### Q22. Sneaker drop outruns a single stock row
 
-> **Scenario.** A sneaker marketplace releases 20,000 pairs of one shoe to 1.5 million waiting shoppers. It runs a conditional `UPDATE ... WHERE stock > 0` on one Azure SQL row. In tests, this handled 2,000 stock decreases a second. The release will bring 60,000 attempts in the first 10 seconds. How do you split stock into buckets (parts) or tokens (tickets), control who reaches the database, and check the leftovers? You must not sell more than you have. No pairs may be stuck in some buckets while others look empty.
+> **Scenario.** A sneaker marketplace releases 20,000 pairs of one shoe to 1.5 million waiting shoppers. It runs a conditional `UPDATE ... WHERE stock > 0` on one Azure SQL row. In tests, this handled 2,000 stock reductions a second. The release will bring 60,000 attempts in the first 10 seconds. How do you split stock into buckets or tokens, control who reaches the database, and check the leftovers? You must not oversell, and no pairs may be stuck in buckets while others look empty.
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -1940,7 +1940,7 @@ flowchart LR
 
 ### Q23. Basket holds strand a third of sale stock
 
-> **Scenario.** A homeware flash-sale site holds stock for 15 minutes when a shopper adds an item to the basket. During a 50x traffic spike, 31% of stock sits in holds that never become sales. The clean-up job deletes expired holds in bulk, and this blocks new holds for four seconds at a time. The site shows "sold out" while items remain. How do you redesign hold length, expiry and release, so that both lock waiting and stuck stock go down?
+> **Scenario.** A homeware flash-sale site holds stock for 15 minutes when a shopper adds an item to the basket. During a 50x spike, 31% of stock sits in holds that never become sales. The clean-up job deletes expired holds in bulk, and this blocks new holds for four seconds at a time. The site shows "sold out" while items remain. How do you redesign hold length, expiry and release, so that both lock waiting and stuck stock go down?
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -2029,7 +2029,7 @@ RETURNING slot_id;
 
 ### Q24. Central available-to-promise service times out tills
 
-> **Scenario.** A shop chain with 900 stores and three online shops runs one central available-to-promise (ATP) service. It says what can still be sold. Every sales channel calls it and waits. At holiday peak it gets 85,000 stock checks a second. p99 reaches 700 ms and store tills time out. Channel teams want their own stock copies. Finance fears losses from overselling of 0.4% of revenue. How do you divide stock between channels, and set one company rule for how fresh it must be? How do you compare the speed gain with the cost of overselling?
+> **Scenario.** A shop chain with 900 stores and three online shops runs one central available-to-promise service (it says what can still be sold). Every sales channel calls it and waits. At holiday peak it gets 85,000 stock checks a second, p99 reaches 700 ms and store tills time out. Channel teams want their own stock copies. Finance fears losses from overselling of 0.4% of revenue. How do you divide stock between channels and set one company rule for how fresh it must be? How do you compare the speed gain with the cost of overselling?
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
@@ -2128,7 +2128,7 @@ About 1% of today's calls need the central service at all.
 
 ### Q25. Viral clip counters bloat one PostgreSQL row
 
-> **Scenario.** A social video app stores view and like counts as columns on each post's row in Azure Database for PostgreSQL flexible server. A viral clip gets 40,000 increases a second. The row creates old row versions faster than autovacuum (the clean-up process) can remove them. Read p99 (the time that 99% are under) for that post rises to 600 ms. How do you redesign counting? Options include writing later in groups, split counters or approximate counts. How fresh do you promise the creator the numbers will be?
+> **Scenario.** A social video app stores view and like counts as columns on each post's row in Azure Database for PostgreSQL flexible server. A viral clip gets 40,000 increases a second. The row creates old row versions faster than autovacuum (the clean-up process) can remove them. Read p99 for that post rises to 600 ms. How do you redesign counting, for example by writing later in groups, using split counters or approximate counts? How fresh do you promise the creator the numbers will be?
 
 **Level:** Solution Architect · **Domain:** Social networks
 
@@ -2219,7 +2219,7 @@ flowchart LR
 
 ### Q26. Twelve apps reinvent counters and balances
 
-> **Scenario.** A social media group has 12 apps. Each built its own tables for likes, views, gift balances and rate limits (how many requests are allowed), on four different database engines. Five of the last eight peak-traffic incidents came from one busy row in one of these tables. Each time, a different team invented the fix again. Do you build a shared counter-and-balance platform, publish a set of standard patterns, or both? What levels of throughput, freshness and correctness should the platform offer?
+> **Scenario.** A social media group has 12 apps. Each built its own tables for likes, views, gift balances and rate limits, on four different database engines. Five of the last eight peak-traffic incidents came from one busy row in one of these tables. Each time, a different team invented the fix again. Do you build a shared counter-and-balance platform, publish a set of standard patterns, or both? What levels of throughput, freshness and correctness should the platform offer?
 
 **Level:** Enterprise Architect · **Domain:** Social networks
 
@@ -2320,7 +2320,7 @@ flowchart TB
 
 ### Q27. Live-stream gifts flood one streamer wallet
 
-> **Scenario.** Two million people watch a live stream. Viewers send paid virtual gifts at 25,000 a second. Every gift adds to the streamer's coin wallet, which is one Azure Cosmos DB item (a single record). Throttling (refusing requests over a limit) on that item loses gifts. Some viewers pay but their gift does not appear. How do you split the debit (take coins) and credit (add coins) steps? The viewer side must stay atomic (all or nothing) and fast, and the streamer's balance must catch up. How do you make sure nothing is lost or added twice?
+> **Scenario.** Two million people watch a live stream. Viewers send paid virtual gifts at 25,000 a second. Every gift adds to the streamer's coin wallet, which is one Azure Cosmos DB item. Throttling on that item loses gifts, and some viewers pay but their gift does not appear. How do you split the debit and credit steps? The viewer side must stay atomic (all or nothing) and fast, and the streamer's balance must catch up. How do you make sure nothing is lost or added twice?
 
 **Level:** Solution Architect · **Domain:** Social networks
 
@@ -2430,7 +2430,7 @@ Start from the rule that must stay true. Donations are **credits** (money in), a
 
 ### Q28. Day-trader streams of 400,000 events
 
-> **Scenario.** A brokerage (share-trading) platform uses event sourcing (it stores every change as an event). Before it accepts an order, it rebuilds the account from its full list of events. Busy day-traders now have 400,000 events, so checking their order takes 1.2 s, against a 50 ms limit. Normal accounts take 4 ms. How do you design snapshots (saved current state), stream archiving or closing-the-books events to meet the limit again? How do you keep the audit record that regulators expect?
+> **Scenario.** A brokerage platform uses event sourcing (it stores every change as an event). Before it accepts an order, it rebuilds the account from its full event list. Busy day-traders now have 400,000 events, so checking their order takes 1.2 s against a 50 ms budget. Normal accounts take 4 ms. How do you design snapshots (saved current state), stream archiving or closing-the-books events to meet the budget again? How do you keep the audit record that regulators expect?
 
 **Level:** Solution Architect · **Domain:** Finance and banking
 
@@ -2506,7 +2506,7 @@ cold:   snapshot read + <=1,000 events  ~10 ms
 
 ### Q29. Celebrity post stalls one projector partition
 
-> **Scenario.** A social network sends post, like and comment events from Azure Event Hubs into a feed view for each user. The events are partitioned (split into separate queues) by author. When a celebrity posts, one partition gets 30 times its normal rate. The projector (the process that builds the view) falls nine minutes behind, while the other 31 partitions stay up to date. Why will adding consumers not help? How do you change the key, split busy authors or give events priority, so that delay stays under five seconds for everyone?
+> **Scenario.** A social network sends post, like and comment events from Azure Event Hubs into a feed view for each user. The events are split by author. When a celebrity posts, one partition gets 30 times its normal rate. The process that builds the view falls nine minutes behind, while the other 31 partitions stay up to date. Why will adding consumers not help? How do you re-key, split busy authors or give events priority, so that delay stays under five seconds for everyone?
 
 **Level:** Solution Architect · **Domain:** Social networks
 
@@ -2575,7 +2575,7 @@ Lag is waiting work divided by the rate of clearing it. With illustrative number
 
 ### Q30. Stock change fans out to 11 read models
 
-> **Scenario.** A marketplace uses CQRS (separate models for writing and for reading). It copies price, stock and seller rating into 11 read models, such as search, category pages and recommendations. During a 20x flash sale, each stock change causes 11 writes. These writes use 70% of the Cosmos DB RU budget (its measure of request cost). Search still shows "in stock" 40 seconds after an item sells out. How do you reduce the extra writes? How do you decide which read models need fresh stock and which can be behind?
+> **Scenario.** A marketplace uses CQRS (separate models for writing and reading). It copies price, stock and seller rating into 11 read models, such as search, category pages and recommendations. During a 20x flash sale, each stock change causes 11 writes. These writes use 70% of the Cosmos DB RU budget. Search still shows "in stock" 40 seconds after an item sells out. How do you reduce the extra writes? How do you decide which read models need fresh stock and which can be behind?
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -2644,7 +2644,7 @@ The 40-second delay has the same cause. Search is the 11th consumer in a queue t
 
 ### Q31. Global sequence column caps event appends
 
-> **Scenario.** A payments firm built its own event store on Azure SQL. Every event gets a global sequence number from one identity column (an automatic counter), so readers can read in order. At 18,000 writes a second, inserts fight for the last page. Throughput stops growing at 40% CPU. Readers still miss events, because transactions commit (save) in a different order from the numbers. How do you redesign ordering: with a version for each stream, positions for each partition, or a log such as Event Hubs? Writes must scale and readers must stay correct.
+> **Scenario.** A payments firm built its own event store on Azure SQL. Every event gets a global sequence number from one identity column, so readers can read in order. At 18,000 writes a second, inserts fight for the last page. Throughput stops growing at 40% CPU. Readers still miss events, because transactions commit in a different order from the numbers. How do you redesign ordering, with a version per stream, positions per partition, or a log such as Event Hubs? Writes must scale and readers must stay correct.
 
 **Level:** Solution Architect · **Domain:** Finance and banking
 
@@ -2737,7 +2737,7 @@ ORDER BY Rv;
 
 ### Q32. Simultaneous replays starve live payment projections
 
-> **Scenario.** A bank's company-wide event backbone (shared event system) keeps three years of ledger events, so any of 45 teams can rebuild its read models. Last quarter, three teams replayed (re-read) old events at the same time. They used all the outgoing capacity of the shared cluster, and live payment-status views fell 14 minutes behind across the bank. How do you run replay as a shared platform feature, with tiered storage, replay limits, snapshot exports and priority for live readers? Who pays for it?
+> **Scenario.** A bank's company-wide event backbone keeps three years of ledger events, so any of 45 teams can rebuild its read models. Last quarter, three teams replayed old events at the same time. They filled the shared cluster's outgoing capacity, and live payment-status views fell 14 minutes behind across the bank. How do you run replay as a shared platform feature, with tiered storage, replay limits, snapshot exports and priority for live readers? Who pays for it?
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -2819,7 +2819,7 @@ So no team should replay three years from the live cluster.
 
 ### Q33. Twenty-three catalogue read models cost four times more
 
-> **Scenario.** A global shop group moved to CQRS (separate models for writing and reading). Its product catalogue now has 23 read models (copies built for reading) across Cosmos DB, Azure AI Search, Redis and three data warehouses, owned by 17 teams. Each price change causes 23 updates. Catalogue data now costs four times what the old single system did. Data freshness ranges from two seconds to six hours. How do you reduce read models based on how they are used and how fresh they must be? How do you show that combining them saves money without losing speed?
+> **Scenario.** A global shop group moved to CQRS. Its product catalogue now has 23 read models across Cosmos DB, Azure AI Search, Redis and three warehouses, owned by 17 teams. Each price change causes 23 updates. Catalogue data now costs four times what the old single system did. Data freshness ranges from two seconds to six hours. How do you cut down read models based on how they are used and how fresh they must be? How do you show that combining them saves cost without losing speed?
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
@@ -2912,7 +2912,7 @@ Show it as "cost per SKU per month" and "price change delay p99", before and aft
 
 ### Q34. Per-event dedupe cuts projector throughput fourfold
 
-> **Scenario.** A social app counts comments from events that arrive at least once (so some arrive twice). After a consumer rebalance (moving work between consumers), 0.3% of events were counted twice and the counts became wrong. The team added a check against a processed-events table before every update. Throughput fell from 40,000 to 9,000 events a second. How do you make the count idempotent (safe to repeat) without a read for every event? What does each method cost?
+> **Scenario.** A social app counts comments from events that arrive at least once (so some arrive twice). After a consumer rebalance, 0.3% of events were counted twice and the counts became wrong. The team added a check against a processed-events table before every update. Throughput fell from 40,000 to 9,000 events a second. How do you make the count idempotent (safe to repeat) without a read for every event? What does each method cost?
 
 **Level:** Solution Architect · **Domain:** Social networks
 
@@ -2986,7 +2986,7 @@ The fix is to make the **write itself** reject a repeat, so you never need to as
 
 ### Q35. One-hour takedown across 14 read models
 
-> **Scenario.** A new online safety law says a social network must remove flagged content from everywhere within one hour. Removal events wait in the same queues as two million normal events a second. So they sit behind backlogs. The p99 time to reach 14 read models, search and the CDN (content delivery network) is five hours. How do you design a priority lane and a company-wide target for removal time across the teams involved? How do you prove to the regulator that you meet it?
+> **Scenario.** A new online-safety law says a social network must remove flagged content from everywhere within one hour. Removal events wait in the same queues as two million normal events a second. So they sit behind backlogs. p99 time to reach 14 read models, search and the CDN is five hours. How do you design a priority lane and a company-wide target for removal time across the owning teams? How do you prove to the regulator that you meet it?
 
 **Level:** Enterprise Architect · **Domain:** Social networks
 
@@ -3102,7 +3102,7 @@ flowchart LR
 
 ### Q36. Faceted search on the checkout database
 
-> **Scenario.** A home improvement shop runs catalogue search with filters directly on Azure SQL. It uses `LIKE` conditions and 14 filter-count queries on each page. At 3,000 searches a second during a sale, the database runs at 95% CPU. Checkout uses the same database and slows to two seconds. Do you move search to Azure AI Search, fed by change tracking, add a read replica (a read-only copy), or both? How do you size freshness, indexing speed and the cost of a second data store?
+> **Scenario.** A DIY shop runs catalogue search with filters directly on Azure SQL. It uses `LIKE` conditions and 14 filter-count queries on each page. At 3,000 searches a second during a sale, the database runs at 95% CPU. Checkout uses the same database and slows to two seconds. Do you move search to Azure AI Search, fed by change tracking, add a read replica, or both? How do you size freshness, indexing speed and the cost of a second data store?
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -3187,7 +3187,7 @@ Show both as cost per 1,000 searches at peak. At this size, the second store usu
 
 ### Q37. Fraud features spread across three stores
 
-> **Scenario.** A card company's real-time fraud model needs 180 features (input values) for each authorisation (approve or refuse a payment), within 25 ms. Customer profile values are in Cosmos DB, 30-day totals in Azure SQL, and recent activity counters in Azure Managed Redis. Calling all three puts p99.9 (the time that 99.9% are under) at 41 ms. Do you combine them into one feature store, prepare one set of values for each card in advance, or call them in parallel with hedging? How do you keep the values fresh?
+> **Scenario.** A card company's real-time fraud model needs 180 features (input values) for each authorisation, within 25 ms. Customer profile values live in Cosmos DB, 30-day totals in Azure SQL and recent-activity counters in Azure Managed Redis. Calling all of them puts p99.9 at 41 ms. Do you combine them into one feature store, prepare one set of values per card in advance, or call in parallel with hedging? How do you keep the values fresh?
 
 **Level:** Solution Architect · **Domain:** Finance and banking
 
@@ -3270,7 +3270,7 @@ The prepared vector wins because it removes the many calls instead of managing t
 
 ### Q38. Recursive SQL for people-you-may-know times out
 
-> **Scenario.** A professional social network suggests "people you may know". It runs a recursive SQL query (one that repeats itself step by step) over three billion connections on its main database. Looking two steps away takes 800 ms on average. Three steps times out, and it slows down profile writes. Compare a graph database, a table of candidates prepared by a batch job, and sampled search. Compare speed, freshness and cost, and say which one can run while the user waits.
+> **Scenario.** A professional social network suggests "people you may know". It runs a recursive SQL query over three billion connections on its main database. Looking two steps away takes 800 ms on average. Three steps times out, and it slows down profile writes. Compare a graph database, a table of candidates prepared by a batch job, and sampled search. Compare speed, freshness and cost, and say which one can run while the user waits.
 
 **Level:** Solution Architect · **Domain:** Social networks
 
@@ -3344,7 +3344,7 @@ The real problem is where the work runs: a batch-style calculation runs on the r
 
 ### Q39. Audit records eat a third of Hyperscale
 
-> **Scenario.** A shared API platform serves retail, banking and media clients. For every request, it writes a 6 KB audit record into its Azure SQL Hyperscale transaction database. That is 4,000 rows a second at peak, about 9 TB a month. Updating indexes and writing the log for audit data now uses 35% of the database's capacity. Audit queries also compete with business work. Where should audit data be stored instead? How do you keep it safe from changes and searchable within minutes?
+> **Scenario.** A shared API platform serves retail, banking and media clients. For every request, it writes a 6 KB audit record into its Azure SQL Hyperscale transaction database. That is 4,000 rows a second at peak, about 9 TB a month. Index upkeep and log writing for audit now use 35% of the database's capacity. Audit queries also compete with business work. Where should audit data be stored instead? How do you keep it safe from changes and searchable within minutes?
 
 **Level:** Solution Architect · **Domain:** Cross-industry
 
@@ -3425,7 +3425,7 @@ flowchart LR
 
 ### Q40. Fourteen database engines and too few experts
 
-> **Scenario.** A universal bank (one that does all kinds of banking) runs 2,300 database instances on 14 engines (database products), in its own data centres and two clouds. Its database teams cannot tune them all. Last year had five payment slowness incidents. Three of them were in engines that only one engineer understood. How do you set an approved list of engines, with speed patterns and an exception process? How do you decide which workloads move first, and estimate the cost and speed gain from having fewer engines?
+> **Scenario.** A universal bank runs 2,300 database instances on 14 engines, in its own data centres and two clouds. Its database teams cannot tune them all. Last year had five payment-slowness incidents. Three of them were in engines that only one engineer understood. How do you set an approved list of engines with speed patterns and an exception process? How do you decide which workloads move first, and estimate the cost and speed gain from having fewer engines?
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -3524,7 +3524,7 @@ For each instance, the long tail is about ten times riskier, yet it is only abou
 
 ### Q41. Dual writes to four stores in one handler
 
-> **Scenario.** In one request handler (the code for one request), a marketplace group's order service writes to Azure SQL, Cosmos DB, Azure AI Search and Redis. Order creation p99 is 650 ms. After partial failures, 0.2% of orders are missing from at least one store. 30 teams are now copying this pattern. How do you set one company standard for passing writes to other stores: an outbox (messages saved with the data), change data capture, or the change feed? What does each cost in write speed, consistency and money?
+> **Scenario.** In one request handler, a marketplace group's order service writes to Azure SQL, Cosmos DB, Azure AI Search and Redis. Order-creation p99 is 650 ms. After partial failures, 0.2% of orders are missing from at least one store. 30 teams are now copying this pattern. How do you set one company standard for passing writes to other stores: an outbox (messages saved with the data), change data capture, or the change feed? What does each cost in write speed, consistency and money?
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
@@ -3688,7 +3688,7 @@ At four million writes a second, the deciding numbers are:
 
 ### Q43. Analytics reads breach transactional latency
 
-> **Scenario.** A large group has banking, retail and media divisions. 40% of the load on its transaction databases now comes from reports, data science exports and analytics APIs. Four divisions say these cause their slow peak hours. How do you set a company rule to keep analytics reads away from transaction stores, using replicas, mirroring into an analytics platform or change data streams? How do you charge teams for it and control it?
+> **Scenario.** A large group has banking, retail and media divisions. 40% of the load on its transaction databases now comes from reports, data-science exports and analytics APIs. Four divisions trace slow peak hours to these. How do you set a company rule to keep analytics reads away from transaction stores, using replicas, mirroring into an analytics platform or change-data streams? How do you charge teams for it and control it?
 
 **Level:** Enterprise Architect · **Domain:** Cross-industry
 
@@ -3775,7 +3775,7 @@ Ship Plan B's store with a background feed. Change tracking or an outbox drives 
 
 ### Q44. Home-region writes slow travelling messengers
 
-> **Scenario.** A global messaging app gives each user's data a home in one of five regions, and all of that user's writes go there. Travellers, and users with contacts on other continents, see send delays of 250 to 400 ms. 18% of messages cross regions. Do you write in many regions, move users' home based on where they and their contacts are, or write locally and forward? How does each choice affect message order and conflicts?
+> **Scenario.** A global messaging app gives each user's data a home in one of five regions, and all that user's writes go there. Travellers, and users with contacts on other continents, see send delays of 250 to 400 ms. 18% of messages cross regions. Do you write in many regions, move users' home based on where they and their contacts are, or write locally and forward? How does each choice affect message order and conflicts?
 
 **Level:** Solution Architect · **Domain:** Social networks
 
@@ -3866,7 +3866,7 @@ sequenceDiagram
 
 ### Q45. New read regions leave Sydney at 310 ms
 
-> **Scenario.** A marketplace that sells across borders adds Azure Cosmos DB read regions in Australia and Brazil. Yet catalogue p99 in Sydney stays at 310 ms. Traces show reads still go to the write region in North Europe. The Sydney app servers also make three catalogue calls, one after another, for each page. Why did the new region not help? How do you check and fix this at every level: SDK region preference, app servers, caches and call patterns?
+> **Scenario.** A cross-border marketplace adds Azure Cosmos DB read regions in Australia and Brazil. Yet catalogue p99 in Sydney stays at 310 ms. Traces show reads still go to the write region in North Europe. The Sydney app tier also makes three catalogue calls, one after another, for each page. Why did the new region not help? How do you check and fix this at every level: SDK region preference, app tier, caches and call patterns?
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -3942,7 +3942,7 @@ var client = await CosmosClient.CreateAndInitializeAsync(
 
 ### Q46. Pre-trade credit check pays a transatlantic trip
 
-> **Scenario.** A broker's smart order router (the system that picks where to send orders) in UK South must check each client's position and credit limit before it sends orders to markets in London, Frankfurt and New York. The position store exists only in UK South. So every New York order pays an extra 75 ms round trip and misses trades. Do you copy positions, give each market its own slice of credit, or move the checks next to the markets? How do you stop a client going over their total limit?
+> **Scenario.** A broker's smart order router in UK South must check each client's position and credit limit before it sends orders to markets in London, Frankfurt and New York. The position store exists only in UK South. So every New York order pays an extra 75 ms round trip and misses trades. Do you copy positions, give each market its own slice of credit, or move the checks next to the markets? How do you stop a client going over their total limit?
 
 **Level:** Solution Architect · **Domain:** Finance and banking
 
@@ -4022,7 +4022,7 @@ Copies work only when spare credit is far bigger than the most that could be add
 
 ### Q47. Active-active checkout with one write region
 
-> **Scenario.** A grocery marketplace runs checkout active-active (both regions serve traffic) in West Europe and North Europe. But both regions reduce stock in one Cosmos DB account that can write only in West Europe. North Europe checkouts pay about 30 ms extra on each of six database calls. Do you give each warehouse's stock to its nearest region, turn on writes in many regions with reservations, or group the calls? How do you handle losing a region in the middle of an order?
+> **Scenario.** A grocery marketplace runs checkout active-active (both serve traffic) in West Europe and North Europe. But both regions reduce stock in one Cosmos DB account that can only write in West Europe. North Europe checkouts pay about 30 ms extra on each of six database calls. Do you give each warehouse's stock to its nearest region, turn on writes in many regions with reservations, or group the calls? How do you handle losing a region in the middle of an order?
 
 **Level:** Solution Architect · **Domain:** E-commerce
 
@@ -4093,7 +4093,7 @@ The bigger issue is surviving failure. If West Europe fails, **both** regions lo
 
 ### Q48. Local-processing rules break the fraud budget
 
-> **Scenario.** A global card network scores fraud risk using features (facts fed to a model) about how cards behave across countries. But three countries it works in require payment data to be stored and processed locally. Scoring those markets in a central place added 140 ms and broke the 50 ms limit. So today they run a weaker check based only on rules. How do you design scoring in each region, with shared grouped or anonymised (unidentifiable) features? How do you keep models and features the same across countries?
+> **Scenario.** A global card network's fraud scoring uses features about how cards behave across borders. But three countries it works in require payment data to be stored and processed locally. Scoring those markets in a central place added 140 ms and broke the 50 ms budget. So today they run a weaker check based only on rules. How do you design scoring in each region with shared grouped or anonymised features? How do you keep models and features the same across countries?
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -4167,7 +4167,7 @@ The way out is to notice that the law limits **which data leaves**, not which kn
 
 ### Q49. EU residency versus one global social graph
 
-> **Scenario.** A social network with 400 million users must keep EU users' personal data in the EU. But anyone can follow anyone in its single global graph (the map of who follows whom). Building a feed for EU users who follow US creators reads from three regions, and its p99 is 900 ms. How do you split the graph and content by data residency (where data must stay), while keeping public posts fast everywhere? What do you tell the data protection officer about copies cached at the network edge?
+> **Scenario.** A social network with 400 million users must keep EU users' personal data in the EU. But anyone can follow anyone in its single global graph. Building a feed for EU users who follow US creators reads from three regions, and its p99 is 900 ms. How do you split the graph and content by data residency (where data must stay) while keeping public posts fast everywhere? What do you tell the data protection officer about copies cached at the edge?
 
 **Level:** Enterprise Architect · **Domain:** Social networks
 
@@ -4253,7 +4253,7 @@ flowchart LR
 
 ### Q50. Sovereign-cloud market gets prices four hours late
 
-> **Scenario.** A shop chain is entering a market whose rules require a cloud run by a local operator (a sovereign cloud). It runs a separate commerce system there. Catalogue and prices are copied from Azure in a batch every four hours, over a link with 200 ms round trips. So offers start late, and local prices do not match the global site. How do you design copying between clouds within the data residency rules (where data must stay)? How fresh must each type of data be, and what standard do you set for future markets like this?
+> **Scenario.** A shop chain is entering a market whose rules require a cloud run by a local operator. It runs a separate commerce system there. Catalogue and prices are copied from Azure in a batch every four hours, over a link with 200 ms round trips. So offers start late and local prices do not match the global site. How do you design copying between clouds within the residency rules? How fresh must each type of data be, and what standard do you set for future markets like this?
 
 **Level:** Enterprise Architect · **Domain:** E-commerce
 
@@ -4331,7 +4331,7 @@ Measure success by offer start delay (target: zero for planned ones), rate of pr
 
 ### Q51. Every mobile screen crosses ExpressRoute twelve times
 
-> **Scenario.** A UK bank keeps its mainframe core (its old central computer), which holds the official record, in its own data centre. 90 new digital services run in two Azure regions. Each mobile app screen makes 12 balance and transaction calls over ExpressRoute (a private network line), and each adds 8 to 11 ms. Mainframe processing charges go up with every read. How do you design a read copy in the cloud, fed by change data capture (a stream of database changes)? How old may the data be for each user journey, and how do you build the cost case?
+> **Scenario.** A UK bank keeps its mainframe core, the official record, in its own data centre. 90 new digital services run in two Azure regions. Each mobile-app screen makes 12 balance and transaction calls over ExpressRoute, and each adds 8 to 11 ms. Mainframe processing charges go up with every read. How do you design a read copy in the cloud, fed by change data capture? How old may the data be for each user journey, and how do you build the cost case?
 
 **Level:** Enterprise Architect · **Domain:** Finance and banking
 
@@ -4417,7 +4417,7 @@ flowchart LR
 
 ### Q52. Writing every clip to seven regions
 
-> **Scenario.** A short-video group runs one global Azure Cosmos DB account for all user content, with writes in all seven regions. Copying every write everywhere now costs more than the compute. Yet 85% of content is watched only in the region where it was made. Two new markets also require storage inside the country. Do you move to one account per region and copy only popular content worldwide? How do you redesign global trending and duets (two-person videos) between regions?
+> **Scenario.** A short-video group runs one global Azure Cosmos DB account for all user content, with writes in all seven regions. Copying every write everywhere now costs more than the compute. Yet 85% of content is only watched in the region where it was made. Two new markets also require storage inside the country. Do you move to one account per region and copy only popular content worldwide? How do you redesign global trending and duets between regions?
 
 **Level:** Enterprise Architect · **Domain:** Social networks
 
