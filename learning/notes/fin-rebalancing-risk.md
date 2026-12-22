@@ -7,39 +7,68 @@ summary: How model portfolios become orders without moving the market, using dri
 
 ## In short
 
-A robo-advisor promises each customer a **mix**: say 45% US shares, 15% international shares, 35% bonds and 5% cash. Markets move every day, so the real mix **drifts** away from the promise. **Rebalancing** is the act of selling what has grown too big and buying what has shrunk, to bring the mix back. It sounds like arithmetic. At scale it is market microstructure, tax law and risk management at once.
+A robo-advisor (software that manages investments) promises each customer a **mix**, say 45% US shares, 15% international shares, 35% bonds and 5% cash. Markets move every day, so the real mix **drifts** (moves away) from the promise. **Rebalancing** means selling what has grown too big and buying what has shrunk, to get back to the mix. It sounds like simple maths. At large scale it also involves how markets react to orders, tax law and risk.
 
 Four ideas carry the chapter:
 
-1. **Rebalance on drift, not on the calendar alone, and never all at once.** Check every account daily against **bands** (for example 5 percentage points, or 25% of the target, whichever is tighter). Only accounts outside their bands trade. Then **net** buys against sells across accounts, **batch** what remains, and release it in slices with **randomised timing** so you don't become the market.
-2. **Tax is part of the trade.** In taxable accounts, choose which lots to sell, harvest losses when they're worth it, and block repurchases that would turn a harvested loss into a **wash sale** (US: 30 days before or after the sale, across the customer's linked accounts).
-3. **Compliance runs before the order leaves, on the right denominator.** Concentration limits, restricted lists and fund diversification rules (such as the UCITS 5/10/40 rule) are checked **pre-trade**, against the portfolio **after** the trade and **after** the day's known flows.
-4. **A risk number you haven't backtested is a guess.** Volatility, beta, Sharpe, Sortino and drawdown describe the past. **VaR** and **expected shortfall** estimate bad days; a **backtest** counts how often reality was worse than the estimate and tells you whether to believe it.
+1. **Rebalance when the mix drifts, not only by date, and never all at once.**
+   - Check every account daily against **bands** (allowed ranges), for example 5 percentage points, or 25% of the target, whichever is tighter.
+   - Only accounts outside their bands trade.
+   - Then **net** buys against sells across accounts (cancel them against each other), **batch** what is left, and send it in small parts at **random times**, so you do not move the market yourself.
+2. **Tax is part of the trade.** In taxable accounts, choose which lots (purchases) to sell. Take losses when they are worth it (harvesting). Block re-buys that would turn a taken loss into a **wash sale** (a loss the tax office does not allow; US: 30 days before or after the sale, across the customer's linked accounts).
+3. **Compliance (rule) checks run before the order leaves, against the right total.** Limits on one company, banned lists and fund spreading rules (such as the UCITS 5/10/40 rule) are checked **pre-trade**. The check uses the portfolio **after** the trade and **after** the day's known money movements.
+4. **A risk number you have not tested on past data is a guess.** Volatility, beta, Sharpe, Sortino and drawdown describe the past. **VaR** and **expected shortfall** estimate bad days. A **backtest** counts how often real life was worse than the estimate, and tells you if you can trust it.
 
-Key facts to anchor on:
+Key facts to remember:
 
-- **US wash sale rule:** a loss is disallowed if substantially identical securities are bought within **30 days before or after** the sale (a 61-day window), including purchases by a spouse or in an IRA; the disallowed loss is added to the replacement shares' basis (IRS Publication 550).
-- **UK:** disposals are matched first with same-day acquisitions, then with acquisitions in the **next 30 days** ("bed and breakfasting"), then with the section 104 pool. It is a matching rule, not a disallowance rule.
-- **UCITS diversification**, in outline: at most 10% of assets in one issuer, and holdings above 5% may total at most 40%, with exceptions (check the current rules).
-- **Basel traffic light** for 99% VaR over 250 days: up to 4 exceptions is green, 5 to 9 yellow, 10 or more red (check the current rules for your regime).
+- **US wash sale rule:** a loss is not allowed if nearly identical securities are bought within **30 days before or after** the sale (a 61-day window). This includes purchases by a husband or wife, or in an IRA (a US retirement account). The blocked loss is added to the cost of the new shares (IRS Publication 550).
+- **UK:** sales are matched first with purchases on the same day, then with purchases in the **next 30 days** (selling and buying back, called "bed and breakfasting"), then with the section 104 pool. It decides which shares you sold; it does not block the loss.
+- **UCITS (EU fund rules) spreading rule**, in short: at most 10% of assets in one issuer (company), and holdings above 5% may total at most 40%, with some exceptions (check the current rules).
+- **Basel traffic light** (a bank rule for testing risk models) for 99% VaR over 250 days: up to 4 exceptions (days worse than VaR) is green, 5 to 9 yellow, 10 or more red (check the current rules for your regulator).
 
-This chapter is not investment, tax or legal advice. Every tax example is illustrative; rules differ by country and change often.
+This chapter is not investment, tax or legal advice. Every tax example is illustrative. Rules differ by country and change often.
 
-> 🔗 **Deep dive:** tax lots, cost basis and lot relief methods are built in [Chapter 5](#fin-portfolio-nav), along with the NAV that compliance limits are measured against. How an order actually reaches a venue, through an OMS, an EMS and FIX, is [Chapter 7](#fin-trading-anatomy). Pre-trade risk for a trading platform, as opposed to a fund, is [Chapter 9](#fin-risk-settlement).
+> 🔗 **Deep dive:**
+>
+> - Tax lots, cost basis and lot relief methods are built in [Chapter 5](#fin-portfolio-nav), with the NAV (fund price) that compliance limits are measured against.
+> - How an order reaches a market, through an OMS, an EMS and FIX, is [Chapter 7](#fin-trading-anatomy).
+> - Pre-trade risk for a trading platform, not a fund, is [Chapter 9](#fin-risk-settlement).
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Model portfolio | The promised mix for a type of customer |
+| Sleeve | One part of the mix, such as US shares |
+| Drift | How far the real mix has moved from the target |
+| Band | How much drift is allowed before trading |
+| Rebalance | Trade to get back to the target mix |
+| Netting | Cancelling buys against sells before sending |
+| Market order | An order to trade now at whatever price is available |
+| ETF | A fund that trades on a stock exchange like a share |
+| Harvesting | Selling at a loss on purpose to reduce tax |
+| Wash sale | A loss not allowed because you bought back too soon |
+| Pre-trade | Checked before the order is sent |
+| VaR | A loss that should be passed only rarely |
+| Expected shortfall | The average loss on the very worst days |
+| Backtest | Testing a model against what really happened |
+| Volatility | How much returns move up and down |
 
 ## The financial crisis
 
 ### Year 2, month 9, Monday 09:30: everyone sells at once
 
-Tuesday, 11:00. Hrishikesh Apte turns his monitor towards Smita Chandran. On it is a one-minute chart of LRKUSE for Monday morning: a flat line, then at 09:30 a single red candle that drops like a cliff, then a slow, embarrassed climb back over the next forty-five minutes.
+Tuesday, 11:00. Hrishikesh Apte turns his screen towards Smita Chandran. It shows a one-minute price chart of LRKUSE for Monday morning. The line is flat. At 09:30 there is one red bar that drops like a cliff. Then the price slowly climbs back over the next forty-five minutes.
 
 "That's not the market," he says. "That's us. We're the cliff."
 
-Smita reads the numbers under the chart twice. The cliff cost ApexWealth's own customers about $1.2 million in one minute, and the rebalancer had done exactly what it was told.
+Smita reads the numbers under the chart twice. The drop cost ApexWealth's own customers about $1.2 million in one minute. And the rebalancer had done exactly what it was told.
 
-By month 9 of year 2, ApexWealth's robo-advisor managed **182,000 accounts** in the US. Smita Chandran, head of asset management, owns the model portfolios. The rebalancer, built in year 2's first months, worked on a simple rule: **on the first business day of each quarter, at the market open, bring every account back to its model.**
+By month 9 of year 2, ApexWealth's robo-advisor managed **182,000 accounts** in the US. Smita Chandran, head of asset management, owns the model portfolios. The rebalancer was built in the first months of year 2. It followed a simple rule: **on the first business day of each quarter, when the market opens, bring every account back to its model.**
 
-The previous quarter had been a strong one for US shares. On Monday, the first business day of the quarter, 141,000 accounts held too much of the **Larkspur Total US Equity ETF (LRKUSE)**, a fictional fund that tracks the broad US market (every Larkspur fund in this chapter is fictional). At **09:30:00** a scheduler started 141,000 jobs. Each sent a **market order** to sell that account's excess LRKUSE, and a market order to buy the bond ETF, **Larkspur Core Bond ETF (LRKBND)**. The same minute, the recurring-deposit job bought LRKUSE for 41,000 other accounts. Nobody had connected the two.
+The last quarter had been strong for US shares. On Monday, the first business day of the new quarter, 141,000 accounts held too much of the **Larkspur Total US Equity ETF (LRKUSE)**. This is a made-up fund that follows the whole US market (every Larkspur fund in this chapter is made up).
+
+At **09:30:00** a scheduler started 141,000 jobs. Each one sent two **market orders** (trade now at any price): sell that account's extra LRKUSE, and buy the bond ETF, **Larkspur Core Bond ETF (LRKBND)**. In the same minute, the regular-deposit job bought LRKUSE for 41,000 other accounts. Nobody had connected the two.
 
 ```mermaid
 timeline
@@ -61,9 +90,9 @@ timeline
     Friday : Damodar asks Ambika for the VaR backtest, there is none
 ```
 
-*The orders were correct one by one. Together they were 2.8 times the volume that normally trades in LRKUSE in the first five minutes.*
+*Each order was correct by itself. Together they were 2.8 times the volume that normally trades in LRKUSE in the first five minutes.*
 
-The numbers Hrishikesh Apte, head of trading technology, put on the screen:
+These are the numbers Hrishikesh Apte, head of trading technology, showed:
 
 | Measure | Value |
 |---|---|
@@ -86,23 +115,23 @@ pie title Where the 1,206,600 dollars went
   "LRKBND wide opening spread" : 186000
 ```
 
-*Most of the cost was ApexWealth's own orders pushing the price down against its own customers.*
+*Most of the cost came from ApexWealth's own orders pushing the price down against its own customers.*
 
-Sudha Kelkar, head of compliance, treated it as a **best execution** question. An investment adviser must seek the most favourable terms reasonably available for its clients' trades; for broker-dealers, FINRA Rule 5310 asks for "reasonable diligence to ascertain the best market", weighing price, volatility, liquidity, size and the number of markets checked. Sending 141,000 market orders into the opening minute with no regard to size was hard to defend. ApexWealth credited the estimated $1,206,600 back to the affected accounts.
+Sudha Kelkar, head of compliance, saw this as a **best execution** question (did clients get the best reasonable deal?). An investment adviser must look for the best terms reasonably available for its clients' trades. For broker-dealers, FINRA Rule 5310 asks for "reasonable diligence to ascertain the best market", looking at price, volatility, liquidity (how easy to trade), size and the number of markets checked. Sending 141,000 market orders into the first minute without thinking about size was hard to defend. ApexWealth paid the estimated $1,206,600 back to the affected accounts.
 
-> **Mini-challenge:** if the rebalancer had simply netted Monday's deposit buys against the rebalancing sells before sending anything, how many LRKUSE shares would have gone to market, and is "$1,020,600 × 950/1,260" a fair estimate of the shortfall?
+> **Mini-challenge:** say the rebalancer had netted Monday's deposit buys against the rebalancing sells before sending anything. How many LRKUSE shares would have gone to the market? And is "$1,020,600 × 950/1,260" a fair estimate of the shortfall (lost money)?
 
 <details><summary>Answer</summary>
 
-950,000 shares (1,260,000 sold minus 310,000 bought). Scaling the shortfall in proportion gives about $769,500, but that's an **overestimate**: market impact grows faster than linearly with size, so a quarter less volume in the opening minute removes more than a quarter of the impact. Netting is the first and cheapest fix; slicing over the day does the rest.
+950,000 shares (1,260,000 sold minus 310,000 bought). Reducing the shortfall in the same proportion gives about $769,500. But that is **too high**. Market impact (price pushed by your own orders) grows faster than size. So a quarter less volume in the first minute removes more than a quarter of the impact. Netting is the first and cheapest fix. Spreading orders over the day does the rest.
 
 </details>
 
 ### Wash sales: the harvest that undid itself
 
-At 09:35, the **tax-loss harvesting** job ran. It sold LRKUSE lots that had been bought at around $96 to $100, before a spring dip, in 23,000 taxable accounts, realising losses customers could use against gains. A good idea, applied in the same hour that the deposit job was buying LRKUSE.
+At 09:35, the **tax-loss harvesting** job ran. It sold LRKUSE lots that had been bought at about $96 to $100, before a fall in spring, in 23,000 taxable accounts. This took losses that customers could use to reduce tax on gains. It is a good idea, but it ran in the same hour that the deposit job was buying LRKUSE.
 
-One customer, worked through:
+One customer, step by step:
 
 | Date | Account | Event | Shares | Price | Effect |
 |---|---|---|---|---|---|
@@ -111,27 +140,27 @@ One customer, worked through:
 | Month 9, day 1, 09:35 | Taxable | Harvest sold L7 | 200 | $90.00 | loss $2,000 |
 | Month 9, day 10 | IRA | Contribution bought | 30 | $91.00 | new IRA lot |
 
-Under the US rule, the loss is disallowed to the extent substantially identical shares were bought within 30 days before or after the sale, **including in the customer's IRA**:
+Under the US rule, the loss is not allowed for as many shares as were bought (nearly identical ones) within 30 days before or after the sale, **including in the customer's IRA**:
 
 | Replacement purchase | Shares | Share of the $2,000 loss disallowed | Where it goes |
 |---|---|---|---|
 | L9, taxable, 5 minutes **before** the sale | 50 | 50/200 × $2,000 = $500 | Added to L9's basis: 50 × $90.40 + $500 = $5,020, or $100.40 a share |
-| IRA purchase, 9 days after | 30 | 30/200 × $2,000 = $300 | Disallowed; commonly understood that IRA basis is not increased, so it may be lost for good (check the current rules) |
+| IRA purchase, 9 days after | 30 | 30/200 × $2,000 = $300 | Not allowed. It is commonly understood that IRA basis is not increased, so it may be lost for good (check the current rules). |
 | **Loss still allowed** | | **$1,200** of the $2,000 | |
 
-Across the 23,000 harvested accounts, wash sales disallowed about **$1.87M** of the **$9.2M** in harvested losses, and the customers' tax statements had to show the adjustments. The first complaint came from a customer's accountant, who asked why ApexWealth's "tax-smart" feature had generated wash sales by itself.
+Across the 23,000 harvested accounts, wash sales blocked about **$1.87M** of the **$9.2M** in harvested losses. The customers' tax statements had to show the changes. The first complaint came from a customer's accountant. They asked why ApexWealth's "tax-smart" feature had created wash sales by itself.
 
-> **Mini-challenge:** suppose the one pipeline had existed and routed this customer's 09:30 deposit buy to the replacement ETF (LRKLCP) instead of LRKUSE. How much of the $2,000 loss would have been allowed?
+> **Mini-challenge:** say the one pipeline had existed, and it sent this customer's 09:30 deposit buy to the replacement ETF (LRKLCP) instead of LRKUSE. How much of the $2,000 loss would have been allowed?
 
 <details><summary>Answer</summary>
 
-$1,700. The taxable L9 purchase disappears, so its $500 disallowance goes too. The IRA contribution nine days later still buys LRKUSE and still disallows 30/200 × $2,000 = $300, unless the IRA's buys are routed to the replacement as well, which is why the wash window must belong to the household, not the account. With both routed, the full $2,000 is allowed.
+$1,700. The taxable L9 purchase disappears, so its $500 block disappears too. The IRA payment nine days later still buys LRKUSE, so it still blocks 30/200 × $2,000 = $300. That stops only if the IRA's buys also go to the replacement. So the wash window must cover the whole household, not one account. With both sent to the replacement, the full $2,000 is allowed.
 
 </details>
 
 ### A concentration breach in the fund
 
-The same afternoon, the fund side made its own mistake. The **Apex Balanced Growth Fund**'s prospectus limits any single issuer to **10% of net assets**. Its rebalancer topped up Lumora Health (LUMORA):
+The same afternoon, the fund side made its own mistake. The **Apex Balanced Growth Fund**'s prospectus (official document) limits any one issuer to **10% of net assets**. Its rebalancer bought more Lumora Health (LUMORA):
 
 | | Morning view (what the check used) | After the day's redemptions (reality) |
 |---|---|---|
@@ -141,20 +170,20 @@ The same afternoon, the fund side made its own mistake. The **Apex Balanced Grow
 | LUMORA after the trade | $4,700,000 | $4,700,000 |
 | **LUMORA weight** | **9.40%**: warning only | **10.11%**: breach |
 
-The pre-trade check divided by the morning NAV. By 16:00 the fund had accepted $3,500,000 of redemptions, known since 11:00, so the real denominator was smaller. The check passed a trade that created a breach. Because the firm's own trade caused it, Sudha classed it as an **active breach**, which must be corrected promptly: the fund sold $60,000 of LUMORA on Tuesday to get back to 9.98%.
+The pre-trade check divided by the morning NAV. By 16:00 the fund had accepted $3,500,000 of redemptions (investors taking money out), known since 11:00. So the real total (denominator) was smaller. The check passed a trade that broke the limit. The firm's own trade caused it, so Sudha called it an **active breach**, which must be fixed quickly. The fund sold $60,000 of LUMORA on Tuesday to get back to 9.98%.
 
 ### The VaR nobody had checked
 
 On Friday, Damodar Pai, the Chief Risk Officer, read the incident reports and asked a question nobody could answer: "Our risk report says the fund's one-day 99% **value at risk** is $988,550. How many days in the last year did we lose more than that?"
 
-Ambika Sawant, the quant and risk analyst, had built the VaR model in year 2's second month: parametric, normal distribution, volatility estimated from a calm year. It had never been **backtested**. She ran the backtest that afternoon:
+Ambika Sawant, the quant (maths specialist) and risk analyst, had built the VaR model in month 2 of year 2. It was parametric (a formula), assumed a normal distribution (bell curve), and measured volatility from a calm year. It had never been **backtested**. She ran the backtest that afternoon:
 
 | Test | Expected exceptions in 250 days | Actual | Verdict |
 |---|---|---|---|
 | 99% VaR, $988,550 | 2.5 | **11** | Basel traffic light: **red** |
 | 95% VaR, $699,125 | 12.5 | **23** | Kupiec test rejects the model |
 
-The model said a loss above $988,550 should happen about once every 100 trading days. It had happened 11 times in 250. Ambika was blunt in her note to Damodar: "The model assumed calm, normally distributed days. The real year had fatter tails. Nobody, including me, was required to check, so nobody did."
+The model said a loss above $988,550 should happen about once every 100 trading days. It had happened 11 times in 250. Ambika wrote directly to Damodar: "The model assumed calm, normally distributed days. The real year had fatter tails (more extreme days). Nobody, including me, was required to check, so nobody did."
 
 ### What the review found
 
@@ -176,19 +205,26 @@ flowchart LR
   Blind --> Fix
 ```
 
-*Four jobs, each correct alone, each blind to the others. The fix is one pipeline that sees every intended trade before any of them leaves.*
+*Four jobs, each correct alone, each unable to see the others. The fix is one pipeline that sees every planned trade before any of them leaves.*
 
-The design goal you agreed: **one rebalancing pipeline per day that computes every account's intended trades (rebalance, deposits, withdrawals, harvests) together, applies tax and compliance rules to the combined picture, nets what it can, and releases the rest gradually.** And a risk model that is tested every day against what actually happened.
+You agreed this design goal:
+
+- **one rebalancing pipeline each day that calculates every account's planned trades (rebalance, deposits, withdrawals, harvests) together**;
+- it applies tax and compliance rules to the whole picture;
+- it nets what it can;
+- it sends the rest gradually.
+
+And a risk model that is tested every day against what really happened.
 
 ## How the business actually works
 
 ### Model portfolios and target allocation
 
-**In plain English:** a model portfolio is the promised mix for a type of customer. Every account assigned to it should look like it, give or take a band.
+**In plain English:** a model portfolio is the promised mix for one type of customer. Every account on that model should look like it, within a band.
 
-**The everyday analogy:** a thali in a busy restaurant. The menu promises dal, rice, two sabzis and a roti in set proportions; every plate that leaves the kitchen should match, whoever cooked it. Where the analogy breaks: the thali doesn't change after it's served. A portfolio's proportions start changing the moment markets open, and that's what the rest of this chapter manages.
+**The everyday example:** a thali (set meal) in a busy restaurant. The menu promises dal, rice, two vegetable dishes and a roti in set amounts. Every plate should match, whoever cooked it. Where this comparison fails: the thali does not change after it is served. A portfolio's proportions start changing when markets open. The rest of this chapter is about managing that.
 
-A **model portfolio** is a recipe: a list of building blocks, called **sleeves**, with a target weight for each. The customer answers questions about goals, time horizon and appetite for risk; the robo maps those answers to a model; the model decides what to buy. Smita's investment committee owns the models and changes them rarely, with a recorded decision.
+A **model portfolio** is a recipe: a list of building blocks, called **sleeves**, with a target weight (share) for each. The customer answers questions about goals, time and how much risk they accept. The robo turns the answers into a model, and the model decides what to buy. Smita's investment committee owns the models. They change them rarely, and record each decision.
 
 | Model (US, illustrative) | LRKUSE, US equity | LRKINT, international equity | LRKBND, bonds | Cash |
 |---|---|---|---|---|
@@ -196,7 +232,7 @@ A **model portfolio** is a recipe: a list of building blocks, called **sleeves**
 | **Moderate** | **45%** | **15%** | **35%** | **5%** |
 | Growth | 65% | 25% | 7% | 3% |
 
-The Indian business runs the same idea with rupee funds. A Moderate customer in Pune investing ₹10,00,000 (ten lakh):
+The Indian business uses the same idea with rupee funds. A Moderate customer in Pune investing ₹10,00,000 (ten lakh):
 
 | Sleeve (illustrative) | Target | Amount |
 |---|---|---|
@@ -204,30 +240,33 @@ The Indian business runs the same idea with rupee funds. A Moderate customer in 
 | Apex short-duration debt fund | 40% | ₹4,00,000 |
 | Apex liquid fund | 10% | ₹1,00,000 |
 
-Two rules make models safe to run at scale. First, **weights sum to exactly 100%**, checked in code; a model at 99.9% leaves cash nobody planned for. Second, **a model change is a versioned event**. Changing Moderate's bonds from 35% to 30% on a Tuesday would otherwise make 100,000 accounts "drift" overnight and trade at once: the 09:30 problem in another costume. Model changes are rolled out in cohorts over days.
+Two rules make models safe at large scale.
 
-> **Boundary check:** a model fixes **weights**, not **risk**. When correlations between shares and bonds change, the same 45/15/35/5 mix can be noticeably more volatile than last year. And a model is not suitability on its own: mapping the customer to the right model is a separate, audited decision.
+- **Weights add up to exactly 100%**, checked in code. A model at 99.9% leaves cash nobody planned for.
+- **A model change is a versioned event.** Say Moderate's bonds change from 35% to 30% on a Tuesday. Without care, 100,000 accounts would "drift" overnight and all trade at once: the 09:30 problem again. So roll out model changes to groups of accounts over several days.
+
+> **Boundary check:** a model fixes **weights**, not **risk**. Shares and bonds may start moving together more (correlation changes). Then the same 45/15/35/5 mix can move much more than last year. A model alone is also not suitability (being right for the customer). Matching the customer to a model is a separate decision, with its own audit.
 
 **Edge cases and exceptions:**
 
-- **Accounts too small for the model.** A $50 account can't sensibly hold four sleeves. Set a minimum per sleeve and hold the money in a simpler starter model until the account grows.
-- **Customer restrictions.** "No tobacco" or "no LRKINT" turns one model into thousands of variants. Treat each restriction as a rule the rebalancer must satisfy, with the freed weight redistributed by a written formula.
-- **Weights stored as decimals.** 0.45 + 0.15 + 0.35 + 0.05 is exactly 1 in `decimal` but not in `double`. Check the sum in the type you store; never compare floating-point weights for equality.
+- **Accounts too small for the model.** A $50 account cannot sensibly hold four sleeves. Set a minimum per sleeve. Keep the money in a simpler starter model until the account grows.
+- **Customer restrictions.** "No tobacco" or "no LRKINT" turns one model into thousands of versions. Treat each restriction as a rule the rebalancer must follow, and share out the freed weight by a written formula.
+- **Weights stored as decimals.** 0.45 + 0.15 + 0.35 + 0.05 is exactly 1 in `decimal` but not in `double`. Check the sum in the type you store. Never compare floating-point weights for equality.
 
-> **Mini-challenge:** the committee moves Moderate from 35% to 30% bonds and 45% to 50% US equity, deployed on a Tuesday evening. With the 5/25 bands and a strict "greater than" breach test, which accounts trade on Wednesday?
+> **Mini-challenge:** the committee moves Moderate from 35% to 30% bonds and from 45% to 50% US shares, released on a Tuesday evening. With the 5/25 bands and a strict "greater than" breach test, which accounts trade on Wednesday?
 
 <details><summary>Answer</summary>
 
-Not every account, which surprises people. An account sitting exactly on the old targets now shows LRKBND at +5.00 points and LRKUSE at −5.00 points; the band for both is 5.00, and 5.00 isn't greater than 5.00, so it doesn't breach. Accounts already drifted towards bonds or away from equities breach at once; the rest breach over the following days as markets move. The outcome depends on band edges nobody chose for this purpose, which is exactly why model changes are rolled out deliberately in cohorts and simulated first.
+Not every account, which surprises people. An account exactly on the old targets now shows LRKBND at +5.00 points and LRKUSE at −5.00 points. The band for both is 5.00, and 5.00 is not greater than 5.00, so there is no breach. Accounts that had already drifted towards bonds or away from shares breach at once. The rest breach in the following days as markets move. The result depends on band edges nobody chose for this. That is why model changes are released carefully in groups and simulated first.
 
 </details>
 
 ### Drift: absolute and relative bands
 
 
-**In plain English:** drift is how far an account has wandered from its promised mix. A band is how far you let it wander before you act.
+**In plain English:** drift is how far an account has moved from its promised mix. A band is how far you allow it to move before you act.
 
-**The everyday analogy:** a home thermostat. Set it to 20 °C and it doesn't fire the boiler the moment the room hits 19.9 °C; it waits for a band, say 19.5 °C, or it would click on and off all evening. Where the analogy breaks: heating has one dial. A portfolio has several sleeves moving at once, each with its own band, and correcting one sleeve moves the weights of all the others.
+**The everyday example:** a home thermostat (temperature control). Set it to 20 °C. It does not start the heater the moment the room drops to 19.9 °C. It waits for a band, say 19.5 °C, or it would switch on and off all evening. Where this comparison fails: heating has one setting. A portfolio has several sleeves moving at once, each with its own band. Fixing one sleeve changes the weights of all the others.
 
 Six months after rebalancing, one Moderate customer's $108,000 account looks like this:
 
@@ -242,9 +281,9 @@ Six months after rebalancing, one Moderate customer's $108,000 account looks lik
 There are two ways to say "too far":
 
 - **Absolute band:** actual minus target, in percentage points. LRKUSE is 5.4 points over.
-- **Relative band:** absolute drift divided by target. Cash is 1 point under a 5% target, which is 20% relative.
+- **Relative band:** the absolute drift divided by the target. Cash is 1 point under a 5% target, which is 20% relative.
 
-Each alone misbehaves. A 5-point absolute band lets a 5% cash sleeve fall to zero without complaint. A 20% relative band makes that same small cash sleeve trigger a trade on every wobble, and lets a 45% sleeve wander 9 points. A common heuristic, sometimes called the **5/25 rule**, uses whichever is **tighter** for each sleeve:
+Each one alone behaves badly. A 5-point absolute band lets a 5% cash sleeve fall to zero without any warning. A 20% relative band makes that small cash sleeve trade at every small move, and lets a 45% sleeve move 9 points. A common rule of thumb, sometimes called the **5/25 rule**, uses whichever is **tighter** for each sleeve:
 
 | Sleeve | Target | 5 points | 25% of target | Band used | Drift | Breach? |
 |---|---|---|---|---|---|---|
@@ -253,31 +292,31 @@ Each alone misbehaves. A 5-point absolute band lets a 5% cash sleeve fall to zer
 | LRKBND | 35% | 5.00 | 8.75 | **5.00** | −3.4 | No |
 | Cash | 5% | 5.00 | 1.25 | **1.25** | −1.0 | No |
 
-One sleeve breaches, so this account rebalances. The band values are illustrative; Smita's committee sets them per model.
+One sleeve breaches, so this account rebalances. The band values are illustrative. Smita's committee sets them for each model.
 
-> **Aha!** A band is a cost-benefit decision. Tighter bands keep the risk closer to the promise but trade more, which costs spreads, commissions and (in taxable accounts) realised gains. Wider bands are cheaper but let risk drift. There is no free setting, only a documented one.
+> **Aha!** A band is a trade-off between cost and benefit. Tighter bands keep risk closer to the promise but trade more. That costs spreads, commissions and (in taxable accounts) taxable gains. Wider bands are cheaper but let risk drift. No setting is free. There is only a written one.
 
-> **Boundary check:** bands measure **weights**, which can look calm while risk changes. In a sharp sell-off every equity sleeve falls together and bond weights rise, so drift fires across most of the book on the same day: the herd returns through the back door. That's why drift-triggered orders still go through netting and slicing.
+> **Boundary check:** bands measure **weights**, which can look calm while risk changes. In a sharp market fall, every share sleeve falls together and bond weights rise. So drift fires on most accounts on the same day, and the crowd returns by another route. That is why drift orders still go through netting and slicing.
 
 **Edge cases and exceptions:**
 
-- **Stale prices create fake drift.** One ETF priced at yesterday's close makes every account look drifted. The run's snapshot must reject undated or stale prices, as the state machine's guard does.
-- **Uninvested deposits.** A $5,000 deposit that arrived at 15:00 sits in cash and breaches the cash band. Treat incoming cash as an order to invest, not as drift.
-- **Exactly on the band.** The code uses "greater than", so 5.00 points is not a breach. Either choice is fine; write it down and test the edge so a refactor to "greater than or equal" doesn't trade thousands of extra accounts.
+- **Old prices create false drift.** One ETF priced at yesterday's close makes every account look drifted. The run's snapshot must reject prices with no date or old dates, as the state machine's rule does.
+- **Deposits not yet invested.** A $5,000 deposit that arrived at 15:00 sits in cash and breaks the cash band. Treat new cash as an order to invest, not as drift.
+- **Exactly on the band.** The code uses "greater than", so 5.00 points is not a breach. Either choice is fine. Write it down and test the edge, so a code cleanup to "greater than or equal" does not trade thousands of extra accounts.
 
-> **Mini-challenge:** a different Moderate account has LRKINT at 18.9% against its 15% target, and every other sleeve inside its band. Rebalance or not?
+> **Mini-challenge:** another Moderate account has LRKINT at 18.9% against its 15% target, and every other sleeve is inside its band. Rebalance or not?
 
 <details><summary>Answer</summary>
 
-Rebalance. LRKINT's band is the tighter of 5 points and 25% × 15% = 3.75 points, so 3.75. Its drift is +3.9 points, outside the band. A 5-point absolute band alone would have let it run to 20%.
+Rebalance. LRKINT's band is the tighter of 5 points and 25% × 15% = 3.75 points, so it is 3.75. Its drift is +3.9 points, outside the band. A 5-point absolute band alone would have let it grow to 20%.
 
 </details>
 
 ### Calendar or threshold rebalancing?
 
-**In plain English:** you can rebalance on a date, or when an account has drifted too far, or both. The question is cost against discipline.
+**In plain English:** you can rebalance on a date, when an account has drifted too far, or both. The question is cost against discipline.
 
-**The everyday analogy:** servicing a car every twelve months whatever the mileage, versus when the warning light comes on. The calendar is easy to plan but services cars that didn't need it; the warning light catches problems in between but needs a sensor you trust. Most owners do both.
+**The everyday example:** servicing a car every twelve months whatever the distance driven, or only when the warning light comes on. The calendar is easy to plan but services cars that did not need it. The warning light catches problems in between but needs a sensor you trust. Most owners do both.
 
 | Approach | How it works | Strength | Weakness |
 |---|---|---|---|
@@ -302,21 +341,22 @@ quadrantChart
   Calendar at the open for all: [0.85, 0.4]
 ```
 
-*The 09:30 design sat bottom right: it paid for precision it didn't get, because the market moved against it. Positions are illustrative.*
+*The 09:30 design is at the bottom right. It paid for precision it did not get, because the market moved against it. Positions are illustrative.*
 
-ApexWealth moved to the **hybrid**: daily threshold checks with the 5/25 bands, plus a quarterly sweep that trades only accounts outside a tighter inner band. Because drift depends on each account's history of deposits and withdrawals, breaches now arrive spread across days.
+ApexWealth moved to the **hybrid**: daily threshold checks with the 5/25 bands, plus a check every quarter that trades only accounts outside a tighter inner band. Drift depends on each account's history of deposits and withdrawals. So breaches now happen on different days.
 
-> **Boundary check:** threshold rebalancing spreads trading across days only when accounts have different histories. A new product launched to 50,000 customers in one week creates 50,000 accounts with the same history, which drift together. Watch the daily count of breaching accounts per instrument, not just the rule.
+> **Boundary check:** threshold rebalancing spreads trading over days only when accounts have different histories. A new product sold to 50,000 customers in one week creates 50,000 accounts with the same history, which drift together. Watch the daily number of breaching accounts for each instrument, not only the rule.
 
 **Edge cases and exceptions:**
 
-- **Market holidays.** A daily check on a US holiday has no new prices. Skip the run by calendar; don't run it on yesterday's prices and call it today.
+- **Market holidays.** A daily check on a US holiday has no new prices. Skip the run using the calendar. Do not run it on yesterday's prices and call it today.
 
 ### Trade generation: from drift to orders
 
 
-**In plain English:** work out how far each sleeve is from its target in dollars, sell the excess, and spend the proceeds on what's short.
-For the breaching account, the rebalancer computes the gap to target for each sleeve, sells first, and sizes buys to the cash available:
+**In plain English:** work out in dollars how far each sleeve is from its target, sell the extra, and spend that money on what is short.
+
+For the breaching account, the rebalancer calculates the gap to target for each sleeve. It sells first, and sizes buys to the cash available:
 
 | Sleeve | Value now | Target value (108,000 × weight) | Gap | Price | Order |
 |---|---|---|---|---|---|
@@ -325,27 +365,27 @@ For the breaching account, the rebalancer computes the gap to target for each sl
 | LRKBND | $34,128 | $37,800 | +$3,672 | $72.00 | **Buy 51 shares** |
 | Cash | $4,320 | $5,400 | +$1,080 | | Kept from the sale |
 
-The sale releases $5,832. Buys use $1,080 + $3,672 = $4,752. Cash rises by $1,080 to $5,400, exactly 5%. Real rebalancers add four refinements:
+The sale frees $5,832. Buys use $1,080 + $3,672 = $4,752. Cash rises by $1,080 to $5,400, exactly 5%. Real rebalancers add four improvements:
 
-- **Minimum trade size.** Skip any order under, say, $25. Trading $3 of a bond ETF costs more in friction than the drift costs in risk.
-- **Cash floor.** Never let buys take cash below a buffer that covers fees and pending withdrawals.
-- **Tax-aware selling.** In taxable accounts, sell the highest-cost lots first ([Chapter 5](#fin-portfolio-nav)) and prefer to rebalance with **new deposits** and **dividends** instead of sales: buying the underweight sleeves with incoming cash fixes drift without realising any gain.
-- **Partial rebalancing.** Trade back to the edge of an inner band rather than all the way to target; turnover drops sharply and tracking barely changes.
+- **Minimum trade size.** Skip any order under, say, $25. Trading $3 of a bond ETF costs more in fees and effort than the drift costs in risk.
+- **Cash floor.** Never let buys take cash below a reserve that covers fees and waiting withdrawals.
+- **Tax-aware selling.** In taxable accounts, sell the highest-cost lots first ([Chapter 5](#fin-portfolio-nav)). Try to rebalance with **new deposits** and **dividends** instead of sales. Buying the low sleeves with new cash fixes drift without any taxable gain.
+- **Partial rebalancing.** Trade back only to the edge of an inner band, not all the way to target. Trading drops a lot, and the mix stays almost as close.
 
-> **Boundary check:** orders are sized on **estimated** prices from the snapshot. By execution, prices have moved, so a buy sized to the last dollar can cost more than the cash released. That's what the cash buffer and limit prices are for. Selling first also means the customer is briefly underinvested if a buy is delayed or blocked.
+> **Boundary check:** orders are sized using **estimated** prices from the snapshot. By the time they execute, prices have moved. So a buy sized to the last dollar can cost more than the cash freed. That is why you keep a cash reserve and use limit prices (a highest price you accept). Selling first also means the customer is briefly under-invested if a buy is late or blocked.
 
 **Edge cases and exceptions:**
 
-- **Buying with unsettled proceeds.** The sale settles T+1, but the buys go out the same day. In a US cash account, buying with unsettled proceeds is usually allowed, but selling the new shares before the original sale settles can be a "good faith" violation under the broker's rules (check the current rules). The robo must never immediately resell what it just bought.
-- **Leftover drift.** A $24 gap under a $25 minimum stays unfixed. That's intended; the next deposit will close it.
+- **Buying with unsettled money.** The sale settles T+1, but the buys go out the same day. In a US cash account, buying with unsettled money is usually allowed. But selling the new shares before the first sale settles can be a "good faith" violation under the broker's rules (check the current rules). The robo must never immediately sell what it just bought.
+- **Leftover drift.** A $24 gap under a $25 minimum stays. That is intended; the next deposit will close it.
 
 ### Netting across accounts
 
-**In plain English:** before you trade with the market, match your own customers' buys and sells against each other and only send the difference.
+**In plain English:** before you trade with the market, match your own customers' buys and sells with each other and send only the difference.
 
-**The everyday analogy:** an office where half the team wants to swap a lunch voucher for a coffee voucher and the other half wants the reverse. Pairing them across the desk is free; queuing at the canteen to trade each one costs everyone time. Where the analogy breaks: vouchers have no price that changes during the morning. Shares do, so netted customers must still be treated fairly on price, which is what allocation does.
+**The everyday example:** in an office, half the team wants to swap a lunch voucher for a coffee voucher, and the other half wants the opposite. Swapping across the desk is free. Queuing at the canteen to trade each one costs everyone time. Where this comparison fails: vouchers do not change price during the morning. Shares do. So netted customers must still be treated fairly on price, which is what allocation does.
 
-At 09:30 in the crisis, 141,000 accounts sold LRKUSE while 41,000 bought it. Every share bought by one customer could have come from another customer's sale, with no market impact at all. That is **netting**.
+At 09:30 in the crisis, 141,000 accounts sold LRKUSE while 41,000 bought it. Every share one customer bought could have come from another customer's sale, with no effect on the market at all. That is **netting**.
 
 Three accounts on one day:
 
@@ -356,34 +396,42 @@ Three accounts on one day:
 | C | Rebalance, overweight | Sell 10.2 |
 | **Net** | | **Sell 55.0** |
 
-Scale it to the crisis day: 1,260,000 shares to sell and 310,000 to buy net to **950,000 shares** to sell. A quarter of the market impact disappears before any order leaves.
+On the crisis day, 1,260,000 shares to sell and 310,000 to buy net to **950,000 shares** to sell. A quarter of the market impact disappears before any order leaves.
 
-Netting has a regulatory edge. Matching one customer's buy against another's sell inside the firm is a **cross**: depending on whether the firm acts as agent or principal, and on its broker-dealer arrangements, crossing may need disclosures, consent or a broker to execute it (check the current rules). The safe default at ApexWealth in year 2: send the **net** quantity to the broker as one block order, then **allocate** the block's single average price to every participating account, buyers and sellers alike, under a written allocation policy. Year 3's internal crossing engine changes this, as [Chapter 8](#fin-matching-engine) explains.
+Netting has a legal side. Matching one customer's buy with another's sell inside the firm is a **cross**. The firm may act as agent (for the client) or principal (for itself). Depending on that, and on its broker-dealer setup, a cross may need disclosures, consent or a broker to carry it out (check the current rules).
 
-> **Watch out!** Allocation is where fairness is won or lost. If the block fills in parts at different prices, every account in the block must get the same average price, pro rata. Giving the best fills to some accounts (cherry-picking) is a serious regulatory breach. Write the allocation rule in code and test it, don't let a trader choose.
+The safe choice at ApexWealth in year 2:
 
-> **Boundary check:** netting removes market impact only for orders that can be pooled together: same instrument, same day, compatible limits and compliance status. An order that compliance blocks after netting changes the net, so netting must run **after** compliance, as the pipeline does. And the regulatory form of the cross (agent, principal, through a broker) is not an engineering choice.
+- send the **net** quantity to the broker as one large (block) order;
+- then **allocate** (share out) the block's single average price to every account involved, buyers and sellers alike;
+- follow a written allocation policy.
+
+Year 3's internal matching engine changes this, as [Chapter 8](#fin-matching-engine) explains.
+
+> **Watch out!** Fairness is won or lost in allocation. If the block fills in parts at different prices, every account in it must get the same average price, in proportion. Giving the best prices to some accounts (cherry-picking) is a serious breach of rules. Write the allocation rule in code and test it. Do not let a trader choose.
+
+> **Boundary check:** netting removes market impact only for orders that can be combined: same instrument, same day, matching limits and compliance status. If compliance blocks an order after netting, the net changes. So netting must run **after** compliance, as the pipeline does. The legal form of the cross (agent, principal, through a broker) is not an engineering choice.
 
 **Edge cases and exceptions:**
 
-- **Partial fills of the block.** If only 700,000 of a 950,000-share net sell fills by 15:30, the internal side has still been matched in full. The written policy must say how the unfilled 250,000 are shared among sellers, normally pro rata, and the rest rolls to tomorrow.
-- **Accounts at different custodians or in different countries** may not be nettable at all. Net within the population that can legally be pooled.
+- **Partial fills of the block.** Say only 700,000 of a 950,000-share net sell fills by 15:30. The internal side has still been matched in full. The written policy must say how the unfilled 250,000 are shared among sellers, normally in proportion. The rest moves to tomorrow.
+- **Accounts at different custodians or in different countries** may not be nettable at all. Net only within the group that can legally be combined.
 
 > **Mini-challenge:** accounts A (sell 64.8), B (buy 20.0) and C (sell 10.2) are netted into one block that sells 55 shares, filling at an average of $89.80. What price does B pay?
 
 <details><summary>Answer</summary>
 
-$89.80, the same as A and C receive. B's shares came from A and C inside the firm, but the policy gives every participant the block's single average price, so nobody is better off for being on the matched side, and nobody is picked to get the good fills.
+$89.80, the same as A and C receive. B's shares came from A and C inside the firm. But the policy gives everyone the block's single average price. So nobody gains by being on the matched side, and nobody is picked to get good prices.
 
 </details>
 
 ### Order batching with randomised timing
 
-**In plain English:** big orders are cut into small pieces and sent out across the day, at slightly random times, so the market can absorb them without the price moving much.
+**In plain English:** big orders are cut into small pieces and sent during the day at slightly random times. Then the market can take them without the price moving much.
 
-**The everyday analogy:** emptying a cricket stadium. Opening every gate at the final ball sends 30,000 people into one road at once; releasing the stands in waves, a few minutes apart, gets everyone home sooner. The random offset is like varying the wave times so the taxi touts can't wait at the right corner. Where the analogy breaks: a crowd doesn't fight back. Other traders actively look for predictable flows to trade ahead of them.
+**The everyday example:** emptying a cricket stadium. Opening every gate at the last ball sends 30,000 people into one road at once. Letting stands out in groups, a few minutes apart, gets everyone home sooner. The random delay is like changing the group times, so taxi sellers cannot wait at the right corner. Where this comparison fails: a crowd does not fight back. Other traders actively look for predictable flows, so they can trade just before them.
 
-Even net, 950,000 shares is about 8% of a day's volume. Selling it in one minute moves the price; selling it across the day doesn't. The new release schedule:
+Even after netting, 950,000 shares is about 8% of a day's volume. Selling it in one minute moves the price. Spreading it over the day does not. The new release schedule:
 
 | Rule | Setting (illustrative) | Why |
 |---|---|---|
@@ -415,9 +463,9 @@ gantt
   Reconcile with broker              :c2, 16:00, 60m
 ```
 
-*Slices start at jittered times inside their windows. On a heavy day, the leftover rolls to tomorrow rather than forcing the close.*
+*Slices start at random times inside their windows. On a heavy day, the leftover moves to tomorrow. It is not forced out before the close.*
 
-At the crisis-day scale, LRKUSE trades roughly 10,200,000 shares between 10:00 and 15:30 (illustrative). A 10% cap allows about 1,020,000 shares, enough for the 950,000 net sell in one day, at a fraction of the impact.
+At the crisis-day size, about 10,200,000 LRKUSE shares trade between 10:00 and 15:30 (illustrative). A 10% cap allows about 1,020,000 shares. That is enough for the 950,000 net sell in one day, with much less price impact.
 
 ```mermaid
 sequenceDiagram
@@ -443,32 +491,32 @@ sequenceDiagram
   Alloc-->>Drift: account positions and lots updated
 ```
 
-*Every source of trades goes through one pipeline. The harvest job and the deposit job no longer place orders of their own.*
+*Every source of trades goes through one pipeline. The harvest job and the deposit job no longer place their own orders.*
 
-> **Boundary check:** a participation cap ties your trading to everyone else's. In a crash, volume rises as prices fall, so a pure percentage-of-volume schedule sells **faster** exactly when it should slow down, which is the Flash Crash lesson in the war stories below. Every slice also needs a price limit and a pause rule.
+> **Boundary check:** a participation cap (a share of market volume) ties your trading to everyone else's. In a crash, volume rises as prices fall. So a pure percent-of-volume plan sells **faster** just when it should slow down. That is the Flash Crash lesson in the war stories below. Every slice also needs a price limit and a pause rule.
 
 **Edge cases and exceptions:**
 
-- **A trading halt mid-slice.** If LRKUSE halts, the open child order sits at the venue or is cancelled by the broker. The schedule must pause, not "catch up" by doubling the next slice when trading resumes.
-- **The leftover that rolls to tomorrow.** Accounts in the unfilled part stay out of band for another day. Prioritise them in tomorrow's run rather than adding them to the back of the queue.
+- **A trading halt during a slice.** If trading in LRKUSE stops, the open child order (the small piece) waits at the market or the broker cancels it. The plan must pause. It must not "catch up" by doubling the next slice when trading starts again.
+- **The leftover that moves to tomorrow.** Accounts in the unfilled part stay out of band for another day. Give them priority in tomorrow's run instead of putting them at the back of the queue.
 
-> **Mini-challenge:** on a day when LRKUSE volume is triple its normal level because the market is falling fast, the 10% participation cap lets the rebalancer sell three times as much per slice. Is that good?
+> **Mini-challenge:** on a day when LRKUSE volume is three times normal because the market is falling fast, the 10% participation cap lets the rebalancer sell three times more per slice. Is that good?
 
 <details><summary>Answer</summary>
 
-Not on its own. Higher volume in a falling market often means sellers outnumber buyers, so selling more adds to the pressure and fills at worse prices. The cap must sit beside a limit price per slice (for example, no more than 0.5% below the arrival price, illustrative) and a rule that pauses the schedule when the price moves beyond a set range. Volume tells you how much you **can** trade, not whether you **should**.
+Not by itself. High volume in a falling market often means more sellers than buyers. So selling more adds pressure and gets worse prices. The cap needs a limit price for each slice next to it (for example, no more than 0.5% below the arrival price, illustrative). It also needs a rule that pauses the plan when the price moves outside a set range. Volume tells you how much you **can** trade, not whether you **should**.
 
 </details>
 
-The pattern here is the same one that tames a thundering herd in any system: spread the load with jitter. The system design track covers it in [the thundering herd at 18:00:00](#sd-case-flash-sale/h-deep-dive-6-the-thundering-herd-at-18-00-00) and in [retries done right: backoff, jitter and budgets](#sd-resilience/h-retries-done-right-backoff-jitter-and-budgets).
+The same pattern calms a thundering herd (everyone arriving at once) in any system: spread the load with jitter (random delay). The system design track covers it in [the thundering herd at 18:00:00](#sd-case-flash-sale/h-deep-dive-6-the-thundering-herd-at-18-00-00) and in [retries done right: backoff, jitter and budgets](#sd-resilience/h-retries-done-right-backoff-jitter-and-budgets).
 
 ### Fractional shares
 
-**In plain English:** the platform buys whole shares in bulk and keeps a careful record of which customer owns which slice.
+**In plain English:** the platform buys whole shares in bulk and keeps a careful record of which customer owns which part.
 
-**The everyday analogy:** a pizzeria that sells by the slice. It bakes whole pizzas, sells eight slices each, and keeps any odd slice for itself. Where the analogy breaks: a pizzeria can throw away a cold slice. A broker must account for every millionth of a share, every day, forever.
+**The everyday example:** a pizza shop that sells by the slice. It bakes whole pizzas, sells eight slices each, and keeps any spare slice. Where this comparison fails: a pizza shop can throw away a cold slice. A broker must account for every millionth of a share, every day, for ever.
 
-A customer who deposits $250 into Moderate cannot buy "a share" of everything. Robo platforms buy **fractions**: the customer orders by dollar amount, and the platform allocates fractional quantities.
+A customer who puts $250 into Moderate cannot buy whole shares of everything. Robo platforms buy **fractions** (parts of a share): the customer orders a dollar amount, and the platform gives part quantities.
 
 | Sleeve | Target | Dollars | Price | Quantity (floored to 6 places) | Charged, to the cent |
 |---|---|---|---|---|---|
@@ -477,7 +525,7 @@ A customer who deposits $250 into Moderate cannot buy "a share" of everything. R
 | LRKBND | 35% | $87.50 | $72.00 | 1.215277 | $87.50 |
 | Cash | 5% | $12.50 | | | |
 
-Behind the scenes, exchanges trade whole shares. The platform (or its broker) buys whole shares into an **omnibus** account and records each customer's fraction in its books. The core invariant is simple and must be checked every day:
+Behind this, exchanges trade whole shares. The platform (or its broker) buys whole shares into an **omnibus** (shared) account and records each customer's part in its own books. One simple rule must always hold and must be checked every day:
 
 | LRKUSE fractional entitlements | Quantity |
 |---|---|
@@ -489,48 +537,55 @@ Behind the scenes, exchanges trade whole shares. The platform (or its broker) bu
 | Whole shares held in omnibus | 5 |
 | **Residual held by the firm** | **0.000001** |
 
-Customer fractions plus the firm's residual must equal the whole shares held, exactly. **Floor** customer quantities, never round up: rounding up creates shares the omnibus doesn't hold. How the firm holds and trades the residual (for example as riskless principal) depends on its broker-dealer arrangements and the rules (check the current rules). Precision is typically 6 decimal places, but brokers differ, so store the precision per instrument and per broker rather than hard-coding it.
+Customer parts plus the firm's leftover must equal the whole shares held, exactly. **Floor** (round down) customer quantities, never round up: rounding up creates shares the shared account does not have. How the firm holds and trades the leftover (for example as riskless principal, buying only to fill customer orders) depends on its broker-dealer setup and the rules (check the current rules). Precision is usually 6 decimal places, but brokers differ. So store the precision per instrument and per broker, not fixed in code.
 
-> **Boundary check:** a fractional share is a book entry at the platform. It usually can't be transferred to another broker as it stands (the fraction is sold and the cash moved), and voting and corporate-action rights on fractions follow the broker's terms. Say so in the product, not just in the small print.
+> **Boundary check:** a fractional share is a record in the platform's books. You usually cannot move it to another broker as it is (the part is sold and the cash moves). Voting and corporate-action rights on parts follow the broker's terms. Say this clearly in the product, not only in small print.
 
 **Edge cases and exceptions:**
 
-- **Dividends on fractions.** The omnibus receives one dividend on whole shares; each customer's share must be computed from their fraction and floored to the cent, with the leftover cents handled by a written rule.
-- **Splits.** A 3-for-1 split multiplies every fraction by 3; a reverse split can turn a customer's 0.25 into 0.0125, which some brokers cash out. Run the same "fractions plus residual equals omnibus" check after every corporate action.
-- **Selling everything.** A customer who sells "all" must sell exactly 1.215277, not 1.215280 after a rounding slip. Sell-all is a quantity read from the books, never a dollar amount converted back to shares.
+- **Dividends on fractions.** The shared account receives one dividend on the whole shares. Calculate each customer's amount from their part, round down to the cent, and handle leftover cents by a written rule.
+- **Splits.** A 3-for-1 split multiplies every part by 3. A reverse split can turn a customer's 0.25 into 0.0125, which some brokers pay out as cash. Run the same "parts plus leftover equals shared account" check after every corporate action.
+- **Selling everything.** A customer who sells "all" must sell exactly 1.215277, not 1.215280 after a rounding mistake. Sell-all is a quantity read from the books, never a dollar amount turned back into shares.
 
-> **Mini-challenge:** LRKUSE pays $0.33 a share. The omnibus holds 5 shares and receives $1.65. Using the four customers in the table above and flooring each to the cent, how much is left over, and who should get it?
+> **Mini-challenge:** LRKUSE pays $0.33 a share. The shared account holds 5 shares and receives $1.65. Using the four customers in the table above and rounding each down to the cent, how much is left over, and who should get it?
 
 <details><summary>Answer</summary>
 
-Customer amounts are 1.25 × 0.33 = $0.4125 → $0.41; 0.333333 × 0.33 = $0.10999989 → $0.10; 2.666666 × 0.33 = $0.87999978 → $0.87; 0.75 × 0.33 = $0.2475 → $0.24. They total $1.62, leaving **$0.03**, while the firm's own residual (0.000001 shares) is entitled to almost nothing. A fair, common rule is **largest remainder**: the three biggest leftover fractions of a cent (customers 2, 3 and 4) get a cent each, so the payouts become $0.41, $0.11, $0.88 and $0.25, totalling $1.65. Quietly keeping the cents is the "salami" problem; the rule belongs in the written policy.
+Customer amounts:
+
+- 1.25 × 0.33 = $0.4125 → $0.41;
+- 0.333333 × 0.33 = $0.10999989 → $0.10;
+- 2.666666 × 0.33 = $0.87999978 → $0.87;
+- 0.75 × 0.33 = $0.2475 → $0.24.
+
+They total $1.62, leaving **$0.03**. The firm's own leftover (0.000001 shares) earns almost nothing. A fair, common rule is **largest remainder**: the three biggest leftover parts of a cent (customers 2, 3 and 4) get one cent each. The payments become $0.41, $0.11, $0.88 and $0.25, totalling $1.65. Quietly keeping the cents is the "salami" problem (stealing tiny slices). The rule belongs in the written policy.
 
 </details>
 
 ### Tax-loss harvesting and wash-sale avoidance
 
-**In plain English:** when an investment is below what you paid, sell it to bank the loss for tax, and buy something similar so your portfolio barely changes. The tax rules then decide whether that loss counts.
+**In plain English:** when an investment is worth less than you paid, sell it to record the loss for tax, and buy something similar so your portfolio hardly changes. The tax rules then decide if that loss counts.
 
-**The everyday analogy:** returning a jumper to the shop for a refund and buying the identical jumper back the next day. The shop (the tax office) treats that as if you never returned it. Buying a similar jumper from a different brand is a genuine change. Where the analogy breaks: "different brand" is clear in a shop. For two ETFs, whether they are "substantially identical" is a judgement for tax advisers, not a string comparison of tickers.
+**The everyday example:** you return a jumper to a shop for a refund and buy the same jumper the next day. The shop (the tax office) treats this as if you never returned it. Buying a similar jumper from another brand is a real change. Where this comparison fails: "another brand" is clear in a shop. For two ETFs, tax advisers must judge whether they are "substantially identical". Comparing tickers in code is not enough.
 
-**Tax-loss harvesting (TLH)** means selling a holding that is below its cost to realise a loss, which can offset gains, and immediately buying something **similar but not substantially identical** so the portfolio's risk stays roughly the same.
+**Tax-loss harvesting (TLH)** means selling a holding that is below its cost to take a loss. The loss can reduce tax on gains. Then you immediately buy something **similar but not substantially identical**, so the portfolio's risk stays about the same.
 
-The value is usually a **deferral**, not a gift. Sell 200 LRKUSE bought at $100 for $90 and you realise a $2,000 loss now. Buy a replacement at $90, and its basis is $90, so when you eventually sell it you'll have a gain that much larger. At an illustrative 24% tax rate, the $2,000 loss saves $480 now and may cost it back later, possibly at a lower long-term rate. Whether that's worth trading costs and complexity is a judgement Smita's committee makes with tax advice; this chapter is not tax advice.
+The value is usually a **delay** of tax, not a gift. Sell 200 LRKUSE bought at $100 for $90, and you take a $2,000 loss now. Buy a replacement at $90, and its cost is $90. So when you sell it later, your gain is that much bigger. At an illustrative 24% tax rate, the $2,000 loss saves $480 now. You may pay it back later, maybe at a lower long-term rate. Smita's committee decides, with tax advice, if this is worth the trading cost and extra work. This chapter is not tax advice.
 
-**United States: the wash sale rule.** A loss is disallowed if substantially identical securities are bought **within 30 days before or after** the sale, a **61-day window**. Purchases by a spouse, a controlled corporation, or in an IRA or Roth IRA count. The disallowed loss is added to the basis of the replacement shares. "Substantially identical" isn't precisely defined; two ETFs tracking **different** indexes are commonly treated as not substantially identical, but check with tax advisers.
+**United States: the wash sale rule.** A loss is not allowed if substantially identical securities are bought **within 30 days before or after** the sale, a **61-day window**. Purchases by a husband or wife, a company you control, or in an IRA or Roth IRA count. The blocked loss is added to the cost of the replacement shares. "Substantially identical" has no exact definition. Two ETFs that follow **different** indexes are commonly treated as not substantially identical, but check with tax advisers.
 
 The design that avoids wash sales:
 
 | Control | What it does |
 |---|---|
-| **Household view** | Treat taxable accounts, IRAs and a spouse's accounts at ApexWealth as one wash-sale group |
-| **Look back 30 days** | Before harvesting, check purchases in the last 30 days (deposits, dividend reinvestments) |
-| **Look forward 30 days** | After harvesting, open a **wash window** that blocks buys of the sold security in the whole group for 31 days |
-| **Replacement security** | Route the group's buys of US equity to a different-index ETF during the window, for example a fictional **Larkspur Large Cap ETF (LRKLCP)** |
-| **Dividends** | Switch dividend reinvestment for that security to cash during the window |
-| **Swap back** | After day 31, optionally return to LRKUSE if the replacement drifts from the model's intent |
+| **Household view** | Treat taxable accounts, IRAs and a husband's or wife's accounts at ApexWealth as one wash-sale group |
+| **Look back 30 days** | Before harvesting, check purchases in the last 30 days (deposits, dividends reinvested) |
+| **Look forward 30 days** | After harvesting, open a **wash window** that blocks buying the sold security in the whole group for 31 days |
+| **Replacement security** | Send the group's US share buys to an ETF on a different index during the window, for example the made-up **Larkspur Large Cap ETF (LRKLCP)** |
+| **Dividends** | During the window, pay that security's dividends as cash instead of reinvesting them |
+| **Swap back** | After day 31, optionally go back to LRKUSE if the replacement drifts from what the model wants |
 
-**United Kingdom: same-day and 30-day matching.** There is no "disallowance". Instead, a disposal is matched first with same-day acquisitions, then with acquisitions in the **30 days after**, then with the section 104 pool. Selling and buying back within 30 days (once called **bed and breakfasting**) simply matches the sale to the new purchase:
+**United Kingdom: same-day and 30-day matching.** Nothing is "disallowed". Instead, a sale is matched first with purchases on the same day, then with purchases in the **30 days after**, then with the section 104 pool. Selling and buying back within 30 days (once called **bed and breakfasting**) simply matches the sale to the new purchase:
 
 | | Pound amounts, illustrative |
 |---|---|
@@ -541,37 +596,37 @@ The design that avoids wash sales:
 | Loss realised | £18,000 − £18,200 = **−£200**, not −£2,000 |
 | Pool afterwards | Still 200 shares at £20,000 |
 
-The rest of the loss stays inside the pool's higher cost. Note the direction: the UK rule looks at acquisitions **after** the disposal, not before. A UK harvest must hold the replacement for more than 30 days, or buy a different security.
+The rest of the loss stays inside the pool's higher cost. Notice the direction: the UK rule looks at purchases **after** the sale, not before. A UK harvest must keep the replacement for more than 30 days, or buy a different security.
 
-**India.** There is no direct equivalent of the US wash sale rule in the way it is commonly described, but tax authorities can question transactions without commercial substance, and rates and holding-period thresholds change with each budget. Treat any India harvesting feature as "check the current rules with a tax adviser".
+**India.** There is no direct rule like the US wash sale rule, as usually described. But tax authorities can question trades with no real business reason. Rates and holding-period limits change with each budget. Treat any India harvesting feature as "check the current rules with a tax adviser".
 
-> **Boundary check:** harvesting helps only in taxable accounts, only when the investor has gains (now or later) to offset, and mostly as a **deferral**. Losses inside an IRA have no tax value at all. A harvest that saves $15 of tax at a 24% rate but costs $20 in spreads is a loss dressed up as a feature; set a minimum harvestable loss.
+> **Boundary check:** harvesting helps only in taxable accounts, only when the investor has gains (now or later) to reduce, and mostly as a **delay** of tax. Losses inside an IRA have no tax value at all. A harvest that saves $15 of tax at a 24% rate but costs $20 in spreads is a loss that looks like a feature. Set a minimum loss worth harvesting.
 
 **Edge cases and exceptions:**
 
-- **Accounts you can't see.** A spouse's account at another broker counts for wash sales but is invisible to ApexWealth. Tell customers, and let them declare outside accounts; don't claim the feature guarantees no wash sales.
-- **Dividend reinvestment.** A $12 dividend reinvested in LRKUSE on day 20 is a purchase, and it disallows part of the loss. Switch reinvestment to cash during the window.
-- **Wash sales that chain.** A disallowed loss moves into the replacement lot's basis, and if that lot is later harvested inside another window, it moves again. Store the adjustment and its source on each lot so tax statements can explain it.
-> **Interview tip:** when asked to design TLH, the senior answer starts with the **household**, not the account. Wash sales cross account boundaries (spouse, IRA), so the wash-window check must run on every buy from every source, including deposits and dividend reinvestment, not just inside the harvesting job.
+- **Accounts you cannot see.** A husband's or wife's account at another broker counts for wash sales, but ApexWealth cannot see it. Tell customers, and let them list outside accounts. Do not claim the feature guarantees no wash sales.
+- **Dividend reinvestment.** A $12 dividend put back into LRKUSE on day 20 is a purchase, and it blocks part of the loss. Pay dividends as cash during the window.
+- **Wash sales that chain.** A blocked loss moves into the replacement lot's cost. If that lot is later harvested inside another window, it moves again. Store the change and its source on each lot, so tax statements can explain it.
+> **Interview tip:** when asked to design TLH, the senior answer starts with the **household**, not the account. Wash sales cross accounts (husband or wife, IRA). So the wash-window check must run on every buy from every source, including deposits and dividend reinvestment, not only inside the harvesting job.
 
 ### Pre-trade compliance
 
-**In plain English:** before any order leaves, imagine the portfolio after it and check every rule. If one fails, the order stays home.
+**In plain English:** before any order leaves, imagine the portfolio after it and check every rule. If one fails, the order does not go.
 
-**The everyday analogy:** airport security happens **before** you board, so a forbidden item never reaches the plane. Customs on arrival is post-trade compliance: it catches what changed on the way. Where the analogy breaks: security checks one passenger at a time. A fund's limits depend on **all** of the day's orders together, so checking each in isolation can miss the total.
+**The everyday example:** airport security happens **before** you board, so a banned item never reaches the plane. Customs when you land is post-trade compliance: it catches what changed on the way. Where this comparison fails: security checks one passenger at a time. A fund's limits depend on **all** of the day's orders together. Checking each one alone can miss the total.
 
-**Pre-trade compliance** asks, for every proposed order: "If this trade happens, will any rule be broken?" It runs **before** the order leaves, so a breach is prevented, not detected. **Post-trade compliance** runs afterwards on actual holdings, catching what pre-trade can't see (market moves, flows).
+**Pre-trade compliance** asks of every planned order: "If this trade happens, will any rule be broken?" It runs **before** the order leaves, so it prevents a breach instead of finding it later. **Post-trade compliance** runs afterwards on real holdings. It catches what pre-trade cannot see (market moves, money in and out).
 
 | Rule type | Example at ApexWealth | Typical severity |
 |---|---|---|
-| **Restricted list** | An issuer about which the firm may hold inside information, for example because a director joined its board; Sudha owns the list, as part of the compliance programme in [Chapter 3](#fin-compliance) | Block |
-| **Single-issuer concentration** | Fund: no issuer above 10% of net assets; robo direct-indexing accounts: no single stock above 5% | Block above limit, warn near it |
-| **Fund diversification rules** | UCITS-style 5/10/40, or the US "diversified fund" test for funds that elect it (check the current rules) | Block |
-| **Wash-sale window** | No buy of a security in an open wash window in the household | Block, and route to the replacement |
-| **Prohibited instruments** | No leveraged or inverse ETFs, no shorting, in robo accounts | Block |
-| **Cash and buying power** | No buy beyond settled cash plus proceeds of sales the same day | Block |
+| **Restricted list** | A company about which the firm may hold inside (non-public) information, for example because a director joined its board; Sudha owns the list, as part of the compliance programme in [Chapter 3](#fin-compliance) | Block |
+| **Single-issuer concentration** (too much in one company) | Fund: no issuer above 10% of net assets; robo direct-indexing accounts (holding the index shares directly): no single share above 5% | Block above limit, warn near it |
+| **Fund diversification rules** | UCITS-style 5/10/40, or the US "diversified fund" test for funds that choose it (check the current rules) | Block |
+| **Wash-sale window** | No buy of a security with an open wash window in the household | Block, and send to the replacement |
+| **Banned instruments** | No leveraged or inverse ETFs (which multiply or reverse market moves), no shorting (selling what you do not own), in robo accounts | Block |
+| **Cash and buying power** | No buy above settled cash plus money from sales the same day | Block |
 
-**The denominator rule.** A concentration limit is a fraction, and the crisis breach came from using the wrong bottom line. Measure against **net assets after today's known flows**, with the trade applied:
+**The denominator rule.** A concentration limit is a fraction. The crisis breach came from using the wrong bottom number. Measure against **net assets after today's known money movements**, with the trade included:
 
 | | Value |
 |---|---|
@@ -582,7 +637,7 @@ The rest of the loss stays inside the pool's higher cost. Note the direction: th
 | **Weight** | **10.11%: block** |
 | Largest buy that stays at or under 10% | $4,650,000 − $4,200,000 = $450,000 |
 
-**The UCITS 5/10/40 test, in outline.** For a UCITS fund, broadly: no more than 10% of assets in transferable securities of one issuer, and the holdings above 5% may together total no more than 40%. There are exceptions (government securities, index-tracking funds, deposits), so check the current rules. A hypothetical $100M UCITS fund:
+**The UCITS 5/10/40 test, in short.** For a UCITS fund, broadly: no more than 10% of assets in transferable securities (tradable investments) of one issuer, and the holdings above 5% may together total no more than 40%. There are exceptions (government securities, index-tracking funds, deposits), so check the current rules. A made-up $100M UCITS fund:
 
 | Issuer | Before | After buying $2M of F |
 |---|---|---|
@@ -595,7 +650,7 @@ The rest of the loss stays inside the pool's higher cost. Note the direction: th
 | **Sum of holdings above 5%** | 36.0% | **42.5%: block** |
 | Largest single issuer | 9.0% | 9.0%: fine |
 
-No single issuer breaks 10%, but crossing 5% moves F into the 40% bucket and breaks the aggregate. Engineers often implement the 10% check and forget the 40%.
+No single issuer passes 10%. But going over 5% moves F into the 40% group and breaks the total. Engineers often build the 10% check and forget the 40%.
 
 ```mermaid
 flowchart TB
@@ -616,33 +671,33 @@ flowchart TB
   Q -->|"block"| Hold["Hold, compliance<br/>override with reason"]
 ```
 
-*Every rule runs against the same frozen snapshot, and every result is recorded, even after a block, so compliance sees the whole picture.*
+*Every rule runs on the same frozen snapshot. Every result is recorded, even after a block, so compliance sees the whole picture.*
 
-**Active and passive breaches.** A breach caused by the firm's own trade is **active** and normally must be fixed promptly. A breach caused by market moves or investor flows is **passive** and is often allowed a cure period, with the priority of correcting it in the investors' interest. Exact treatment depends on the fund's rules and regime; check them.
+**Active and passive breaches.** A breach caused by the firm's own trade is **active** and usually must be fixed quickly. A breach caused by market moves or investors' money moving is **passive**. It is often given time to fix, always in the investors' interest. The exact treatment depends on the fund's rules and regulator; check them.
 
-> **Boundary check:** pre-trade compliance can only see what is known at the snapshot: today's intended orders and accepted flows. Tomorrow's price moves, a redemption accepted at 15:55 after the run, or a corporate action can still create a passive breach. That's why post-trade compliance runs every day as well, and why a pre-trade "pass" is evidence of diligence, not a guarantee.
+> **Boundary check:** pre-trade compliance can only see what is known at the snapshot: today's planned orders and accepted money movements. Tomorrow's price moves, a withdrawal accepted at 15:55 after the run, or a corporate action can still cause a passive breach. So post-trade compliance also runs every day. A pre-trade "pass" shows you took care; it is not a guarantee.
 
 **Edge cases and exceptions:**
 
-- **Several orders for one issuer in one run.** Each order checked alone against the frozen snapshot can pass while the orders together breach. Aggregate proposed orders per issuer, or apply them one by one to a working copy of the snapshot, before deciding.
-- **Look-through exposure.** An ETF that holds LUMORA adds indirect exposure. Whether limits apply to it depends on the fund's rules; if they do, the snapshot needs the ETF's holdings, dated.
-- **A rule that throws.** The chain turns an exception into a Block. If a rule starts throwing for every order, the run blocks everything; that's correct, and it must page someone before the market opens.
+- **Several orders for one issuer in one run.** Each order checked alone against the frozen snapshot can pass, while together they break the limit. Add up planned orders per issuer, or apply them one by one to a working copy of the snapshot, before you decide.
+- **Look-through exposure.** An ETF that holds LUMORA adds indirect exposure. Whether limits apply to it depends on the fund's rules. If they do, the snapshot needs the ETF's holdings, with dates.
+- **A rule that crashes.** The rule chain turns an error into a Block. If a rule starts failing for every order, the run blocks everything. That is correct, and it must alert a person before the market opens.
 
-> **Mini-challenge:** in one run, the fund proposes two separate buys of LUMORA, $300,000 each, with the post-flow denominator of $46,500,000 and LUMORA at $4,200,000. What does the chain in this chapter return for each, and what is the truth?
+> **Mini-challenge:** in one run, the fund proposes two separate buys of LUMORA, $300,000 each. The total after money movements is $46,500,000 and LUMORA is at $4,200,000. What does the chain in this chapter return for each, and what is the truth?
 
 <details><summary>Answer</summary>
 
-Each order alone takes LUMORA to $4,500,000, or 9.68%: a **Warn** each, so both are released. Together they take it to $4,800,000, or 10.32%: an active breach. The rule is right and the orchestration is wrong. Either net the proposals per issuer before compliance, or check them sequentially against a snapshot that includes the earlier approved orders.
+Each order alone takes LUMORA to $4,500,000, or 9.68%. So each gets a **Warn**, and both are released. Together they take it to $4,800,000, or 10.32%: an active breach. The rule is right, but the way the steps are run is wrong. Either add up the orders per issuer before compliance, or check them one after another against a snapshot that includes earlier approved orders.
 
 </details>
 
 ### Risk metrics with worked numbers
 
-**In plain English:** each metric is one honest sentence about past returns: how much they wobbled, how much they followed the market, how much return you got per wobble, and how far they fell from the top.
+**In plain English:** each measure is one honest sentence about past returns: how much they moved, how much they followed the market, how much return you got for the movement, and how far they fell from the top.
 
-**The everyday analogy:** a long car journey. Volatility is how bumpy the road was; beta is how much your car bounces when the road does; Sharpe is miles covered per bump; drawdown is the deepest pothole you hit. Where the analogy breaks: the road ahead isn't the road behind. Every one of these numbers describes the trip you've had.
+**The everyday example:** a long car journey. Volatility is how bumpy the road was. Beta is how much your car bounces when the road does. Sharpe is distance covered per bump. Drawdown is the deepest hole you hit. Where this comparison fails: the road ahead is not the road behind. Each number describes the trip you have already had.
 
-Risk numbers answer "how bumpy is the ride, and how bad can a bad day be?" Here is the Moderate model's last 12 months (partly simulated before launch, live since) against its benchmark blend:
+Risk numbers answer "how bumpy is the ride, and how bad can a bad day be?" Here is the Moderate model's last 12 months (partly simulated before launch, real since) against its benchmark mix:
 
 | Month | Model | Benchmark | Model growth of $100,000 |
 |---|---|---|---|
@@ -662,41 +717,45 @@ Risk numbers answer "how bumpy is the ride, and how bad can a bad day be?" Here 
 | Metric | Plain English | Calculation | Value |
 |---|---|---|---|
 | 12-month return | What you made | $107,720 / $100,000 − 1 | **+7.72%** (benchmark +5.97%) |
-| **Volatility** | How much returns wobble | standard deviation of monthly returns (2.088%) × √12 | **7.23%** a year |
+| **Volatility** | How much returns move up and down | standard deviation (typical spread) of monthly returns (2.088%) × √12 | **7.23%** a year |
 | **Beta** | How much it moves when the benchmark moves 1% | covariance(model, benchmark) / variance(benchmark) = 0.0003856 / 0.0003460 | **1.11** |
-| **Sharpe ratio** | Return above cash, per unit of total wobble | (7.72% − 4.00% risk-free, illustrative) / 7.23% | **0.51** |
-| **Sortino ratio** | Return above cash, per unit of **downside** wobble only | (7.72% − 4.00%) / downside deviation 4.36% (monthly 1.258% × √12, below 0%) | **0.85** |
-| **Maximum drawdown** | Worst fall from a peak | $99,066 / $104,861 − 1 | **−5.53%** |
+| **Sharpe ratio** | Return above cash, per unit of all movement | (7.72% − 4.00% risk-free, illustrative) / 7.23% | **0.51** |
+| **Sortino ratio** | Return above cash, per unit of **downward** movement only | (7.72% − 4.00%) / downside deviation 4.36% (monthly 1.258% × √12, below 0%) | **0.85** |
+| **Maximum drawdown** | Worst fall from a high point | $99,066 / $104,861 − 1 | **−5.53%** |
 
-Read them together. Beta above 1 says the model is a little more aggressive than its benchmark, which matches its higher return. Sortino is higher than Sharpe because much of the wobble was upward. The drawdown is the number customers *feel*: a $100,000 account showed $99,066 at the bottom, briefly below what they put in.
+Read them together.
 
-> **Watch out!** Annualising with √12 assumes months are independent and alike. Twelve monthly observations give a very rough volatility; quote it with the period it came from, and never compare a Sharpe ratio built on monthly data with one built on daily data without saying so.
+- Beta above 1 says the model is a bit more aggressive than its benchmark, which matches its higher return.
+- Sortino is higher than Sharpe because much of the movement was upward.
+- The drawdown is the number customers *feel*. A $100,000 account showed $99,066 at the bottom, for a short time below what they put in.
 
-> **Boundary check:** these figures describe one year of a partly simulated history. Sharpe treats upside and downside wobble alike; beta depends entirely on which benchmark you choose; and drawdown measured on month-end values misses falls that recovered within the month. None of them is a forecast.
+> **Watch out!** Turning monthly figures into yearly ones with √12 assumes months are independent and alike. Twelve monthly values give a very rough volatility. Quote it with its time period. Never compare a Sharpe ratio from monthly data with one from daily data without saying so.
+
+> **Boundary check:** these numbers describe one year of a partly simulated history. Sharpe treats upward and downward movement the same. Beta depends completely on which benchmark you choose. Drawdown from month-end values misses falls that recovered within the month. None of them predicts the future.
 
 **Edge cases and exceptions:**
 
-- **Negative Sharpe ratios.** When return is below the risk-free rate, a **more** volatile strategy shows a less negative Sharpe and looks "better". Don't rank strategies by Sharpe in a down year.
-- **Risk-free rate mismatch.** Use a rate for the same period and currency as the returns; a US cash rate against a rupee portfolio gives a meaningless ratio.
-- **Intra-month drawdown.** Month 5's −3.5% could hide a −6% low on day 18. If customers see daily values, measure drawdown on daily values.
+- **Negative Sharpe ratios.** When return is below the risk-free rate, a **more** volatile strategy shows a less negative Sharpe and looks "better". Do not rank strategies by Sharpe in a bad year.
+- **Wrong risk-free rate.** Use a rate for the same period and currency as the returns. A US cash rate against a rupee portfolio gives a meaningless ratio.
+- **Drawdown inside a month.** Month 5's −3.5% could hide a −6% low on day 18. If customers see daily values, measure drawdown on daily values.
 
-> **Mini-challenge:** the model's maximum drawdown is −5.53% on month-end values. Could a customer have seen a deeper fall in the app?
+> **Mini-challenge:** the model's maximum drawdown is −5.53% on month-end values. Could a customer have seen a bigger fall in the app?
 
 <details><summary>Answer</summary>
 
-Yes. Month-end values only sample the path. Between the month-4 peak and the month-6 trough, a mid-month low could have been deeper than $99,066. The app shows daily values, so the drawdown quoted to customers should come from daily data, or say "month-end".
+Yes. Month-end values only sample the path. Between the month-4 high and the month-6 low, a mid-month low could have been below $99,066. The app shows daily values. So the drawdown told to customers should come from daily data, or say "month-end".
 
 </details>
 
 #### Value at risk, three ways
 
-**The everyday analogy:** a weather forecast that says "99 days in 100, rainfall will stay under 20 mm". It's useful for planning an umbrella, and it says nothing about whether the hundredth day is 21 mm or a flood. VaR is the 20 mm line; expected shortfall is the average depth of the floods. Where the analogy breaks: the weather doesn't react to the forecast. Markets do: if every firm uses similar VaR limits, they all sell together when VaR rises, which makes the bad day worse.
+**The everyday example:** a weather forecast says "99 days in 100, rainfall will stay under 20 mm". It helps you plan an umbrella. It says nothing about whether the hundredth day is 21 mm or a flood. VaR is the 20 mm line. Expected shortfall is the average depth of the floods. Where this comparison fails: the weather does not react to the forecast. Markets do. If every firm uses similar VaR limits, they all sell together when VaR rises, which makes the bad day worse.
 
-**Value at risk (VaR)** answers: "On a normal bad day, how much could we lose?" Precisely: a one-day 99% VaR of $X means that on 99 days out of 100, the loss should be smaller than $X. It says **nothing** about how big the loss is on the hundredth day. That's what **expected shortfall** is for.
+**Value at risk (VaR)** answers: "On a normal bad day, how much could we lose?" Exactly: a one-day 99% VaR of $X means that on 99 days out of 100, the loss should be smaller than $X. It says **nothing** about how big the loss is on the hundredth day. **Expected shortfall** is for that.
 
-Ambika recalculated the fund's VaR on its $50,000,000 of net assets three ways.
+Ambika calculated the fund's VaR again on its $50,000,000 of net assets, in three ways.
 
-**1. Historical simulation.** Take today's holdings, revalue them under each of the last 250 days' actual market moves, and sort the 250 results. The worst 15:
+**1. Historical simulation.** Take today's holdings. Value them under each of the last 250 days' real market moves. Sort the 250 results. The worst 15:
 
 | Rank | Return | P&L on $50M |
 |---|---|---|
@@ -716,9 +775,9 @@ Ambika recalculated the fund's VaR on its $50,000,000 of net assets three ways.
 | 14 | −1.41% | −$705,000 |
 | 15 | −1.38% | −$690,000 |
 
-The convention used: with 250 scenarios, the 99% VaR is the k-th worst where k = ⌈250 × 1%⌉ = 3; for 95%, k = ⌈12.5⌉ = 13. Desks differ (some interpolate), so write yours down.
+The rule used: with 250 cases, the 99% VaR is the k-th worst where k = ⌈250 × 1%⌉ = 3. For 95%, k = ⌈12.5⌉ = 13. (⌈ ⌉ means round up.) Trading desks differ (some average between values), so write yours down.
 
-**2. Parametric (variance-covariance).** Assume daily returns are normal with volatility σ. Ambika's original model used σ = 0.85% a day, estimated from a calm year:
+**2. Parametric (variance-covariance).** Assume daily returns follow a normal (bell-shaped) curve with volatility σ. Ambika's first model used σ = 0.85% a day, estimated from a calm year:
 
 | Confidence | z-score | VaR % | VaR on $50M |
 |---|---|---|---|
@@ -726,7 +785,7 @@ The convention used: with 250 scenarios, the 99% VaR is the k-th worst where k =
 | 99% | 2.326 | 2.326 × 0.85% = 1.977% | **$988,550** |
 | 99%, 10 days (√10 scaling, assumes independent days) | 2.326 × √10 | 6.25% | $3,126,070 |
 
-**3. Monte Carlo.** Fit a model of returns (here, a fat-tailed Student-t with 4 degrees of freedom, scaled to the same 0.85% daily volatility), simulate 10,000 days, sort, and read off the quantiles. One run with a fixed seed gave a 95% VaR of about **$640,000** and a 99% VaR of about **$1,119,000**. Another seed will differ by a few per cent; that sampling error is part of the answer. Monte Carlo earns its cost when portfolios hold options or other non-linear positions that the parametric method handles badly.
+**3. Monte Carlo** (random simulation). Fit a model of returns, here a Student-t distribution with 4 degrees of freedom (it has fatter tails than normal), scaled to the same 0.85% daily volatility. Simulate 10,000 days, sort them, and read the values at the cut points. One run with a fixed seed (random starting number) gave a 95% VaR of about **$640,000** and a 99% VaR of about **$1,119,000**. Another seed differs by a few per cent. That sampling error is part of the answer. Monte Carlo is worth the cost when portfolios hold options or other non-linear positions (value does not move in a straight line), which the parametric method handles badly.
 
 | Method | 95% VaR | 99% VaR | Main assumption |
 |---|---|---|---|
@@ -734,26 +793,26 @@ The convention used: with 250 scenarios, the 99% VaR is the k-th worst where k =
 | Parametric, normal | $699,125 | $988,550 | Returns are normal with a known σ |
 | Monte Carlo, Student-t | ≈ $640,000 | ≈ $1,119,000 | The fitted distribution is right |
 
-Notice the pattern: at 95% the methods roughly agree; at 99% the normal model is far lower than history. Normal distributions have thin tails, and markets do not.
+See the pattern: at 95% the methods roughly agree. At 99% the normal model is far lower than history. Normal curves have thin tails (few extreme days), and markets do not.
 
-> **Boundary check:** VaR assumes today's positions are held for the whole horizon and can be sold at model prices. For a fund that must sell into falling markets to meet redemptions, the real loss includes liquidity costs VaR doesn't see. The √10 scaling assumes independent days, which fails exactly in crises, when bad days cluster.
+> **Boundary check:** VaR assumes today's positions are held for the whole period and can be sold at model prices. A fund that must sell into a falling market to pay withdrawals also loses liquidity costs (the cost of selling fast), which VaR does not see. The √10 scaling assumes independent days. That fails exactly in crises, when bad days come together.
 
 **Edge cases and exceptions:**
 
-- **Non-linear positions.** Options and callable bonds don't scale with the market. Parametric VaR on deltas understates their tail; use full revaluation in historical or Monte Carlo VaR.
-- **Missing data in the window.** A holding listed six months ago has 125 days of history, not 250. Proxy it with a similar instrument, recorded as an assumption in the model register; don't silently drop it.
+- **Non-linear positions.** Options and callable bonds do not move in step with the market. Parametric VaR based on deltas (a straight-line estimate) under-counts their extreme losses. Use full revaluation in historical or Monte Carlo VaR.
+- **Missing data in the period.** A holding listed six months ago has 125 days of history, not 250. Use a similar instrument in its place (a proxy) and record that as an assumption in the model register. Do not drop it silently.
 
 > **Mini-challenge:** the fund's historical 99% VaR is $1,305,000. Tomorrow it loses $1,400,000. Is the model broken?
 
 <details><summary>Answer</summary>
 
-Not on that evidence. A 99% VaR expects about 2.5 exceptions in 250 days, so one is normal. What matters is the count over the window (and whether they cluster), which is the backtest's job. One loss above VaR is information; eleven in a year is a verdict.
+Not on that alone. A 99% VaR expects about 2.5 exceptions in 250 days, so one is normal. What matters is the count over the period, and whether they come together. That is the backtest's job. One loss above VaR is information; eleven in a year is a judgement against the model.
 
 </details>
 
 #### Expected shortfall
 
-**Expected shortfall (ES)**, also called conditional VaR, is the average loss **on the days beyond VaR**. Banking rules for market risk moved from 99% VaR toward 97.5% ES precisely because ES looks into the tail (check the current rules for your regime).
+**Expected shortfall (ES)**, also called conditional VaR, is the average loss **on the days worse than VaR**. Banking rules for market risk moved from 99% VaR towards 97.5% ES exactly because ES looks into the extreme days (check the current rules for your regulator).
 
 | Measure | Historical | Parametric, normal |
 |---|---|---|
@@ -762,7 +821,7 @@ Not on that evidence. A 99% VaR expects about 2.5 exceptions in 250 days, so one
 
 #### Backtesting VaR
 
-A backtest compares each day's VaR forecast with the next day's actual P&L and counts **exceptions** (days when the loss exceeded VaR). For 99% VaR over 250 days you expect 2.5.
+A backtest compares each day's VaR forecast with the next day's real profit or loss. It counts **exceptions** (days when the loss was bigger than VaR). For 99% VaR over 250 days you expect 2.5.
 
 | Exceptions in 250 days (99% VaR) | Basel traffic-light zone |
 |---|---|
@@ -770,28 +829,28 @@ A backtest compares each day's VaR forecast with the next day's actual P&L and c
 | 5 to 9 | Yellow |
 | 10 or more | Red |
 
-Ambika's 99% model had **11**: red. A sharper statistical check is the **Kupiec proportion-of-failures test**, a likelihood ratio comparing the observed exception rate (11/250 = 4.4%) with the promised one (1%):
+Ambika's 99% model had **11**: red. A sharper statistical check is the **Kupiec proportion-of-failures test**. It is a likelihood ratio (a score comparing two explanations). It compares the observed exception rate (11/250 = 4.4%) with the promised one (1%):
 
 | Test | Expected | Observed | Kupiec LR | Critical value, 95% | Verdict |
 |---|---|---|---|---|---|
 | 99% VaR | 2.5 | 11 | 15.89 | 3.84 | Reject the model |
 | 95% VaR | 12.5 | 23 | 7.52 | 3.84 | Reject the model |
 
-Too **few** exceptions is also a failure: a VaR that is never breached is probably too conservative, tying up capital or scaring the committee for nothing. The Kupiec test catches both directions. It doesn't catch **clustering** (all 11 exceptions in one bad month); tests of independence, such as Christoffersen's, do.
+Too **few** exceptions is also a failure. A VaR that is never passed is probably too careful. It ties up money, or worries the committee for nothing. The Kupiec test catches both directions. It does not catch **clustering** (all 11 exceptions in one bad month). Tests of independence, such as Christoffersen's, do.
 
-**The everyday analogy:** checking a weather forecaster's record. If they promised "rain on 1 day in 100" and it rained on 11 of the last 250 days, you stop trusting the forecast. If it never rained at all, you also stop trusting it: they were over-cautious, and you carried an umbrella for nothing.
+**The everyday example:** checking a weather forecaster's record. They promised "rain on 1 day in 100", and it rained on 11 of the last 250 days. You stop trusting them. If it never rained at all, you also stop trusting them: they were too careful, and you carried an umbrella for nothing.
 
 > **Mini-challenge:** a new VaR model has **zero** exceptions in 250 days at 99%. Basel says green. What does the Kupiec test say?
 
 <details><summary>Answer</summary>
 
-It rejects the model. With x = 0, the statistic is −2 × 250 × ln(0.99) = 5.03, above the 3.84 critical value. The traffic light only punishes too many exceptions; Kupiec also flags a VaR so conservative it is never breached, which usually means limits are tying up risk budget the fund could use.
+It rejects the model. With x = 0, the statistic is −2 × 250 × ln(0.99) = 5.03, above the 3.84 limit. The traffic light only punishes too many exceptions. Kupiec also flags a VaR so careful that it is never passed. That usually means limits are holding back risk budget the fund could use.
 
 </details>
 
 ### Ambika's models
 
-After the review, Ambika's VaR, Sharpe and rebalancing models stopped being spreadsheets and became **governed models**: registered, documented, validated by someone who didn't build them, and monitored. The same discipline the Enterprise Architecture track applies to AI models in [the model and agent register](#ea-data-ai/h-the-model-and-agent-register-your-memory) applies to quant models.
+After the review, Ambika's VaR, Sharpe and rebalancing models stopped being spreadsheets. They became **governed models**: registered, documented, checked (validated) by someone who did not build them, and monitored. The Enterprise Architecture track uses the same discipline for AI models in [the model and agent register](#ea-data-ai/h-the-model-and-agent-register-your-memory). It applies to quant models too.
 
 ```mermaid
 mindmap
@@ -818,7 +877,7 @@ mindmap
       Annual review
 ```
 
-*Every model has an owner, an independent validator, written assumptions and a test that would tell you it has stopped working.*
+*Every model has an owner, an independent checker, written assumptions and a test that tells you when it has stopped working.*
 
 | Model register field | Example: fund VaR |
 |---|---|
@@ -831,24 +890,24 @@ mindmap
 | Ongoing test | Daily backtest with Kupiec and traffic light; monthly report to Damodar |
 | Trigger for review | Yellow zone for two months, any red, or a change in fund strategy |
 
-US banking supervisors' model risk guidance (often referred to as SR 11-7) is a well-known reference for this kind of governance, even for firms it doesn't directly bind; check the current guidance.
+US bank regulators' guidance on model risk (often called SR 11-7) is a well-known reference for this kind of control, even for firms it does not directly bind. Check the current guidance.
 
 ## Boundaries, compliance and anti-patterns
 
 ### Hard domain rules
 
-1. **One pipeline sees every intended trade.** Rebalances, deposits, withdrawals, dividend reinvestments and harvests are proposed together, so netting, tax and compliance see the whole day.
-2. **Never trade everyone at once.** Drift-triggered accounts, cohorted model changes, no trading in the opening minutes, jittered slices and a participation cap.
-3. **Never send a naked market order from an automated rebalancer.** Every order has a limit or a broker algorithm with a price cap.
-4. **Model weights sum to exactly 100%,** and model changes are versioned and rolled out in cohorts.
-5. **Floor fractional quantities.** Customer fractions plus the firm's residual equal the omnibus position, every day.
-6. **Wash-sale checks run on every buy, for the household,** looking back and forward 30 days (US), whatever the source of the buy.
-7. **Compliance is pre-trade, on a frozen snapshot, on the post-trade, post-flow denominator.** Post-trade compliance still runs, for passive breaches.
-8. **Every rule result is stored,** with the snapshot time and the rule-set version. An override needs a named approver and a reason.
-9. **A rule that throws fails closed** (block), never open.
-10. **Block allocations give every account the same average price,** by a written, coded rule.
-11. **Order ids are deterministic** from run, account, instrument and side, so a retried run cannot double-trade.
-12. **No risk number without a backtest.** VaR is backtested daily; a red zone triggers model review.
+1. **One pipeline sees every planned trade.** Rebalances, deposits, withdrawals, dividend reinvestments and harvests are planned together, so netting, tax and compliance see the whole day.
+2. **Never trade everyone at once.** Use drift-triggered accounts, model changes in groups, no trading in the first minutes, randomly timed slices and a participation cap.
+3. **Never send a market order without a price limit from an automatic rebalancer.** Every order has a limit, or a broker algorithm with a price cap.
+4. **Model weights add up to exactly 100%,** and model changes are versioned and released in groups.
+5. **Round fractional quantities down.** Customer parts plus the firm's leftover equal the shared account position, every day.
+6. **Wash-sale checks run on every buy, for the household,** looking back and forward 30 days (US), whatever caused the buy.
+7. **Compliance runs before the trade, on a frozen snapshot, using the total after the trade and after money movements.** Post-trade compliance still runs, for passive breaches.
+8. **Every rule result is stored,** with the snapshot time and rule-set version. An override needs a named approver and a reason.
+9. **A rule that crashes fails closed** (block), never open.
+10. **Block allocations give every account the same average price,** by a written rule in code.
+11. **Order ids are deterministic** (always the same) from run, account, instrument and side, so a retried run cannot trade twice.
+12. **No risk number without a backtest.** VaR is backtested daily; a red zone starts a model review.
 
 ### When to use which architecture
 
@@ -863,29 +922,37 @@ US banking supervisors' model risk guidance (often referred to as SR 11-7) is a 
 
 ### Regulatory and risk boundaries
 
-This is a map, not legal or tax advice. Check the current rules in every jurisdiction.
+This is an outline, not legal or tax advice. Check the current rules in every country.
 
 | Area | What applies (in outline) | What it means for the system |
 |---|---|---|
-| Best execution | Advisers must seek the most favourable terms reasonably available; for broker-dealers, FINRA Rule 5310's reasonable diligence factors; in the EU and UK, MiFID II's best-execution duty still applies though RTS 28 reporting was removed | Execution policy in code: slicing, limits, venue and broker review; keep evidence of every decision |
-| Trade aggregation and allocation | Advisers commonly may aggregate client orders only under a written allocation policy that treats clients fairly | Same average price to every account; allocation rule coded and tested |
-| Wash sales (US) | IRS Publication 550: 30 days before or after, including spouse and IRA purchases; loss added to replacement basis | Household wash-sale windows; basis adjustments on replacement lots; correct tax reporting |
-| Share matching (UK) | Same day, next 30 days, section 104 pool (HMRC CG51560) | Provisional gains until the 30-day window passes |
-| Fund diversification | UCITS 5/10/40 for UCITS; the US Investment Company Act "diversified" definition for funds that elect it; fund prospectus limits | Rules as configuration per fund; post-flow denominator; active vs passive breach handling |
-| Restricted lists | Firm policy to manage inside information and conflicts | Restricted list owned by compliance, effective-dated, enforced pre-trade |
-| Suitability | Models must match the customer's risk profile | Model assignment and changes are audited; no silent model swaps |
-| Model risk | Supervisory model-risk guidance (for example SR 11-7 in US banking) as good practice | Model register, independent validation, ongoing backtests |
-| Record keeping | Broker-dealer and adviser books-and-records rules (for example SEC 17a-4(f)) | Orders, compliance decisions and allocations in WORM storage with a **locked** retention policy |
+| Best execution | Advisers must look for the best terms reasonably available; for broker-dealers, FINRA Rule 5310's reasonable diligence factors; in the EU and UK, MiFID II's best-execution duty still applies, though RTS 28 reporting was removed | Execution policy in code: slicing, limits, review of markets and brokers; keep evidence of every decision |
+| Trade aggregation and allocation | Advisers may commonly combine client orders only under a written allocation policy that treats clients fairly | Same average price for every account; allocation rule coded and tested |
+| Wash sales (US) | IRS Publication 550: 30 days before or after, including husband, wife and IRA purchases; loss added to the replacement's cost | Household wash-sale windows; cost changes on replacement lots; correct tax reporting |
+| Share matching (UK) | Same day, next 30 days, section 104 pool (HMRC CG51560) | Gains are temporary until the 30-day window ends |
+| Fund diversification | UCITS 5/10/40 for UCITS; the US Investment Company Act "diversified" definition for funds that choose it; fund prospectus limits | Rules as settings for each fund; total after money movements; handling of active vs passive breaches |
+| Restricted lists | Firm policy to manage inside information and conflicts of interest | Restricted list owned by compliance, with start dates, enforced before trading |
+| Suitability | Models must match the customer's risk level | Choosing and changing models is audited; no silent model swaps |
+| Model risk | Regulator guidance on model risk (for example SR 11-7 in US banking) as good practice | Model register, independent check, regular backtests |
+| Record keeping | Broker-dealer and adviser record rules (for example SEC 17a-4(f)) | Orders, compliance decisions and allocations in WORM storage with a **locked** retention policy |
 
-> **Mini-challenge:** at 08:30 on a rebalance day, the compliance service is down. The run has 9,000 drifted accounts and a market that opens in an hour. Trade the accounts that only hold ETFs (which "can't breach anything"), or abort?
+> **Mini-challenge:** at 08:30 on a rebalance day, the compliance service is down. The run has 9,000 drifted accounts, and the market opens in an hour. Should you trade the accounts that hold only ETFs (which "can't breach anything"), or stop?
 
 <details><summary>Answer</summary>
 
-Abort, per rule 9 and the state machine. ETF-only accounts still need the wash-sale window, prohibited-instrument and cash checks, and "can't breach anything" is the reasoning that created the LUMORA breach. The cost of waiting is one more day of drift inside accounts that were already tolerating it; the cost of trading blind is a breach with no record of diligence.
+Stop, because of rule 9 and the state machine. ETF-only accounts still need the wash-sale window, banned-instrument and cash checks. "Can't breach anything" is the same thinking that caused the LUMORA breach. Waiting costs one more day of drift in accounts that already had it. Trading without checks costs a breach with no record that you took care.
 
 </details>
 
-**Anti-patterns to name in design reviews:** the scheduler that starts one job per account at the same second; separate jobs that each place their own orders; compliance measured on yesterday's or this morning's NAV; a 10% rule without its 40% partner; rounding fractional shares up; a harvesting job that checks only its own account; and a VaR in the board pack with no backtest beside it.
+**Bad patterns to name in design reviews:**
+
+- the scheduler that starts one job per account in the same second;
+- separate jobs that each place their own orders;
+- compliance measured on yesterday's or this morning's NAV;
+- a 10% rule without its 40% partner;
+- rounding fractional shares up;
+- a harvesting job that checks only its own account;
+- a VaR in the board report with no backtest next to it.
 
 ## Data model and state machine
 
@@ -989,15 +1056,15 @@ GROUP BY o.instrument_id, o.omnibus_quantity, r.residual_quantity
 HAVING ISNULL(SUM(h.quantity), 0) + ISNULL(r.residual_quantity, 0) <> o.omnibus_quantity;
 ```
 
-Compliance results and allocations are facts; store them in append-only ledger tables, as in [Chapter 5](#fin-portfolio-nav), with digests in immutable storage.
+Compliance results and allocations are facts. Store them in append-only ledger tables, as in [Chapter 5](#fin-portfolio-nav), with digests in immutable storage.
 
-> **Watch out!** A reconciliation query built on inner joins can't see the worst break of all: the block that filled and was **never** allocated, or the omnibus shares that no customer row claims. Both controls above use left joins for that reason. When you write a control, test it against the empty case first.
+> **Watch out!** A reconciliation query built on inner joins cannot see the worst break of all: a block that filled and was **never** allocated, or shared-account shares that no customer row claims. Both checks above use left joins for that reason. When you write a check, test it on the empty case first.
 
-> **Mini-challenge:** the rebalance job crashes after inserting half its proposed orders, and the scheduler restarts it with the same run id. What stops the second attempt doubling the first half?
+> **Mini-challenge:** the rebalance job crashes after saving half its planned orders. The scheduler restarts it with the same run id. What stops the second try from doubling the first half?
 
 <details><summary>Answer</summary>
 
-Two layers. The order ids are deterministic (a hash of run, account, sleeve and side), so the retry proposes identical ids; and the `uq_proposed` constraint on (run, account, instrument, side) rejects a second row. The job should treat "already exists" as success and carry on, and Service Bus duplicate detection on the order id protects the send to the OMS in the same way.
+Two layers. The order ids are deterministic (a hash of run, account, sleeve and side), so the retry creates identical ids. And the `uq_proposed` rule on (run, account, instrument, side) rejects a second row. The job should treat "already exists" as success and continue. Service Bus duplicate detection on the order id protects the send to the OMS (order management system) in the same way.
 
 </details>
 
@@ -1021,12 +1088,12 @@ stateDiagram-v2
   Aborted --> [*]
 ```
 
-*If the rule engine is down, the run aborts. Trading without compliance is not a degraded mode; it's a breach.*
+*If the rule engine is down, the run stops. Trading without compliance checks is not a reduced mode; it is a breach.*
 
 **Edge cases and exceptions:**
 
-- **Aborting after some slices have gone.** If the run fails in `Releasing`, part of a block has traded. The restart must resume from the recorded fills, not re-propose from a fresh snapshot, or it will trade the filled part again.
-- **A block order that expires.** Blocked orders waiting for an override must expire at the end of the day, with their accounts re-evaluated tomorrow, so a stale approval can't release yesterday's order into today's prices.
+- **Stopping after some slices have gone.** If the run fails in `Releasing`, part of a block has traded. The restart must continue from the recorded fills. It must not plan again from a new snapshot, or it will trade the filled part twice.
+- **A block order that expires.** Blocked orders waiting for an override must expire at the end of the day, and their accounts are checked again tomorrow. Then an old approval cannot send yesterday's order into today's prices.
 
 | From | To | Guard |
 |---|---|---|
@@ -1067,7 +1134,7 @@ flowchart LR
   Job --> Mon["Azure Monitor"]
 ```
 
-*The job is a deterministic batch over a frozen snapshot. Service Bus sessions keyed by instrument keep each block's slices in order; the OMS is [Chapter 7](#fin-trading-anatomy)'s subject.*
+*The job is a deterministic batch over a frozen snapshot. Service Bus sessions keyed by instrument keep each block's slices in order. The OMS is covered in [Chapter 7](#fin-trading-anatomy).*
 
 | Concern | Choice | Why |
 |---|---|---|
@@ -1127,11 +1194,11 @@ public static class DriftDetector
 
 ```
 
-For the $108,000 account, `Evaluate` returns LRKUSE at 0.504 with +0.054 absolute and +0.12 relative drift, **breach**; LRKINT, LRKBND and cash inside their bands. The model-sum check throws on a model that doesn't add to exactly 100%.
+For the $108,000 account, `Evaluate` returns LRKUSE at 0.504 with +0.054 absolute and +0.12 relative drift, a **breach**. LRKINT, LRKBND and cash are inside their bands. The model-sum check raises an error on a model that does not add to exactly 100%.
 
 **Edge cases and exceptions:**
 
-- **Holdings outside the model.** A position in a sleeve the model no longer has (say, an ETF retired from Moderate) counts in `total` but appears in no row, so it is never reported as drift and never sold. Add a row for every held sleeve, with a target of zero.
+- **Holdings outside the model.** A position in a sleeve the model no longer has (say, an ETF removed from Moderate) counts in `total` but appears in no row. So it is never reported as drift and never sold. Add a row for every held sleeve, with a target of zero.
 
 ### 2. The rebalancer
 
@@ -1205,11 +1272,13 @@ public static class Rebalancer
 }
 ```
 
-The same account produces three orders: sell 64.8 LRKUSE ($5,832.00), buy 51 LRKBND ($3,672.00) and buy 27 LRKINT ($1,080.00), with ids like `RB-B6FFF918BE08D4D1F99A` that are identical every time the run is replayed. Passing `LRKUSE` in `buyBlockedSleeves` (an open wash window) leaves the LRKUSE sell untouched but would skip any LRKUSE buy; in production, the household's replacement security takes that buy instead. Netting, slicing and allocation sit downstream, across accounts.
+The same account produces three orders: sell 64.8 LRKUSE ($5,832.00), buy 51 LRKBND ($3,672.00) and buy 27 LRKINT ($1,080.00). Their ids, such as `RB-B6FFF918BE08D4D1F99A`, are the same every time the run is repeated.
+
+Passing `LRKUSE` in `buyBlockedSleeves` (an open wash window) leaves the LRKUSE sell as it is but would skip any LRKUSE buy. In real use, the household's replacement security takes that buy. Netting, slicing and allocation happen later, across accounts.
 
 **Edge cases and exceptions:**
 
-- **A model sleeve the account doesn't hold yet.** Prices come from `positions`, so an account with no LRKINT row makes `price["LRKINT"]` throw. Either include a zero-quantity position for every model sleeve, or pass a price map from the frozen snapshot; don't let a new sleeve crash the whole run.
+- **A model sleeve the account does not hold yet.** Prices come from `positions`, so an account with no LRKINT row makes `price["LRKINT"]` fail. Either include a zero-quantity position for every model sleeve, or pass a price list from the frozen snapshot. Do not let a new sleeve crash the whole run.
 
 ### 3. The pre-trade compliance chain
 
@@ -1312,14 +1381,19 @@ public sealed class PreTradeChain(IReadOnlyList<IPreTradeRule> rules, string rul
 }
 ```
 
-Fed the crisis snapshot (post-flow net assets $46,500,000, LUMORA $4,200,000), a $500,000 LUMORA buy comes back **Block**: concentration 10.11% against a 10% limit, and the 5/10/40 rule's largest-issuer check agrees. Fed the morning NAV of $50,000,000 instead, it would have returned **Warn** at 9.40%, which is exactly what went wrong. For the hypothetical UCITS fund, buying $2,000,000 of issuer F returns **Block**: issuers above 5% total 42.50%.
+With the crisis snapshot (net assets after money movements $46,500,000, LUMORA $4,200,000), a $500,000 LUMORA buy returns **Block**: 10.11% against a 10% limit, and the 5/10/40 rule's largest-issuer check agrees. With the morning NAV of $50,000,000 instead, it would have returned **Warn** at 9.40%, which is exactly what went wrong. For the made-up UCITS fund, buying $2,000,000 of issuer F returns **Block**: issuers above 5% total 42.50%.
 
-Design points: the snapshot is frozen once per run so every rule sees the same world; every rule runs even after a block; an exception inside a rule becomes a Block ("fail closed"); and the decision records the rule-set version, so an auditor can replay it.
+Design points:
+
+- the snapshot is frozen once per run, so every rule sees the same data;
+- every rule runs, even after a block;
+- an error inside a rule becomes a Block ("fail closed");
+- the decision records the rule-set version, so an auditor can replay it.
 
 **Edge cases and exceptions:**
 
-- **Division by a zero or negative denominator.** A fund whose redemptions exceed net assets (a wind-down) makes `NetAssetsAfterKnownFlows` zero or negative. The concentration rule then throws or returns nonsense; the chain's fail-closed catch turns it into a Block, which is the right answer for a fund in that state.
-- **Wash windows keyed by instrument.** `WashSaleWindowRule` only sees the instrument id that was sold. If tax advisers decide two different tickers are substantially identical, map both to one group id and key the window on the group.
+- **Dividing by zero or a negative total.** In a fund that is closing down, withdrawals can exceed net assets, so `NetAssetsAfterKnownFlows` is zero or negative. The concentration rule then fails or returns nonsense. The chain's fail-closed catch turns this into a Block, which is right for such a fund.
+- **Wash windows keyed by instrument.** `WashSaleWindowRule` only sees the instrument id that was sold. Tax advisers may decide two different tickers are substantially identical. Then map both to one group id and key the window on the group.
 
 ### 4. Historical VaR, expected shortfall and the backtest
 
@@ -1375,55 +1449,65 @@ public static class HistoricalVar
 }
 ```
 
-On the fund's 250 scenarios, `Compute` returns 95% VaR $735,000 (13th worst) with ES $1,036,923.08, and 99% VaR $1,305,000 (3rd worst) with ES $1,430,000. `Backtest` on Ambika's original 99% forecast of $988,550 counts 11 exceptions, a Kupiec statistic of 15.89 and a **red** zone; at 95% ($699,125) it counts 23 exceptions and a statistic of 7.52. Both reject the model.
+On the fund's 250 scenarios, `Compute` returns 95% VaR $735,000 (13th worst) with ES $1,036,923.08, and 99% VaR $1,305,000 (3rd worst) with ES $1,430,000. `Backtest` on Ambika's first 99% forecast of $988,550 counts 11 exceptions, a Kupiec statistic of 15.89 and a **red** zone. At 95% ($699,125) it counts 23 exceptions and a statistic of 7.52. Both reject the model.
 
-Two notes. The P&L vector must be **today's positions revalued under each historical day's moves**, not the fund's actual past P&L, or the VaR describes last year's portfolio. And the Kupiec statistic is computed in `double` because it's a statistic, not money.
+Two notes. The profit and loss list must be **today's positions valued under each past day's moves**, not the fund's actual past results. Otherwise the VaR describes last year's portfolio. And the Kupiec statistic is calculated in `double`, because it is a statistic, not money.
 
 ### Production checklist
 
-- [ ] One daily pipeline proposes all trades: rebalances, deposits, withdrawals, dividends and harvests.
-- [ ] Drift uses per-sleeve bands (tighter of absolute and relative), set and versioned by the investment committee.
-- [ ] Model changes roll out in cohorts; model weights are checked to sum to exactly 100%.
+- [ ] One daily pipeline plans all trades: rebalances, deposits, withdrawals, dividends and harvests.
+- [ ] Drift uses bands for each sleeve (the tighter of absolute and relative), set and versioned by the investment committee.
+- [ ] Model changes are released in groups; model weights are checked to add to exactly 100%.
 - [ ] Buys and sells are netted per instrument across accounts before anything leaves.
-- [ ] Block orders are sliced with jitter and a participation cap; no robo trading in the opening minutes; never a naked market order.
-- [ ] Allocation gives every account the block's average price, pro rata, by a coded rule; allocations sum to fills.
-- [ ] Fractional quantities are floored; customer fractions plus firm residual equal the omnibus position daily.
-- [ ] Wash-sale windows are per household, look back and forward 30 days, and are enforced on every buy from every source.
-- [ ] UK disposals are matched same-day, then 30 days forward, then the pool; gains stay provisional for 30 days.
-- [ ] Pre-trade compliance runs on a frozen snapshot with the post-trade, post-flow denominator; results and overrides are stored with the rule-set version.
-- [ ] Rules fail closed; the run aborts if the rule engine is unavailable.
-- [ ] Post-trade compliance runs daily for passive breaches, with cure-period tracking.
-- [ ] VaR is historical (or justified otherwise), backtested daily with Kupiec and the traffic light, and shown beside its backtest in every report.
-- [ ] Every quant model has an owner, an independent validator, an assumptions register and a review trigger.
-- [ ] Order ids are deterministic; Service Bus duplicate detection and idempotent consumers make replays harmless.
-- [ ] Concurrent writers to the same account (rebalance, deposit, withdrawal) are serialised per account or use optimistic concurrency ([Databases track](#db-concurrency)).
-- [ ] Run stages, slice fills and compliance blocks are alerted on (covered in the [Observability and SRE track](#sre-story)).
+- [ ] Block orders are sliced with random timing and a participation cap; no robo trading in the first minutes; never a market order without a limit.
+- [ ] Allocation gives every account the block's average price, in proportion, by a rule in code; allocations add up to fills.
+- [ ] Fractional quantities are rounded down; customer parts plus firm leftover equal the shared account position daily.
+- [ ] Wash-sale windows are per household, look back and forward 30 days, and apply to every buy from every source.
+- [ ] UK sales are matched same day, then 30 days forward, then the pool; gains stay temporary for 30 days.
+- [ ] Pre-trade compliance runs on a frozen snapshot with the total after the trade and money movements; results and overrides are stored with the rule-set version.
+- [ ] Rules fail closed; the run stops if the rule engine is not available.
+- [ ] Post-trade compliance runs daily for passive breaches, tracking the time allowed to fix them.
+- [ ] VaR is historical (or another choice with a reason), backtested daily with Kupiec and the traffic light, and shown next to its backtest in every report.
+- [ ] Every quant model has an owner, an independent checker, a list of assumptions and a review trigger.
+- [ ] Order ids are deterministic; Service Bus duplicate detection and idempotent consumers make repeats harmless.
+- [ ] Writers to the same account (rebalance, deposit, withdrawal) go one at a time per account, or use optimistic concurrency ([Databases track](#db-concurrency)).
+- [ ] Alerts fire on run stages, slice fills and compliance blocks (covered in the [Observability and SRE track](#sre-story)).
 
 ## War stories
 
-> **War story:** *The model change that traded a whole book.* A robo platform changed its Moderate model's bond weight by five points and deployed it on a Tuesday evening. Wednesday's drift check found every Moderate account out of band and released one enormous block. Slicing saved the price, but the trading costs and realised gains in taxable accounts were real. **Lesson:** a model change is a migration. Roll it out in cohorts, prefer to move accounts with incoming cash, and show the committee the turnover and tax estimate before approving it.
+> **War story:** *The model change that traded every account.* A robo platform changed its Moderate model's bond share by five points and released it on a Tuesday evening. Wednesday's drift check found every Moderate account out of band and released one huge block. Slicing protected the price. But the trading costs and taxable gains were real. **Lesson:** a model change is a migration. Release it in groups, try to move accounts using new cash first, and show the committee the estimated trading and tax before approval.
 
-> **War story:** *A risk number nobody owned.* A fund's daily VaR came from a vendor model whose volatility window quietly shortened after an upgrade. Reported VaR dropped by a third overnight, limits looked loose, and positions grew. The backtest went yellow, then red, over the next quarter, but nobody was named to read it. **Lesson:** a backtest without an owner and a trigger is decoration. Put the exception count beside the VaR in the report, and name who must act at yellow.
+> **War story:** *A risk number nobody owned.* A fund's daily VaR came from a vendor model. After an upgrade, its volatility window quietly got shorter. Reported VaR fell by a third overnight, limits looked loose, and positions grew. The backtest went yellow, then red, over the next quarter, but nobody was named to read it. **Lesson:** a backtest without an owner and a trigger is only decoration. Put the exception count next to the VaR in the report, and name who must act at yellow.
 
-> **War story:** *A public example of an algorithm that ignored price.* On 6 May 2010, a large automated sell program in E-mini futures, about 75,000 contracts worth roughly $4.1 billion, executed at a target of 9% of volume with no regard to price or time, and interacted with liquidity withdrawal to help drive the Flash Crash (joint CFTC-SEC staff report, 30 September 2010). **Lesson:** a participation cap alone is not enough. A rebalancer also needs price limits and the ability to pause when the market stops behaving.
+> **War story:** *A public example of an algorithm that ignored price.* On 6 May 2010, a large automatic sell program in E-mini futures (stock index contracts), about 75,000 contracts worth roughly $4.1 billion, traded at a target of 9% of market volume with no regard to price or time. As buyers pulled back, it helped cause the Flash Crash, a sudden market fall (joint CFTC-SEC staff report, 30 September 2010). **Lesson:** a participation cap alone is not enough. A rebalancer also needs price limits and the ability to pause when the market stops behaving normally.
 
 ## Interview corner
 
 **Q1. Design a rebalancer for 200,000 robo accounts.**
 
-Daily, value every account on a frozen snapshot and check drift per sleeve against the tighter of an absolute and a relative band. Generate orders for breaching accounts together with deposits, withdrawals and harvests, sell first and size buys to available cash, prefer rebalancing with cash flows, choose highest-cost lots in taxable accounts, and floor fractional quantities. Run pre-trade compliance per order. Net buys against sells per instrument, release blocks in jittered slices with a participation cap and limits, allocate the average price pro rata, and reconcile lots and the omnibus position. Deterministic order ids make the run replayable. See [Interview bank · Tier 2](#fin-interview-tier2).
+Every day, value every account on a frozen snapshot. Check drift for each sleeve against the tighter of an absolute and a relative band.
+
+- Create orders for breaching accounts together with deposits, withdrawals and harvests.
+- Sell first and size buys to the cash available.
+- Prefer rebalancing with new cash, choose highest-cost lots in taxable accounts, and round fractions down.
+- Run pre-trade compliance on each order.
+- Net buys against sells per instrument.
+- Send blocks in randomly timed slices with a participation cap and limits.
+- Share out the average price in proportion, and check lots and the shared account.
+
+Deterministic order ids make the run safe to replay. See [Interview bank · Tier 2](#fin-interview-tier2).
 
 **Q2. How do you stop tax-loss harvesting from creating wash sales?**
 
-Treat the household as the unit, because US wash sales count purchases by a spouse and in IRAs. Before harvesting, look back 30 days for purchases, including dividend reinvestment. After harvesting, open a 31-day window that blocks buys of the sold security from every source and routes them to a replacement that tracks a different index. Switch dividend reinvestment to cash for that security during the window. For the UK, remember it's a matching rule looking 30 days forward. And say it isn't tax advice: "substantially identical" needs tax counsel.
+Treat the household as one unit, because US wash sales count purchases by a husband or wife and in IRAs. Before harvesting, look back 30 days for purchases, including reinvested dividends. After harvesting, open a 31-day window that blocks buying the sold security from every source. Send those buys to a replacement on a different index. Pay that security's dividends as cash during the window. For the UK, remember it is a matching rule that looks 30 days forward. And say it is not tax advice: "substantially identical" needs a tax lawyer.
 
 **Q3. Your pre-trade concentration check passed, but the fund breached its 10% limit the same day. How?**
 
-Wrong denominator. The check divided by the morning NAV, but the fund had accepted redemptions that shrank net assets from $50.0M to $46.5M, so a position of $4.7M was 9.40% on paper and 10.11% in reality. Measure against net assets after known flows, with the trade applied, on a frozen snapshot. Also run post-trade compliance, and classify the breach: active, because our trade caused it, so it is corrected promptly.
+The wrong bottom number. The check divided by the morning NAV. But the fund had accepted withdrawals that shrank net assets from $50.0M to $46.5M. So a $4.7M position was 9.40% on paper and 10.11% in reality. Measure against net assets after known money movements, with the trade included, on a frozen snapshot. Also run post-trade compliance, and classify the breach: it is active, because our trade caused it, so fix it quickly.
 
 **Q4. Explain VaR and how you'd know whether to trust it.**
 
-One-day 99% VaR is the loss that should be exceeded on only 1 day in 100; it says nothing about how bad that day is, which is why expected shortfall averages the tail. I'd prefer historical simulation over a normal model for fat-tailed returns, and I'd backtest daily: count exceptions over 250 days, compare with the expected 2.5 using the Basel traffic light and the Kupiec test, and check clustering. Our parametric model had 11 exceptions, red, Kupiec 15.89 against 3.84, so it was rejected. More in [Interview bank · Tier 1](#fin-interview-tier1) and Tier 3.
+One-day 99% VaR is the loss that should be passed on only 1 day in 100. It says nothing about how bad that day is, which is why expected shortfall averages the worst days. I would prefer historical simulation over a normal curve for returns with fat tails. I would backtest daily: count exceptions over 250 days and compare with the expected 2.5, using the Basel traffic light and the Kupiec test, and check if they come together. Our parametric model had 11 exceptions, red, Kupiec 15.89 against 3.84, so it was rejected. More in [Interview bank · Tier 1](#fin-interview-tier1) and Tier 3.
 
 ## Check your understanding
 
@@ -1431,7 +1515,7 @@ One-day 99% VaR is the loss that should be exceeded on only 1 day in 100; it say
 
 <details><summary>Answer</summary>
 
-It uses the tighter band for each. Cash gets 25% × 5% = 1.25 points; equity gets 5 points (25% of 45% would be 11.25). Small sleeves aren't allowed to vanish, and big ones aren't allowed to wander.
+It uses the tighter band for each. Cash gets 25% × 5% = 1.25 points. Shares get 5 points (25% of 45% would be 11.25). So small sleeves cannot disappear, and big ones cannot wander far.
 
 </details>
 
@@ -1439,7 +1523,7 @@ It uses the tighter band for each. Cash gets 25% × 5% = 1.25 points; equity get
 
 <details><summary>Answer</summary>
 
-They can't be netted, so the firm buys and sells the same ETF against itself in the market, paying spreads and impact on both sides. In taxable accounts, the deposit buy can also turn a harvested loss into a wash sale.
+They cannot be netted. So the firm buys and sells the same ETF against itself in the market, paying spreads and price impact on both sides. In taxable accounts, the deposit buy can also turn a harvested loss into a wash sale.
 
 </details>
 
@@ -1447,7 +1531,7 @@ They can't be netted, so the firm buys and sells the same ETF against itself in 
 
 <details><summary>Answer</summary>
 
-The cap plus limits and a pause. A cap alone sells faster as volume rises in a falling market; the Flash Crash sell program ran at a fixed share of volume with no regard to price.
+The cap plus limits and a pause. A cap alone sells faster as volume rises in a falling market. The Flash Crash sell program ran at a fixed share of volume with no regard to price.
 
 </details>
 
@@ -1455,7 +1539,7 @@ The cap plus limits and a pause. A cap alone sells faster as volume rises in a f
 
 <details><summary>Answer</summary>
 
-Substantially identical securities bought within 30 days before or after the sale, including by a spouse and in an IRA, and including dividend reinvestment. The disallowed loss is added to the replacement shares' basis.
+Substantially identical securities bought within 30 days before or after the sale, including by a husband or wife and in an IRA, and including reinvested dividends. The blocked loss is added to the cost of the replacement shares.
 
 </details>
 
@@ -1463,7 +1547,7 @@ Substantially identical securities bought within 30 days before or after the sal
 
 <details><summary>Answer</summary>
 
-Limits look looser than they are. A position that is 9.40% of the morning NAV can be 10.11% of the post-flow net assets: an active breach that the check said was fine.
+Limits look looser than they are. A position that is 9.40% of the morning NAV can be 10.11% of the net assets after money movements. That is an active breach the check said was fine.
 
 </details>
 
@@ -1471,19 +1555,19 @@ Limits look looser than they are. A position that is 9.40% of the morning NAV ca
 
 <details><summary>Answer</summary>
 
-The one with 3. Expected is 2.5; three is consistent with a 99% model. Zero exceptions fails Kupiec (statistic 5.03 against 3.84): the model is too conservative to be telling you anything precise.
+The one with 3. The expected number is 2.5, and three fits a 99% model. Zero exceptions fails Kupiec (statistic 5.03 against 3.84). That model is too careful to tell you anything precise.
 
 </details>
 
 ## Key takeaways
 
-1. **Rebalance on drift, with bands per sleeve,** and never trade every account at the same moment.
-2. **One pipeline for all trades** lets you net buys against sells, apply tax rules across the household and see compliance on the whole day.
-3. **Slice with jitter, cap participation, use limits,** and allocate one average price to everyone in a block.
-4. **Floor fractions and reconcile the omnibus.** Customer fractions plus the firm's residual equal the shares held.
-5. **Wash-sale avoidance is a household rule on every buy,** not a feature of the harvesting job. The UK's rule looks forward, not both ways.
-6. **Compliance uses the right denominator,** fails closed and records every result with its rule-set version.
-7. **Risk numbers need backtests and owners.** VaR without an exception count beside it is a guess.
+1. **Rebalance on drift, with a band for each sleeve,** and never trade every account at the same moment.
+2. **One pipeline for all trades** lets you net buys against sells, apply tax rules across the household and check compliance on the whole day.
+3. **Slice with random timing, cap participation, use limits,** and give one average price to everyone in a block.
+4. **Round fractions down and check the shared account.** Customer parts plus the firm's leftover equal the shares held.
+5. **Avoiding wash sales is a household rule on every buy,** not a feature of the harvesting job. The UK's rule looks forward only, not both ways.
+6. **Compliance uses the right total,** fails closed and records every result with its rule-set version.
+7. **Risk numbers need backtests and owners.** VaR without an exception count next to it is a guess.
 
 ## Sources
 

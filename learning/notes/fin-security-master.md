@@ -7,48 +7,68 @@ summary: What equities, bonds, funds, ETFs, options and futures really are, with
 
 ## In short
 
-A **security master** is the phone book of everything your customers can own. Every share, bond, fund unit and option contract has one entry, with its names, identifiers, currency, how its price is quoted and what has happened to it over time. Every other system, from portfolios and NAV to trading and tax, looks things up in it.
+A **security master** is the phone book of everything your customers can own. A security is something you can invest in, such as a share or a bond. Each share, bond, fund unit and option contract has one entry. The entry holds its names, identifiers (ID codes), currency, how its price is quoted and what has happened to it over time. Every other system looks things up in it: portfolios, NAV (net asset value), trading and tax.
 
-When the phone book is wrong, everything downstream is confidently wrong. That's the lesson of this chapter's crisis, where one missed **stock split** made 50,000 portfolios show a 900% gain.
+When the phone book is wrong, every system after it is wrong and looks sure of itself. This chapter's crisis shows this. One missed **stock split** made 50,000 portfolios show a 900% gain.
 
-The ideas to carry away:
+The main ideas:
 
-1. **Never use a ticker as a primary key.** Tickers change, get reused and differ by exchange. Use your own permanent internal ID, and keep every external identifier in a cross-reference table with dates.
-2. **No external identifier is perfect.** ISIN names the security but not where it trades. Ticker plus **MIC** names a listing but changes. CUSIP is licensed. FIGI is open and granular. LEI names the issuer, not the security. You need several, linked.
-3. **History is bitemporal.** "What was true on 3 March?" and "what did we *believe* on 3 March?" are different questions. A security master must answer both.
-4. **Corporate actions change positions, not history.** A 10-for-1 split multiplies shares by 10 and divides price by 10. You store raw prices once and apply **adjustment factors** when reading, never by rewriting old rows.
-5. **Bonds aren't priced like shares.** A bond quoted at 101.25 costs 101.25% of its face value, plus **accrued interest** that the buyer pays the seller. Confusing the **clean** and **dirty** price is a classic and costly mistake.
+1. **Never use a ticker (short trading code) as a primary key.** Tickers change, get reused and differ between exchanges. Use your own permanent internal ID. Keep every outside identifier in a lookup table with dates.
+2. **No outside identifier is perfect.** ISIN names the security but not where it trades. Ticker plus **MIC** (market code) names a listing but can change. CUSIP needs a licence. FIGI is open and very detailed. LEI names the issuer (the company), not the security. You need several, linked together.
+3. **History is bitemporal (two time lines).** "What was true on 3 March?" and "what did we *believe* on 3 March?" are different questions. A security master must answer both.
+4. **Corporate actions (company events) change positions, not history.** A 10-for-1 split multiplies shares by 10 and divides price by 10. Store raw prices once. Apply **adjustment factors** when you read them. Never rewrite old rows.
+5. **Bonds are not priced like shares.** A bond quoted at 101.25 costs 101.25% of its face value (the amount paid back at the end). The buyer also pays the seller **accrued interest** (interest earned so far). Mixing up the **clean** price (without it) and the **dirty** price (with it) is a common and costly mistake.
 
-Every security in this chapter is fictional, including the identifiers, which are made up but have valid check digits. Nothing here is investment, tax or legal advice.
+Every security in this chapter is made up, including the identifiers. The identifiers are invented but have valid check digits. Nothing here is investment, tax or legal advice.
 
-> 🔗 **Deep dive:** the general idea of reference data shared across services is in [Reference data: the data everybody needs](#services-data/h-reference-data-the-data-everybody-needs), and master data governance at enterprise scale is in [Master and reference data](#ea-data-ai/h-master-and-reference-data-the-customer-with-six-definitions). Event sourcing, which pairs well with bitemporal records, is in [Pattern: Event Sourcing](#dp-cqrs-event-sourcing/h-pattern-event-sourcing).
+> 🔗 **Deep dive:** shared reference data (data many services need) is in [Reference data: the data everybody needs](#services-data/h-reference-data-the-data-everybody-needs). Managing master data across a large company is in [Master and reference data](#ea-data-ai/h-master-and-reference-data-the-customer-with-six-definitions). Event sourcing (storing every change as an event) works well with bitemporal records. It is in [Pattern: Event Sourcing](#dp-cqrs-event-sourcing/h-pattern-event-sourcing).
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Security | Something you can invest in, such as a share or bond |
+| Security master | The one trusted list of all securities and their details |
+| Ticker | A short code used to trade a share, such as NPKIND |
+| Listing | One security trading on one exchange (market) |
+| Identifier | A code that names a company, security or listing |
+| Stock split | Each share becomes several smaller shares |
+| Corporate action | A company event that changes what holders own, such as a split |
+| Dividend | Cash a company pays to share holders |
+| Coupon | The interest a bond pays |
+| Face value | The amount a bond pays back at the end |
+| Accrued interest | Bond interest earned since the last payment |
+| Golden record | The one best version of a record, chosen from many sources |
+| Bitemporal | Keeping both "when it was true" and "when we learnt it" |
+| FX | Foreign exchange: changing one currency into another |
+| Idempotent | Safe to run twice with the same result |
 
 ## The financial crisis
 
 ### Year 2, month 2, Monday 07:05: the 900% morning
 
-ApexWealth & Trade launched its **robo-advisor** at the start of year 2. Customers answer a risk questionnaire, and the platform builds and maintains a diversified portfolio for them. By month 2 there are **210,000** managed portfolios. The model portfolio for growth investors holds a mid-sized industrial company, **NorthPeak Industries (ticker NPKIND)**, so **50,000** portfolios own some NPKIND.
+ApexWealth & Trade launched its **robo-advisor** (software that manages investments) at the start of year 2. Customers answer questions about risk. The platform then builds and looks after a mixed (diversified) portfolio for them. By month 2 there are **210,000** managed portfolios. The model portfolio for growth investors holds a mid-sized industrial company, **NorthPeak Industries (ticker NPKIND)**. So **50,000** portfolios own some NPKIND.
 
-Six weeks earlier, NorthPeak announced a **10-for-1 stock split**. Each share becomes ten shares, each worth a tenth as much. Nothing about the company changes. If you held 12 shares at $482.00, you now hold 120 shares at $48.20. Your $5,784.00 is still $5,784.00.
+Six weeks earlier, NorthPeak announced a **10-for-1 stock split**. Each share becomes ten shares, each worth one tenth as much. Nothing about the company changes. If you held 12 shares at $482.00, you now hold 120 shares at $48.20. Your $5,784.00 is still $5,784.00.
 
-At 07:05 on the Monday the split took effect, the first customer emails arrived. By 07:30 there were 2,000.
+At 07:05 on the Monday the split started, the first customer emails arrived. By 07:30 there were 2,000.
 
-Smita's phone buzzes on the kitchen counter before her coffee is poured. The support lead has sent one screenshot and four words: "Is this real? Urgent." On the screenshot, a customer's growth portfolio has gone from **$31,400** to **$83,456** overnight (illustrative figures for one customer), and the app has helpfully added a confetti animation for "a record day".
+Smita's phone buzzes on the kitchen counter before she pours her coffee. The support lead has sent one screenshot and four words: "Is this real? Urgent." The screenshot shows a customer's growth portfolio. It went from **$31,400** to **$83,456** overnight (illustrative figures for one customer). The app even added a confetti animation for "a record day".
 
-Nobody at ApexWealth has written a line of code since Friday. Nothing was deployed. The market isn't even open. Every wrong number on that screen was already sitting in a file somewhere, waiting for Monday.
+Nobody at ApexWealth has written any code since Friday. Nothing was deployed. The market is not even open. Every wrong number on that screen was already in a file somewhere, waiting for Monday.
 
 > "My portfolio is up 900% overnight. Is this real? Can I withdraw it?"
 
-**Smita Chandran**, head of asset management, opened her own test portfolio. It showed NPKIND at **$57,840.00** instead of $5,784.00. By 10:15, after the market opened, a different group of customers was writing in: their NPKIND holding had **fallen 90%**.
+**Smita Chandran**, head of asset management, opened her own test portfolio. It showed NPKIND at **$57,840.00** instead of $5,784.00. By 10:15, after the market opened, a different group of customers was writing: their NPKIND holding had **fallen 90%**.
 
 ### What went wrong, number by number
 
-ApexWealth's **portfolio** had two kinds of positions in NPKIND:
+ApexWealth's **portfolio** system had two kinds of NPKIND positions (holdings):
 
-- **38,000 portfolios** held whole shares at the custodian (the firm that safekeeps securities). The custodian's position file applied the split overnight, so those positions arrived as **120 shares**.
-- **12,000 portfolios** held fractional shares on ApexWealth's own internal books. Nobody had told the internal books about the split, so those positions stayed at, for example, **1.5 shares**.
+- **38,000 portfolios** held whole shares at the custodian (the firm that keeps securities safe). The custodian's position file applied the split overnight. So those positions arrived as **120 shares**.
+- **12,000 portfolios** held fractional shares (parts of a share) in ApexWealth's own internal records. Nobody had told these records about the split. So those positions stayed at, for example, **1.5 shares**.
 
-Meanwhile, ApexWealth's **security master** didn't know about the split either. The corporate-actions file from its data vendor had been parsed, but the split record had a layout the parser didn't recognise, and it was skipped. So:
+ApexWealth's **security master** did not know about the split either. The system had read the corporate-actions file from its data vendor (supplier). But the split record had a layout the parser (the reading code) did not know, so it was skipped. So:
 
 | Time | Position | Price used | Value shown | True value | Error |
 |---|---|---|---|---|---|
@@ -56,7 +76,7 @@ Meanwhile, ApexWealth's **security master** didn't know about the split either. 
 | 10:00, after the open | 120 shares | $48.20, live | $5,784.00 | $5,784.00 | Correct |
 | 10:00, after the open | 1.5 shares (internal book, split not applied) | $48.20, live | **$72.30** | $723.00 | **−90%** |
 
-At 10:20 the robo-advisor's rebalancer ran. It saw those 12,000 portfolios as badly **underweight** NPKIND, because 1.5 shares at $48.20 looked like a tiny holding, and it queued **buy** orders for all of them. **Ambika Sawant**, the quant who owns the rebalancing models, saw the order count spike on her dashboard and paused the rebalancer at 10:31, nine minutes before the orders would have gone to the broker.
+At 10:20 the robo-advisor's rebalancer (the tool that restores the target mix) ran. It saw those 12,000 portfolios as badly **underweight** (holding too little) NPKIND, because 1.5 shares at $48.20 looked very small. It queued **buy** orders for all of them. **Ambika Sawant** is the quant (maths specialist) who owns the rebalancing models. She saw the order count jump on her dashboard. She paused the rebalancer at 10:31, nine minutes before the orders would have gone to the broker.
 
 ```mermaid
 timeline
@@ -78,31 +98,36 @@ timeline
     Friday : Ticker change breaks another security's history
 ```
 
-*The split itself was announced six weeks earlier. Every system that needed to know had six weeks to find out.*
+*The split was announced six weeks earlier. Every system that needed to know had six weeks to find out.*
 
 > **Mini-challenge:** a customer held **2** whole NPKIND shares at the custodian and **0.4** of a share on the internal fractional book. Before the open on split day, what did the app show for each part, and what was the true total?
 
 <details><summary>Answer</summary>
 
-The custodian part arrived as 20 shares, valued at the unadjusted $482.00 close: **$9,640.00**. The fractional part stayed at 0.4 shares, also at $482.00: **$192.80**. The app showed **$9,832.80**. The true value was 24 shares × $48.20 = **$1,156.80**. One customer, two different bugs, and a total that's wrong by a factor of about 8.5, which is why "it's up 900%" wasn't even consistent across customers.
+- The custodian part arrived as 20 shares, valued at the old, unadjusted $482.00 close: **$9,640.00**.
+- The fractional part stayed at 0.4 shares, also at $482.00: **$192.80**.
+- The app showed **$9,832.80**.
+- The true value was 24 shares × $48.20 = **$1,156.80**.
+
+One customer had two different bugs. The total was wrong by about 8.5 times. That is why "it's up 900%" was not even the same for all customers.
 
 </details>
 
 ### The ticker change, the same week
 
-On Friday, a second problem surfaced. A fictional logistics company, **Vindhya Logistics**, had changed its name to Vindhya Global and its ticker from **VINDLG** to **VINDGL**.
+On Friday, a second problem appeared. A made-up logistics company, **Vindhya Logistics**, changed its name to Vindhya Global. Its ticker changed from **VINDLG** to **VINDGL**.
 
-ApexWealth's first portfolio service had been built in year 1, when the only "security" was cash, by a small team racing to launch. It used the **ticker as the primary key** of the security table. Positions, prices, tax lots and performance history all pointed at `"VINDLG"`. On Friday, the vendor feed delivered prices for `"VINDGL"`, so the system did the only thing it could: it created a **new security** called VINDGL with no history.
+A small team in a hurry built ApexWealth's first portfolio service in year 1. Then the only "security" was cash. They used the **ticker as the primary key** (the unique ID) of the security table. Positions, prices, tax lots (records of each purchase) and performance history all pointed at `"VINDLG"`. On Friday, the vendor feed sent prices for `"VINDGL"`. The system did the only thing it could: it created a **new security** called VINDGL with no history.
 
-For **3,100** customers, the app showed that they had "sold" VINDLG and "bought" VINDGL. Their performance charts broke at Friday. Worse, the tax lots were re-created with Friday's date, so long-term holdings looked short-term, which would have printed wrong tax forms at year end. Nobody on that year-1 team did anything unreasonable; the schema simply had no way to say "this is the same security with a new name".
+For **3,100** customers, the app showed that they had "sold" VINDLG and "bought" VINDGL. Their performance charts broke at Friday. Worse, the tax lots were created again with Friday's date. So shares held for a long time looked newly bought. This would have printed wrong tax forms at year end. Nobody on that year-1 team did anything unreasonable. The database design just had no way to say "this is the same security with a new name".
 
-> **Aha!** A primary key makes a promise: "this value identifies this thing, forever". A ticker can't keep that promise, because the exchange and the company can change it on any Friday. Choose keys you control.
+> **Aha!** A primary key makes a promise: "this value identifies this thing, forever". A ticker cannot keep that promise, because the exchange and the company can change it any Friday. Choose keys you control.
 
 ### The bond that cost 100 times too much
 
-**Venkatesh Gowda**, who runs operations and reconciliation, found the third problem while reconciling the conservative model portfolio. It held a fictional corporate bond, **Kaveri Power 6.00% 2031**. The vendor quoted its price as **101.25**. ApexWealth's valuation engine, built for shares, read that as **$101.25 per bond**.
+**Venkatesh Gowda** runs operations and reconciliation (matching one set of records against another). He found the third problem while reconciling the conservative (low-risk) model portfolio. It held a made-up company bond, **Kaveri Power 6.00% 2031**. The vendor quoted its price as **101.25**. ApexWealth's valuation engine was built for shares. It read that as **$101.25 per bond**.
 
-Bond prices are quoted as a **percentage of face value**. Each bond has a face value of $1,000, so the clean price is **$1,012.50**, and the buyer also owes **accrued interest** (explained below). The engine had valued 50 bonds at $5,062.50 instead of about **$51,083**. The conservative portfolios looked 90% smaller than they were, and their reported returns were nonsense.
+Bond prices are quoted as a **percentage of face value**. Each bond has a face value of $1,000. So the clean price is **$1,012.50**, and the buyer also owes **accrued interest** (explained below). The engine had valued 50 bonds at $5,062.50 instead of about **$51,083**. The conservative portfolios looked 90% smaller than they were, and their reported returns were nonsense.
 
 ```mermaid
 flowchart TB
@@ -124,19 +149,25 @@ flowchart TB
   S2 --> RB["Rebalancer queues<br/>12,000 wrong buys"]
 ```
 
-*Three gaps in reference data, four kinds of wrong number, and one near-miss in trading.*
+*Three gaps in reference data caused four kinds of wrong number and one near miss in trading.*
 
-**Vishwanath Kamat** asks you the question that frames this chapter: "Our portfolio maths was right. Our reference data was wrong. Why does nobody own reference data?" By the end of the week, the security master has an owner (Smita's team, with you as architect), and you have a design brief: **a permanent internal ID, bitemporal history, every identifier dated, every price typed, and a corporate-action pipeline that fails loudly**.
+**Vishwanath Kamat** asks you the question behind this chapter: "Our portfolio maths was right. Our reference data was wrong. Why does nobody own reference data?" By the end of the week, the security master has an owner: Smita's team, with you as architect. You have a design brief:
 
-> **Aha!** Notice what *didn't* go wrong. The custodian applied the split correctly, and the market priced it correctly. Every error was in ApexWealth's own reference data: a skipped record, a key that couldn't change, and a missing "how is this price quoted?" field.
+- **a permanent internal ID**;
+- **bitemporal history**;
+- **every identifier dated**;
+- **every price typed** (saying how it is quoted);
+- **a corporate-action pipeline that fails loudly**.
+
+> **Aha!** Notice what did *not* go wrong. The custodian applied the split correctly, and the market priced it correctly. Every error was in ApexWealth's own reference data: a skipped record, a key that could not change, and a missing "how is this price quoted?" field.
 
 ## How the business actually works
 
 ### Asset classes in plain English
 
-An **asset class** is a family of things you can own that behave alike. For a security master, each family brings different fields, different price conventions and different events.
+An **asset class** is a family of things you can own that behave alike. For a security master, each family has different fields, price rules and events.
 
-**The everyday analogy:** a hospital's patient records. Every patient has a name, a date of birth and a record number, but a maternity patient also has a due date and a cardiac patient has a medication history. One form for everybody either wastes fields or loses information. A security master is the same: a shared core (ID, issuer, currency, quote type) plus a section per asset class.
+**The everyday example:** a hospital's patient records. Every patient has a name, a date of birth and a record number. A pregnant patient also has a due date. A heart patient has a medicine history. One form for everyone wastes fields or loses information. A security master is the same: a shared core (ID, issuer, currency, quote type) plus a section for each asset class.
 
 ```mermaid
 mindmap
@@ -160,33 +191,39 @@ mindmap
       Money market funds
 ```
 
-*Each branch needs its own attributes in the security master: a bond has a coupon and a maturity, an option has a strike and an underlying, a fund has share classes.*
+*Each branch needs its own fields in the security master. A bond has a coupon and a maturity date. An option has a strike (fixed price) and an underlying (the thing it is based on). A fund has share classes.*
 
-> **Boundary check:** asset classes are a reporting convenience, not laws of nature. A convertible bond is a bond that can become shares; a preferred share pays a fixed dividend like a bond; a money market fund is a fund that behaves like cash. Model the core plus typed extensions, and expect a few instruments to need fields from two branches.
+> **Boundary check:** asset classes help with reporting. They are not fixed laws. A convertible bond is a bond that can become shares. A preferred share pays a fixed dividend, like a bond. A money market fund is a fund that behaves like cash. Model the core plus extra typed parts. Expect a few instruments to need fields from two branches.
 
 #### Equities: a slice of a company
 
-A **share** is a slice of ownership. If a company has 50,000,000 shares and you own 120, you own 0.00024% of it. The **market capitalisation** is shares × price: 50,000,000 × $48.20 = **$2.41 billion**.
+A **share** is a piece of ownership. If a company has 50,000,000 shares and you own 120, you own 0.00024% of it. The **market capitalisation** (total value of all shares) is shares × price: 50,000,000 × $48.20 = **$2.41 billion**.
 
-Shares earn money two ways: the price changes, and the company may pay a **dividend**, a cash payment per share. If NPKIND pays **$0.08** per share each quarter and you hold 120 shares, you receive **$9.60** a quarter.
+Shares earn money in two ways: the price changes, and the company may pay a **dividend** (a cash payment per share). If NPKIND pays **$0.08** per share each quarter and you hold 120 shares, you get **$9.60** a quarter.
 
-What the security master stores for a share: issuer, share class, currency, listings (each with its exchange and ticker), shares outstanding, the corporate-action history and the price **quote type**, which is "per share".
+For a share, the security master stores:
 
-**The everyday analogy:** a share is one ticket in a raffle for the company's future profits. More tickets printed (a split) means each ticket is worth less, but the prize is the same size.
+- issuer, share class and currency;
+- listings (each with its exchange and ticker);
+- shares outstanding (in issue);
+- the corporate-action history;
+- the price **quote type**, which is "per share".
+
+**The everyday example:** a share is one raffle ticket for the company's future profits. If more tickets are printed (a split), each ticket is worth less, but the prize stays the same size.
 
 **Edge cases and exceptions:**
 
-- **Share classes.** One company can have class A and class B shares with different votes and different prices, each with its own ISIN. Store them as separate securities linked to one issuer, never as one security with two prices.
-- **Depositary receipts.** A US-listed receipt for a foreign company's shares may represent a ratio, say 1 receipt = 5 underlying shares, and the ratio itself can change. Store the ratio as dated data, so a ratio change is a corporate action, not a mystery price jump.
-- **Dividends in another currency.** A company may declare a dividend in one currency and pay holders of a foreign listing in another. The CA record needs both currencies and the FX rate the paying agent used.
+- **Share classes.** One company can have class A and class B shares with different votes and prices, each with its own ISIN. Store them as separate securities linked to one issuer. Never store them as one security with two prices.
+- **Depositary receipts.** A US-listed receipt for a foreign company's shares may stand for a ratio, say 1 receipt = 5 real shares. The ratio can change. Store it as dated data. Then a ratio change is a corporate action, not a mystery price jump.
+- **Dividends in another currency.** A company may declare a dividend in one currency and pay holders of a foreign listing in another. The CA (corporate action) record needs both currencies and the FX rate the paying agent used.
 
 #### Bonds: a loan with a price
 
-A **bond** is a loan you can buy and sell. The issuer borrows money and promises to pay interest (the **coupon**) on fixed dates, and to repay the **face value** (also called par or principal) at **maturity**.
+A **bond** is a loan you can buy and sell. The issuer borrows money. It promises to pay interest (the **coupon**) on fixed dates, and to pay back the **face value** (also called par or principal) at **maturity** (the end date).
 
-**The everyday analogy:** a bond is an IOU you can sell to a stranger. Your friend borrowed $1,000 and promised $30 every six months and the $1,000 back in 2031. If you need the cash now, you sell the IOU, and the buyer pays whatever a promise like that is worth today. Where the analogy breaks: your friend can't usually "call" the IOU back early, but many bonds let the issuer do exactly that.
+**The everyday example:** a bond is an IOU (a written promise to pay) that you can sell to a stranger. Your friend borrowed $1,000 and promised $30 every six months, and the $1,000 back in 2031. If you need cash now, you sell the IOU. The buyer pays what that promise is worth today. Where this comparison fails: your friend usually cannot "call" (repay) the IOU early, but many bonds let the issuer do exactly that.
 
-Take the fictional **Kaveri Power 6.00% 2031**:
+Take the made-up **Kaveri Power 6.00% 2031**:
 
 | Term | Meaning | Kaveri Power |
 |---|---|---|
@@ -196,21 +233,26 @@ Take the fictional **Kaveri Power 6.00% 2031**:
 | **Maturity** | When the face value is repaid | 15 March 2031 |
 | **Price quote** | **Percentage of face**, not dollars | 101.25 means $1,012.50 per bond |
 
-**Why does the price move away from 100?** Because interest rates elsewhere move. If new, similar bonds pay 7%, nobody pays full price for a 6% bond. Its price falls until the buyer's overall return matches 7%. If rates fall to 5%, the 6% bond becomes attractive and its price rises above 100. **Price and yield move in opposite directions.**
+**Why does the price move away from 100?** Because interest rates elsewhere move.
 
-> **Boundary check:** "price moves with interest rates" assumes the issuer will pay. When investors doubt that, the price falls for a different reason (credit risk), and a defaulted bond may trade **flat**, with no accrued interest at all. A security master needs a status field for that, not just a coupon.
+- If new, similar bonds pay 7%, nobody pays full price for a 6% bond. Its price falls until the buyer's total return matches 7%.
+- If rates fall to 5%, the 6% bond looks good, and its price rises above 100.
+
+**Price and yield move in opposite directions.**
+
+> **Boundary check:** "price moves with interest rates" assumes the issuer will pay. When investors doubt that, the price falls for another reason (credit risk). A bond in default (not paying) may trade **flat**, with no accrued interest at all. A security master needs a status field for that, not just a coupon.
 
 **Edge cases and exceptions:**
 
-- **Callable bonds** can be repaid early by the issuer, usually when rates fall. The maturity date in your record is then a ceiling, not a promise; store the call schedule.
-- **Floating-rate notes** reset their coupon from a reference rate each period. The coupon is a time series, not a constant, so it belongs in bitemporal history.
-- **Zero-coupon bonds and T-bills** pay no coupon at all; all the return is the gap between price and face. Code that divides by the coupon rate will divide by zero.
+- **Callable bonds** can be paid back early by the issuer, usually when rates fall. Then the maturity date in your record is the latest date, not a promise. Store the call schedule.
+- **Floating-rate notes** set their coupon again each period from a market reference rate. The coupon is a series over time, not a fixed number. So it belongs in bitemporal history.
+- **Zero-coupon bonds and T-bills** (short government debt) pay no coupon. All the return is the gap between price and face value. Code that divides by the coupon rate will divide by zero.
 
 #### Yield and yield to maturity
 
 **Current yield** is the coupon divided by the price you pay. At a price of 98.00 ($980): $60 ÷ $980 = **6.12%**.
 
-Current yield ignores something important: if you pay $980 and get $1,000 back at maturity, you also gain $20. **Yield to maturity (YTM)** is the single interest rate that makes all the bond's future cash flows, discounted back to today, equal the price you pay. It's the bond's "all-in" annual return if you hold it to maturity and every payment arrives.
+Current yield misses something. If you pay $980 and get $1,000 back at maturity, you also gain $20. **Yield to maturity (YTM)** is one interest rate with a special property. Take all the bond's future payments and reduce (discount) them to today's value using that rate. The total equals the price you pay. It is the bond's full yearly return, if you hold it to maturity and every payment arrives.
 
 A worked example: a bond with exactly **5 years** left, a 6% coupon paid twice a year, priced at **96.00** ($960).
 
@@ -219,33 +261,33 @@ A worked example: a bond with exactly **5 years** left, a 6% coupon paid twice a
 | Rule of thumb | (annual coupon + gain per year) ÷ average of face and price = ($60 + $40 ÷ 5) ÷ (($1,000 + $960) ÷ 2) = $68 ÷ $980 | **≈ 6.94%** |
 | Exact YTM | Solve for y in $960 = Σ $30 ÷ (1 + y/2)^k for k = 1..10, + $1,000 ÷ (1 + y/2)^10 | **6.96%** |
 
-And the same bond priced at **104.00** has a YTM of about **5.08%**, below its coupon, because you lose $40 by maturity. The intuition to keep: **below 100, YTM is above the coupon; above 100, YTM is below it; at 100, they're equal.**
+The same bond priced at **104.00** has a YTM of about **5.08%**, below its coupon, because you lose $40 by maturity. Remember this: **below 100, YTM is above the coupon; above 100, YTM is below it; at 100, they are equal.**
 
-**The everyday analogy:** YTM is the "all-in annual rate" on a car loan advert. The headline rate (the coupon) is one number; the fees and discounts you pay up front change what you really earn or pay each year. YTM folds the up-front price into a single annual rate so you can compare two bonds fairly.
+**The everyday example:** YTM is the "total yearly rate" on a car loan advert. The main rate (the coupon) is one number. Fees and discounts paid at the start change what you really earn or pay each year. YTM folds the starting price into one yearly rate, so you can compare two bonds fairly.
 
-> **Boundary check:** YTM is a promise only if three things hold: you keep the bond to maturity, every payment arrives on time, and you can reinvest each coupon at the same yield. Break any one and your realised return differs. For callable bonds, professionals quote **yield to worst**, the lowest yield across every date the issuer could repay; check which yield your vendor sends before you display it.
+> **Boundary check:** YTM is true only if three things happen: you keep the bond to maturity, every payment arrives on time, and you can invest each coupon again at the same yield. If any one fails, your real return is different. For callable bonds, professionals quote **yield to worst**: the lowest yield across every date the issuer could repay. Check which yield your vendor sends before you show it.
 
 > **Mini-challenge:** Kaveri Power is quoted at **101.25**. Without calculating, is its YTM above or below 6.00%? And what does a customer see if the app shows the current yield instead?
 
 <details><summary>Answer</summary>
 
-**Below** 6.00%, because the price is above 100: the buyer pays $12.50 more than they get back at maturity. The current yield is $60 ÷ $1,012.50 = **5.93%**. It ignores the $12.50 loss, so it's slightly higher than the YTM. Both are "yields", which is exactly why the security master stores a **yield type** next to every yield it holds.
+**Below** 6.00%, because the price is above 100. The buyer pays $12.50 more than they get back at maturity. The current yield is $60 ÷ $1,012.50 = **5.93%**. It ignores the $12.50 loss, so it is a little higher than the YTM. Both are "yields". That is why the security master stores a **yield type** next to every yield.
 
 </details>
 
 #### Clean price, dirty price and accrued interest
 
-Coupons are paid every six months, but bonds trade every day. If you sell a bond halfway between coupon dates, you've "earned" half a coupon that the buyer will collect. So the buyer pays you that interest on top of the quoted price.
+Coupons are paid every six months, but bonds trade every day. If you sell a bond halfway between two coupon dates, you have "earned" half a coupon that the buyer will receive. So the buyer pays you that interest on top of the quoted price.
 
-**The everyday analogy:** selling a car with a full tank. The advertised price (clean) is for the car. If the tank is three-quarters full, the buyer fairly pays you for the fuel on top (accrued). The cash that changes hands (dirty) is car plus fuel. Dealers advertise the car without the fuel because the fuel level changes every day; bond markets quote clean prices for the same reason.
+**The everyday example:** selling a car with a full tank. The advertised price (clean) is for the car. If the tank is three-quarters full, the buyer fairly pays for the fuel on top (accrued). The money paid (dirty) is car plus fuel. Dealers advertise without the fuel because the fuel level changes every day. Bond markets quote clean prices for the same reason.
 
-- The **clean price** is the quoted price, without interest. Markets quote clean prices because they don't jump on coupon dates.
+- The **clean price** is the quoted price, without interest. Markets quote clean prices because they do not jump on coupon dates.
 - **Accrued interest** is the coupon earned since the last coupon date.
-- The **dirty price** (or full price) is clean plus accrued. It's what cash actually changes hands for.
+- The **dirty price** (or full price) is clean plus accrued. It is the money actually paid.
 
-The number of days depends on the bond's **day-count convention**. US corporate bonds commonly use **30/360** (every month has 30 days, the year has 360), and government bonds often use actual/actual. Check the bond's terms; the convention is a field in the security master.
+The number of days depends on the bond's **day-count convention** (the rule for counting days). US company bonds often use **30/360**: every month has 30 days and the year has 360. Government bonds often use actual/actual (real calendar days). Check the bond's terms. The convention is a field in the security master.
 
-A worked example. ApexWealth buys **50** Kaveri Power bonds (face **$50,000**) at a clean price of **101.25**. The last coupon was paid on **15 March**, and the trade settles on **10 May**.
+A worked example. ApexWealth buys **50** Kaveri Power bonds (face **$50,000**) at a clean price of **101.25**. The last coupon was paid on **15 March**, and the trade settles (money and bonds change hands) on **10 May**.
 
 | Step | Calculation | Result |
 |---|---|---|
@@ -258,33 +300,33 @@ A worked example. ApexWealth buys **50** Kaveri Power bonds (face **$50,000**) a
 | Accrued, 50 bonds | $9.1667 × 50 | **$458.33** |
 | **Cash paid at settlement** | $50,625.00 + $458.33 | **$51,083.33** |
 
-Rounding: compute accrued interest on the whole holding where the market convention does, and round once at the end to the currency's minor units, as [Chapter 2](#fin-ledger) explains.
+Rounding: where the market rule says so, calculate accrued interest on the whole holding. Round once, at the end, to the currency's smallest unit, as [Chapter 2](#fin-ledger) explains.
 
-> **Boundary check:** clean plus accrued equals dirty only for a bond that's paying. Some markets also have an **ex-interest** period just before a coupon date, when the seller keeps the next coupon and accrued interest becomes **negative**. Your accrual code must allow a negative result where the bond's terms say so, rather than clamping it to zero.
+> **Boundary check:** clean plus accrued equals dirty only for a bond that is paying. Some markets also have an **ex-interest** period just before a coupon date. Then the seller keeps the next coupon, and accrued interest is **negative**. Your code must allow a negative result where the bond's terms say so. Do not force it to zero.
 
 **Edge cases and exceptions:**
 
-- **Month ends under 30/360.** The 30/360 family has several variants that treat the 31st and the end of February differently. "30/360" alone is not enough; store the exact variant the prospectus names.
-- **Leap years under actual/actual.** A coupon period that contains 29 February has one more day, so the same 55 days accrue a slightly different fraction. Unit tests need a leap-year case.
-- **Settlement date, not trade date.** Accrual runs to the **settlement** date. Move from T+1 to T+0 and the accrued amount changes for the same trade.
+- **Month ends under 30/360.** There are several versions of 30/360, and they treat the 31st and the end of February differently. "30/360" alone is not enough. Store the exact version named in the prospectus (the bond's official document).
+- **Leap years under actual/actual.** A coupon period that includes 29 February has one more day. So the same 55 days give a slightly different fraction. Unit tests need a leap-year case.
+- **Settlement date, not trade date.** Interest counts up to the **settlement** date. Change from T+1 (one day after trading) to T+0 and the accrued amount changes for the same trade.
 
 > **Mini-challenge:** the same 50 Kaveri Power bonds settle on **10 June** instead of 10 May, at the same clean price. What is the cash paid?
 
 <details><summary>Answer</summary>
 
-30/360 days from 15 March to 10 June: 30 + 30 + 25 = **85**. Accrued per bond: $30 × 85 ÷ 180 = $14.1667. For 50 bonds: **$708.33**. Cash paid: $50,625.00 + $708.33 = **$51,333.33**. The clean value didn't change; only the fuel in the tank did.
+30/360 days from 15 March to 10 June: 30 + 30 + 25 = **85**. Accrued per bond: $30 × 85 ÷ 180 = $14.1667. For 50 bonds: **$708.33**. Cash paid: $50,625.00 + $708.33 = **$51,333.33**. The clean value did not change. Only the fuel in the tank changed.
 
 </details>
 
-An Indian government security works the same way with different numbers. Face is **₹100** per unit; a 7.10% G-sec priced at **₹101.50** means ₹101.50 per ₹100 of face. Buying ₹10,00,000 of face (10,000 units) costs ₹10,15,000 clean, plus accrued interest by the convention for that market. Check the current market conventions before you code them.
+An Indian government security works the same way with different numbers. Face value is **₹100** per unit. A 7.10% G-sec (government bond) priced at **₹101.50** means ₹101.50 per ₹100 of face. Buying ₹10,00,000 of face (10,000 units) costs ₹10,15,000 clean, plus accrued interest by that market's rule. Check the current market rules before you code them.
 
-> **Watch out!** Never store a single `Price` column without a **quote type**. A bond's 101.25 (percent of par), a share's 101.25 (dollars per share) and a yield quote of 5.08 (percent) are different things. ApexWealth's bond bug was one missing column.
+> **Watch out!** Never store just a `Price` column without a **quote type**. A bond's 101.25 (percent of face), a share's 101.25 (dollars per share) and a yield of 5.08 (percent) are different things. ApexWealth's bond bug came from one missing column.
 
 #### Mutual funds vs ETFs
 
 Both pool many investors' money into one portfolio. The difference is **how you buy and sell**.
 
-**The everyday analogy:** a mutual fund is a bakery that sells today's loaves at one price, set after closing, to everyone who ordered before 3 p.m. An ETF is the same loaves traded at a market stall all day, where the price wobbles a little above or below what the flour cost, and a few big wholesalers (the authorised participants) keep it honest.
+**The everyday example:** a mutual fund is a bakery that sells today's bread at one price. The price is set after closing, for everyone who ordered before 3 p.m. An ETF is the same bread sold at a market stall all day. The price moves a little above or below the cost. A few big wholesalers (the authorised participants) keep it honest.
 
 | | Mutual fund | Exchange-traded fund (ETF) |
 |---|---|---|
@@ -294,7 +336,7 @@ Both pool many investors' money into one portfolio. The difference is **how you 
 | Can the price differ from the portfolio's value? | No, you get NAV | Yes, a small **premium or discount** to the indicative NAV |
 | How units are created | The fund issues units for cash | **Authorised participants** create or redeem units in large blocks |
 
-**NAV** (net asset value) per unit = (assets − liabilities) ÷ units outstanding. For the **Apex Balanced Growth Fund**, ApexWealth's own fund, on one day in month 2 (it launched at $10.00 at the start of year 2 and was drifting down with the market):
+**NAV** (net asset value) per unit = (assets − liabilities) ÷ units outstanding. Liabilities are money the fund owes. Here is the **Apex Balanced Growth Fund**, ApexWealth's own fund, on one day in month 2. It started at $10.00 at the start of year 2 and was slowly falling with the market:
 
 | Item | Amount |
 |---|---|
@@ -303,7 +345,7 @@ Both pool many investors' money into one portfolio. The difference is **how you 
 | Units outstanding | 3,000,000 |
 | **NAV per unit** | ($29,481,000 − $81,000) ÷ 3,000,000 = **$9.80** |
 
-If an ETF holding the same portfolio trades at **$9.83** while its indicative NAV is $9.80, it's at a premium of about **0.31%** ($0.03 ÷ $9.80). Authorised participants close the gap: they can deliver the underlying shares to the ETF issuer, receive new ETF units, and sell them at the higher price.
+Say an ETF holding the same portfolio trades at **$9.83** while its indicative (estimated) NAV is $9.80. It is at a premium (above value) of about **0.31%** ($0.03 ÷ $9.80). Authorised participants close the gap. They give the underlying shares to the ETF issuer, receive new ETF units, and sell them at the higher price.
 
 ```mermaid
 sequenceDiagram
@@ -320,34 +362,41 @@ sequenceDiagram
   Note over MKT: extra supply pulls the price back toward 9.80
 ```
 
-*Creation and redemption are why an ETF's price stays close to its portfolio's value. A mutual fund doesn't need this, because everyone transacts at NAV.*
+*Creating and redeeming (returning) units is why an ETF's price stays close to its portfolio's value. A mutual fund does not need this, because everyone trades at NAV.*
 
-In India, the cut-off decides which day's NAV you get. Under SEBI's rules, for purchases the NAV depends on when the money is **realised** (credited to the scheme) before the cut-off: **3:00 p.m.** for most schemes and **1:30 p.m.** for liquid and overnight funds, and redemptions also cut off at 3:00 p.m. So ₹50,000 realised at 2:45 p.m. buys at today's NAV, and ₹50,000 realised at 3:10 p.m. buys at the next business day's NAV. The **SEBI (Mutual Funds) Regulations, 2026** replaced the 1996 Regulations from 1 April 2026; whether any cut-offs changed is unconfirmed, so check the current rules. NAV calculation itself is [Chapter 5](#fin-portfolio-nav).
+In India, the cut-off time decides which day's NAV you get. Under SEBI's (India's market regulator) rules, for purchases the NAV depends on when the money is **realised** (received by the scheme) before the cut-off.
 
-For the security master, a fund isn't one security. It has **share classes** (or, in India, plans and options such as direct vs regular and growth vs income distribution), and each usually has its **own ISIN**, its own fees and its own NAV.
+- The cut-off is **3:00 p.m.** for most schemes and **1:30 p.m.** for liquid and overnight funds.
+- Redemptions (selling back) also cut off at 3:00 p.m.
+- So ₹50,000 received at 2:45 p.m. buys at today's NAV.
+- ₹50,000 received at 3:10 p.m. buys at the next business day's NAV.
 
-> **Boundary check:** the ETF arbitrage only keeps the price near NAV while authorised participants can trade the underlying basket. When the underlying market is shut or stressed (a foreign market on holiday, a bond market in a panic), premiums and discounts can widen a lot. Show the premium or discount; don't assume it's small.
+The **SEBI (Mutual Funds) Regulations, 2026** replaced the 1996 Regulations from 1 April 2026. It is not confirmed whether any cut-offs changed, so check the current rules. NAV calculation itself is in [Chapter 5](#fin-portfolio-nav).
+
+For the security master, a fund is not one security. It has **share classes** (in India, plans and options such as direct vs regular and growth vs income distribution). Each usually has its **own ISIN**, its own fees and its own NAV.
+
+> **Boundary check:** ETF trading keeps the price near NAV only while authorised participants can trade the underlying shares or bonds. When that market is closed or under stress (a holiday abroad, a panic in bonds), premiums and discounts can grow a lot. Show the premium or discount. Do not assume it is small.
 
 **Edge cases and exceptions:**
 
-- **A fund's NAV is late.** Mutual fund prices arrive hours after the close. A valuation run that waits for every NAV must know which ones may be estimated and flagged, and which block the run.
-- **SIP units in India** are bought in fractional amounts at each NAV, so unit quantities carry more decimal places than shares. Fix the scale per asset class in the schema.
+- **A fund's NAV is late.** Mutual fund prices arrive hours after the close. A valuation run that waits for every NAV must know which ones it may estimate and flag, and which ones stop the run.
+- **SIP units in India** (regular monthly investing) are bought in part units at each NAV. So unit numbers need more decimal places than shares. Set the number of decimals for each asset class in the database.
 
 > **Mini-challenge:** Smita's team wants to show the Apex Balanced Growth Fund's "price" at 11:00 on a working day. What should the app show, and with what label?
 
 <details><summary>Answer</summary>
 
-The **last struck NAV** (here, yesterday's $9.80), labelled with its valuation date, plus a note that today's orders will deal at **today's** NAV, not yet known. Showing an intraday estimate as if it were the dealing price invites complaints, because the customer will get a different number. ETFs are different: their live market price is the dealing price.
+The **last struck (calculated) NAV**, here yesterday's $9.80, labelled with its valuation date. Add a note that today's orders will use **today's** NAV, which is not known yet. Showing a live estimate as if it were the order price causes complaints, because the customer will get a different number. ETFs are different: their live market price is the trading price.
 
 </details>
 
 #### Options and futures: contracts on something else
 
-A **derivative** is a contract whose value depends on another asset, the **underlying**.
+A **derivative** is a contract whose value depends on another thing, the **underlying**.
 
-**The everyday analogy:** an option is a non-refundable holding deposit on a house. You pay a small fee now for the right to buy at an agreed price within three months. If prices rise, you use the right; if they fall, you walk away and lose only the fee. A future is the same deal with no walking away: both sides must complete, and each evening they settle up on how the price moved.
+**The everyday example:** an option is like a non-refundable deposit on a house. You pay a small fee now for the right to buy at an agreed price within three months. If prices rise, you use the right. If they fall, you walk away and lose only the fee. A future is the same deal with no walking away. Both sides must complete, and every evening they settle the change in price.
 
-An **option** gives the right, not the obligation, to buy (**call**) or sell (**put**) the underlying at a fixed **strike** price before or at **expiry**. You pay a **premium** for that right. US-listed equity options usually cover **100 shares** per contract (the **multiplier**).
+An **option** gives a right, not a duty, to buy (**call**) or sell (**put**) the underlying at a fixed **strike** price, before or at **expiry** (the end date). You pay a **premium** (fee) for that right. US-listed share options usually cover **100 shares** per contract (the **multiplier**).
 
 A worked example: one call on NPKIND, strike **$50**, premium **$2.10**, expiring in a month.
 
@@ -359,23 +408,25 @@ A worked example: one call on NPKIND, strike **$50**, premium **$2.10**, expirin
 | Profit | $500.00 − $210.00 | **$290.00** |
 | If NPKIND ends at $48 | Option expires worthless | Loss of $210.00 |
 
-A **future** is an **obligation** to buy or sell at a fixed price on a future date. There's no premium. Instead, both sides post **margin**, and gains and losses are settled **every day** (marked to market). Buy one equity-index future with an illustrative multiplier of **$50** at **5,000.00**: the notional exposure is **$250,000**. If the index closes at 5,040.00, you receive **$2,000** of variation margin that evening; if it closes at 4,960.00, you pay $2,000.
+A **future** is a **duty** to buy or sell at a fixed price on a future date. There is no premium. Instead, both sides pay **margin** (a safety deposit), and gains and losses are settled **every day** (marked to market).
 
-For the security master, a derivative has a **link to its underlying**, a strike, an expiry, a multiplier and a settlement type. When the underlying has a corporate action, the clearing house adjusts listed options (for example, after a split, the strike or the deliverable changes) so the position's value is unchanged. Check the clearing house's adjustment notice for each event; don't assume.
+Buy one equity-index future with an illustrative multiplier of **$50** at **5,000.00**. The notional exposure (the value you are tied to) is **$250,000**. If the index closes at 5,040.00, you receive **$2,000** of variation margin (the daily gain) that evening. If it closes at 4,960.00, you pay $2,000.
 
-> **Boundary check:** the 100-share multiplier is a convention for standard US equity options, not a law. Adjusted options, index options, Indian equity derivatives (traded in exchange-set lot sizes) and futures all carry their own multiplier or lot size, and lot sizes change. Never hard-code 100.
+For the security master, a derivative has a **link to its underlying**, a strike, an expiry, a multiplier and a settlement type. When the underlying has a corporate action, the clearing house (the middle party that guarantees trades) adjusts listed options. For example, after a split, the strike or what gets delivered changes, so the position's value stays the same. Check the clearing house's notice for each event. Do not assume.
+
+> **Boundary check:** the 100-share multiplier is a custom for standard US share options, not a law. Adjusted options, index options, Indian equity derivatives (traded in lot sizes set by the exchange) and futures have their own multiplier or lot size, and lot sizes change. Never write 100 into the code.
 
 **Edge cases and exceptions:**
 
-- **Adjusted contracts.** After an odd corporate action, an option may deliver "100 shares plus some cash" or a basket. Its symbol often changes too. Keep the deliverable as structured data, not a single multiplier.
-- **Expiry on a holiday.** If the expiry date isn't a trading day, the exchange's calendar decides when it expires. Store the exchange's date; don't compute it.
-- **Physical vs cash settlement.** An equity option may deliver shares; an index future settles in cash. The settlement type decides whether a position becomes a share holding or a ledger entry at expiry.
+- **Adjusted contracts.** After an unusual corporate action, an option may deliver "100 shares plus some cash", or a group of shares. Its symbol often changes too. Keep what gets delivered as structured data, not as one multiplier.
+- **Expiry on a holiday.** If the expiry date is not a trading day, the exchange's calendar decides when the option expires. Store the exchange's date. Do not calculate it.
+- **Physical vs cash settlement.** A share option may deliver shares; an index future settles in cash. The settlement type decides if a position becomes a share holding or a ledger entry at expiry.
 
 > **Mini-challenge:** before the split, a customer held one NPKIND call with strike **$500** and the standard 100-share multiplier. What would a typical adjustment for a 10-for-1 split look like, and what stays the same?
 
 <details><summary>Answer</summary>
 
-For a whole-number split like this one, a common adjustment is to turn the contract into **10 contracts at a $50.00 strike**, each on 100 shares. What stays the same is the economics: the right to buy 1,000 new shares for $50,000, the same as 100 old shares for $50,000. The exact method is the clearing house's choice, so the processor reads it from the adjustment notice rather than assuming.
+For a whole-number split like this, a common adjustment is to turn the contract into **10 contracts at a $50.00 strike**, each on 100 shares. The value stays the same: the right to buy 1,000 new shares for $50,000, like 100 old shares for $50,000. The clearing house chooses the exact method. So the processor reads it from the adjustment notice and does not assume.
 
 </details>
 
@@ -397,37 +448,37 @@ quadrantChart
   Listed options: [0.85, 0.80]
 ```
 
-*Shares look simple until you count their corporate actions. Options inherit their underlying's events and add their own.*
+*Shares look simple until you count their corporate actions. Options take on their underlying's events and add their own.*
 
 ### Identifiers, and why none is perfect
 
-A person has a passport number, a national ID number, a phone number and a nickname. Each identifies them in some context and fails in others: the phone number changes, the nickname is shared, the passport expires. Securities are the same.
+A person has a passport number, a national ID number, a phone number and a nickname. Each one identifies them in some places and fails in others. The phone number changes, the nickname is shared, and the passport expires. Securities are the same.
 
 | Identifier | Standard | Length and shape | Identifies | Weakness |
 |---|---|---|---|---|
-| **ISIN** | ISO 6166 | 12 chars: 2-letter country code, 9-char national number, 1 check digit | The **security** (the instrument) | Doesn't say where it trades or in which currency; one ISIN can trade on many exchanges |
-| **CUSIP** | CUSIP Global Services | 9 chars: 6 issuer, 2 issue, 1 check digit | US and Canadian securities | Licensed data; a US ISIN embeds the CUSIP in positions 3–11 |
+| **ISIN** | ISO 6166 | 12 chars: 2-letter country code, 9-char national number, 1 check digit | The **security** (the instrument) | Does not say where it trades or in which currency. One ISIN can trade on many exchanges. |
+| **CUSIP** | CUSIP Global Services | 9 chars: 6 issuer, 2 issue, 1 check digit | US and Canadian securities | Licensed (paid) data. A US ISIN contains the CUSIP in positions 3–11. |
 | **CINS** | CUSIP Global Services | 9 chars, first char a letter for the country or region | Non-North American securities in the CUSIP system | Same licensing |
-| **FIGI** | OMG standard; US standard ANSI X9.145-2021 | 12 chars, alphanumeric | Instruments at several levels, including individual listings | Bloomberg is the registration authority; data is free under the MIT licence via OpenFIGI |
-| **Ticker + MIC** | Exchange symbol + ISO 10383 | Ticker varies; MIC is 4 chars, e.g. XNAS | A **listing** on one venue | Tickers change and are reused; the same ticker means different things on different venues |
-| **LEI** | ISO 17442 | 20 chars: 4-char LOU prefix, entity part, 2 numeric check digits | The **legal entity** (issuer, fund, counterparty) | Not a security identifier at all |
-| **CFI** | ISO 10962 | 6 letters; the first is the category | The **type** of instrument | A classification, not an identifier |
+| **FIGI** | OMG standard; US standard ANSI X9.145-2021 | 12 chars, letters and numbers | Instruments at several levels, including single listings | Bloomberg manages the register. Data is free under the MIT licence through OpenFIGI. |
+| **Ticker + MIC** | Exchange symbol + ISO 10383 | Ticker varies; MIC is 4 chars, e.g. XNAS | A **listing** on one market | Tickers change and are reused. The same ticker means different things on different markets. |
+| **LEI** | ISO 17442 | 20 chars: 4-char LOU prefix, entity part, 2 numeric check digits | The **legal entity** (issuer, fund, the other party) | Not a security identifier at all |
+| **CFI** | ISO 10962 | 6 letters; the first is the category | The **type** of instrument | A way to group, not an identifier |
 
-A few details that matter in code:
+Some details that matter in code:
 
-- **MICs come in two kinds**: an **operating MIC** for the exchange operator and a **segment MIC** for a market segment within it. Store which one you have.
-- **ISINs carry no meaning** beyond the country prefix. Don't parse them for anything else.
-- **FIGI's spec version** is shown inconsistently on OMG's pages, so check the current docs before relying on version-specific behaviour.
+- **There are two kinds of MIC**: an **operating MIC** for the exchange company and a **segment MIC** for one market inside it. Store which one you have.
+- **ISINs mean nothing** beyond the country prefix. Do not read anything else from them.
+- **FIGI's spec version** is shown differently on different OMG pages. So check the current docs before you depend on one version's behaviour.
 
-> **Boundary check:** even the "permanent" identifiers move. Issuers often get a **new CUSIP, and so a new ISIN**, after a reverse split or a restructuring, and a merger retires the target's codes. That's why ISIN rows in the cross-reference carry validity dates too, exactly like tickers.
+> **Boundary check:** even "permanent" identifiers change. Issuers often get a **new CUSIP, and so a new ISIN**, after a reverse split (several shares become one) or a restructuring. A merger ends the bought company's codes. That is why ISIN rows in the lookup table have valid dates too, like tickers.
 
 **Edge cases and exceptions:**
 
-- **One ISIN, many listings.** Resolving an ISIN gives you an instrument, not a price. A price lookup must also say which listing (MIC and currency) it wants, or it may get a foreign listing's price in the wrong currency.
+- **One ISIN, many listings.** An ISIN finds you an instrument, not a price. A price lookup must also say which listing (MIC and currency) it wants. Otherwise it may get a foreign listing's price in the wrong currency.
 
 #### A worked check digit
 
-Check digits catch typos. Here's the ISIN for NorthPeak Industries in this story: **US98NPK11097** (fictional, but with a valid check digit). The ISIN is "US" + the CUSIP **98NPK1109** + a check digit, calculated with the "double-add-double" method:
+Check digits catch typing mistakes. Here is the ISIN for NorthPeak Industries in this story: **US98NPK11097** (made up, but with a valid check digit). The ISIN is "US" + the CUSIP **98NPK1109** + a check digit. The check digit is calculated with the "double-add-double" method:
 
 | Step | Working |
 |---|---|
@@ -438,15 +489,15 @@ Check digits catch typos. Here's the ISIN for NorthPeak Industries in this story
 | 5. Add the digits that weren't doubled | 0, 1, 2, 2, 2, 9, 2, 3 = **21** |
 | 6. Total, then (10 − total mod 10) mod 10 | 53 → (10 − 3) mod 10 = **7** |
 
-So the full ISIN is US98NPK1109**7**. A validator that runs this on every inbound identifier catches most transcription errors before they reach the golden record.
+So the full ISIN is US98NPK1109**7**. A check that runs this on every incoming identifier catches most copying errors before they reach the golden record.
 
-> **Boundary check:** a valid check digit proves the string is well-formed, not that the security exists or that it's the one you meant. A single-character typo is always caught; some swaps of two neighbouring characters are not. Validate the digit, then match against the master.
+> **Boundary check:** a correct check digit proves the text is well formed. It does not prove the security exists or that it is the one you meant. One wrong character is always caught. Some swaps of two neighbouring characters are not. Check the digit, then match against the master.
 
-> **Mini-challenge:** a vendor file contains **US98NPK11098**. Accept it as NorthPeak?
+> **Mini-challenge:** a vendor file contains **US98NPK11098**. Should you accept it as NorthPeak?
 
 <details><summary>Answer</summary>
 
-No. The first 11 characters are NorthPeak's, but the check digit for them is **7**, not 8. The record fails validation and becomes a break. Never "fix" it by recomputing the digit: the error could be in any of the other 11 characters.
+No. The first 11 characters are NorthPeak's, but their check digit is **7**, not 8. The record fails the check and becomes a break (a mismatch for a person to solve). Never "fix" it by calculating the digit again, because the error could be in any of the other 11 characters.
 
 </details>
 
@@ -465,19 +516,19 @@ flowchart TB
   INS --> OPT
 ```
 
-*Prices belong to listings; corporate actions belong to instruments; credit risk belongs to issuers. Mixing the levels is how bugs start.*
+*Prices belong to listings. Corporate actions belong to instruments. Credit risk belongs to issuers. Mixing these levels creates bugs.*
 
 ### Security master design
 
 #### The golden record
 
-ApexWealth's new security master has one rule above all: **every security gets an internal ID that never changes and is never reused.** Call it `SecurityId`, a surrogate key such as `SEC-000418`. Every external identifier, including the ticker, lives in a **cross-reference table** with a validity period.
+ApexWealth's new security master has one most important rule: **every security gets an internal ID that never changes and is never used again.** Call it `SecurityId`, a surrogate key (a made-up ID with no meaning) such as `SEC-000418`. Every outside identifier, including the ticker, goes in a **cross-reference table** (lookup table) with a valid period.
 
-**In plain English:** the golden record is ApexWealth's own, single answer to "what is this security?", built from several suppliers' answers, with a note of who said what.
+**In plain English:** the golden record is ApexWealth's own single answer to "what is this security?". It is built from several suppliers' answers, with a note of who said what.
 
-**The everyday analogy:** a hospital gives every patient a medical record number at their first visit. Your surname can change, your address can change, and two patients can share a name, but the number follows you for life and is never given to anyone else. Every scan and prescription points at the number, not the name.
+**The everyday example:** a hospital gives each patient a record number at the first visit. Your surname can change, your address can change, and two patients can share a name. The number stays with you for life and is never given to anyone else. Every scan and prescription points to the number, not the name.
 
-With that rule, the VINDLG ticker change is a single new row:
+With that rule, the VINDLG ticker change is just one new row:
 
 | SecurityId | Scheme | Value | Valid from | Valid to |
 |---|---|---|---|---|
@@ -485,9 +536,9 @@ With that rule, the VINDLG ticker change is a single new row:
 | SEC-000418 | TICKER@XNAS | VINDGL | year 2, month 2, Friday | (open) |
 | SEC-000418 | ISIN | US98VND11033 | year 1, day 1 | (open) |
 
-Positions, tax lots and prices all point at `SEC-000418`. Nothing else moves. (The MIC above is a real venue code used only to show the shape; the company and its identifiers are fictional.)
+Positions, tax lots and prices all point to `SEC-000418`. Nothing else changes. (The MIC above is a real market code, used only to show the format. The company and its identifiers are made up.)
 
-The **golden record** is the single trusted version of each security's attributes. It's built from several sources, because no single vendor is right about everything:
+The **golden record** is the one trusted version of each security's details. It is built from several sources, because no single vendor is right about everything:
 
 | Field | Preferred source (ApexWealth's survivorship rule) | Fallback |
 |---|---|---|
@@ -497,7 +548,7 @@ The **golden record** is the single trusted version of each security's attribute
 | Corporate actions | **Both vendors, compared**, plus the exchange's notice | Manual entry with four-eyes approval |
 | Listing status and ticker | Exchange data | Vendor A |
 
-The survivorship rules are **per field, per asset class** and are themselves versioned data, so you can explain why a field has the value it has.
+The survivorship rules (which source wins) are **per field and per asset class**. They are versioned data themselves, so you can explain why a field has its value.
 
 ```mermaid
 sequenceDiagram
@@ -519,29 +570,29 @@ sequenceDiagram
   BQ-->>GR: analyst resolves with reason, change applied
 ```
 
-*Matching never uses the ticker. A new identifier that can't be matched creates a break for review, not a new security.*
+*Matching never uses the ticker. A new identifier with no match creates a break for review, not a new security.*
 
-> **Boundary check:** survivorship rules pick the best available answer, not the true one. If both vendors copy the same wrong field from the same exchange notice, the golden record agrees with itself and is still wrong. That's why corporate actions also need the issuer's or exchange's own notice, and why every field keeps its source.
+> **Boundary check:** survivorship rules pick the best answer available, not the true one. If both vendors copy the same wrong field from the same exchange notice, the golden record agrees with itself and is still wrong. That is why corporate actions also need the issuer's or exchange's own notice, and why every field keeps its source.
 
 **Edge cases and exceptions:**
 
-- **Two securities claim one identifier.** After a merger, a vendor may briefly attach the old CUSIP to the new security. The resolver throws "maps to 2 securities"; that's a break, never a coin toss.
-- **A vendor withdraws a record.** A vendor deleting a security from its file doesn't mean it stopped existing. Mark it "not reported by vendor A since date X" and keep it; delisting is a corporate action with its own evidence.
-- **A late, manual record.** For a private placement no vendor covers, an analyst creates the record by hand. It goes through four-eyes approval and carries "manual" as its source, so nobody later mistakes it for vendor data.
+- **Two securities claim one identifier.** After a merger, a vendor may briefly put the old CUSIP on the new security. The lookup code raises the error "maps to 2 securities". That is a break. Never pick one at random.
+- **A vendor removes a record.** When a vendor deletes a security from its file, the security still exists. Mark it "not reported by vendor A since date X" and keep it. Delisting (removal from the exchange) is a corporate action with its own evidence.
+- **A late, manual record.** For a private sale that no vendor covers, an analyst creates the record by hand. A second person approves it (four eyes). Its source says "manual", so nobody later thinks it is vendor data.
 
 > **Mini-challenge:** vendor B sends a record with a valid ISIN that matches nothing, and a FIGI that matches `SEC-000221`. What should the loader do?
 
 <details><summary>Answer</summary>
 
-Match on the FIGI to `SEC-000221`, then raise a **break**: one identifier says "known security", the other says "unknown". Possible causes are a new ISIN after a corporate action (add a dated row once confirmed) or a vendor error. Creating a new security would split one holding's history in two, which is the VINDLG bug again.
+Match on the FIGI to `SEC-000221`, then raise a **break**. One identifier says "known security" and the other says "unknown". Possible causes are a new ISIN after a corporate action (add a dated row once confirmed) or a vendor error. A new security would split one holding's history in two. That is the VINDLG bug again.
 
 </details>
 
 #### Reconciling vendor feeds
 
-The NPKIND split was in **both** vendors' files. Vendor A's record was skipped by the parser; vendor B's was never compared because ApexWealth only consumed vendor A. A comparison would have shown: "vendor B announces a 10-for-1 split on NPKIND effective Monday; vendor A has no event." That's a **break**, and Venkatesh's team would have seen it weeks before the ex-date.
+The NPKIND split was in **both** vendors' files. The parser skipped vendor A's record. Vendor B's was never compared, because ApexWealth only used vendor A. A comparison would have shown: "vendor B announces a 10-for-1 split on NPKIND effective Monday; vendor A has no event." That is a **break**. Venkatesh's team would have seen it weeks before the ex-date (the day the split takes effect for trading).
 
-The reconciliation compares golden-record fields and corporate actions across sources every day and classifies differences:
+Every day, the reconciliation compares golden-record fields and corporate actions between sources. It sorts the differences into types:
 
 ```mermaid
 pie title Reference-data breaks in the first month after the fix
@@ -553,43 +604,43 @@ pie title Reference-data breaks in the first month after the fix
   "Identifier missing or invalid" : 6
 ```
 
-*Most breaks were corporate actions. That's where the money is, so that's where the comparison effort goes.*
+*Most breaks were corporate actions. That is where the money is, so put the comparison effort there.*
 
-Each break has an owner, an age and a **materiality**: a break on a security nobody holds can wait; a break on a security held in 50,000 portfolios with an ex-date in three days is urgent.
+Each break has an owner, an age and a **materiality** (how much it matters). A break on a security nobody holds can wait. A break on a security held in 50,000 portfolios, with an ex-date in three days, is urgent.
 
-**The everyday analogy:** two witnesses to the same car accident. When their stories match, you trust them more. When one saw a red car and the other a blue one, you don't average them to purple: you ask a third source, the CCTV, which here is the exchange's or issuer's notice.
+**The everyday example:** two people who saw the same car accident. When their stories match, you trust them more. If one saw a red car and the other a blue one, you do not mix them into purple. You ask a third source, such as the security camera. Here that is the exchange's or issuer's notice.
 
-> **Boundary check:** comparing two vendors finds disagreements. It can't find an event both vendors missed, and it adds a day of noise when one vendor is simply later than the other. Tolerate known timing lags for a set window, then escalate.
+> **Boundary check:** comparing two vendors finds disagreements. It cannot find an event both vendors missed. It also adds a day of false alarms when one vendor is just later than the other. Allow known delays for a set time, then escalate.
 
 **Edge cases and exceptions:**
 
-- **Different conventions, same event.** One vendor sends a split as "10 for 1", another as a ratio of 10.0, a third as a 900% stock dividend. Normalise to one canonical form before comparing, or every split becomes a false break.
-- **Time zones.** An Indian vendor's file and a US vendor's file for "the same day" are cut at different moments. Compare by business date and market, not by file arrival time.
+- **Different formats, same event.** One vendor sends a split as "10 for 1", another as a ratio of 10.0, a third as a 900% stock dividend. Change them all into one standard form before you compare. Otherwise every split looks like a false break.
+- **Time zones.** An Indian vendor's file and a US vendor's file for "the same day" are made at different moments. Compare by business date and market, not by the time the file arrived.
 
 #### Bitemporal history: what was true, and what did we know?
 
-Every fact in a security master has **two** timelines:
+Every fact in a security master has **two** time lines:
 
-- **Valid time** (or business time): when the fact was true in the world. "VINDGL has been the ticker since Friday."
+- **Valid time** (or business time): when the fact was true in the real world. "VINDGL has been the ticker since Friday."
 - **System time** (or transaction time): when *your system* recorded it. "We learnt about it on Friday at 18:05."
 
-The analogy is a diary. The date at the top of the page is valid time: when things happened. The date you actually wrote the entry is system time. If you write on Wednesday that you had a cold on Monday, the cold's valid time is Monday and its system time is Wednesday.
+Think of a diary. The date at the top of the page is valid time: when things happened. The date you actually wrote the note is system time. If you write on Wednesday that you had a cold on Monday, the cold's valid time is Monday and its system time is Wednesday.
 
-Where the analogy breaks: in a diary you'd cross out a wrong entry. In a bitemporal store you never cross anything out; you write a new entry that says "correction", and both stay readable.
+Where this comparison fails: in a diary you would cross out a wrong note. In a bitemporal store you never cross anything out. You write a new note that says "correction", and both stay readable.
 
-Why both matter: on Tuesday, a regulator or a customer asks, "why did you value the Kaveri bond at that price last Thursday?" To answer, you need what you **believed** last Thursday, not what you know now. And to fix a report, you need what was **actually true** last Thursday. A **bitemporal** record keeps both.
+Why both matter: on Tuesday, a regulator or customer asks, "why did you value the Kaveri bond at that price last Thursday?" To answer, you need what you **believed** last Thursday, not what you know now. To fix a report, you need what was **actually true** last Thursday. A **bitemporal** record keeps both.
 
-A worked example. Vendor B corrects the Kaveri Power coupon. It was recorded as 6.25% at set-up; the prospectus says 6.00%. The correction arrives in month 2.
+A worked example. Vendor B corrects the Kaveri Power coupon. It was first recorded as 6.25%. The prospectus says 6.00%. The correction arrives in month 2.
 
 | Row | Coupon | Valid from | Valid to | Recorded at (system from) | Superseded at (system to) |
 |---|---|---|---|---|---|
 | 1 | 6.25% | Issue date | (open) | Year 1, month 9 | Year 2, month 2, day 12 |
 | 2 | 6.00% | Issue date | (open) | Year 2, month 2, day 12 | (open) |
 
-Nothing is updated in place. Row 1 is closed in **system time**; row 2 is inserted. Now both questions have answers:
+No row is changed in place. Row 1 is closed in **system time**, and row 2 is added. Now both questions have answers:
 
-- "What coupon did we use for the month 1 valuation?" → query as of system time month 1 → **6.25%** (and that's why month 1 was wrong).
-- "What is the true coupon for month 1?" → query valid time month 1, latest system time → **6.00%**, which is what the restatement uses.
+- "What coupon did we use for the month 1 valuation?" Query as of system time month 1. Answer: **6.25%** (that is why month 1 was wrong).
+- "What is the true coupon for month 1?" Query valid time month 1 with the latest system time. Answer: **6.00%**, which the corrected report (restatement) uses.
 
 ```mermaid
 gantt
@@ -605,32 +656,32 @@ gantt
 
 *Valid time says the coupon was always 6.00%. System time shows that, for five months, the system believed something else.*
 
-> **Boundary check:** bitemporal history lets you **explain** a past number and **compute** the corrected one. It doesn't decide whether to restate a published report, refund a customer or tell a regulator; that's a policy with thresholds, covered for NAV errors in [NAV errors: thresholds and remediation](#fin-portfolio-nav/h-nav-errors-thresholds-and-remediation). The price you pay is storage and query complexity: every read needs two dates.
+> **Boundary check:** bitemporal history lets you **explain** a past number and **calculate** the corrected one. It does not decide whether to publish a report again, refund a customer or tell a regulator. That is a policy with limits, covered for NAV errors in [NAV errors: thresholds and remediation](#fin-portfolio-nav/h-nav-errors-thresholds-and-remediation). The cost is more storage and harder queries: every read needs two dates.
 
 **Edge cases and exceptions:**
 
-- **A correction to a correction.** Each one appends another row; "as known at" queries still work, because they take the latest row recorded at or before the chosen moment.
-- **Whose clock is system time?** Use the database's commit time (or one trusted clock), not each writer's local clock, or two writers can record events in an impossible order.
+- **A correction to a correction.** Each one adds another row. "As known at" queries still work, because they take the latest row recorded at or before the chosen moment.
+- **Whose clock is system time?** Use the database's commit (save) time, or one trusted clock. Do not use each writer's own clock. Otherwise two writers can record events in an impossible order.
 
-> **Mini-challenge:** on day 20 of month 2, an auditor asks: "On day 5 of month 2, which coupon did your system hold for Kaveri Power?" Which query, and what's the answer?
+> **Mini-challenge:** on day 20 of month 2, an auditor asks: "On day 5 of month 2, which coupon did your system hold for Kaveri Power?" Which query answers this, and what is the answer?
 
 <details><summary>Answer</summary>
 
-`AsOf(history, validOn: day 5, knownAt: day 5)`. The 6.00% row wasn't recorded until day 12, so the answer is **6.25%**. Asking `Current` would wrongly answer 6.00%, which is what you know **now**, not what you believed **then**.
+`AsOf(history, validOn: day 5, knownAt: day 5)`. The 6.00% row was not recorded until day 12, so the answer is **6.25%**. Asking `Current` would wrongly answer 6.00%. That is what you know **now**, not what you believed **then**.
 
 </details>
 
-Azure SQL's **system-versioned temporal tables** give you system time for free: SQL Server keeps a history table and supports `FOR SYSTEM_TIME AS OF` queries. They **don't** give you valid time; you model that yourself with `ValidFrom` and `ValidTo` columns. In PostgreSQL you can use range types with exclusion constraints to stop overlapping valid periods. Schema changes to these tables need the zero-downtime techniques in [Schema migrations](#db-schema-migrations).
+Azure SQL's **system-versioned temporal tables** give you system time for free. SQL Server keeps a history table and supports `FOR SYSTEM_TIME AS OF` queries. They do **not** give you valid time. You model that yourself with `ValidFrom` and `ValidTo` columns. In PostgreSQL you can use range types with exclusion constraints (rules) to stop valid periods overlapping. To change these tables without downtime, use the techniques in [Schema migrations](#db-schema-migrations).
 
 ### Multi-currency: FX rates and snapshot time
 
-A customer in India may hold US shares priced in USD, and a fund may hold bonds in EUR. To show one total, every price is converted into a **base currency** with an **FX rate**. Two details decide whether the number is right.
+A customer in India may hold US shares priced in USD, and a fund may hold bonds in EUR. To show one total, you change every price into a **base currency** with an **FX rate** (exchange rate). Two details decide if the number is right.
 
-**The everyday analogy:** an airport exchange booth shows two prices for every currency, one for buying and one for selling, and both change during the day. "What's the euro worth?" has no answer until you say which side, at what time, at which booth.
+**The everyday example:** an airport money exchange booth shows two prices for each currency, one to buy and one to sell, and both change during the day. "What is the euro worth?" has no answer until you say which side, at what time, at which booth.
 
-**Snapshot time.** An FX rate changes every second. A portfolio valued at the US close (4:00 p.m. New York time) should use FX rates taken at the same moment, not a morning rate or a rate from another market's close. The security master stores the **FX source and snapshot time** with each rate, and valuations name the snapshot they used. Chapter 5's NAV crisis is partly a wrong snapshot, so the full treatment is in [Chapter 5](#fin-portfolio-nav).
+**Snapshot time.** An FX rate changes every second. A portfolio valued at the US close (4:00 p.m. New York time) should use FX rates taken at the same moment. Do not use a morning rate, or a rate from another market's close. The security master stores the **FX source and snapshot time** with each rate. Each valuation names the snapshot it used. Chapter 5's NAV crisis is partly a wrong snapshot, so the full details are in [Chapter 5](#fin-portfolio-nav).
 
-**Triangulation.** Data vendors don't quote every currency pair. To get EUR/INR you go through USD:
+**Triangulation** (going through a third currency). Data vendors do not quote every currency pair. To get EUR/INR, you go through USD:
 
 | Pair | Mid | Bid | Ask |
 |---|---|---|---|
@@ -645,41 +696,51 @@ flowchart LR
   EUR -.->|"derived EUR/INR 90.4890<br/>store as derived, with both inputs"| INR
 ```
 
-*Store a derived rate with the two rates and the snapshot it came from, so the derivation can be audited.*
+*Store a calculated rate with the two source rates and the snapshot, so anyone can check the calculation.*
 
-Three rules keep FX safe: **bid with bid, ask with ask** (when crossing through USD, a customer selling EUR gets the bid side of both legs); **store rates as `decimal` with enough places** (6 to 8) and round only the final amount to the currency's minor units; and **respect minor units**, because JPY has 0 decimal places and KWD has 3.
+Three rules keep FX safe:
 
-One more trap: some markets quote prices in a **sub-unit**. London-listed shares are often quoted in **pence (GBp)**, not pounds (GBP). A price of 1,250 means £12.50. A security master must store the **price currency and unit** for each listing, or a 100× error is waiting.
+- **bid with bid, ask with ask**. Bid is the price the dealer buys at, ask is the price they sell at. When you go through USD, a customer selling EUR gets the bid side of both steps.
+- **store rates as `decimal` with enough places** (6 to 8), and round only the final amount to the currency's smallest unit.
+- **respect minor units** (decimal places), because JPY has 0 decimal places and KWD has 3.
 
-> **Boundary check:** a triangulated rate is an estimate of what a dealer would quote, not a rate anyone actually traded at. It's fine for valuation when the pair isn't quoted; for an actual customer conversion, the rate is whatever the bank or broker executes, and that rate goes in the ledger.
+One more trap: some markets quote prices in a **sub-unit** (a smaller unit). London-listed shares are often quoted in **pence (GBp)**, not pounds (GBP). A price of 1,250 means £12.50. A security master must store the **price currency and unit** for each listing. Otherwise a 100× error is waiting.
+
+> **Boundary check:** a triangulated rate is an estimate of what a dealer would quote. Nobody actually traded at it. It is fine for valuation when the pair is not quoted. For a real customer conversion, the rate is whatever the bank or broker executes, and that rate goes in the ledger.
 
 **Edge cases and exceptions:**
 
-- **Holidays.** On a US holiday there may be no 4:00 p.m. New York fix. The valuation policy must say which rate to use (the last one, or another market's fix) and record that it did.
-- **Inverted quotes.** Some vendors send USD/INR, others INR/USD. Store each pair with its direction, and never invert a bid without swapping it with the ask.
-- **Restricted currencies.** Some currencies have onshore and offshore rates that differ. Store which market a rate came from; check the current rules before converting customer money.
+- **Holidays.** On a US holiday there may be no 4:00 p.m. New York rate. The valuation policy must say which rate to use (the last one, or another market's rate) and record that it did.
+- **Inverted quotes.** Some vendors send USD/INR, others INR/USD. Store each pair with its direction. If you turn a bid around, you must also swap it with the ask.
+- **Restricted currencies.** Some currencies have different rates inside the country (onshore) and outside (offshore). Store which market a rate came from. Check the current rules before you convert customer money.
 
 > **Mini-challenge:** a customer sells EUR 1,000 for INR through the USD cross. Which derived rate applies, and roughly how much do they receive?
 
 <details><summary>Answer</summary>
 
-The customer sells EUR, so they get the **bid** on both legs: **90.4506**. EUR 1,000 × 90.4506 = **₹90,450.60**, before any fee. Using the mid (90.4890) would give ₹90,489.00, overstating what they get by ₹38.40.
+The customer sells EUR, so they get the **bid** on both steps: **90.4506**. EUR 1,000 × 90.4506 = **₹90,450.60**, before any fee. Using the mid (middle rate, 90.4890) would give ₹90,489.00. That shows ₹38.40 more than they really get.
 
 </details>
 
 ### Corporate actions: when the company changes the pieces
 
-A **corporate action** (CA) is anything a company does that changes its securities or pays its holders. The analogy is a pizza. A **split** cuts the same pizza into more slices. A **dividend** hands out some of the pizza as cash. A **merger** swaps your slices for slices of a different pizza. A **spin-off** cuts off a corner and serves it as a new, separate pizza. A **ticker change** just renames the pizza.
+A **corporate action** (CA) is anything a company does that changes its securities or pays its holders. Think of a pizza.
 
-Where the analogy breaks: cutting a pizza never changes who's entitled to a slice. With real CAs, **when** you held the shares decides whether you're entitled at all, so every event comes with dates that matter as much as its ratio.
+- A **split** cuts the same pizza into more slices.
+- A **dividend** gives out some of the pizza as cash.
+- A **merger** swaps your slices for slices of a different pizza.
+- A **spin-off** cuts off a corner and serves it as a new, separate pizza.
+- A **ticker change** just renames the pizza.
 
-CAs come in three kinds:
+Where this comparison fails: cutting a pizza never changes who gets a slice. With real CAs, **when** you held the shares decides if you get anything at all. So every event has dates that matter as much as its ratio.
 
-- **Mandatory**: happens to every holder, no choice (splits, cash dividends, most mergers).
+There are three kinds of CA:
+
+- **Mandatory**: happens to every holder, with no choice (splits, cash dividends, most mergers).
 - **Mandatory with choice**: happens to everyone, but holders pick the form (cash or shares).
-- **Voluntary**: holders choose whether to take part (tender offers, rights issues).
+- **Voluntary**: holders choose whether to take part (tender offers, where a buyer offers to buy your shares, and rights issues, where you may buy new shares).
 
-ApexWealth's robo-advisor handles mandatory events automatically and treats elections as a policy decision by Smita's team.
+ApexWealth's robo-advisor handles mandatory events automatically. Choices (elections) are a policy decision for Smita's team.
 
 | Event | Positions | Cash | Cost basis | Historical prices |
 |---|---|---|---|---|
@@ -691,9 +752,9 @@ ApexWealth's robo-advisor handles mandatory events automatically and treats elec
 | **Spin-off** | Parent unchanged, new security added | Maybe cash for fractions | Split between parent and spin-off | Parent adjusted by the spin-off's value |
 | **Ticker or name change** | Unchanged | None | Unchanged | None; same security |
 
-Tax treatment varies by country and by the event's legal form, so the "cost basis" column shows common treatments, not rules. Use the issuer's tax notice and check the current rules.
+Tax rules differ by country and by the legal form of the event. So the "cost basis" (what you paid, for tax) column shows common treatment, not rules. Use the issuer's tax notice and check the current rules.
 
-> **Boundary check:** the table covers events with known terms. Issuers amend terms, cancel events and announce ratios that are only fixed later (a merger priced on an average over a window). Until the terms are final, the event stays **Announced** and nothing downstream may act on it.
+> **Boundary check:** the table covers events with known terms. Issuers change terms, cancel events and sometimes fix ratios only later (a merger priced on an average over some days). Until the terms are final, the event stays **Announced**, and no later system may act on it.
 
 #### Worked examples
 
@@ -707,24 +768,24 @@ Tax treatment varies by country and by the event's legal form, so the "cost basi
 | Cost per share | $400.00 | **$40.00** |
 | Total cost | $4,800.00 | $4,800.00 |
 
-Nothing economic changes. The portfolio's value and the customer's gain are identical. That's why a 900% "gain" is always a data bug.
+Nothing changes in value. The portfolio value and the customer's gain are the same. That is why a 900% "gain" is always a data bug.
 
-**Reverse split, 1-for-10, with cash in lieu.** A fictional miner, **Tungabhadra Mining**, consolidates 10 shares into 1. A customer holds **125** shares. They get 12 new shares and 0.5 of a share, which the company doesn't issue; instead it pays **cash in lieu** at, say, $31.40 per new share: 0.5 × $31.40 = **$15.70**.
+**Reverse split, 1-for-10, with cash in lieu (cash instead).** A made-up miner, **Tungabhadra Mining**, joins 10 shares into 1. A customer holds **125** shares. They get 12 new shares and 0.5 of a share. The company does not issue part shares. Instead it pays **cash in lieu** at, say, $31.40 per new share: 0.5 × $31.40 = **$15.70**.
 
-**Cash dividend.** NPKIND pays **$0.08** per share. 120 shares × $0.08 = **$9.60**, before any withholding tax. Withholding depends on the investor's country and any tax treaty, so check the current rules.
+**Cash dividend.** NPKIND pays **$0.08** per share. 120 shares × $0.08 = **$9.60**, before any withholding tax (tax taken before you are paid). This tax depends on the investor's country and any tax treaty, so check the current rules.
 
-**Stock dividend, 5%.** 120 shares become **126**. Total cost stays the same, spread over more shares.
+**Stock dividend, 5%** (a dividend paid in shares). 120 shares become **126**. Total cost stays the same, spread over more shares.
 
-**Merger, stock plus cash.** Fictional **Narmada Infra** acquires **Godavari Cement**. Each Godavari share becomes **0.75** Narmada shares plus **$5.00** cash.
+**Merger, stock plus cash.** The made-up **Narmada Infra** buys **Godavari Cement**. Each Godavari share becomes **0.75** Narmada shares plus **$5.00** cash.
 
 | Holding | Narmada shares | Cash |
 |---|---|---|
 | 200 Godavari | 200 × 0.75 = **150** | 200 × $5.00 = **$1,000.00** |
 | 135 Godavari | 135 × 0.75 = 101.25 → **101**, plus 0.25 in cash | $675.00 + 0.25 × Narmada price |
 
-Godavari's history **ends**; it doesn't become Narmada's history. The customer's performance shows a disposal and an acquisition linked by the event.
+Godavari's history **ends**. It does not become Narmada's history. The customer's performance shows a sale and a purchase linked by the event.
 
-**Spin-off, 1-for-4.** Fictional **Saffron Bay Foods** spins off **Saffron Bay Dairy**: one Dairy share for every 4 Foods shares. A customer holds **400** Foods shares with a cost of **$20,000**. They receive **100** Dairy shares. The cost is split by relative value, using prices the issuer specifies (here, first-day prices of $45.00 for Foods and $30.00 for Dairy):
+**Spin-off, 1-for-4.** The made-up **Saffron Bay Foods** splits off **Saffron Bay Dairy** as a new company: one Dairy share for every 4 Foods shares. A customer holds **400** Foods shares that cost **$20,000**. They receive **100** Dairy shares. The cost is split by relative value, using prices the issuer states (here, first-day prices of $45.00 for Foods and $30.00 for Dairy):
 
 | | Value | Share of total | Cost allocated |
 |---|---|---|---|
@@ -732,25 +793,29 @@ Godavari's history **ends**; it doesn't become Narmada's history. The customer's
 | Dairy: 100 × $30.00 | $3,000 | 14.29% | **$2,857.14** |
 | Total | $21,000 | 100% | $20,000.00 |
 
-**Ticker change.** VINDLG becomes VINDGL. In a correct design, that's one cross-reference row and zero changes to positions.
+**Ticker change.** VINDLG becomes VINDGL. In a good design, this is one row in the lookup table and no changes to positions.
 
 **Edge cases and exceptions:**
 
-- **Fractions that belong to a fractional book.** ApexWealth's internal book can hold 0.5 of a share, but the custodian can't. The custodian pays cash in lieu on its side while the internal book keeps the fraction, so the two books disagree by design; recon must know which fractions are expected.
-- **Elections with a default.** For a cash-or-shares choice, a holder who doesn't elect gets the issuer's default. The default must be stored, because "no election" is a real outcome.
-- **Withholding tax on dividends.** The gross $9.60 and the net cash received differ by the withholding rate, which depends on the holder. Book gross income and the tax separately.
+- **Fractions in the internal records.** ApexWealth's internal records can hold 0.5 of a share, but the custodian cannot. The custodian pays cash in lieu on its side, while the internal records keep the fraction. So the two differ on purpose, and reconciliation must know which fractions to expect.
+- **Choices with a default.** For a cash-or-shares choice, a holder who does not choose gets the issuer's default. Store the default, because "no choice" is a real outcome.
+- **Withholding tax on dividends.** The gross (before tax) $9.60 and the cash received differ by the withholding rate, which depends on the holder. Record gross income and tax separately.
 
 > **Mini-challenge:** a customer holds **137** Godavari Cement shares in the merger, and Narmada closes at **$40.00** on the pay date (illustrative). What do they receive?
 
 <details><summary>Answer</summary>
 
-Shares: 137 × 0.75 = 102.75, so **102** Narmada shares and 0.75 of a share in cash: 0.75 × $40.00 = **$30.00**. Cash component: 137 × $5.00 = **$685.00**. Total cash **$715.00**, before tax. On ApexWealth's fractional book, the policy might keep 102.75 shares instead; the CA rule must say which.
+- Shares: 137 × 0.75 = 102.75. So they get **102** Narmada shares, and 0.75 of a share in cash: 0.75 × $40.00 = **$30.00**.
+- Cash part: 137 × $5.00 = **$685.00**.
+- Total cash: **$715.00**, before tax.
+
+On ApexWealth's internal fractional records, the policy might keep 102.75 shares instead. The CA rule must say which.
 
 </details>
 
 #### Adjustment factors: correct history without rewriting it
 
-On NPKIND's ex-date, the raw price falls from $482.00 to $48.20. A chart of raw prices shows a 90% crash, and a return calculated from raw prices says −90%. Both are false. The fix is an **adjustment factor**: a multiplier that makes old prices comparable with new ones.
+On NPKIND's ex-date, the raw (real traded) price falls from $482.00 to $48.20. A chart of raw prices shows a 90% crash. A return calculated from raw prices says −90%. Both are false. The fix is an **adjustment factor**: a number you multiply old prices by, so they compare fairly with new ones.
 
 | Event | Price factor for dates before the ex-date | Worked example |
 |---|---|---|
@@ -760,9 +825,9 @@ On NPKIND's ex-date, the raw price falls from $482.00 to $48.20. A chart of raw 
 | Cash dividend D (total-return series) | (P − D) ÷ P, where P is the last close before the ex-date | $0.80 on a $50.00 close → 49.20 ÷ 50.00 = **0.984** |
 | Spin-off | (P − value of the spin-off per parent share) ÷ P | Foods closes at $52.50; ¼ Dairy share at $30.00 = $7.50 → 45.00 ÷ 52.50 = **0.857143** |
 
-For volume, use the inverse of the price factor for splits (10-for-1 means old volumes × 10).
+For volume (number of shares traded), use the opposite of the price factor for splits. A 10-for-1 split means old volumes × 10.
 
-**The everyday analogy:** converting an old family recipe from cups to grams. You don't rewrite your grandmother's card; you keep it and apply a conversion when you cook. If the conversion turns out wrong, you fix the conversion table, and the card is still there.
+**The everyday example:** changing an old family recipe from cups to grams. You do not rewrite your grandmother's card. You keep it and convert when you cook. If the conversion is wrong, you fix the conversion table, and the card is still there.
 
 NPKIND's prices around the split, raw and adjusted:
 
@@ -773,9 +838,9 @@ NPKIND's prices around the split, raw and adjusted:
 | Ex-date | $48.20 | 1 | $48.20 | **0.00%** |
 | Ex-date + 1 | $48.50 | 1 | $48.50 | +0.62% |
 
-Factors **compound**: the cumulative factor for a date is the product of every factor for events after it. If NPKIND later has a 2-for-1 split, prices before the first split get 0.1 × 0.5 = 0.05.
+Factors **compound** (multiply together). The total factor for a date is all the factors for events after it, multiplied. If NPKIND later has a 2-for-1 split, prices before the first split get 0.1 × 0.5 = 0.05.
 
-The rule that protects history: **store raw prices once, store factors as events, and compute adjusted prices on read** (or in a derived, rebuildable table). Never overwrite the raw rows. Raw prices are what actually traded and are needed for trade checks, tax and audit; adjusted prices are for charts, returns and models.
+The rule that protects history: **store raw prices once, store factors as events, and calculate adjusted prices when you read** (or in a second table you can rebuild). Never overwrite the raw rows. Raw prices are what really traded. You need them for trade checks, tax and audit. Adjusted prices are for charts, returns and models.
 
 ```mermaid
 flowchart LR
@@ -792,19 +857,19 @@ flowchart LR
   RAW --> TAX
 ```
 
-*If a factor is wrong, you fix one event and rebuild the derived series. The raw history never changed, so there's nothing to restore.*
+*If a factor is wrong, you fix one event and rebuild the calculated series. The raw history never changed, so there is nothing to restore.*
 
-> **Boundary check:** adjusted prices are for comparing across time, never for trading or tax. A limit price, a stop trigger or a capital-gains calculation uses the raw price that traded on that day. Showing an adjusted historical price as "what you paid" is a customer complaint waiting to happen.
+> **Boundary check:** adjusted prices are for comparing over time, never for trading or tax. A limit price, a stop trigger or a capital-gains calculation uses the raw price traded that day. Showing an adjusted old price as "what you paid" will cause a customer complaint.
 
 > **Mini-challenge:** after the 10-for-1 split, NPKIND later does a **2-for-1** split. What adjusted price does the chart show for the $482.00 close from the day before the first split?
 
 <details><summary>Answer</summary>
 
-Cumulative factor 0.1 × 0.5 = 0.05, so $482.00 × 0.05 = **$24.10**. The raw row still says $482.00, which is what a customer's tax lot from that day was bought at.
+The total factor is 0.1 × 0.5 = 0.05, so $482.00 × 0.05 = **$24.10**. The raw row still says $482.00. That is the price of a customer's tax lot bought that day.
 
 </details>
 
-> **Watch out!** Two different "adjusted" series exist. A **price-adjusted** series adjusts only for splits and similar events. A **total-return** series also adjusts for cash dividends. Performance reporting and risk models need to agree on which one they use, or the same fund will show two different returns. More in [Chapter 5](#fin-portfolio-nav).
+> **Watch out!** There are two different "adjusted" series. A **price-adjusted** series adjusts only for splits and similar events. A **total-return** series also adjusts for cash dividends. Performance reports and risk models must agree on which one they use. Otherwise the same fund shows two different returns. More in [Chapter 5](#fin-portfolio-nav).
 
 #### The CA event lifecycle
 
@@ -813,19 +878,19 @@ Four dates matter:
 | Date | Plain English |
 |---|---|
 | **Announcement** | The company publishes the event and its terms. |
-| **Ex-date** | The first day the shares trade **without** the entitlement. Buy on or after it and you don't get the dividend; prices adjust from this day. |
-| **Record date** | The day the company checks its register to see who's entitled. |
+| **Ex-date** | The first day the shares trade **without** the right to the benefit. Buy on or after it and you do not get the dividend. Prices adjust from this day. |
+| **Record date** | The day the company checks its share register to see who gets the benefit. |
 | **Pay date** | Cash or new shares are delivered. |
 
-The ex-date exists because trades take time to settle. Since the US moved to **T+1** on **28 May 2024**, the ex-date and record date for regular cash dividends usually fall on the same business day. Some events, such as large stock distributions and splits, follow different ex-date rules set by the exchange, and some ex-dates fall after the pay date. India also runs T+1, with optional T+0 for some stocks. Always take the dates from the exchange's or issuer's notice, and check the current rules.
+The ex-date exists because trades take time to settle. The US moved to **T+1** on **28 May 2024**. Since then, the ex-date and record date for regular cash dividends usually fall on the same business day. Some events, such as large share distributions and splits, follow other ex-date rules set by the exchange. Some ex-dates come after the pay date. India also uses T+1, with optional T+0 for some shares. Always take the dates from the exchange's or issuer's notice, and check the current rules.
 
-**The everyday analogy:** a wedding invitation. The announcement is the invitation arriving. The RSVP deadline (ex-date) decides who's on the list; the caterer counts heads on the record date; the meal arrives on the pay date. Turn up after the RSVP deadline and you're not fed, however much you'd like to be.
+**The everyday example:** a wedding invitation. The announcement is the invitation arriving. The reply deadline (ex-date) decides who is on the list. The caterer counts guests on the record date. The meal comes on the pay date. If you reply after the deadline, you do not get fed.
 
 **Edge cases and exceptions:**
 
-- **Ex-date after the pay date.** For large distributions, buyers before the ex-date may be owed the new shares through a **due bill**. Positions are briefly "entitled but not yet delivered"; model that state explicitly.
-- **Failed settlements across the record date.** A buy the day before the ex-date entitles the buyer, even if settlement fails and the seller is still on the register on the record date. The dividend then moves between them as a **market claim**, so entitlement follows the trade, not just the register.
-- **Cancelled after announcement.** An issuer can withdraw an event weeks after announcing it. Anything you dry-ran must be unwound cleanly, which is why the dry run writes to a shadow copy.
+- **Ex-date after the pay date.** For large distributions, people who buy before the ex-date may be owed the new shares through a **due bill** (an IOU for shares). For a short time the position has the right but not the shares. Model that state clearly.
+- **Failed settlements across the record date.** A buy the day before the ex-date gives the buyer the right, even if settlement fails and the seller is still on the register on the record date. The dividend then moves between them as a **market claim**. So the right follows the trade, not only the register.
+- **Cancelled after announcement.** An issuer can withdraw an event weeks after announcing it. Anything you tested with a dry run must be undone cleanly. That is why the dry run writes to a separate shadow copy.
 
 ```mermaid
 timeline
@@ -845,9 +910,9 @@ timeline
     Reconcile : Custodian positions match internal books
 ```
 
-*The six weeks are the opportunity. A pipeline that confirms early and dry-runs the day before turns the ex-date into a non-event.*
+*The six weeks are your chance. A pipeline that confirms early and does a practice run the day before makes the ex-date a normal day.*
 
-Here's the processing on the ex-date. Each step is idempotent, keyed by the CA event ID and the account ID, so a rerun after a crash changes nothing that's already done.
+Here is the processing on the ex-date. Each step is idempotent, keyed by the CA event ID and the account ID. So running it again after a crash does not change anything already done.
 
 ```mermaid
 sequenceDiagram
@@ -869,28 +934,28 @@ sequenceDiagram
   CAP->>RB: NPKIND released
 ```
 
-*The rebalancer is frozen on the security until the action is applied and checked. That single step would have stopped the 12,000 wrong buys.*
+*The rebalancer is stopped for this security until the action is applied and checked. That one step would have stopped the 12,000 wrong buys.*
 
-> **Boundary check:** the freeze protects automated trading. It doesn't stop a customer selling NPKIND themselves on the exchange, and it mustn't: a frozen sell button on a split day is its own complaint. Manual orders route to market as normal, priced against the live, raw price.
+> **Boundary check:** the stop protects automatic trading. It does not stop a customer selling NPKIND themselves on the exchange, and it must not: a frozen sell button on split day causes its own complaint. Manual orders go to the market as normal, using the live raw price.
 
 ## Boundaries, compliance and anti-patterns
 
 ### Hard domain rules
 
-1. **The internal `SecurityId` is permanent and never reused.** No external identifier is a primary key.
-2. **A ticker means nothing without its MIC and a date.** Resolve tickers only through the dated cross-reference.
-3. **Match inbound records on ISIN, then FIGI, then CUSIP.** An unmatched record is a break, never a new security.
-4. **Validate check digits** on every inbound ISIN, CUSIP and LEI.
-5. **Every price has a quote type, currency and unit**: per share, percent of par or yield; GBP or GBp.
-6. **Bonds settle at the dirty price.** Store clean price and accrued interest separately; the day-count convention is a field.
-7. **Reference data is bitemporal.** Corrections insert rows; nothing is updated in place.
-8. **Raw prices are append-only.** Adjusted series are derived from factors and can be rebuilt.
-9. **Corporate actions come from at least two sources and are compared.** A one-source event is a break.
-10. **A security with a pending CA is frozen for automated trading** until the action is applied and checked.
-11. **A split must not change value.** Check value before equals value after, per account, within rounding.
+1. **The internal `SecurityId` is permanent and never used again.** No outside identifier is a primary key.
+2. **A ticker means nothing without its MIC and a date.** Look up tickers only through the dated lookup table.
+3. **Match incoming records on ISIN, then FIGI, then CUSIP.** A record with no match is a break, never a new security.
+4. **Check the check digits** on every incoming ISIN, CUSIP and LEI.
+5. **Every price has a quote type, currency and unit**: per share, percent of face or yield; GBP or GBp.
+6. **Bonds settle at the dirty price.** Store clean price and accrued interest separately. The day-count convention is a field.
+7. **Reference data is bitemporal.** Corrections add rows. Nothing is changed in place.
+8. **Raw prices are append-only.** Adjusted series are calculated from factors and can be rebuilt.
+9. **Corporate actions come from at least two sources and are compared.** An event from only one source is a break.
+10. **A security with a waiting CA is frozen for automatic trading** until the action is applied and checked.
+11. **A split must not change value.** Check that value before equals value after, per account, allowing for rounding.
 12. **Applying a CA is idempotent per (event, account).**
-13. **Tax lots keep their acquisition dates through splits and ticker changes.**
-14. **FX rates carry a source and snapshot time**, and valuations name the snapshot they used.
+13. **Tax lots keep their purchase dates through splits and ticker changes.**
+14. **FX rates have a source and snapshot time**, and valuations name the snapshot they used.
 
 ### When to use which architecture
 
@@ -904,11 +969,11 @@ sequenceDiagram
 
 ### Regulatory and risk boundaries
 
-- **Data licences.** Vendor reference data and prices come with licences that restrict redistribution and display, and CUSIP data is licensed. FIGI data is free under the MIT licence. Know what your contracts allow before you show a vendor field in a customer app or share it with a partner.
-- **Books and records.** Investment advisers, fund managers and broker-dealers have record-keeping duties that cover the data behind valuations and trades. Bitemporal history is how you answer "what did you know, and when?" Check the current rules for each licence.
-- **Tax reporting.** Brokers in many countries report cost basis to tax authorities. A wrong split or spin-off allocation becomes a wrong tax form. Lot relief methods and wash-sale rules differ by country (US and UK examples are in [Chapter 5](#fin-portfolio-nav) and [Chapter 6](#fin-rebalancing-risk)). This chapter isn't tax advice.
-- **Customer elections.** For voluntary events, the customer, or the manager under the mandate, must decide in time. A missed election deadline is a real loss, so elections need their own clock and owner.
-- **India.** ISINs for Indian securities are allotted by the national numbering agency, and fund plans and options each have their own ISIN. Check the current depository and SEBI rules for how CA records are distributed.
+- **Data licences.** Vendor reference data and prices come with licences that limit sharing and display, and CUSIP data is licensed. FIGI data is free under the MIT licence. Know what your contracts allow before you show a vendor field in a customer app or share it with a partner.
+- **Books and records.** Investment advisers, fund managers and broker-dealers must keep records, including the data behind valuations and trades. Bitemporal history is how you answer "what did you know, and when?" Check the current rules for each licence.
+- **Tax reporting.** Brokers in many countries report cost basis to tax authorities. A wrong split or spin-off share of cost becomes a wrong tax form. Lot relief methods (which purchase is sold first) and wash-sale rules (limits on selling at a loss and buying back) differ by country. US and UK examples are in [Chapter 5](#fin-portfolio-nav) and [Chapter 6](#fin-rebalancing-risk). This chapter is not tax advice.
+- **Customer choices.** For voluntary events, the customer, or the manager acting for them, must decide in time. A missed deadline is a real loss. So choices need their own clock and owner.
+- **India.** The national numbering agency gives ISINs to Indian securities. Each fund plan and option has its own ISIN. Check the current depository (share-holding service) and SEBI rules for how CA records are sent out.
 
 ## Data model and state machine
 
@@ -1022,9 +1087,9 @@ erDiagram
   }
 ```
 
-*CA_APPLICATION has a unique key on (ca_id, account_id). That constraint is the idempotency guarantee.*
+*CA_APPLICATION has a unique key on (ca_id, account_id). That rule makes applying it idempotent.*
 
-The corporate-action lifecycle in the golden record:
+The life cycle of a corporate action in the golden record:
 
 ```mermaid
 stateDiagram-v2
@@ -1044,9 +1109,9 @@ stateDiagram-v2
   Cancelled --> [*]
 ```
 
-*A CA can't become Effective from Announced. In month 2, NPKIND never left Announced in ApexWealth's system, because it never got there at all.*
+*A CA cannot move from Announced straight to Effective. In month 2, NPKIND never left Announced in ApexWealth's system, because it never got there at all.*
 
-Ledger entries for the three NPKIND events, for one customer (ledger rules are in [Chapter 2](#fin-ledger)):
+Ledger entries for three NPKIND events, for one customer (ledger rules are in [Chapter 2](#fin-ledger)):
 
 | Event | Entry | Debit | Credit |
 |---|---|---|---|
@@ -1058,13 +1123,13 @@ Ledger entries for the three NPKIND events, for one customer (ledger rules are i
 | Cash in lieu (reverse split elsewhere) | Cash at custodian | $15.70 | |
 | | Proceeds from fractional disposal · cus_51220 | | $15.70 |
 
-A split that produces any cash entry is a bug.
+If a split produces any cash entry, it is a bug.
 
-> **Mini-challenge:** a reviewer proposes dropping the unique key on `CA_APPLICATION (ca_id, account_id)` because "Service Bus sessions already deliver each event once, in order". What breaks?
+> **Mini-challenge:** a reviewer wants to remove the unique key on `CA_APPLICATION (ca_id, account_id)`. Their reason: "Service Bus sessions already deliver each event once, in order". What breaks?
 
 <details><summary>Answer</summary>
 
-Sessions guarantee order, not exactly-once delivery. If the processor crashes after committing the holding but before completing the message, the event is redelivered, and without the key NPKIND is multiplied by 10 again: 120 becomes 1,200. The value check would catch it only if it ran, which a crash between steps doesn't guarantee. The database constraint is the guarantee.
+Sessions guarantee order, not exactly-once delivery. Say the processor crashes after saving the holding but before marking the message done. The event is sent again. Without the key, NPKIND is multiplied by 10 again: 120 becomes 1,200. The value check would catch it only if it ran, and a crash between steps does not guarantee that. The database rule is the guarantee.
 
 </details>
 
@@ -1099,11 +1164,11 @@ flowchart LR
   LOAD -.-> KV
 ```
 
-*Service Bus sessions keyed by SecurityId keep each security's events in order; see [Azure Service Bus](#messaging-service-bus). Raw price ticks partitioned by time are covered in [PostgreSQL at scale](#db-postgres-scale).*
+*Service Bus (Azure's message queue) sessions keyed by SecurityId keep each security's events in order; see [Azure Service Bus](#messaging-service-bus). Storing raw price ticks split by time is covered in [PostgreSQL at scale](#db-postgres-scale).*
 
 ### 1. A bitemporal security record
 
-The design is **fully append-only**: a correction is a new row with a later `RecordedAt`. A query picks, for a valid date, the latest row recorded at or before the "known at" time.
+The design is **fully append-only**: a correction is a new row with a later `RecordedAt`. For a valid date, a query picks the latest row recorded at or before the "known at" time.
 
 ```csharp
 public readonly record struct SecurityId(string Value)
@@ -1153,9 +1218,9 @@ public static class BitemporalQuery
 }
 ```
 
-With the Kaveri Power rows, `AsOf(history, month1Date, endOfMonth1)` returns the 6.25% row (what the month 1 valuation used) and `Current(history, month1Date)` returns 6.00% (what the restatement uses). In Azure SQL the same query is an index seek on `(SecurityId, ValidFrom)` with a `RecordedAt <= @knownAt` filter and `TOP (1) … ORDER BY RecordedAt DESC`. Concurrency for the writers follows [Concurrency](#db-concurrency).
+With the Kaveri Power rows, `AsOf(history, month1Date, endOfMonth1)` returns the 6.25% row (used by the month 1 valuation). `Current(history, month1Date)` returns 6.00% (used by the corrected report). In Azure SQL the same query is an index seek (a fast lookup) on `(SecurityId, ValidFrom)`, with a `RecordedAt <= @knownAt` filter and `TOP (1) … ORDER BY RecordedAt DESC`. How writers avoid clashing is in [Concurrency](#db-concurrency).
 
-Identifier resolution never accepts a bare ticker:
+Identifier lookup never accepts a ticker on its own:
 
 ```csharp
 public sealed record IdentifierRow(SecurityId SecurityId, string Scheme, string Value);
@@ -1207,13 +1272,13 @@ public static class Isin
 }
 ```
 
-`Isin.IsValid("US98NPK11097")` returns `true`; change any character and it returns `false`.
+`Isin.IsValid("US98NPK11097")` returns `true`. Change any character and it returns `false`.
 
 ### 2. A corporate-action processor
 
-The processor is a **pure function** from (event, holding) to (new holding, ledger postings). The host around it supplies idempotency and ordering.
+The processor is a **pure function** from (event, holding) to (new holding, ledger entries). The host code around it handles idempotency and ordering.
 
-**In plain English:** the rules know nothing about databases or messages. Give them an event and a holding, and they hand back the new holding and any cash postings. That makes every CA type testable in a few lines, with the numbers from this chapter as the test cases.
+**In plain English:** the rules know nothing about databases or messages. You give them an event and a holding. They give back the new holding and any cash entries. So each CA type can be tested in a few lines, using the numbers from this chapter as test cases.
 
 ```csharp
 public sealed record TaxLot(string LotId, decimal Quantity, long CostMinor, DateOnly AcquiredOn);
@@ -1289,12 +1354,12 @@ public static class CaRules
 
 **Edge cases and exceptions:**
 
-- **A fraction larger than the newest lot.** Two lots of 3 shares in a 1-for-10 reverse split become 0.3 and 0.3, a 0.6 fraction in total. The loop removes it from the newest lot, then the next, instead of driving one lot negative.
-- **A cash-in-lieu price that differs from the last close.** Fractions are often sold in aggregate at whatever the market pays, so the host's one-cent value check would halt a correct event. Use the cash-in-lieu price in the check, or a tolerance that the CA terms define.
+- **A fraction bigger than the newest lot.** Two lots of 3 shares in a 1-for-10 reverse split become 0.3 and 0.3, a 0.6 fraction in total. The loop takes it from the newest lot, then the next. It never makes one lot negative.
+- **A cash-in-lieu price that differs from the last close.** Fractions are often sold all together at whatever the market pays. Then the host's one-cent value check would stop a correct event. Use the cash-in-lieu price in the check, or an allowed difference set by the CA terms.
 
-For the NPKIND customer, `ApplySplit` turns one lot of 12 shares costing 480,000 cents into 120 shares costing 480,000 cents, with the original acquisition date, and no postings. For Tungabhadra Mining, 125 shares with `AllowFractions = false` become 12 shares, and 0.5 × 3,140 cents produces a 1,570-cent ($15.70) cash-in-lieu pair. ApexWealth's internal fractional book uses `AllowFractions = true`, so 1.5 NPKIND shares become exactly 15.
+For the NPKIND customer, `ApplySplit` turns one lot of 12 shares costing 480,000 cents into 120 shares costing 480,000 cents. It keeps the purchase date and creates no cash entries. For Tungabhadra Mining, 125 shares with `AllowFractions = false` become 12 shares, and 0.5 × 3,140 cents gives a 1,570-cent ($15.70) cash-in-lieu pair of entries. ApexWealth's internal fractional records use `AllowFractions = true`, so 1.5 NPKIND shares become exactly 15.
 
-The host applies each event once per account, in order per security, and checks that value didn't change:
+The host applies each event once per account, in order for each security, and checks that the value did not change:
 
 ```csharp
 public sealed class CaProcessorHost(SecMasterDb db, IPriceService prices, ILogger<CaProcessorHost> log)
@@ -1338,45 +1403,58 @@ public sealed class CaProcessorHost(SecMasterDb db, IPriceService prices, ILogge
 }
 ```
 
-The value check divides by 100 because the example currency has two minor units; production code reads the exponent from the currency's ISO 4217 metadata. If the check throws, the session's message is abandoned and retried; repeated failure dead-letters it, the security stays frozen for trading, and Venkatesh's team gets the break. That's the "fail loudly" the crisis needed. Duplicate deliveries are harmless because of the unique key; the reasoning is in [Delivery, ordering and idempotency](#messaging-delivery).
+The value check divides by 100 because the example currency has two decimal places. Real code reads the number of decimals from the currency's ISO 4217 (currency standard) data. If the check fails:
+
+- the session's message is given up and retried;
+- after repeated failures it goes to the dead-letter queue (a place for failed messages);
+- the security stays frozen for trading;
+- Venkatesh's team gets the break.
+
+That is the "fail loudly" the crisis needed. Repeated deliveries do no harm because of the unique key. The reasons are in [Delivery, ordering and idempotency](#messaging-delivery).
 
 ### Production checklist
 
 - [ ] `SecurityId` is a surrogate key; no table uses a ticker, ISIN or CUSIP as a primary or foreign key.
-- [ ] Ticker lookups require a MIC and a date; ISIN, CUSIP and LEI check digits are validated on ingest.
+- [ ] Ticker lookups require a MIC and a date; ISIN, CUSIP and LEI check digits are checked when data comes in.
 - [ ] Every price row has listing, quote type, currency and unit; bonds store clean price and accrued interest separately.
 - [ ] Reference tables are bitemporal and append-only; "as known at" queries are tested against real corrections.
-- [ ] Two vendors feed corporate actions; one-source events and term mismatches create breaks with owners and due dates.
-- [ ] Breaks are prioritised by holdings affected and days to ex-date.
-- [ ] CA states reach Confirmed before the ex-date; an unconfirmed event on a held security pages operations two days before.
-- [ ] A dry run applies each CA in a shadow copy the day before and checks value invariance.
+- [ ] Two vendors supply corporate actions; one-source events and mismatched terms create breaks with owners and due dates.
+- [ ] Breaks are ranked by number of holdings affected and days to ex-date.
+- [ ] CA states reach Confirmed before the ex-date; an unconfirmed event on a held security alerts operations two days before.
+- [ ] A dry run applies each CA to a shadow copy the day before and checks that value does not change.
 - [ ] Securities with a CA in progress are frozen for the rebalancer and order entry until applied.
-- [ ] CA application is idempotent per (event, account); Service Bus sessions keep events ordered per security.
+- [ ] CA application is idempotent per (event, account); Service Bus sessions keep events in order for each security.
 - [ ] Raw prices are never overwritten; adjusted series are rebuilt from factors.
 - [ ] FX rates store source and snapshot time; triangulated rates store their inputs.
-- [ ] Tax lots keep acquisition dates through splits and renames; spin-off cost allocation follows the issuer's notice and is reviewed.
+- [ ] Tax lots keep purchase dates through splits and renames; spin-off cost sharing follows the issuer's notice and is reviewed.
 
 ## War stories
 
-> **War story: the six-week warning nobody read.** NPKIND's split was announced six weeks before the ex-date and sat in two vendors' files. The failure wasn't speed; it was that a skipped record produced no error and only one vendor was read. After the fix, the same class of event shows up as a break within a day of announcement, and the dry run the day before is the last line of defence, not the first.
+> **War story: the six-week warning nobody read.** NPKIND's split was announced six weeks before the ex-date and was in two vendors' files. The problem was not speed. A skipped record gave no error, and only one vendor was read. After the fix, the same kind of event shows up as a break within a day of announcement. The practice run the day before is the last defence, not the first.
 
-> **War story: pence and pounds.** A common industry failure: a feed delivers a London price of 1,250 in pence, and a system that assumes pounds values the holding at £1,250 per share instead of £12.50, a 100× error. ApexWealth added `price_unit_multiplier` to every listing before it bought its first London-listed share, because the cheapest bug is the one you design out on paper.
+> **War story: pence and pounds.** A common failure in the industry: a feed sends a London price of 1,250 in pence. A system that assumes pounds values each share at £1,250 instead of £12.50, a 100× error. ApexWealth added `price_unit_multiplier` to every listing before it bought its first London-listed share. The cheapest bug is the one you remove while still designing.
 
-> **War story: the ticker that came back.** Eight months after VINDLG became VINDGL, a new company listed under the old ticker VINDLG. A system keyed by ticker would have attached the newcomer to 3,100 customers' old tax lots and performance history. In the new security master, VINDLG on that date resolves to a brand-new `SecurityId`, and the old one's history stays where it belongs.
+> **War story: the ticker that came back.** Eight months after VINDLG became VINDGL, a new company listed under the old ticker VINDLG. A system keyed by ticker would have linked the new company to 3,100 customers' old tax lots and performance history. In the new security master, VINDLG on that date leads to a brand-new `SecurityId`. The old one's history stays where it belongs.
 
 ## Interview corner
 
 **Q: Why shouldn't a ticker be a primary key?**
-Tickers change on renames, get reused after delistings and mean different things on different venues. Use a permanent surrogate key and a dated cross-reference of identifiers, with tickers always qualified by MIC. More reference-data questions are in [Tier 1](#fin-interview-tier1).
+Tickers change when companies rename, get reused after delisting and mean different things on different markets. Use a permanent surrogate key and a dated lookup table of identifiers, and always pair tickers with their MIC. More reference-data questions are in [Tier 1](#fin-interview-tier1).
 
 **Q: Walk me through clean price, dirty price and accrued interest with numbers.**
-Clean is the quoted percent of par; accrued is the coupon earned since the last payment by the bond's day count; dirty is clean plus accrued and is what settles. For 50 bonds at 101.25 with 55 of 180 days accrued on a 6% semi-annual coupon: $50,625.00 + $458.33 = $51,083.33.
+Clean is the quoted percent of face. Accrued is the coupon earned since the last payment, counted by the bond's day-count rule. Dirty is clean plus accrued, and it is what you pay. For 50 bonds at 101.25, with 55 of 180 days accrued on a 6% coupon paid twice a year: $50,625.00 + $458.33 = $51,083.33.
 
 **Q: A 10-for-1 split is tomorrow. How do you make sure no portfolio shows a 900% gain?**
-Two-source confirmation weeks ahead, a shadow dry run that checks value invariance, a trading freeze on the security until the action is applied, idempotent per-account application ordered per security, and adjustment factors on read so returns don't jump. Tax lots keep their dates. See [Tier 2](#fin-interview-tier2).
+- Get two sources to confirm it weeks before.
+- Do a practice run on a shadow copy and check that value does not change.
+- Freeze trading on the security until the action is applied.
+- Apply it idempotently for each account, in order for each security.
+- Apply adjustment factors when reading, so returns do not jump.
+
+Tax lots keep their dates. See [Tier 2](#fin-interview-tier2).
 
 **Q: Design a security master that can answer "what did we believe last Thursday?"**
-Bitemporal, append-only rows with valid time and system time; corrections insert rows; queries take a valid date and a known-at time. Azure SQL temporal tables give system time; valid time is modelled explicitly. Pair it with event-sourced corporate actions and rebuildable adjusted series. Reconciliation failures at scale are a theme of [Tier 3](#fin-interview-tier3).
+Use bitemporal, append-only rows with valid time and system time. Corrections add rows. Queries take a valid date and a "known at" time. Azure SQL temporal tables give system time; you model valid time yourself. Add event sourcing for corporate actions and adjusted series you can rebuild. Reconciliation failures at large scale are a theme of [Tier 3](#fin-interview-tier3).
 
 ## Check your understanding
 
@@ -1384,7 +1462,7 @@ Bitemporal, append-only rows with valid time and system time; corrections insert
 
 <details><summary>Answer</summary>
 
-A ticker plus MIC still changes on renames and can be reused by a new company after a delisting. It identifies a listing **on a date**. The primary key must be a permanent internal ID, with ticker plus MIC as a dated attribute.
+A ticker plus MIC still changes on renames, and a new company can reuse it after a delisting. It identifies a listing **on a date**. The primary key must be a permanent internal ID, with ticker plus MIC stored as a dated detail.
 
 </details>
 
@@ -1392,7 +1470,7 @@ A ticker plus MIC still changes on renames and can be reused by a new company af
 
 <details><summary>Answer</summary>
 
-$985.00 clean plus $12.00 accrued = **$997.00** dirty. The quote is a percentage of face, and the buyer pays the dirty price.
+$985.00 clean plus $12.00 accrued = **$997.00** dirty. The quote is a percentage of face value, and the buyer pays the dirty price.
 
 </details>
 
@@ -1400,15 +1478,15 @@ $985.00 clean plus $12.00 accrued = **$997.00** dirty. The quote is a percentage
 
 <details><summary>Answer</summary>
 
-The holding becomes 1,200 shares instead of 120, a 900% error in the other direction. The unique key on (CA ID, account ID) stops the second application at the database, and the value check would halt the run if it slipped through.
+The holding becomes 1,200 shares instead of 120, a 900% error in the other direction. The unique key on (CA ID, account ID) stops the second run at the database. If it got past that, the value check would stop the run.
 
 </details>
 
-**4. On a US holiday there's no 4:00 p.m. New York fix. Which would you choose: the latest rate in the cache, or the rate the valuation policy names?**
+**4. On a US holiday there is no 4:00 p.m. New York rate. Which would you choose: the latest rate in the cache, or the rate the valuation policy names?**
 
 <details><summary>Answer</summary>
 
-The policy's rate (often the last available fix), and the valuation records the snapshot it actually used. "Whatever the cache had" is unrepeatable and unauditable.
+The policy's rate (often the last available one), and the valuation records the snapshot it really used. "Whatever the cache had" cannot be repeated or audited.
 
 </details>
 
@@ -1416,20 +1494,20 @@ The policy's rate (often the last available fix), and the valuation records the 
 
 <details><summary>Answer</summary>
 
-The event stays in **Break**, the break is urgent because it's held and near its ex-date, operations confirm against the exchange or issuer notice, and the security stays frozen for automated trading until the event is confirmed and applied.
+The event stays in **Break**. It is urgent, because we hold the security and the ex-date is near. Operations confirm it against the exchange or issuer notice. The security stays frozen for automatic trading until the event is confirmed and applied.
 
 </details>
 
 ## Key takeaways
 
-- A security master is everyone's dependency; give it an owner and treat its errors as production incidents.
-- Use a permanent internal ID. Tickers, ISINs and CUSIPs are dated attributes, and a ticker needs its MIC.
-- Bonds are quoted in percent of par and settle at the dirty price; store quote type, day count and accrued interest.
-- Below par, YTM is above the coupon; above par, it's below.
-- Bitemporal history answers both "what was true?" and "what did we know?". Corrections append.
-- Corporate actions change positions, not history. Store raw prices once and apply adjustment factors on read.
-- Confirm CAs from two sources, dry-run them, freeze trading on the security, apply idempotently, and check that value didn't change.
-- FX rates need a snapshot time; triangulated rates need their inputs; prices need their units.
+- Everyone depends on the security master. Give it an owner and treat its errors as production incidents.
+- Use a permanent internal ID. Tickers, ISINs and CUSIPs are dated details, and a ticker needs its MIC.
+- Bonds are quoted in percent of face and settle at the dirty price. Store quote type, day count and accrued interest.
+- Below face value, YTM is above the coupon; above face value, it is below.
+- Bitemporal history answers both "what was true?" and "what did we know?". Corrections add rows.
+- Corporate actions change positions, not history. Store raw prices once and apply adjustment factors when reading.
+- Confirm CAs from two sources, do a practice run, freeze trading on the security, apply idempotently, and check that value did not change.
+- FX rates need a snapshot time. Triangulated rates need their inputs. Prices need their units.
 
 ## Sources
 

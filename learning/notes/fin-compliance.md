@@ -7,21 +7,32 @@ summary: How a FinTech proves it knows its customers and watches their money, fr
 
 ## In short
 
-Picture a busy members' club. A **doorman** checks every new member's identity before they get a card. A **floor manager** watches what members do once they're inside, and notices the one who keeps buying chips with cash and cashing out an hour later without playing. A **banned list** is pinned behind the bar and has to be updated the day it changes, not next month. The **bar staff** notice when one card is used for 30 drinks in two minutes. And a **CCTV recorder** writes to tape that nobody, not even the owner, can rewind and record over.
+Think of a busy members' club.
 
-A FinTech that moves money needs all five, and they have proper names:
+- A **doorman** checks each new member's identity before they get a card.
+- A **floor manager** watches what members do inside. He notices the one who buys chips with cash and cashes out an hour later without playing.
+- A **banned list** is pinned behind the bar. It must be updated the day it changes, not next month.
+- The **bar staff** notice when one card buys 30 drinks in two minutes.
+- A **CCTV recorder** writes to tape that nobody can rewind and record over, not even the owner.
+
+A FinTech (a finance technology company) that moves money needs all five. They have proper names:
 
 | Club role | Finance name | What it answers |
 |---|---|---|
 | Doorman | **KYC** (know your customer) and **KYB** (know your business) | Is this person or company who they say they are, and who really owns it? |
-| Floor manager | **AML transaction monitoring** (anti-money laundering) | Is the money behaving like money from a legitimate life or business? |
-| Banned list | **Sanctions screening** | Is this person, company or country one we're legally forbidden to deal with? |
+| Floor manager | **AML transaction monitoring** (anti-money laundering) | Does the money behave like money from a normal life or business? |
+| Banned list | **Sanctions screening** | Does the law forbid us to deal with this person, company or country? |
 | Bar staff | **Fraud controls**: velocity checks and risk scores | Is someone stealing from us or from the customer, right now? |
 | CCTV tape | **WORM audit logs** (write once, read many) | Can we prove, years later, exactly what we knew and decided, and that nobody changed it? |
 
-The engineering idea that ties them together is simple: **compliance is a set of state machines and append-only records, not a set of policies in a PDF.** An account can't move money unless its KYC state allows it. An alert can't disappear without a decision and a reason. A sanctions list that's older than its freshness target makes the system **fail closed**. An audit row can't be edited, because the storage won't let anyone edit it.
+One engineering idea links them: **compliance (following the rules) is a set of state machines and append-only records, not a set of policies in a PDF.**
 
-Key facts to anchor on (as of December 2026):
+- A state machine is a fixed list of states and the allowed moves between them. An account cannot move money unless its KYC state allows it.
+- An alert cannot disappear without a decision and a reason.
+- If a sanctions list is older than its freshness target, the system **fails closed** (it blocks, it does not allow).
+- Append-only means you only add records. Nobody can edit an audit row, because the storage does not allow it.
+
+Key facts to remember (as of December 2026):
 
 - **PCI DSS v4.0.1** is the only active version. Its **future-dated requirements became mandatory on 31 March 2025**.
 - **Immutable Blob Storage** keeps data WORM for a set period or under a **legal hold**. A time-based policy must be **locked** to be compliant with SEC Rule 17a-4(f).
@@ -29,19 +40,53 @@ Key facts to anchor on (as of December 2026):
 - The EU's **AMLA** took up its powers on **1 July 2025**. The **AMLR** applies from **10 July 2027**, and direct supervision of selected firms starts in **2028**.
 - In India, **RBI card-on-file tokenisation** means merchants may not store card numbers. The final purge deadline was **30 September 2022**.
 
-This chapter is not legal advice. Where a threshold or deadline below isn't from a primary source, the text says "check the current rules".
+This chapter is not legal advice. Some limits or deadlines below do not come from a primary (official) source. There the text says "check the current rules".
 
-> 🔗 **Deep dive:** this chapter doesn't re-teach sign-in, tokens or threat modelling. Customer and staff authentication is in [OAuth 2.0 and OIDC flows](#sec-oauth-flows), secret-free access to Azure services is in [Managed identities and Key Vault](#sec-managed-identity), and the method for finding threats before you build is in [Threat modelling with STRIDE](#sec-threat-modeling). The PCI scope-reduction interview answer is [Q55 in the security Tier 3 bank](#sec-interview-tier3/h-q55-the-pci-dss-assessment-is-in-five-months-vaultpay-s-whole-azure-estate-is-currently-considered-in-scope-how-do-you-reduce-pci-scope).
+> 🔗 **Deep dive:** this chapter does not teach sign-in, tokens or threat modelling again.
+>
+> - Customer and staff sign-in is in [OAuth 2.0 and OIDC flows](#sec-oauth-flows).
+> - Access to Azure services without stored secrets is in [Managed identities and Key Vault](#sec-managed-identity).
+> - How to find threats before you build is in [Threat modelling with STRIDE](#sec-threat-modeling).
+> - The interview answer on reducing PCI scope is [Q55 in the security Tier 3 bank](#sec-interview-tier3/h-q55-the-pci-dss-assessment-is-in-five-months-vaultpay-s-whole-azure-estate-is-currently-considered-in-scope-how-do-you-reduce-pci-scope).
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| FinTech | A company that uses software to offer money services |
+| KYC | Know your customer: check who a person really is |
+| KYB | Know your business: check a company and who owns it |
+| AML | Anti-money laundering: stopping dirty money being made to look clean |
+| Sanctions | Legal bans on dealing with certain people, companies or countries |
+| Alert | A warning from a rule that a person must look at |
+| False positive | A warning that turns out to be nothing |
+| SAR / STR | A report about suspicious activity, sent to the authorities |
+| PAN | The full card number |
+| PCI DSS | The security rules for anyone who handles card data |
+| Token | A stand-in value that replaces a card number |
+| WORM | Write once, read many: data that nobody can change |
+| Audit log | A record of who did what, when and why |
+| Fail closed | When something is wrong, block instead of allow |
 
 ## The financial crisis
 
 ### Year 1, month 6, Monday 09:00: the letter
 
-At 09:00 the envelope icon turns bold. Sudha reads the subject line twice: *"Third-Party Risk Review: Findings and Required Actions."* She scrolls to the summary table, counts the word "High" three times, and picks up the phone to the CEO before she has finished her coffee. "We have ninety days," she says. "And they want to see evidence, not promises."
+At 09:00 a new email arrives. Sudha reads the subject line twice: *"Third-Party Risk Review: Findings and Required Actions."* She scrolls to the summary table. She counts the word "High" three times. She calls the CEO before she has finished her coffee. "We have ninety days," she says. "And they want to see evidence, not promises."
 
-ApexWealth & Trade is six months old. The wallet has **400,000** accounts in the US and India. US customers top up with cards and ACH, and Indian customers pay with UPI. ApexWealth doesn't hold a banking licence. In the US, customer money sits in a pooled account at a **partner bank** (sometimes called a sponsor bank, in a "banking as a service" model). In India, UPI flows run through a partner bank that acts as the payment service provider. ApexWealth writes the app and keeps the customer ledger; the banks hold the money and the licences.
+ApexWealth & Trade is six months old.
 
-That arrangement has a price: **the partner bank's regulators hold the bank responsible for ApexWealth's controls.** So the US partner bank's third-party risk team runs a six-week audit. On Monday morning, **Sudha Kelkar**, ApexWealth's head of compliance and its MLRO (money laundering reporting officer), opens the findings letter. It lists five findings, three of them rated "high".
+- Its wallet has **400,000** accounts in the US and India.
+- US customers add money (top up) with cards and ACH (US bank transfers). Indian customers pay with UPI (India's instant payment system).
+- ApexWealth does not have a banking licence.
+- In the US, customer money sits in one shared (pooled) account at a **partner bank**. It is sometimes called a sponsor bank, in a "banking as a service" model.
+- In India, UPI payments go through a partner bank that acts as the payment service provider.
+
+ApexWealth writes the app and keeps the customer ledger (the record of money). The banks hold the money and the licences.
+
+This has a price: **the partner bank's regulators hold the bank responsible for ApexWealth's controls.** So the US partner bank's third-party risk team runs a six-week audit.
+
+On Monday morning, **Sudha Kelkar** opens the findings letter. She is ApexWealth's head of compliance and its MLRO (money laundering reporting officer). The letter lists five findings. Three of them are rated "high".
 
 ```mermaid
 timeline
@@ -62,13 +107,18 @@ timeline
     12.00 : Remediation plan sent, new onboarding capped at Tier 1
 ```
 
-*Five findings in one letter, and every one of them was a system that did exactly what it had been built to do.*
+*The letter has five findings. In each one, the system did exactly what it was built to do.*
 
 ### The five findings
 
-**Finding 1: 3% of accounts lack completed KYC.** Of 400,000 accounts, **12,000** never finished identity verification. Of those, **1,900** had moved money. The cause is two things together. The onboarding flow let a "pending" customer top up to a small limit while verification ran, which was a deliberate product choice. And a retry path in the verification worker treated a vendor **timeout** as "no adverse result" and set the account to `Active`. Nobody wrote "if the vendor times out, approve". The code just had no state for "we don't know yet".
+**Finding 1: 3% of accounts lack completed KYC.** Of 400,000 accounts, **12,000** never finished identity checks. Of those, **1,900** had moved money. Two things together caused this.
 
-**Finding 2: AML alerts sat unreviewed for weeks.** The monitoring rules raised **6,400** open alerts. The oldest was **41 days** old. One analyst worked the queue. About 96% of the alerts closed as false positives, so the analyst had learnt to skim, and the queue had no priority order. The partner bank's question was blunt: "Which of these 6,400 should have been a suspicious activity report, and when would you have known?"
+- A customer in "pending" state could top up to a small limit while the check ran. This was a product choice made on purpose.
+- When the check vendor (outside company) did not answer in time, the retry code treated this **timeout** as "no bad result". It set the account to `Active`.
+
+Nobody wrote "if the vendor times out, approve". The code just had no state for "we don't know yet".
+
+**Finding 2: AML alerts sat unreviewed for weeks.** The monitoring rules had raised **6,400** open alerts. The oldest was **41 days** old. One analyst worked the list. About 96% of closed alerts were false positives, so the analyst had learnt to skim. The list had no priority order. The partner bank asked a direct question: "Which of these 6,400 should have been a suspicious activity report, and when would you have known?"
 
 ```mermaid
 pie title The 6,400 open alerts on audit day, by rule
@@ -80,21 +130,27 @@ pie title The 6,400 open alerts on audit day, by rule
   "Near-threshold cash-like deposits" : 300
 ```
 
-*The two rules most likely to find real laundering, "many inbound payers" and "rapid in and out", produced 900 of 6,400 alerts and sat in the same first-in, first-out queue as everything else.*
+*"Many inbound payers" and "rapid in and out" are the two rules most likely to find real laundering. They made 900 of the 6,400 alerts. Those waited in the same first-in, first-out queue as everything else.*
 
-**Finding 3: card numbers in the logs.** A developer on the top-up team had added request logging at `Debug` level while chasing a card processor bug. A configuration change later set production logging to `Debug` for a week, and then nobody set it back. For **four months**, full card numbers (PANs, primary account numbers) flowed into Log Analytics. The scan found about **18,000** distinct PANs. The developer did a reasonable thing in a system that let a log statement see raw card data at all. The real fault was that the API ever received a PAN.
+**Finding 3: card numbers in the logs.** A developer on the top-up team added request logging at `Debug` level (the most detailed level) to find a card processor bug. Later, a configuration change set production logging to `Debug` for a week. Nobody set it back. For **four months**, full card numbers (PANs, primary account numbers) went into Log Analytics (Azure's log store).
 
-That one finding pulled the **whole logging pipeline into PCI DSS scope**: Log Analytics, the workspace's readers, the export to storage and every analyst laptop that had run a query.
+The scan found about **18,000** different PANs. The developer did a reasonable thing in a system that let a log line see raw card data at all. The real fault was that the API ever received a PAN.
 
-**Finding 4: the audit table could be edited.** ApexWealth's `AuditLog` table lived in the same Azure SQL database as the wallet. Support engineers had `db_owner` "for emergencies". The auditors found one row where a support engineer had corrected a typo in a manual override reason. The edit was harmless, but it proved the point: **if one row can be edited, no row can be trusted.**
+That one finding pulled the **whole logging system into PCI DSS scope** (the parts an assessor must check). This meant Log Analytics, everyone who could read it, the export to storage, and every analyst laptop that had run a search.
 
-**Finding 5: a sanctions list update was never loaded.** A nightly job downloaded the sanctions lists and loaded them into the screening service. Twenty-three days before the audit, the list publisher changed the file layout. The parser read zero new records, logged "loaded 0 changes" at `Information` level, and exited with success. For 23 days, ApexWealth screened every new customer and payment against an old list. The re-screen on Wednesday found no true match, so no prohibited transaction had happened. That was luck, not control.
+**Finding 4: the audit table could be edited.** ApexWealth's `AuditLog` table was in the same Azure SQL database as the wallet. Support engineers had `db_owner` (full control) "for emergencies". The auditors found one row where a support engineer had fixed a typo in a manual override reason. The edit did no harm. But it proved the point: **if one row can be edited, no row can be trusted.**
+
+**Finding 5: a sanctions list update was never loaded.** A nightly job downloaded the sanctions lists and loaded them into the screening service. Twenty-three days before the audit, the list publisher changed the file layout. The parser (the code that reads the file) read zero new records. It logged "loaded 0 changes" at `Information` level and reported success.
+
+For 23 days, ApexWealth checked every new customer and payment against an old list. The re-check on Wednesday found no true match, so no banned payment had happened. That was luck, not control.
 
 ### Why "train people harder" is the wrong fix
 
-The first suggestion in Monday's meeting was a policy memo: "Analysts must clear alerts within 10 days. Developers must not log card data. Support must not edit audit rows." **Damodar Pai**, the Chief Risk Officer, stopped it. "Every one of these was a system that allowed the failure. If I can't point to the control that *prevents* it, I don't have a control. I have a hope."
+The first idea in Monday's meeting was a policy memo: "Analysts must clear alerts within 10 days. Developers must not log card data. Support must not edit audit rows."
 
-**Vishwanath Kamat**, the CEO, asks you for one picture of what changes. You draw the five findings against the five guardrails that remove them.
+**Damodar Pai**, the Chief Risk Officer, stopped it. "In every one of these, the system allowed the failure. If I can't point to the control that *prevents* it, I don't have a control. I have a hope."
+
+**Vishwanath Kamat**, the CEO, asks you for one picture of what changes. You draw the five findings next to the five guardrails (safety controls) that remove them.
 
 ```mermaid
 flowchart LR
@@ -119,52 +175,58 @@ flowchart LR
   F5 --> G5
 ```
 
-*Each finding maps to a control that removes the failure rather than one that asks people to avoid it.*
+*Each finding maps to a control that removes the failure. It does not just ask people to avoid it.*
 
-**Padmini Chitnis**, the CFO, adds the cost. The partner bank can off-board ApexWealth with 90 days' notice, and every US customer's money sits at that bank. Remediation is not a compliance project. It's the company's survival. Sudha owns the regulatory relationship; you own the architecture that makes her answers true.
+**Padmini Chitnis**, the CFO, explains the cost. The partner bank can end the contract with ApexWealth with 90 days' notice. Every US customer's money sits at that bank. So fixing these findings is not just a compliance project. The company's survival depends on it. Sudha manages the relationship with the regulator. You own the architecture that makes her answers true.
 
-The rest of this chapter is that architecture.
+The rest of this chapter is about that architecture.
 
-> **Mini-challenge:** finding 1 had two causes: the product let "pending" customers top up a little, and the worker turned a vendor timeout into `Active`. If you could undo only one, which would you pick?
+> **Mini-challenge:** finding 1 had two causes. The product let "pending" customers top up a little. And the worker turned a vendor timeout into `Active`. If you could undo only one, which would you pick?
 
 <details><summary>Answer</summary>
 
-The timeout path. A small, deliberate limit for pending customers is a product decision the partner bank can approve and monitor. Turning "we don't know" into "approved" is a silent control failure: it put unverified customers at full limits with nobody aware. Fix the state model first; then decide the pending limit with the bank.
+The timeout path. A small limit for pending customers is a product choice. The partner bank can approve it and watch it. Turning "we don't know" into "approved" is a silent control failure. It gave unchecked customers full limits and nobody knew. Fix the state model first. Then agree the pending limit with the bank.
 
 </details>
 
-> **War story:** the most expensive part of finding 3 was the **scope**, not the fix. Once card data touches a system, an assessor treats it as in scope until you prove it's clean. Purging and evidence took six weeks; keeping the PAN out of the API in month 1 would have taken two.
+> **War story:** the most expensive part of finding 3 was the **scope**, not the fix. Once card data touches a system, an assessor treats it as in scope until you prove it is clean. Deleting the data and gathering evidence took six weeks. Keeping the PAN out of the API in month 1 would have taken two.
 
 ## How the business actually works
 
 ### Why a FinTech inherits a bank's duties
 
-**In plain English:** ApexWealth doesn't hold a banking licence, so it borrows one. The bank that lends it still answers to its regulator for everything that happens under that licence, so it passes the work, and the scrutiny, down to ApexWealth.
+**In plain English:** ApexWealth has no banking licence, so it uses a bank's licence. The bank still answers to its regulator for everything done under that licence. So it passes the work, and the close checking, to ApexWealth.
 
-Banks are legally required to know their customers, watch for money laundering, screen for sanctions and keep records. When a FinTech puts its app in front of a bank's account, those duties don't vanish. They're **delegated by contract**. The bank stays responsible to its regulator, so it writes your controls into the programme agreement and audits them.
+By law, banks must know their customers, watch for money laundering, screen for sanctions and keep records. A FinTech may put its app in front of a bank's account. Those duties do not go away. The contract **passes them on** to the FinTech. The bank is still responsible to its regulator. So it writes your controls into the programme agreement (the contract) and audits them.
 
-Think of it as a franchise. The brand (the bank's licence) is the franchisor's. You run the shop. If your shop sells something it shouldn't, the franchisor loses its licence, so it inspects your kitchen.
+Think of a franchise. The brand (the bank's licence) belongs to the franchisor (the brand owner). You run the shop. If your shop sells something it should not, the franchisor loses its licence. So it inspects your kitchen.
 
-Where the analogy breaks: a franchisee can usually switch franchisors with a few months' notice and keep cooking. ApexWealth's customers' money sits **at** the bank, so changing banks means migrating every account, under a deadline the bank sets.
+Where this comparison fails: a shop owner can often change franchisors with a few months' notice and keep cooking. ApexWealth's customers' money sits **at** the bank. Changing banks means moving every account, by a deadline the bank sets.
 
-Three things follow for the architecture:
+This means three things for the architecture:
 
 1. **Your records are the bank's evidence.** When the examiner asks the bank for every check run on customer 81,224, the bank asks you.
 2. **Your ledger must reconcile to the bank's.** The pooled account holds the total; your ledger says who owns each slice ([Chapter 2](#fin-ledger)).
 3. **The bank can switch you off.** Treat its risk team as a customer of your architecture.
 
-> **Boundary check:** the contract delegates the **work**, not the **liability**. If ApexWealth's controls fail, the bank faces its regulator, and ApexWealth faces the bank. It also cuts the other way: the bank can impose controls stricter than any law, and those are binding too. Design to the contract, not just the statute.
+> **Boundary check:** the contract passes on the **work**, not the **liability** (legal responsibility). If ApexWealth's controls fail, the bank faces its regulator, and ApexWealth faces the bank. It also works the other way. The bank can set controls stricter than any law, and you must follow those too. Design to the contract, not only to the law.
 
 **Edge cases and exceptions:**
 
-- **Two partner banks, two rulebooks.** The US bank and the Indian bank each write their own expectations. Keep limits, lists and retention as per-programme configuration, not one global setting.
-- **Your own licence later.** If ApexWealth becomes a registered money services business or a broker-dealer (as it does for trading in year 3), some duties become direct. The controls stay; the reporting lines change.
+- **Two partner banks, two rulebooks.** The US bank and the Indian bank each write their own rules. Keep limits, lists and retention (how long you keep data) as settings for each programme, not one global setting.
+- **Your own licence later.** ApexWealth may become a registered money services business or a broker-dealer (as it does for trading in year 3). Then some duties apply to it directly. The controls stay. Who you report to changes.
 
 ### KYC: the door
 
-**The everyday analogy:** airport check-in. The desk matches your face to your passport (verification), asks where you're going and why (due diligence), and the airline keeps watching the passenger list in case your name appears on a no-fly list later (ongoing monitoring). Where the analogy breaks: the airport checks you once per trip. KYC never ends; a customer verified in month 1 can become high-risk in month 7.
+**The everyday example:** airport check-in.
 
-**KYC** has four parts, in plain English:
+- The desk compares your face with your passport (verification).
+- It asks where you are going and why (due diligence).
+- The airline keeps watching the passenger list in case your name later appears on a no-fly list (ongoing monitoring).
+
+Where this comparison fails: the airport checks you once per trip. KYC never ends. A customer checked in month 1 can become high-risk in month 7.
+
+**KYC** has four parts:
 
 | Step | Plain English | Example evidence |
 |---|---|---|
@@ -173,21 +235,27 @@ Three things follow for the architecture:
 | **Due diligence** (CDD) | Understand what they'll use the account for and how risky they are | Occupation, expected monthly volume, source of funds for higher tiers |
 | **Ongoing monitoring** | Keep the picture current | Periodic refresh, re-screening, trigger reviews when behaviour changes |
 
-The rules on what to collect differ by country. In the US, a bank's customer identification programme expects at least name, date of birth, address and an identification number for individuals. In India, the RBI's KYC directions recognise options such as Aadhaar-based e-KYC, video-based customer identification and officially valid documents, and India's wallet rules distinguish **small or minimum-KYC** wallets from **full-KYC** wallets with different limits. Check the current rules for both before you set a limit; they change.
+Each country has its own rules on what to collect.
 
-> **Boundary check:** KYC proves that a person exists and is who they say they are. It doesn't prove they're honest, or that they're the one using the account today. A real person can rent out a verified account as a mule, and a stolen phone can operate it. That's why AML monitoring and fraud controls sit behind the door.
+- In the US, a bank's customer identification programme expects at least name, date of birth, address and an identification number for people.
+- In India, the RBI's KYC directions allow options such as Aadhaar-based e-KYC (online checks with India's national ID), video-based customer identification and officially valid documents.
+- India's wallet rules separate **small or minimum-KYC** wallets from **full-KYC** wallets, with different limits.
+
+Check the current rules for both before you set a limit. They change.
+
+> **Boundary check:** KYC proves that a person exists and is who they say they are. It does not prove they are honest. It does not prove they are the one using the account today. A real person can rent out a checked account to a criminal (a mule account). A stolen phone can use it. That is why AML monitoring and fraud controls come after the door.
 
 **Edge cases and exceptions:**
 
-- **Synthetic identities.** A real ID number combined with an invented name and a new address can pass database checks. Liveness checks and cross-checking the phone and device history make it harder; a ring of accounts sharing one device is a strong signal.
-- **Thin-file customers.** Students and new arrivals often don't match credit-bureau databases. Offer a document-and-selfie route instead of rejecting them, or you'll lose good customers and learn nothing.
-- **Documents that expire.** A passport valid at onboarding can expire in year 2. The `Active → Restricted` transition for "expired document" exists for this; plan the refresh before it fires.
+- **Synthetic identities (made-up people).** A real ID number with a made-up name and a new address can pass database checks. Liveness checks (proof that a live person is there) make this harder. So does comparing phone and device history. A group of accounts sharing one device is a strong warning.
+- **Thin-file customers.** Students and new arrivals often do not appear in credit bureau databases. Offer a document-and-selfie route instead of rejecting them. Otherwise you lose good customers and learn nothing.
+- **Documents that expire.** A passport valid at sign-up can expire in year 2. The `Active → Restricted` move for "expired document" is for this case. Ask for the new one before it happens.
 
 #### KYC tiers: limits that grow with evidence
 
-A **tier** pairs a level of evidence with a level of permission. The idea is the same as a gym that lets you use the treadmill on a day pass but wants a signed waiver before the climbing wall.
+A **tier** links a level of evidence to a level of permission. It is like a gym. A day pass lets you use the treadmill. The climbing wall needs a signed form first.
 
-ApexWealth's tiers (limits are illustrative, set with the partner bank, not by law):
+ApexWealth's tiers (the limits are illustrative, agreed with the partner bank, not set by law):
 
 | Tier | Evidence | US limits (illustrative) | India limits (illustrative) | Can do |
 |---|---|---|---|---|
@@ -196,7 +264,7 @@ ApexWealth's tiers (limits are illustrative, set with the partner bank, not by l
 | **T2 · Verified** | T1 plus ID document, selfie liveness, address check | $10,000 a month in and out | Full-KYC wallet | P2P transfers, bank withdrawals |
 | **T3 · Enhanced** | T2 plus source of funds, occupation, EDD review | Set per customer | Set per customer | High volumes, later investing and trading |
 
-A worked example. Customer A is at **T1** with a $1,000 monthly inbound limit. On day 3 they top up **$700**. On day 9 they try **$400**. The check is:
+A worked example. Customer A is at **T1**, with a $1,000 monthly limit for money coming in. On day 3 they top up **$700**. On day 9 they try **$400**. The check is:
 
 | Item | Amount |
 |---|---|
@@ -206,20 +274,23 @@ A worked example. Customer A is at **T1** with a $1,000 monthly inbound limit. O
 | T1 limit | $1,000.00 |
 | Decision | **Decline** the top-up and offer the T2 upgrade, or allow $300.00 if the product supports partial top-ups |
 
-Two design points hide in that table. The limit check must read **month-to-date inbound from the ledger**, not from a counter that can drift. And the "offer upgrade" path must start a **new KYC case**, not mutate the old one, so the evidence for T1 stays intact.
+This table hides two design points.
 
-> **Boundary check:** a tier limit caps exposure per customer, not across customers. Ten T1 accounts run by one person can move ten times the limit. Linking accounts by device, card fingerprint and bank account is what turns per-customer limits into per-person limits.
+- The limit check must read **this month's incoming total from the ledger**, not from a counter that can become wrong.
+- The "offer upgrade" path must start a **new KYC case**. Do not change the old one, so the T1 evidence stays as it was.
+
+> **Boundary check:** a tier limit controls each account, not a group of accounts. One person with ten T1 accounts can move ten times the limit. Link accounts by device, card fingerprint and bank account. Then the limits apply per person, not only per account.
 
 **Edge cases and exceptions:**
 
-- **Calendar month or rolling 30 days?** A calendar month lets a customer move $1,000 on the 31st and $1,000 on the 1st. Pick one with the partner bank, write it down, and test the boundary day.
-- **Refunds and reversals.** A merchant refund flows **in**. Decide whether it counts towards the inbound limit; most programmes exclude refunds of the customer's own spending, so link them to the original payment.
+- **Calendar month or rolling 30 days?** With a calendar month, a customer can move $1,000 on the 31st and $1,000 on the 1st. Choose one with the partner bank, write it down, and test the edge day.
+- **Refunds and reversals.** A merchant refund is money **in**. Decide if it counts towards the incoming limit. Most programmes do not count refunds of the customer's own spending. So link each refund to the first payment.
 
 #### Onboarding states: "we don't know yet" is a state
 
-**In plain English:** most systems have "yes" and "no". A KYC system needs "not sure yet" too, and money must stay put while the answer is "not sure".
+**In plain English:** most systems have "yes" and "no". A KYC system also needs "not sure yet". Money must not move while the answer is "not sure".
 
-Finding 1 happened because the code had no state for "the vendor didn't answer". Every KYC system needs these states, and money movement must check them:
+Finding 1 happened because the code had no state for "the vendor didn't answer". Every KYC system needs these states, and every money movement must check them:
 
 ```mermaid
 stateDiagram-v2
@@ -245,16 +316,16 @@ stateDiagram-v2
   Closed --> [*]
 ```
 
-*A vendor timeout goes to ManualReview, never to Verified. Only Active lets money move, and only up to the tier's limits.*
+*A vendor timeout goes to ManualReview (a person checks), never to Verified. Money moves only in Active, and only up to the tier's limits.*
 
-The rules that make the diagram safe:
+These rules make the diagram safe:
 
-- **Unknown is not good.** A timeout, a 500 from the vendor or a missing field sends the case to `ManualReview`. There is no code path from `Verifying` to `Verified` that doesn't have every check result in hand.
-- **States are append-only facts.** Each transition writes an event with who, when, why and which evidence. The current state is derived from the events, so the history can't be lost.
-- **Money asks the state.** The payment service calls one function, `CanMove(customerId, direction, amount)`, which checks state and tier limits. No service reads a `status` column and decides for itself.
-- **Refresh is a state, not a cron job's side effect.** Higher-risk customers are reviewed more often. When the date passes, the account goes to `RefreshDue`, which can carry tighter limits until the refresh completes.
+- **Unknown is not good.** A timeout, a 500 error from the vendor or a missing field sends the case to `ManualReview`. No code can go from `Verifying` to `Verified` without every check result.
+- **States are append-only facts.** Each change writes an event: who, when, why and which evidence. The system works out the current state from the events, so the history cannot be lost.
+- **Money asks the state.** The payment service calls one function, `CanMove(customerId, direction, amount)`. It checks the state and the tier limits. No service reads a `status` column and decides by itself.
+- **Refresh is a state, not a hidden effect of a timed job.** Higher-risk customers are checked again more often. When the date passes, the account goes to `RefreshDue`. It can have tighter limits until the new check is done.
 
-Here is the happy path with the vendors involved:
+Here is the normal, successful path with the vendors:
 
 ```mermaid
 sequenceDiagram
@@ -280,32 +351,32 @@ sequenceDiagram
   O-->>C: welcome, limits shown
 ```
 
-*Each check writes its raw result and its version to the case before the decision is taken, so the decision can be replayed later.*
+*Each check saves its raw result and its version to the case before the decision. So anyone can replay the decision later.*
 
 **Edge cases and exceptions:**
 
-- **Results arrive out of order.** The sanctions result can land after the ID result. The case stays in `Verifying` until **every** dispatched check has reported, or a deadline moves it to `ManualReview`.
-- **The vendor changes its answer.** Some vendors send a corrected result hours later. Treat it as a new check result on the same case, with its own event, never as an edit to the old one.
+- **Results arrive out of order.** The sanctions result can arrive after the ID result. The case stays in `Verifying` until **every** check sent has answered. If a deadline passes, it moves to `ManualReview`.
+- **The vendor changes its answer.** Some vendors send a corrected result hours later. Treat it as a new check result on the same case, with its own event. Never edit the old one.
 
 > **Mini-challenge:** the ID vendor returns `Pass`, and the sanctions screen returns `TimedOut`. Where does the case go, and can the customer top up?
 
 <details><summary>Answer</summary>
 
-`ManualReview`, because anything other than all-pass is not a pass. The customer can't top up: only `Active` lets money move. A retry of the sanctions screen that comes back `Pass` lets an analyst approve with a reason, which is the record the auditor wanted in finding 1.
+`ManualReview`, because anything other than all-pass is not a pass. The customer cannot top up, because only `Active` lets money move. Retry the sanctions screen. If it returns `Pass`, an analyst can approve and record a reason. That record is what the auditor wanted in finding 1.
 
 </details>
 
 #### KYB: the business and the people behind it
 
-**In plain English:** for a business customer, you check the company is real, then follow the ownership chain upwards until you reach the actual people who own or run it.
+**In plain English:** for a business customer, you check that the company is real. Then you follow the chain of owners upwards until you reach the real people who own or run it.
 
-**The everyday analogy:** Russian dolls. The company is the outer doll; open it and you find a holding company; open that and you find the people. You haven't finished until you reach a doll that doesn't open. Where the analogy breaks: a business can sit inside several dolls at once, so you must follow every path and add them up.
+**The everyday example:** Russian dolls (dolls inside dolls). The company is the outer doll. Open it and you find a holding company (a company that owns other companies). Open that and you find people. You are not finished until you reach a doll that does not open. Where this comparison fails: a business can sit inside several dolls at once. So you must follow every path and add them up.
 
-A business can't show a selfie. **KYB** verifies the company and then finds the humans who own or control it. Those humans are the **beneficial owners** (often called UBOs, ultimate beneficial owners).
+A business cannot show a selfie. **KYB** checks the company and then finds the humans who own or control it. These humans are the **beneficial owners** (often called UBOs, ultimate beneficial owners).
 
-Many regimes use a **25% ownership** test, plus at least one person with significant **control** (a chief executive, a managing partner). The exact tests differ by country and the EU's new AMLR has its own rules, so check the current rules before you hard-code 25%.
+Many countries use a **25% ownership** test. They also record at least one person with major **control**, such as a chief executive or a managing partner. The exact tests differ by country. The EU's new AMLR has its own rules. So check the current rules before you fix 25% in your code.
 
-The hard part is **indirect** ownership. Here's a worked example for a fictional business customer, a coffee roaster:
+The hard part is **indirect** ownership (owning through another company). Here is a worked example for a made-up business customer, a coffee roaster:
 
 ```mermaid
 flowchart TB
@@ -322,7 +393,7 @@ flowchart TB
   MD -.->|"control"| CR
 ```
 
-*Multiply down every path: indirect ownership is the product of the percentages along the chain.*
+*Multiply down every path. Indirect ownership is the percentages along the chain multiplied together.*
 
 | Person | Path | Effective ownership | Beneficial owner at 25%? |
 |---|---|---|---|
@@ -331,45 +402,57 @@ flowchart TB
 | Owner C | 60% × 50% | 30% | **Yes** |
 | Managing director | Control, no shares | 0% | **Yes, as the control person** |
 
-Now change one number. If the holding company owned 40% and Owner A 60%, Owners B and C would each hold 20% and fall below 25%. They'd still be screened for sanctions (screening is about any connection), but they wouldn't be recorded as beneficial owners. That's why the ownership graph must be stored as a **graph with percentages**, not as a flat "owners" list. The calculation has to be re-run when any edge changes.
+Now change one number. Say the holding company owned 40% and Owner A owned 60%. Then Owners B and C would each hold 20%, which is below 25%. They would still be screened for sanctions, because screening covers any connection. But they would not be recorded as beneficial owners.
 
-KYB also checks that the company is active in the official registry, records its **LEI** if it has one ([Chapter 4](#fin-security-master) explains the LEI), runs every owner and control person through T2 KYC, screens everyone in the chain, and refreshes when ownership changes.
+So store the owners as a **graph with percentages** (dots joined by lines), not as a flat "owners" list. Calculate again whenever any line changes.
 
-> **Boundary check:** the 25% test finds owners; it doesn't find **controllers** who own nothing, such as someone who directs the business through a side agreement. That's why the control person is recorded separately. And a registry shows what was filed, which may be out of date. Treat it as evidence, not truth.
+KYB also does these things:
+
+- checks that the company is active in the official registry;
+- records its **LEI** (a global company ID) if it has one ([Chapter 4](#fin-security-master) explains the LEI);
+- runs every owner and control person through T2 KYC;
+- screens everyone in the chain;
+- checks again when ownership changes.
+
+> **Boundary check:** the 25% test finds owners. It does not find **controllers** who own nothing, such as someone who directs the business through a side agreement. That is why you record the control person separately. A registry only shows what was filed, and that may be out of date. Treat it as evidence, not truth.
 
 **Edge cases and exceptions:**
 
-- **Circular ownership.** Company X owns part of Y, which owns part of X. A naive recursive walk never ends. Track visited nodes and cap the depth.
-- **Trusts and nominees.** A trust has no shareholders; record its settlors, trustees and beneficiaries per the current rules. A nominee shareholder hides the real owner, so ask who they act for.
-- **Sanctions by ownership.** Under US OFAC guidance, an entity owned 50% or more in aggregate by blocked persons is treated as blocked even if it isn't on the list. The same ownership graph answers that question; check the current guidance.
+- **Circular ownership.** Company X owns part of Y, which owns part of X. A simple repeating search never ends. Remember which companies you have visited and limit the depth.
+- **Trusts and nominees.** A trust has no shareholders. Record the people who set it up, manage it and benefit from it (settlors, trustees and beneficiaries), following the current rules. A nominee shareholder holds shares for someone else and hides the real owner. So ask who they act for.
+- **Sanctions by ownership.** Under US OFAC guidance, a company may be owned 50% or more in total by blocked persons. It is then treated as blocked, even if it is not on the list. The same ownership graph answers that question. Check the current guidance.
 
-> **Mini-challenge:** keep the coffee roaster's structure, but Owner A also holds 20% of the holding company, and Owners B and C hold 40% each. Who is a beneficial owner at 25%?
+> **Mini-challenge:** keep the coffee roaster's structure. But now Owner A also holds 20% of the holding company, and Owners B and C hold 40% each. Who is a beneficial owner at 25%?
 
 <details><summary>Answer</summary>
 
-Owner A: 40% direct + 60% × 20% = **52%**, yes. Owners B and C: 60% × 40% = **24%** each, so no, but they're still screened. The managing director is still the control person. One edge in the graph moved two people out of the register, which is why the calculation re-runs on every change.
+- Owner A: 40% direct + 60% × 20% = **52%**, so yes.
+- Owners B and C: 60% × 40% = **24%** each, so no. They are still screened.
+- The managing director is still the control person.
+
+One line in the graph changed, and two people left the register. That is why you calculate again after every change.
 
 </details>
 
 ### AML: watching what the money does
 
-KYC checks the person at the door. **AML monitoring** watches what the money does afterwards, because a perfectly verified person can still launder money.
+KYC checks the person at the door. **AML monitoring** watches what the money does after that. A fully checked person can still launder money (make dirty money look clean).
 
-Money laundering is usually described in three stages:
+People usually describe money laundering in three stages:
 
-1. **Placement:** dirty money enters the system, for example cash deposited or a card topped up with stolen funds.
-2. **Layering:** it moves around to hide where it came from: transfers between accounts, between countries, between products.
+1. **Placement:** dirty money enters the system. For example, cash is deposited, or a card adds stolen money.
+2. **Layering:** the money moves around to hide where it came from: between accounts, countries and products.
 3. **Integration:** it comes out looking clean, as a withdrawal, an investment or a purchase.
 
-A wallet sits mostly in **placement and layering**. It's fast, it moves money between people, and it can connect to bank accounts in two countries. That's exactly what launderers want.
+A wallet is used mostly for **placement and layering**. It is fast. It moves money between people. It can connect to bank accounts in two countries. Launderers want exactly that.
 
-**The everyday analogy:** a stolen car. First it's driven off the forecourt (placement). Then it's resprayed, the plates are swapped and it changes hands twice (layering). Finally it's sold to an honest buyer with paperwork that looks fine (integration). A wallet is the paint shop: nobody steals the car there, but it's where the trail goes cold.
+**The everyday example:** a stolen car. First someone drives it away (placement). Then they repaint it, change the number plates and sell it twice (layering). At last an honest buyer gets it, with papers that look fine (integration). A wallet is like the paint shop. Nobody steals the car there, but the trail is lost there.
 
-> **Boundary check:** monitoring sees only the money that passes through ApexWealth. A launderer who uses five wallets shows you a fifth of the pattern. That's why information sharing through the partner bank and the FIU matters, and why "no alert" never means "clean".
+> **Boundary check:** monitoring sees only the money that goes through ApexWealth. A launderer who uses five wallets shows you only a fifth of the pattern. So sharing information through the partner bank and the FIU (financial intelligence unit, the government team for these reports) matters. "No alert" never means "clean".
 
 #### Typologies: the patterns you're looking for
 
-A **typology** is a known pattern of laundering. These are the ones that matter most for ApexWealth:
+A **typology** is a known pattern of laundering. These matter most for ApexWealth:
 
 ```mermaid
 mindmap
@@ -395,11 +478,11 @@ mindmap
       Collusive merchant payments
 ```
 
-*Typologies are written by regulators, financial intelligence units and industry bodies, and they change. Treat the list as a living rule backlog.*
+*Regulators, financial intelligence units and industry groups write typologies, and they change. Treat the list as a set of rules you keep working on.*
 
-**Structuring** is splitting a large amount into smaller ones to dodge a reporting threshold. In the US, banks report cash transactions over **$10,000**, so structuring there often means deposits of $9,000 to $9,900. Structuring is itself an offence in the US, whatever the source of the money. Check the current rules for the threshold that applies to your products and country.
+**Structuring** means splitting a large amount into smaller ones to stay under a reporting limit. In the US, banks report cash transactions over **$10,000**. So structuring there often looks like deposits of $9,000 to $9,900. In the US, structuring is itself a crime, wherever the money came from. Check the current rules for the limit that applies to your products and country.
 
-A worked example: customer B, a T2 account, makes these top-ups from four different debit cards over three days.
+A worked example. Customer B has a T2 account. They make these top-ups from four different debit cards over three days.
 
 | Day | Top-up | Running total |
 |---|---|---|
@@ -408,9 +491,16 @@ A worked example: customer B, a T2 account, makes these top-ups from four differ
 | 2 | $9,700 | $28,600 |
 | 3 | $9,600 | $38,200 |
 
-No single top-up is large by the threshold's standard, but four near-threshold amounts in three days add up to $38,200. A rule that only looks at single transactions misses this. A rule that looks at **counts and sums near a threshold over a rolling window** catches it.
+No single top-up crosses the limit. But four amounts just under it, in three days, add up to $38,200. A rule that looks at single payments misses this. A rule that counts and adds **amounts near the limit over a moving time window** catches it.
 
-**Mule accounts** receive money from many people and pass it on fast. In India, UPI mules often receive dozens of small credits from unrelated people (victims of a scam) and move them out within hours. The signals are a young account, many unrelated payers, a **pass-through ratio** near 1 (almost everything that comes in goes out) and a short **dwell time**. A worked example over 48 hours for customer C in India:
+**Mule accounts** receive money from many people and pass it on fast. In India, UPI mules often get many small payments from unrelated people (victims of a scam). They move the money out within hours. The warning signs are:
+
+- a new account;
+- many unrelated payers;
+- a **pass-through ratio** (money out divided by money in) near 1, so almost everything that comes in goes out;
+- a short **dwell time** (how long money stays).
+
+A worked example over 48 hours for customer C in India:
 
 | Measure | Value |
 |---|---|
@@ -421,19 +511,19 @@ No single top-up is large by the threshold's standard, but four near-threshold a
 | Median dwell time | 2 hours 10 minutes |
 | Account age | 19 days |
 
-Every one of those numbers alone is ordinary. Together they're a strong mule signal.
+Each number alone is normal. Together they are a strong sign of a mule.
 
 **Edge cases and exceptions:**
 
-- **Innocent look-alikes.** A gig worker paid by dozens of customers looks like a mule on payer count. The pass-through ratio and dwell time tell them apart: a gig worker keeps and spends the money locally.
-- **Seasonal spikes.** Around Diwali and the wedding season in India, gifting multiplies the number of payers per account. Compare against the customer's own history and the season, not a fixed national threshold.
-- **Structuring across accounts.** The four near-threshold top-ups could arrive in four different family members' accounts. Rules keyed only on the customer miss it; key them on shared devices and funding cards too.
+- **Innocent cases that look similar.** A gig worker (short-job worker) paid by dozens of customers has many payers, like a mule. The pass-through ratio and dwell time show the difference. A gig worker keeps the money and spends it locally.
+- **Busy seasons.** Around Diwali and the wedding season in India, people send gifts. Each account gets many more payers. Compare with the customer's own history and the season, not one fixed national limit.
+- **Structuring across accounts.** The four near-limit top-ups could go into four family members' accounts. A rule keyed only on the customer misses it. Key rules on shared devices and funding cards too.
 
 > **Mini-challenge:** a 19-day-old account in Pune receives 40 UPI credits from 36 payers in 48 hours, ₹1,80,000 in total. Only ₹12,000 goes out. Mule?
 
 <details><summary>Answer</summary>
 
-Probably not. The pass-through ratio is 12,000 ÷ 1,80,000 = **0.067**, and the money is staying put. With a wedding date on the calendar, this is gifting, not layering. The payer-count signal alone would have alerted; the combination of signals is what keeps the queue clean. An analyst can still close it with a reason if a rule fires.
+Probably not. The pass-through ratio is 12,000 ÷ 1,80,000 = **0.067**, so the money is staying. With a wedding date on the calendar, this is gifting, not layering. The payer count alone would have raised an alert. Using several signals together keeps the queue clean. If a rule fires, an analyst can still close it with a reason.
 
 </details>
 
@@ -441,7 +531,8 @@ Probably not. The pass-through ratio is 12,000 ÷ 1,80,000 = **0.067**, and the 
 
 There are two ways to turn signals into alerts.
 
-**Rules** are explicit: "alert if pass-through ratio ≥ 0.9 and inbound ≥ ₹1,00,000 from ≥ 10 payers in 48 hours." **Models** learn a score from labelled history: "this account's behaviour looks 0.87 like past confirmed mules."
+- **Rules** are written out clearly: "alert if pass-through ratio ≥ 0.9 and inbound ≥ ₹1,00,000 from ≥ 10 payers in 48 hours."
+- **Models** (machine learning) learn a score from past labelled cases: "this account's behaviour looks 0.87 like past confirmed mules."
 
 | | Rules | Models |
 |---|---|---|
@@ -452,9 +543,14 @@ There are two ways to turn signals into alerts.
 | Governance | Rule change control and testing | Model risk management: validation, drift monitoring, periodic revalidation |
 | Good first choice | Yes, at launch | After a year of good labels |
 
-ApexWealth's answer is **both, with clear jobs**. Rules are the **floor**: they encode known typologies and regulatory expectations, and they never get switched off by a model. A model **ranks** the alerts so analysts work the riskiest first, and it can raise its own alerts for patterns no rule covers. That fixes finding 2's real problem: not too many alerts, but no order.
+ApexWealth's answer is **both, each with a clear job**.
 
-**The everyday analogy:** a recipe and an experienced chef. The recipe (a rule) is written down, repeatable and easy to inspect. The chef (a model) notices that something smells wrong before any recipe says so. A good kitchen uses both, and never lets the chef skip the allergy check because "it smelled fine". Where the analogy breaks: the chef can tell you why; a model can only tell you through the reason codes you've built into it.
+- Rules are the **floor** (the minimum). They capture known typologies and what regulators expect. A model never turns them off.
+- A model **ranks** the alerts, so analysts work on the riskiest first. It can also raise its own alerts for patterns no rule covers.
+
+This fixes the real problem in finding 2. The problem was not too many alerts. It was that they had no order.
+
+**The everyday example:** a recipe and an experienced chef. The recipe (a rule) is written down, repeatable and easy to check. The chef (a model) notices a bad smell before any recipe mentions it. A good kitchen uses both. It never lets the chef skip the allergy check because "it smelled fine". Where this comparison fails: a chef can tell you why. A model can only tell you through the reason codes you build into it.
 
 ```mermaid
 quadrantChart
@@ -473,25 +569,32 @@ quadrantChart
   Large single top-up: [0.92, 0.30]
 ```
 
-*Two rules produced 4,300 of the 6,400 alerts and caught little. Tuning them first freed the analyst for the alerts that mattered.*
+*Two rules made 4,300 of the 6,400 alerts and caught little. Improving them first gave the analyst time for the important alerts.*
 
-> **Watch out!** Tuning a rule to cut false positives is a compliance decision, not an engineering one. Every threshold change needs a documented test ("we replayed 90 days; the new threshold would have missed 0 of 14 alerts that became SARs") and the MLRO's approval. Otherwise the examiner's question is "you raised the threshold the month your queue was full, didn't you?"
+> **Watch out!** Changing a rule to get fewer false positives is a compliance decision, not an engineering one. Every limit change needs a written test and the MLRO's approval. For example: "we replayed 90 days; the new threshold would have missed 0 of 14 alerts that became SARs". Without this, the examiner will ask: "you raised the threshold the month your queue was full, didn't you?"
 
-> **Boundary check:** a model trained on your past SARs learns what your analysts used to catch, including their blind spots. It's a ranking aid, not a detector of the unknown. And any model that influences decisions about customers needs validation, drift monitoring and documentation that an examiner can read.
+> **Boundary check:** a model trained on your past SARs learns what your analysts already caught, including what they missed. It helps to rank. It does not find the unknown. Any model that affects decisions about customers needs checking (validation), watching for drift (slow change in quality) and documents an examiner can read.
 
 #### Alert triage: a queue with clocks
 
-A good alert queue looks like a hospital emergency department, not a supermarket checkout. Patients are triaged by severity, each has a clock, and a long wait triggers escalation.
+A good alert queue works like a hospital emergency room, not a shop checkout. Staff sort patients by how serious they are. Each one has a clock. A long wait sends the case to someone more senior (escalation). This sorting is called triage.
 
 | Level | Who | Job | Example clock (set in your policy) |
 |---|---|---|---|
-| **L1** | Analyst | Review the alert, gather context, close as false positive with a reason or escalate | High-risk alerts within 2 business days |
-| **L2** | Investigator | Open a case, link related alerts and accounts, build the narrative | Recommendation within 10 business days |
+| **L1** | Analyst | Review the alert and collect the facts. Close it as a false positive with a reason, or escalate. | High-risk alerts within 2 business days |
+| **L2** | Investigator | Open a case. Link related alerts and accounts. Write the story of what happened. | Recommendation within 10 business days |
 | **MLRO** | Sudha | Decide whether to file a SAR or STR, restrict or exit the customer | Decision in time to meet the filing deadline |
 
-The rules: every alert has an owner and a due time; **closing needs a reason code and a note**; related alerts on the same customer merge into one case; and aged alerts escalate automatically. Queue depth, age and SLA breaches are a daily metric Damodar sees.
+The rules:
 
-**A worked example: clearing the 6,400, illustrative capacity.** Suppose one L1 analyst can review 60 alerts a day properly.
+- every alert has an owner and a due time;
+- **closing needs a reason code and a note**;
+- related alerts on the same customer join into one case;
+- old alerts escalate automatically.
+
+Damodar sees queue size, age and missed deadlines (SLA breaches) every day.
+
+**A worked example: clearing the 6,400 (illustrative numbers).** Say one L1 analyst can properly review 60 alerts a day.
 
 | Plan | Alerts reviewed first | Days until the 900 riskiest are reviewed |
 |---|---|---|
@@ -499,36 +602,36 @@ The rules: every alert has an owner and a due time; **closing needs a reason cod
 | Ranked queue, one analyst | "Many inbound payers" and "rapid in and out" first | 900 ÷ 60 = 15 days |
 | Ranked queue, four analysts (three temporary) | Same | 900 ÷ 240 ≈ 4 days |
 
-Ranking alone gets the dangerous alerts reviewed seven times sooner. Extra people make it four times faster again. Neither closes an alert without a human reading it.
+Ranking alone gets the dangerous alerts reviewed seven times sooner. Extra people make it four times faster again. In both plans, a human reads every alert before it is closed.
 
-> **Boundary check:** SLA clocks expose a capacity problem; they don't solve it. If alerts arrive faster than analysts can close them, every clock breaches eventually. Measure arrivals against closures every week, and tune noisy rules (with replay and MLRO sign-off) before the backlog grows.
+> **Boundary check:** deadline clocks show that you lack people. They do not fix it. If alerts arrive faster than analysts close them, every deadline is missed in the end. Compare new alerts and closed alerts every week. Improve noisy rules (with a replay test and MLRO approval) before the list grows.
 
 **Edge cases and exceptions:**
 
-- **Merging alerts into a case.** The case's clock starts at the **earliest** alert's detection time, not when the case is opened. Otherwise merging becomes a way to reset the clock.
-- **The analyst is on leave.** Alerts assigned to an absent analyst keep ageing. Reassign automatically when an owner is unavailable.
+- **Joining alerts into a case.** The case clock starts when the **earliest** alert was found, not when the case is opened. Otherwise joining becomes a way to reset the clock.
+- **The analyst is on leave.** Alerts given to an absent analyst keep getting older. Give them to someone else automatically.
 
 #### SAR and STR filing
 
-If the MLRO concludes that activity is suspicious, the firm files a report with its country's **financial intelligence unit** (FIU):
+If the MLRO decides the activity is suspicious, the firm sends a report to its country's **financial intelligence unit** (FIU):
 
-- In the **US**, it's a **SAR** (suspicious activity report) filed with **FinCEN**. Banks generally have **30 calendar days** from initial detection to file, with some extensions where no suspect is identified. As a FinTech, you usually feed your partner bank's SAR process rather than filing yourself, unless you're a registered money services business.
-- In **India**, it's an **STR** (suspicious transaction report) to **FIU-IND**, under the PMLA rules. The rules set a short deadline, measured in working days from when the firm is satisfied that the activity is suspicious.
+- In the **US**, it is a **SAR** (suspicious activity report) sent to **FinCEN** (the US financial crime agency). Banks generally have **30 calendar days** from first detection to file. There are some extensions when no suspect is identified. A FinTech usually passes information into its partner bank's SAR process. It files itself only if it is a registered money services business.
+- In **India**, it is an **STR** (suspicious transaction report) sent to **FIU-IND**, under the PMLA rules (India's anti-money laundering law). The rules set a short deadline, counted in working days from when the firm is sure enough that the activity is suspicious.
 
-Both deadlines, the thresholds and who files depend on your licence and your contracts. Check the current rules and your partner bank agreement.
+Deadlines, limits and who files depend on your licence and your contracts. Check the current rules and your partner bank agreement.
 
-One rule is the same almost everywhere: **no tipping off**. You must not tell the customer, or anyone who might tell them, that a report is being considered or has been filed. That has a direct engineering consequence: SAR and STR records, and the fact that a case exists, must be **invisible to customer support tools**. A support agent who sees "under SAR review" on a screen can tip off by accident.
+One rule is almost the same everywhere: **no tipping off**. You must not tell the customer, or anyone who might tell them, that a report is being considered or has been sent. This affects engineering directly. SAR and STR records, and the fact that a case exists, must be **hidden from customer support tools**. A support agent who sees "under SAR review" on screen can tip off the customer by accident.
 
 **Edge cases and exceptions:**
 
-- **"Why is my account restricted?"** Support needs a neutral, scripted answer that is true and says nothing about a case, such as "we're completing a routine review".
-- **Data access requests.** A customer's request for a copy of their data under privacy law doesn't automatically include SAR or STR material; legal exemptions usually apply. Route these through compliance, and check the current rules with counsel.
+- **"Why is my account restricted?"** Support needs a neutral, prepared answer. It must be true and say nothing about a case, such as "we're completing a routine review".
+- **Data access requests.** A customer can ask for a copy of their data under privacy law. This does not automatically include SAR or STR material. Legal exceptions usually apply. Send these requests through compliance, and check the current rules with a lawyer.
 
 > **Mini-challenge:** a support engineer proposes adding a `has_open_case` flag to the customer profile API, "so agents stop promising instant unfreezes". What's wrong with it?
 
 <details><summary>Answer</summary>
 
-It makes case existence visible to every system and person who can read the customer profile, which is exactly the tipping-off risk. The support tool should get a neutral status ("restricted, routine review") from a compliance-owned service that reveals nothing more.
+It shows that a case exists to every system and person who can read the customer profile. That is exactly the tipping-off risk. The support tool should get only a neutral status ("restricted, routine review"). It should come from a service owned by compliance that shows nothing more.
 
 </details>
 
@@ -554,17 +657,24 @@ sequenceDiagram
   Note over A,ML: case visible only to the compliance role, never to support tools
 ```
 
-*The clock starts when the activity is detected, not when someone finally opens the alert. That's why queue age is a regulatory metric.*
+*The clock starts when the activity is detected, not when someone opens the alert. That is why queue age is something regulators care about.*
 
 ### Sanctions screening: the banned list
 
-**In plain English:** some people and companies are legally off-limits. You must check everyone you deal with, every payment's other side, and everyone again whenever the list changes.
+**In plain English:** the law bans dealing with some people and companies. You must check everyone you deal with, and the other side of every payment. You must check everyone again when the list changes.
 
-**Sanctions** are legal bans on dealing with named people, companies, vessels or whole regions. Unlike most AML rules, sanctions are close to **strict liability** in many countries: dealing with a listed party can be a breach even if you didn't know. That's why a stale list is a high finding.
+**Sanctions** are legal bans on dealing with named people, companies, ships or whole regions. Most AML rules look at what you knew. Sanctions in many countries are close to **strict liability** (you are guilty even if you did not know). That is why an old list is a high finding.
 
-ApexWealth screens against the lists that apply to its markets: the US Treasury's OFAC lists, the UN Security Council consolidated list, and the lists that India enforces, plus the EU and UK lists where the partner banks require them. Which lists bind you depends on your licences, your banks and your customers' countries. Check the current rules and your partner agreements.
+ApexWealth checks against the lists for its markets:
 
-You screen at three moments:
+- the US Treasury's OFAC lists;
+- the UN Security Council consolidated list;
+- the lists that India enforces;
+- the EU and UK lists, where the partner banks require them.
+
+Which lists apply to you depends on your licences, your banks and your customers' countries. Check the current rules and your partner agreements.
+
+You screen (check names against the lists) at three moments:
 
 | Moment | What you screen | Why |
 |---|---|---|
@@ -572,15 +682,15 @@ You screen at three moments:
 | **Each payment** | The counterparty name, bank and country | Don't move the money |
 | **Each list update** | The **whole customer base** against the changes | A customer who was clean yesterday may be listed today |
 
-The third is the one finding 5 missed. When a list changes, you re-screen everyone against the **delta** (the added and changed entries), not just new customers.
+Finding 5 missed the third one. When a list changes, you check everyone again against the **delta** (the new and changed entries), not only new customers.
 
-> **Boundary check:** name screening catches **listed** parties. It doesn't catch an unlisted company owned by listed people (the ownership rule in the KYB part of [KYC: the door](#fin-compliance/h-kyc-the-door)), or payments to a sanctioned **region** through an unlisted person. Those need ownership data and geographic checks, such as country of the counterparty's bank.
+> **Boundary check:** name screening catches **listed** parties. It does not catch an unlisted company owned by listed people (see the ownership rule in the KYB part of [KYC: the door](#fin-compliance/h-kyc-the-door)). It does not catch payments to a banned **region** through an unlisted person. Those need ownership data and location checks, such as the country of the other party's bank.
 
 #### Fuzzy name matching
 
-Names are messy. The same company can appear as "North Wind Marine Logistics Ltd", "NORTHWIND MARINE LOGISTIC LIMITED" or "North-Wind Marine Logistics". Exact matching misses all of these. **Fuzzy matching** normalises both sides and then scores how similar they are.
+Names are messy. One company can appear as "North Wind Marine Logistics Ltd", "NORTHWIND MARINE LOGISTIC LIMITED" or "North-Wind Marine Logistics". Exact matching misses all of these. **Fuzzy matching** first cleans both names into a standard form. Then it gives a score for how alike they are.
 
-A worked example with a fictional listed company:
+A worked example with a made-up listed company:
 
 | Step | Listed entry | Payment counterparty |
 |---|---|---|
@@ -591,33 +701,35 @@ A worked example with a fictional listed company:
 | Simple stemming (drop trailing S) | NORTHWIND MARINE LOGISTIC | NORTHWIND MARINE LOGISTIC |
 | Token-set score | **1.00** | |
 
-Before normalisation, a character-level comparison would score these well below a typical threshold. After it, they're identical. Real screening engines add more:
+Before cleaning, comparing letter by letter would score these well below a normal limit. After cleaning, they are the same. Real screening tools do more:
 
-- **Edit-distance scores** such as Jaro-Winkler, which reward shared prefixes and forgive transposed letters ("LOGSITIC").
+- **Edit-distance scores** (how many letter changes separate two words), such as Jaro-Winkler. These reward the same starting letters and forgive swapped letters ("LOGSITIC").
 - **Phonetic keys**, which match names that sound alike.
-- **Transliteration** across scripts, because one name written in Devanagari, Arabic or Cyrillic has several valid Latin spellings.
-- **Secondary identifiers**: date of birth, nationality, registration number, address. A strong name match with a different date of birth is usually a false positive.
+- **Transliteration** (writing a name in another alphabet). One name in Devanagari, Arabic or Cyrillic can have several correct Latin spellings.
+- **Secondary identifiers** (extra facts): date of birth, nationality, registration number, address. A strong name match with a different date of birth is usually a false positive.
 
-You set a **threshold** (for example 0.85, illustrative). Above it, the payment holds and an analyst reviews. A **good-guy list** records reviewed false positives ("customer 51,002 is not the listed person; different date of birth") so the same customer isn't held every day. Good-guy entries need an **expiry** and must be **re-reviewed when the matching list entry changes**, or they become a hole.
+You set a **threshold** (a score limit), for example 0.85 (illustrative). Above it, the payment waits and an analyst checks it. A **good-guy list** records false positives already reviewed, so the same customer is not held every day. For example: "customer 51,002 is not the listed person; different date of birth".
+
+Each good-guy entry needs an **expiry date**. It must be **reviewed again when the matching list entry changes**. Otherwise it becomes a hole.
 
 **Edge cases and exceptions:**
 
-- **Very common names** produce dozens of near-perfect hits a day. Secondary identifiers do the real work; without them, analysts drown and start clearing on autopilot, as in finding 2.
-- **Short names and single names** score high against too much. Some engines require a minimum token length or a second identifier before a hit counts.
+- **Very common names** give dozens of near-perfect matches a day. Extra facts do the real work. Without them, analysts are overloaded and start closing without thinking, as in finding 2.
+- **Short names and single names** score high against too many entries. Some tools need a minimum word length or a second fact before a match counts.
 
 > **Mini-challenge:** customer 51,002 is on the good-guy list against listed entry L-7781 because the dates of birth differ. Today's list update adds a second date of birth to L-7781 that matches the customer. What should happen?
 
 <details><summary>Answer</summary>
 
-The good-guy entry was tied to the **version** of L-7781 it was reviewed against, so the change invalidates it. The delta re-screen raises a high-priority alert, and payments hold until an analyst reviews it again. A good-guy list keyed only on customer ID would have waved them through.
+The good-guy entry was tied to the **version** of L-7781 that was reviewed. So the change cancels it. The re-check of new entries raises a high-priority alert. Payments wait until an analyst reviews it again. A good-guy list keyed only on customer ID would have let them through.
 
 </details>
 
-> **Interview tip:** when asked "how do you reduce sanctions false positives?", don't say "raise the threshold". Say "use secondary identifiers to discount matches, keep a good-guy list tied to the list entry version, and measure the miss rate with seeded test names before and after any change."
+> **Interview tip:** you may be asked "how do you reduce sanctions false positives?". Do not say "raise the threshold". Say "use secondary identifiers to discount matches, keep a good-guy list tied to the list entry version, and measure the miss rate with seeded test names before and after any change."
 
 #### List freshness: an SLA you can measure
 
-The fix for finding 5 is a **freshness SLA**, measured and enforced:
+The fix for finding 5 is a **freshness SLA** (a promise on how new the list must be), measured and enforced:
 
 ```mermaid
 sequenceDiagram
@@ -644,15 +756,19 @@ sequenceDiagram
   Note over S,MO: if age exceeds the SLA, onboarding and cross-border payouts fail closed
 ```
 
-*The loader can fail. What matters is that a failure pages someone and that a stale list stops risky activity instead of silently allowing it.*
+*The loader can fail. What matters is that a failure alerts a person. And an old list must stop risky activity, not quietly allow it.*
 
-Three controls removed finding 5. **Validation expects change**: "loaded 0 changes" after the publisher's timestamp moved is an error. **Freshness is a metric**: `active_list_age` is alerted on against an internal SLA agreed with the MLRO and the partner bank. **Stale means closed**: Vishwanath signed off that risky activity stops rather than runs blind.
+Three controls removed finding 5.
+
+- **Validation expects change**: if the publisher's timestamp moved but we "loaded 0 changes", that is an error.
+- **Freshness is a metric**: the system raises an alert on `active_list_age`, against an internal limit agreed with the MLRO and the partner bank.
+- **Stale means closed**: Vishwanath agreed that risky activity stops rather than runs without a current list.
 
 > **Mini-challenge:** the publisher posts nothing for three days because nothing changed. Does "validation expects change" page someone?
 
 <details><summary>Answer</summary>
 
-No. The rule is "zero changes **after the publisher's timestamp moved** is an error". If the timestamp hasn't moved, zero changes is correct, and the list is still fresh because freshness measures when you last **checked** successfully, not when the list last changed. Confusing the two would page on-call every quiet weekend.
+No. The rule is "zero changes **after the publisher's timestamp moved** is an error". If the timestamp has not moved, zero changes is correct. The list is still fresh, because freshness measures when you last **checked** successfully, not when the list last changed. Mixing these up would wake the on-call engineer every quiet weekend.
 
 </details>
 
@@ -669,9 +785,9 @@ No. The rule is "zero changes **after the publisher's timestamp moved** is an er
 
 #### Velocity checks
 
-**In plain English:** fraud usually happens fast and repeatedly. Counting how often something happens in a short window catches it before the money has gone.
+**In plain English:** fraud usually happens fast and many times. Count how often something happens in a short time. Then you can catch it before the money is gone.
 
-A **velocity check** counts or sums events per key over a time window. It's the bar staff noticing the 30 drinks. Typical keys and windows:
+A **velocity check** (a speed check) counts or adds up events for one key over a time window. It is like the bar staff noticing the 30 drinks. Common keys and windows:
 
 | Key | Window | Example rule (illustrative) |
 |---|---|---|
@@ -690,16 +806,16 @@ A worked example: a fraudster with a stolen phone signs in to customer D's accou
 | 23:44 | P2P $480 to new payee | Customer's 90-day average daily outbound is $35 | Risk +250, total 650 → **step-up** |
 | 23:44 | Step-up challenge fails | | **Decline**, freeze outbound, notify the customer by another channel |
 
-> **Boundary check:** velocity rules catch the clumsy and the hurried. A patient fraudster who waits a day between steps stays under every window. Pair short windows with longer behavioural baselines, and accept that some fraud will only be found afterwards.
+> **Boundary check:** velocity rules catch careless and hurried criminals. A patient fraudster who waits a day between steps stays under every window. Use short windows together with longer records of normal behaviour. Accept that you will find some fraud only afterwards.
 
 **Edge cases and exceptions:**
 
-- **Shared devices.** A family using one tablet for three cards looks like card testing. Allow-list known households after review, rather than raising the threshold for everyone.
-- **The velocity store is down.** If Redis can't answer, decide per action: fail closed for outbound instant payments above a small amount, fail open for small inbound top-ups. Write the choice down; don't let a timeout decide it.
+- **Shared devices.** A family using one tablet for three cards looks like card testing. After review, put known households on an allow list. Do not raise the limit for everyone.
+- **The velocity store is down.** If Redis (a fast in-memory store) cannot answer, decide for each action. Block (fail closed) outgoing instant payments above a small amount. Allow (fail open) small incoming top-ups. Write this choice down. Do not let a timeout decide it.
 
 #### Scoring and decision bands
 
-A **risk score** adds evidence together, from rules, velocity counters and (later) a model, into one number. Decision bands turn the number into an action:
+A **risk score** adds up evidence from rules, velocity counters and (later) a model into one number. Decision bands (score ranges) turn the number into an action:
 
 | Score (illustrative, 0–1000) | Action |
 |---|---|
@@ -708,33 +824,39 @@ A **risk score** adds evidence together, from rules, velocity counters and (late
 | 700–899 | Decline and ask the customer to contact support |
 | 900+ | Decline, freeze, open a fraud case |
 
-Every score must carry **reason codes**: "NEW_DEVICE", "NEW_PAYEE_5MIN", "AMOUNT_13X_AVG". Reason codes are how an analyst understands the decision, how a customer complaint is answered, and how you prove the model isn't deciding on something it shouldn't (see [explainability](#fin-compliance/h-explainability-every-decision-can-be-replayed) below).
+Every score must have **reason codes**, such as "NEW_DEVICE", "NEW_PAYEE_5MIN" and "AMOUNT_13X_AVG". Reason codes help an analyst understand the decision. They help you answer a customer complaint. They also prove the model is not using something it should not (see [explainability](#fin-compliance/h-explainability-every-decision-can-be-replayed) below).
 
-In India, the RBI's **Authentication Mechanisms for Digital Payment Transactions Directions, 2025** apply from **1 April 2026**: every domestic digital payment needs two distinct authentication factors, and one must be dynamic for payments that aren't card-present. SMS OTP is still allowed. Risk-based step-up has to fit inside that floor, not replace it.
+In India, the RBI's **Authentication Mechanisms for Digital Payment Transactions Directions, 2025** apply from **1 April 2026**. Every domestic digital payment needs two different authentication factors (proofs that it is you). For payments without the physical card, one must be dynamic (new each time). SMS OTP is still allowed. A risk-based extra check must sit on top of this minimum, not replace it.
 
 > **Mini-challenge:** customer D's three signals add up to 650. If the amount signal had been worth 300 instead of 250, what would the band table do, and is that what you want?
 
 <details><summary>Answer</summary>
 
-The total would be 700, which lands in "Decline and ask the customer to contact support". The legitimate customer who just bought a new phone would be declined without a chance to prove it's them. That's why band edges are tested against replayed history before release, with the trade-off between fraud caught and good customers blocked written down.
+The total would be 700. That is in "Decline and ask the customer to contact support". A real customer with a new phone would be refused with no chance to prove who they are. That is why you test the band limits on past data before release. Write down the trade-off between fraud caught and good customers blocked.
 
 </details>
 
-> **Aha!** Fraud and AML should share **one event stream and one feature store**, but keep **separate decision owners and queues**. A mule account is often first spotted by fraud signals (many new payers) and confirmed by AML analysis (pass-through ratio). If the two teams can't see each other's alerts on the same customer, the launderer walks through the gap.
+> **Aha!** Fraud and AML should share **one event stream and one feature store** (a shared store of signals), but keep **separate decision owners and queues**. Fraud signals often spot a mule account first (many new payers). AML analysis then confirms it (pass-through ratio). If the two teams cannot see each other's alerts on a customer, the launderer slips between them.
 
 ### PCI DSS scope reduction: never touch the card number
 
-**The everyday analogy:** a jeweller's courier who never opens the box. If you never touch the diamonds, nobody can blame you for a missing one, and you don't need the vault. Where the analogy breaks: you still hand over the box, so the hand-off (the page that hosts the card fields) has to be protected too.
+**The everyday example:** a jeweller's courier (delivery person) who never opens the box. If you never touch the diamonds, nobody can blame you for a missing one, and you do not need a safe. Where this comparison fails: you still hand over the box. So the hand-over point (the page that holds the card fields) must be protected too.
 
-**PCI DSS** is the card industry's security standard. Its scope is every system that **stores, processes or transmits** cardholder data, plus every system that can affect their security. The cheapest PCI programme is the one with the smallest scope, and the way to shrink scope is to make sure card numbers never reach your systems.
+**PCI DSS** is the card industry's security standard. Its scope is every system that **stores, processes or transmits** cardholder data, plus every system that can affect their security. A smaller scope makes PCI much cheaper. To make it smaller, make sure card numbers never reach your systems.
 
-The fact base for 2026:
+The facts for 2026:
 
 - **v4.0.1** (published 11 June 2024) is the only active version; **v4.0 retired on 31 December 2024**.
 - **51 of the 64 new requirements were future-dated** and became **mandatory on 31 March 2025**.
-- PCI SSC's guidance named requirements **6.4.3** (scripts on payment pages), **11.6.1** (detecting changes to payment pages) and **12.3.1** (targeted risk analysis) as examples relevant to merchants filling in **SAQ A**. The eligibility wording of SAQ A has changed since, so check the current SAQ before assuming which requirements apply to you.
+- PCI SSC (the body that owns the standard) gave guidance for merchants filling in **SAQ A** (a short self-check form). It named requirements **6.4.3** (scripts on payment pages), **11.6.1** (detecting changes to payment pages) and **12.3.1** (targeted risk analysis) as relevant examples. The rules for who can use SAQ A have changed since. So check the current SAQ before you assume which requirements apply to you.
 
-The full scope-reduction method is in the security track's [Q55 answer](#sec-interview-tier3/h-q55-the-pci-dss-assessment-is-in-five-months-vaultpay-s-whole-azure-estate-is-currently-considered-in-scope-how-do-you-reduce-pci-scope). In one paragraph: put card entry in the processor's **hosted fields** (iframes served from the processor's domain), so the PAN goes from the customer's browser straight to the processor; your API receives only a **token**; and the processor's **vault** holds the PAN. Your systems are then mostly out of the cardholder data environment, though the page that hosts the iframe still matters for script integrity.
+The full method is in the security track's [Q55 answer](#sec-interview-tier3/h-q55-the-pci-dss-assessment-is-in-five-months-vaultpay-s-whole-azure-estate-is-currently-considered-in-scope-how-do-you-reduce-pci-scope). In short:
+
+- Put card entry in the payment processor's **hosted fields** (small frames served from the processor's website). The PAN then goes from the customer's browser straight to the processor.
+- Your API receives only a **token**.
+- The processor's **vault** (secure store) holds the PAN.
+
+Your systems are then mostly outside the card data environment. The page that holds the frame still matters, because its scripts must be safe.
 
 ```mermaid
 flowchart LR
@@ -762,42 +884,42 @@ flowchart LR
   API -.->|"logs, never PAN"| LA
 ```
 
-*The PAN takes one path, from the iframe to the vault. Every ApexWealth box sees a token, the last four digits and the card brand.*
+*The PAN takes one path, from the frame to the vault. Every ApexWealth box sees only a token, the last four digits and the card brand.*
 
 The fixes for finding 3, in order:
 
-1. **Stop the inflow.** Move card entry to hosted fields. The top-up API's request schema no longer has a `cardNumber` field; a request containing a 13–19 digit string that passes the Luhn check is rejected at the gateway.
-2. **Redact at the source.** A log processor in every service scans structured log fields for PAN patterns plus a Luhn check and masks them before they leave the process. That's a safety net, not the control.
-3. **Purge and prove.** Purge the affected Log Analytics data and exported copies, using the service's data-purge capability (check the current docs for how purge works and how long it takes), and keep the evidence.
-4. **Detect.** A scheduled query scans new log data for PAN-shaped strings and pages security if one appears.
+1. **Stop card numbers coming in.** Move card entry to hosted fields. The top-up API no longer has a `cardNumber` field. The gateway rejects any request with a 13–19 digit string that passes the Luhn check (a test for a valid card number).
+2. **Hide them at the source.** In every service, a log processor checks structured log fields for card number patterns plus a Luhn check. It masks (hides) them before they leave the process. This is a safety net, not the main control.
+3. **Delete and prove.** Delete the affected Log Analytics data and exported copies with the service's data-purge feature. Check the current docs for how purge works and how long it takes. Keep the evidence.
+4. **Detect.** A timed query searches new log data for strings that look like card numbers. It alerts the security team if one appears.
 
-> **Boundary check:** hosted fields keep card numbers out of the **payment path**. They do nothing about the other ways a card number can reach you: a customer typing it into support chat, a screenshot attached to a ticket, or a call recording. Those channels need their own masking and detection.
+> **Boundary check:** hosted fields keep card numbers out of the **payment path**. They do nothing about other ways a card number can reach you. A customer may type it into support chat, attach a screenshot to a ticket, or say it on a recorded call. Those channels need their own masking and detection.
 
 **Edge cases and exceptions:**
 
-- **Free-text fields.** Customers paste card numbers into "reason for payment" or chat boxes. Run the same Luhn-based masking on every free-text input, not just on logs.
-- **Error messages from providers.** Some upstream errors echo the request. Log provider responses through the same redaction, or the processor's error becomes your PCI scope.
+- **Free-text boxes.** Customers paste card numbers into "reason for payment" or chat boxes. Use the same Luhn-based masking on every free-text input, not only on logs.
+- **Error messages from providers.** Some error replies repeat your request. Pass provider responses through the same masking. Otherwise the processor's error brings you into PCI scope.
 
 > **Mini-challenge:** after the fix, the scheduled scan finds one PAN-shaped string in Log Analytics. It came from the support chat service. Which control failed, and which worked?
 
 <details><summary>Answer</summary>
 
-The masking in the chat service failed, or never existed: card entry moved to hosted fields, but chat was another inflow. Detection worked, which is why it's step 4. Treat it as an incident: purge, find the inflow, add masking at the source, and widen the scan to every service that accepts free text.
+The masking in the chat service failed, or did not exist. Card entry moved to hosted fields, but chat was another way in. Detection worked, which is why it is step 4. Treat it as an incident: delete the data, find the way in, add masking at the source, and scan every service that accepts free text.
 
 </details>
 
 ### India: RBI card-on-file tokenisation
 
-India went further than PCI DSS. Under the RBI's **card-on-file tokenisation (CoFT)** rules, **only card issuers and card networks may store card-on-file data**. Merchants and payment aggregators had to **purge stored card data**, and the final deadline was **30 September 2022**, after several extensions from 1 January 2022.
+India went further than PCI DSS. The RBI (India's central bank) has **card-on-file tokenisation (CoFT)** rules. "Card-on-file" means a saved card. **Only card issuers and card networks may store saved card data**. Merchants and payment aggregators (companies that collect payments for merchants) had to **delete stored card data**. The final deadline was **30 September 2022**, after several extensions from 1 January 2022.
 
 What replaced stored cards:
 
-- A **token** that is specific to **the card plus the merchant**. A token issued for ApexWealth is useless at any other merchant.
+- A **token** that works only for **one card at one merchant**. A token made for ApexWealth is useless anywhere else.
 - **Token service providers** are the card networks or, where allowed, the card issuers.
 - Since **20 December 2023**, the RBI also allows **issuer-level CoFT**, where the issuer tokenises directly.
 - The customer must give explicit consent to tokenise, with additional authentication.
 
-Merchants commonly keep the last four digits and the issuer name so customers can recognise their saved cards; check the current RBI circulars for exactly what may be kept.
+Merchants often keep the last four digits and the issuer's name, so customers can recognise saved cards. Check the current RBI circulars (official notices) for exactly what you may keep.
 
 ```mermaid
 sequenceDiagram
@@ -819,54 +941,54 @@ sequenceDiagram
   Note over A,TSP: later payments send the token plus a cryptogram, never the card number
 ```
 
-*The design that satisfies PCI DSS scope reduction in the US is almost the same design that RBI CoFT makes mandatory in India. Build it once.*
+*The design that reduces PCI DSS scope in the US is almost the same as the design RBI CoFT requires in India. Build it once.*
 
 **Edge cases and exceptions:**
 
-- **The customer declines to tokenise.** They can still pay, but must enter the card each time (a guest checkout). Never fall back to storing the card yourself "just for this customer".
-- **The card is reissued or expires.** The token is updated by the network or issuer in most cases; if a payment with an old token fails, ask the customer to re-add the card rather than retrying blindly.
+- **The customer says no to a token.** They can still pay, but must type the card each time (a guest checkout). Never store the card yourself "just for this customer".
+- **The card is replaced or expires.** In most cases the network or issuer updates the token. If a payment with an old token fails, ask the customer to add the card again. Do not just retry.
 
 ### WORM audit logs: the tape nobody can rewind
 
-**In plain English:** a trustworthy audit trail needs two things: storage that refuses to let anyone change a record, and a way for an outsider to check that nothing was changed anyway.
+**In plain English:** a trustworthy audit trail needs two things. First, storage that lets nobody change a record. Second, a way for an outsider to check that nothing was changed.
 
-Finding 4 asked: "can you prove nobody changed this record?" There are two different properties hiding in that question:
+Finding 4 asked: "can you prove nobody changed this record?" That question contains two different properties:
 
 | Property | Meaning | Analogy |
 |---|---|---|
 | **Immutable** (WORM) | The storage refuses to change or delete the record until a date | A bound book written in ink, kept in a safe with a time lock |
 | **Tamper-evident** | Any change, even by someone who bypasses the storage, is detectable | Numbered pages, each page signed with a fingerprint of the previous one |
 
-You want both. Immutability stops the support engineer from editing the row. Tamper-evidence lets an auditor *verify* that no row was edited, inserted or removed, without trusting you.
+You want both. Immutability stops the support engineer from editing the row. Tamper-evidence (any change shows) lets an auditor *check* that no row was edited, added or removed, without having to trust you.
 
 #### Immutable Blob Storage
 
-Azure **immutable storage for Blob Storage** gives you WORM with two policy types:
+Azure **immutable storage for Blob Storage** (Blob Storage is Azure's file store) gives you WORM with two policy types:
 
-- **Time-based retention.** Data stays WORM for a set period, from **1 to 146,000 days**. A policy starts **unlocked**, which is for **testing only**. Once **locked**, it can be **extended but not shortened or deleted**, and a container-level policy allows **at most 5 extensions**. A policy **must be locked** to be compliant with **SEC 17a-4(f)**.
-- **Legal hold.** Data stays WORM **until the hold is explicitly cleared**. Use it when the retention period isn't known, for example during litigation or an investigation. Container-level holds need **tags** that name the reason.
+- **Time-based retention.** Data stays WORM for a set period, from **1 to 146,000 days**. A policy starts **unlocked**, which is for **testing only**. Once **locked**, you can **extend it but not shorten or delete it**. A container-level policy (a container is a folder of files) allows **at most 5 extensions**. A policy **must be locked** to meet **SEC 17a-4(f)** (a US record-keeping rule).
+- **Legal hold.** Data stays WORM **until someone clears the hold**. Use it when you do not know how long to keep the data, for example during a court case or an investigation. Container-level holds need **tags** that name the reason.
 
-Policies apply at **container level** or **version level**; version-level WORM needs **blob versioning** turned on.
+Policies apply at **container level** or **version level**. Version-level WORM needs **blob versioning** (keeping old versions) turned on.
 
-On the regulatory side, **Cohasset Associates** assessed Azure immutable storage against **SEC 17a-4(f), FINRA 4511 and CFTC 1.31(c)-(d)**, and the report is in the Microsoft Service Trust Center. Read that carefully: it says the **storage** can meet the storage requirements of those rules when configured correctly. Rule 17a-4 has requirements beyond storage, covering things such as indexing, regulator access and third-party arrangements, and those are your firm's job. Check the current rule text with counsel.
+**Cohasset Associates** (an outside assessor) checked Azure immutable storage against **SEC 17a-4(f), FINRA 4511 and CFTC 1.31(c)-(d)**. The report is in the Microsoft Service Trust Center. Read it carefully. It says the **storage** can meet the storage rules when you set it up correctly. Rule 17a-4 also requires more than storage, such as indexing, access for regulators and third-party arrangements. Your firm must do those. Check the current rule text with a lawyer.
 
-Does SEC 17a-4 even apply to ApexWealth? Not in year 1: it applies to **broker-dealers**, and ApexWealth becomes one only in year 3 when it launches trading ([Chapter 7](#fin-trading-anatomy)). In year 1 the drivers are the partner bank's contract and the record-keeping rules for KYC and transactions. You build on locked WORM anyway, because migrating seven years of audit history later is far harder than choosing the right container now.
+Does SEC 17a-4 even apply to ApexWealth? Not in year 1. It applies to **broker-dealers** (firms that buy and sell investments for others). ApexWealth becomes one only in year 3, when it starts trading ([Chapter 7](#fin-trading-anatomy)). In year 1, the reasons are the partner bank's contract and the record rules for KYC and transactions. You still build on locked WORM now. Moving seven years of audit history later is much harder than choosing the right container today.
 
-> **Watch out!** A locked retention policy **cannot be shortened or deleted**, even by Microsoft support, and the storage account can't be deleted while it holds protected data. Lock a 10-year policy on a container full of test data and you're paying for that test data for 10 years. Test with unlocked policies on a separate container; lock only through a reviewed infrastructure change.
+> **Watch out!** A locked retention policy **cannot be shortened or deleted**, even by Microsoft support. You also cannot delete the storage account while it holds protected data. If you lock a 10-year policy on a container of test data, you pay to store that test data for 10 years. Test with unlocked policies on a separate container. Lock only through a reviewed infrastructure change.
 
 **Edge cases and exceptions:**
 
-- **Extending, not shortening.** If the partner bank later asks for 10 years instead of 7, extend the locked policy (it counts towards the five extensions). If it asks for 5, you can't shorten; the data stays until its 7 years are up.
-- **Legal hold and time-based together.** A blob under both stays WORM until **both** have released it. Deleting the hold early doesn't free data whose retention period hasn't ended.
-- **Append blobs.** `allowProtectedAppendWrites` lets new blocks be appended to a protected append blob. It suits a live segment file, but turn it off for finished segments so they're fully sealed.
+- **Extend, never shorten.** The partner bank may later ask for 10 years instead of 7. Then extend the locked policy (this uses one of the five extensions). If it asks for 5, you cannot shorten. The data stays until its 7 years end.
+- **Legal hold and time-based together.** A file under both stays WORM until **both** release it. Removing the hold early does not free data whose retention period has not ended.
+- **Append blobs** (files you can only add to). `allowProtectedAppendWrites` lets you add new blocks to a protected append blob. It suits a file still being written. Turn it off for finished files so they are fully sealed.
 
 #### Hash chains: making tampering evident
 
-Immutable storage stops changes through the storage API. A **hash chain** catches anything else, including someone who copies the data, edits it and swaps it back.
+Immutable storage stops changes through the storage API. A **hash chain** catches everything else. For example, someone copies the data, edits it and puts it back.
 
-**The everyday analogy:** wax seals on a bundle of letters, where each seal is pressed over the edge of the previous letter as well as its own. Open one letter and the seal on the next one breaks too. The anchor is a photograph of the last seal, kept by a notary across town.
+**The everyday example:** wax seals on a bundle of letters. Each seal also covers the edge of the letter before. Open one letter, and the seal on the next one breaks too. The anchor is a photo of the last seal, kept by a lawyer across town.
 
-Each audit event carries the **hash of the previous event**. Change one event and its hash changes, which breaks the link from the next event, and every one after it. To stop an attacker recomputing the whole chain, you periodically **anchor** the latest hash somewhere they can't reach, and that's where Azure confidential ledger comes in.
+A **hash** is a short fingerprint calculated from data. Each audit event stores the **hash of the previous event**. Change one event and its hash changes. That breaks the link from the next event, and every one after it. An attacker could calculate the whole chain again. To stop this, you regularly **anchor** (save a copy of) the latest hash where they cannot reach it. Azure confidential ledger is that place.
 
 ```mermaid
 flowchart LR
@@ -883,55 +1005,74 @@ flowchart LR
   E4 -.->|"hourly segments"| BLOB
 ```
 
-*Editing event 1042 changes its hash, so event 1043's "prev hash" no longer matches. Recomputing the chain to hide it would still disagree with the anchor in the confidential ledger.*
+*Editing event 1042 changes its hash, so event 1043's "prev hash" no longer matches. Even if someone recalculates the chain to hide it, it will not match the anchor in the confidential ledger.*
 
-> **Boundary check:** a hash chain proves that what you have is what was written; it doesn't prove that what was written was true. And it only protects events **up to the last anchor**: anything written in the five minutes since can still be quietly rewritten. Shorten the anchor interval for the records that matter most.
+> **Boundary check:** a hash chain proves that what you have is what was written. It does not prove that what was written was true. It also only protects events **up to the last anchor**. Anything written in the five minutes since can still be changed without anyone seeing. Use a shorter anchor interval for the most important records.
 
 **Edge cases and exceptions:**
 
-- **The tail is deleted.** Remove events 1043 and 1044 and the rest of the chain still links perfectly. Only the anchor ("the head was 1044") reveals it, so verification must check that the chain **reaches** the anchored sequence, as the [`Verify` method](#fin-compliance/h-3-a-hash-chained-audit-event) below does.
-- **Two writers.** If two processes append at once, both read event 1044 as the previous one and fork the chain. Use a single-writer lease per chain, or one chain per partition.
-- **Canonical form drifts.** A serializer upgrade that reorders properties, or a culture-specific date format, changes every recomputed hash. Pin the format and test it against stored events in CI.
+- **The end is deleted.** Remove events 1043 and 1044 and the rest of the chain still links correctly. Only the anchor ("the head was 1044") shows it. So the check must confirm that the chain **reaches** the anchored number, as the [`Verify` method](#fin-compliance/h-3-a-hash-chained-audit-event) below does.
+- **Two writers.** If two processes add at the same time, both read event 1044 as the previous one, and the chain splits in two. Give one writer at a time a lock (a lease) for each chain, or use one chain per partition (slice of data).
+- **The standard format changes.** A library upgrade may reorder properties, or a local date format may differ. Then every recalculated hash changes. Fix the format and test it against stored events in CI (the automatic build checks).
 
 > **Mini-challenge:** someone with database access deletes events 1043 and 1044 and nothing else. The anchor in the confidential ledger says head 1044. What does verification report?
 
 <details><summary>Answer</summary>
 
-Events 1 to 1042 still link correctly, so a check that only follows the links passes. The check that the chain reaches the anchored head fails, and `Verify` returns 1043, the first missing sequence number. Because the table is an append-only ledger table, the deletion itself would also be blocked or show up as a digest mismatch, so this is the belt behind the braces.
+Events 1 to 1042 still link correctly, so a check that only follows the links passes. The check that the chain reaches the anchored head fails. `Verify` returns 1043, the first missing number. The table is an append-only ledger table, so the deletion would also be blocked or show up as a digest mismatch. This is a second layer of safety.
 
 </details>
 
 #### Azure confidential ledger and Azure SQL ledger
 
-These two services sound alike and do different jobs.
+These two services have similar names but do different jobs.
 
-**Azure confidential ledger** (ACL) is a managed, **append-only, tamper-evident** store. It runs only inside hardware trusted execution environments (AMD SEV-SNP) on the **Confidential Consortium Framework**, with three or more nodes kept consistent by consensus. Every write gets a **Merkle-tree receipt** that a third party can verify. Ledgers are **private** (encrypted) or **public** (plaintext); the default is public and the type **can't be changed later**. Users authenticate with Entra ID or certificates. Records can be grouped by **collection ID**. Deleting a ledger is a **hard delete**. Microsoft Learn now describes ACL as a workload of "Confidential Computing Ledger". The older **Azure Managed CCF** service **retired on 22 November 2024**, with customers pointed to ACL, so don't design on Managed CCF.
+**Azure confidential ledger** (ACL) is a managed (Microsoft runs it), **append-only, tamper-evident** store.
 
-**Azure SQL Database ledger** adds tamper-evidence to ordinary relational tables:
+- It runs only inside secure hardware (trusted execution environments, AMD SEV-SNP) on the **Confidential Consortium Framework**.
+- It uses three or more nodes (servers) that agree with each other (consensus).
+- Every write gets a **Merkle-tree receipt** (a proof built from hashes) that another party can check.
+- Ledgers are **private** (encrypted) or **public** (plain text). The default is public, and you **cannot change the type later**.
+- Users sign in with Entra ID or certificates.
+- Records can be grouped by **collection ID**.
+- Deleting a ledger is a **hard delete** (gone for good).
+- Microsoft Learn now describes ACL as a workload of "Confidential Computing Ledger".
+- The older **Azure Managed CCF** service **retired on 22 November 2024**, and Microsoft told customers to use ACL. So do not design on Managed CCF.
+
+**Azure SQL Database ledger** adds tamper-evidence to normal database tables:
 
 - **Updatable ledger tables** allow UPDATE and DELETE, and keep every prior version in a history table.
 - **Append-only ledger tables** allow only INSERT.
-- The database hashes transactions into blocks. The hash of the latest block is the **database digest**. **Automatic digest storage** writes digests to immutable Blob Storage (container `sqldbledgerdigests`) or to Azure confidential ledger.
-- **Verification** recomputes the hashes and compares them with the stored digests; any mismatch fails verification.
+- The database turns transactions into hashed blocks. The hash of the latest block is the **database digest**. **Automatic digest storage** writes digests to immutable Blob Storage (container `sqldbledgerdigests`) or to Azure confidential ledger.
+- **Verification** calculates the hashes again and compares them with the stored digests. Any difference makes it fail.
 
 | Need | Use | Why |
 |---|---|---|
 | Audit events you query with SQL, joined to cases | **Azure SQL append-only ledger table** | Relational queries, plus tamper-evidence through digests |
-| A small, high-value record a third party must verify without trusting you | **Azure confidential ledger** | Receipts, TEEs, consensus; you can hand an auditor a receipt |
-| Long-term WORM archive for 5 to 10 years | **Immutable Blob Storage, locked** | Cheap, assessed for SEC 17a-4(f), lifecycle-friendly |
+| A small, important record that another party must check without trusting you | **Azure confidential ledger** | Receipts, secure hardware (TEEs), consensus. You can give an auditor a receipt. |
+| Long-term WORM archive for 5 to 10 years | **Immutable Blob Storage, locked** | Cheap, assessed for SEC 17a-4(f), works with automatic lifecycle rules |
 | The money ledger itself | Covered in [Chapter 2](#fin-ledger) | Double-entry rules matter more than the storage |
 
-ApexWealth uses all three: audit events go into an **append-only ledger table**, SQL digests go **automatically to ACL**, the hash-chain head is **anchored in ACL** every five minutes, and hourly segments are exported to a **locked immutable container** for the long tail.
+ApexWealth uses all three:
 
-> **Boundary check:** tamper-**evident** is not tamper-**proof**. A determined administrator may still be able to damage or drop data; what they can't do is hide it from verification against digests stored elsewhere. So verification has to run on a schedule and its failures have to page someone, or the evidence sits unread.
+- audit events go into an **append-only ledger table**;
+- SQL digests go **automatically to ACL**;
+- the latest hash of the chain is **anchored in ACL** every five minutes;
+- hourly files are copied to a **locked immutable container** for long-term keeping.
+
+> **Boundary check:** tamper-**evident** is not tamper-**proof**. A determined administrator may still damage or delete data. But they cannot hide it from a check against digests stored elsewhere. So the check must run on a schedule, and a failure must alert a person. Otherwise nobody reads the evidence.
 
 ### Data retention: keep what the law needs, and no more
 
-**In plain English:** some records you must keep for years, some you must delete as soon as you can, and a few you must never keep at all. Each record type gets its own clock.
+**In plain English:** you must keep some records for years. You must delete others as soon as you can. You must never keep a few at all. Each record type has its own clock.
 
-**The everyday analogy:** a hospital records room. Patient notes stay for a long, fixed period by law; the visitor sign-in book is shredded every month; and some things, like a patient's bank PIN, should never have been written down. Where the analogy breaks: in a hospital the paper is in one room. Your data is in databases, logs, backups and analytics copies, and each copy needs the same clock.
+**The everyday example:** a hospital records room. The law says patient notes stay for a long, fixed time. The visitor book is shredded every month. Some things, like a patient's bank PIN, should never have been written down. Where this comparison fails: a hospital keeps paper in one room. Your data is in databases, logs, backups and analytics copies. Each copy needs the same clock.
 
-Retention cuts both ways. Regulators require you to **keep** KYC and transaction records for years. Privacy law requires you to **not keep** personal data longer than needed. Card rules require you to **never keep** some data at all.
+Retention (how long you keep data) has rules in both directions:
+
+- regulators require you to **keep** KYC and transaction records for years;
+- privacy law requires you to **not keep** personal data longer than needed;
+- card rules require you to **never keep** some data at all.
 
 | Record | Typical driver | Illustrative period | Storage |
 |---|---|---|---|
@@ -959,33 +1100,39 @@ gantt
     Debug logs, rolling 30 days :dbg, 2003-05, 2003-06
 ```
 
-*Retention is per record type, and the clock often starts at account closure, not at creation. "Delete the customer" is a set of different jobs on different dates.*
+*Retention is set for each record type. The clock often starts when the account closes, not when it opens. "Delete the customer" is really several jobs on different dates.*
 
-When a customer asks to be forgotten, the legal obligation to keep AML records usually wins for those records, and you delete or anonymise everything else. India's **Digital Personal Data Protection Act, 2023** and its rules, and GDPR for any EU customers, shape this; check the current rules with counsel. Two techniques make this workable:
+A customer may ask to be forgotten. The legal duty to keep AML records usually wins for those records. You delete or anonymise (remove the name from) everything else. India's **Digital Personal Data Protection Act, 2023** and its rules affect this, and so does GDPR for any EU customers. Check the current rules with a lawyer. Two techniques make this practical:
 
-- **Crypto-shredding** for data you may delete: encrypt each customer's optional personal data with a per-customer key in Key Vault or Managed HSM, and delete the key to make the data unreadable everywhere, including backups.
-- **Legal hold overrides deletion.** If a case or litigation is open, the legal hold tag on the container stops the lifecycle policy from deleting anything until the hold is cleared.
+- **Crypto-shredding** (deleting the key) for data you may delete. Encrypt each customer's optional personal data with their own key in Key Vault or Managed HSM (secure key stores). Delete the key, and the data cannot be read anywhere, including in backups.
+- **Legal hold beats deletion.** If a case or court action is open, the legal hold tag on the container stops the automatic cleanup from deleting anything until the hold is cleared.
 
 **Edge cases and exceptions:**
 
-- **Backups.** A deleted record lives on in last month's backup. Crypto-shredding handles this for optional data; for the rest, document the backup retention so "deleted" has an honest end date.
-- **Analytics copies.** Data copied into a warehouse or a Log Analytics workspace needs the same retention as its source. Tag copies with their source record type so lifecycle jobs can find them.
+- **Backups.** A deleted record stays in last month's backup. Crypto-shredding solves this for optional data. For the rest, write down how long backups are kept, so "deleted" has an honest end date.
+- **Analytics copies.** Data copied to a data warehouse or a Log Analytics workspace needs the same retention as its source. Label copies with the source record type, so cleanup jobs can find them.
 
 > **Mini-challenge:** the customer in the retention chart closes their account in year 3, month 6, and asks for everything to be deleted. What goes now, and what stays?
 
 <details><summary>Answer</summary>
 
-The marketing profile goes now, and debug logs roll off within 30 days. KYC evidence and transaction records stay until 5 years after closure, and audit events until 7 years. If an AML case or a legal hold is open, those records stay until the hold is cleared, even past their date. The customer gets an answer that says which is which and why.
+The marketing profile is deleted now. Debug logs disappear within 30 days. KYC evidence and transaction records stay until 5 years after closure, and audit events until 7 years. If an AML case or a legal hold is open, those records stay until the hold is cleared, even past their date. The customer gets an answer that explains what stays, what goes and why.
 
 </details>
 
-> 🔗 **Deep dive:** privacy-by-design questions (lawful basis, DPIAs) are in [Privacy by design](#ea-data-ai/h-privacy-by-design-lawful-basis-dpias-and-the-right-questions), and deleting personal data from an append-only event log is in [GDPR in an append-only world](#messaging-kafka/h-gdpr-in-an-append-only-world).
+> 🔗 **Deep dive:** privacy-by-design questions (lawful basis, DPIAs) are in [Privacy by design](#ea-data-ai/h-privacy-by-design-lawful-basis-dpias-and-the-right-questions). Deleting personal data from an event log you can only add to is in [GDPR in an append-only world](#messaging-kafka/h-gdpr-in-an-append-only-world).
 
 ### Explainability: every decision can be replayed
 
-Six months after a decision, someone will ask why. An examiner asks why a $38,200 structuring pattern didn't alert. A customer asks why their payout was held. A partner bank asks why an account was approved at T2. "The system decided" is not an answer.
+Six months after a decision, someone will ask why.
 
-A **decision record** answers it. Every automated or human decision that affects money or a customer writes one:
+- An examiner asks why a $38,200 structuring pattern did not raise an alert.
+- A customer asks why their payment was held.
+- A partner bank asks why an account was approved at T2.
+
+"The system decided" is not an answer.
+
+A **decision record** answers it. Every decision that affects money or a customer, by a machine or a human, writes one:
 
 ```json
 {
@@ -1004,30 +1151,34 @@ A **decision record** answers it. Every automated or human decision that affects
 }
 ```
 
-**The everyday analogy:** the video replay in cricket. The third umpire doesn't ask the bowler what happened; they replay the exact frames from the moment of the decision. A decision record is those frames.
+**The everyday example:** video replay in cricket. The third umpire (the video referee) does not ask the bowler what happened. They replay the exact frames from the moment of the decision. A decision record is those frames.
 
-**Snapshot the inputs**, not just IDs, because the customer's 90-day average changes tomorrow. **Pin the versions** of rules and models with a hash. Record **reason codes** in order of contribution. Treat **human overrides** as decisions with a person and a reason. Store all of it as **audit events**.
+- **Save a copy of the inputs**, not only IDs, because the customer's 90-day average changes tomorrow.
+- **Record the exact versions** of rules and models with a hash.
+- Record **reason codes**, biggest reason first.
+- Treat **human overrides** as decisions with a person and a reason.
+- Store all of it as **audit events**.
 
 **Edge cases and exceptions:**
 
-- **The model has been retired.** Replaying a June decision in December needs the June model. Keep retired model artefacts, with their hashes, as long as the decisions they made.
-- **Input data was corrected later.** The snapshot shows what the system **knew** then, which is the right answer to "why did you decide that?". Record the correction as a new event; never rewrite the snapshot.
+- **The model has been retired.** To replay a June decision in December, you need the June model. Keep old model files and their hashes as long as you keep their decisions.
+- **Input data was corrected later.** The saved copy shows what the system **knew** then. That is the right answer to "why did you decide that?". Record the correction as a new event. Never rewrite the saved copy.
 
 > **Mini-challenge:** in December, customer D complains that their June payment was blocked "for no reason". What can you show them from the decision record above, and what must you not show?
 
 <details><summary>Answer</summary>
 
-You can explain the decision in plain words from the reason codes: a new device, a payee added minutes earlier, and an amount far above their usual spending, which triggered a step-up they didn't pass. You don't show internal scores, thresholds or model details that would teach a fraudster where the line is, and nothing about any AML case.
+You can explain the decision in plain words from the reason codes: a new device, a payee added minutes earlier, and an amount far above their usual spending. This led to an extra check that they did not pass. Do not show internal scores, limits or model details, because a fraudster could learn where the line is. Say nothing about any AML case.
 
 </details>
 
-For models that make or support decisions about people, governance goes beyond the record: validation, bias testing, drift monitoring and human oversight. The enterprise version is in [Human oversight: in, on or out of the loop](#ea-data-ai/h-human-oversight-in-on-or-out-of-the-loop), and the EU AI Act timeline is in [The EU AI Act timeline, with the hedge](#ea-data-ai/h-the-eu-ai-act-timeline-with-the-hedge).
+When models make or support decisions about people, you need more than the record. You need validation, bias testing (checking for unfair results), drift monitoring and human oversight. The company-wide version is in [Human oversight: in, on or out of the loop](#ea-data-ai/h-human-oversight-in-on-or-out-of-the-loop). The EU AI Act dates are in [The EU AI Act timeline, with the hedge](#ea-data-ai/h-the-eu-ai-act-timeline-with-the-hedge).
 
 ### The EU AMLA: one rulebook and a new supervisor
 
-ApexWealth operates in the US and India, but partner banks benchmark against EU rules, and any EU customers would bring the regime directly.
+ApexWealth works in the US and India. But partner banks compare their controls with EU rules. And any EU customers would bring the EU rules in directly.
 
-The EU's AML package was published in the Official Journal on **19 June 2024**, in three parts:
+The EU's AML package was published in the Official Journal (the EU's law gazette) on **19 June 2024**, in three parts:
 
 - the **AMLA Regulation (EU) 2024/1620**, which creates the Anti-Money Laundering Authority;
 - the **AMLR (EU) 2024/1624**, a single rulebook that applies directly in every member state;
@@ -1045,37 +1196,37 @@ timeline
   2029 : 10 July, AMLR applies to football agents and clubs
 ```
 
-*The direction is clear: one rulebook instead of 27 national versions, and a central supervisor for the largest cross-border firms.*
+*The direction is clear: one rulebook instead of 27 national versions, and one central supervisor for the largest firms that work across borders.*
 
-> **Boundary check:** one rulebook doesn't mean one regulator for everyone. Most firms stay supervised nationally; only selected large cross-border firms move under AMLA's direct supervision. National FIUs and their reporting formats remain.
+> **Boundary check:** one rulebook does not mean one regulator for everyone. National bodies still supervise most firms. Only selected large cross-border firms move under AMLA's direct supervision. National FIUs and their report formats stay.
 
-For an architect, the AMLR means **one KYC design for every EU country** instead of 27 variants. Details such as ownership thresholds sit in the AMLR and technical standards still being written, so check the current text. Secondary sources date direct supervision from 1 January 2028.
+For an architect, the AMLR means **one KYC design for every EU country** instead of 27 versions. Details such as ownership limits are in the AMLR and in technical standards still being written. So check the current text. Secondary sources say direct supervision starts from 1 January 2028.
 
 ## Boundaries, compliance and anti-patterns
 
 ### Hard domain rules
 
-1. **Unknown is never approved.** A timeout, an error or a missing result routes to manual review.
+1. **Unknown is never approved.** A timeout, an error or a missing result goes to manual review.
 2. **Money asks one function.** `CanMove` checks KYC state, tier limits, restrictions and sanctions status. No service decides from a status column.
-3. **Limits read the ledger**, not a counter that can drift.
-4. **Every alert has an owner, a clock and a closing reason.** Nothing ages silently.
-5. **Rules are the floor; models rank.** A model never switches a typology rule off.
-6. **Threshold changes need a replay test and MLRO sign-off.**
-7. **No tipping off.** Case and SAR or STR existence is invisible outside the compliance role.
-8. **Re-screen the whole base on every list change**, against the delta.
-9. **A stale list fails closed** for onboarding and cross-border payouts.
-10. **The PAN never reaches your API.** Hosted fields in, tokens out.
+3. **Limits read the ledger**, not a counter that can become wrong.
+4. **Every alert has an owner, a clock and a closing reason.** Nothing gets old without anyone noticing.
+5. **Rules are the floor; models rank.** A model never turns a typology rule off.
+6. **Limit changes need a replay test and MLRO approval.**
+7. **No tipping off.** Only the compliance role can see that a case, SAR or STR exists.
+8. **Re-check all customers on every list change**, against the delta.
+9. **An old list fails closed** for sign-up and cross-border payments.
+10. **The PAN never reaches your API.** Hosted fields go in, tokens come out.
 11. **Audit events are append-only, hash-chained and anchored** outside the database.
 12. **Locked WORM only through reviewed infrastructure changes.**
-13. **Retention is per record type**, and legal hold beats lifecycle deletion.
-14. **Every decision writes a decision record** with input snapshots, versions and reasons.
-15. **Compliance staff can read evidence; nobody can edit it.** Admin rights on the database are not admin rights on the audit trail.
+13. **Retention is per record type**, and legal hold beats automatic deletion.
+14. **Every decision writes a decision record** with copies of inputs, versions and reasons.
+15. **Compliance staff can read evidence; nobody can edit it.** Admin rights on the database do not give admin rights on the audit trail.
 
-> **Mini-challenge:** which hard rule does each break? (a) The KYC worker sets `Active` when the ID vendor returns HTTP 500. (b) A product manager raises the "large single top-up" threshold to clear the backlog. (c) The sanctions job exits 0 after loading zero changes from a new file.
+> **Mini-challenge:** which hard rule does each break? (a) The KYC worker sets `Active` when the ID vendor returns HTTP 500. (b) A product manager raises the "large single top-up" limit to clear the backlog. (c) The sanctions job reports success after loading zero changes from a new file.
 
 <details><summary>Answer</summary>
 
-(a) Rule 1, unknown is never approved. (b) Rule 6, threshold changes need a replay test and MLRO sign-off. (c) Rule 9, a stale list fails closed, with the validation that expects change.
+(a) Rule 1: unknown is never approved. (b) Rule 6: limit changes need a replay test and MLRO approval. (c) Rule 9: an old list fails closed, using the check that expects a change.
 
 </details>
 
@@ -1106,7 +1257,7 @@ quadrantChart
   Application log files: [0.45, 0.08]
 ```
 
-*Combining an SQL ledger table with ACL-stored digests moves you up and to the right. A plain audit table, which is what ApexWealth had, sits bottom right.*
+*An SQL ledger table plus digests stored in ACL moves you up and to the right. A plain audit table, which ApexWealth had, is at the bottom right.*
 
 ### Regulatory and risk boundaries
 
@@ -1117,13 +1268,17 @@ quadrantChart
 | Authentication | Risk-based, network rules | **Two factors, one dynamic for non-card-present**, from 1 Apr 2026 | Strong customer authentication under PSD2 |
 | Records | Bank programme rules; SEC 17a-4 once a broker-dealer | PMLA record-keeping | AMLR record-keeping |
 
-Say three things out loud in design reviews. **This isn't legal advice**: Sudha and counsel set the real numbers. **Vendor attestations cover the vendor**, not your configuration. **Indian payment data has RBI localisation expectations**, so check the current rules before replicating it to another region for [BCDR](#az-bcdr).
+Say three things aloud in design reviews:
+
+- **This is not legal advice.** Sudha and the lawyers set the real numbers.
+- **A vendor's certificates cover the vendor**, not your settings.
+- **The RBI expects Indian payment data to stay in India** (localisation). So check the current rules before you copy it to another region for [BCDR](#az-bcdr) (disaster recovery).
 
 ## Data model and state machine
 
-**In plain English:** every decision has a row, every row says which evidence and which version produced it, and nothing important is overwritten.
+**In plain English:** every decision has a row. Every row says which evidence and which version produced it. Nothing important is overwritten.
 
-The core tables (Azure SQL Database; types abbreviated):
+The core tables (Azure SQL Database; types shortened):
 
 ```mermaid
 erDiagram
@@ -1225,9 +1380,9 @@ erDiagram
   }
 ```
 
-*KYC state is derived from KYC_EVENT; the CUSTOMER columns are a cached projection. AUDIT_EVENT is an append-only ledger table.*
+*KYC state is worked out from KYC_EVENT. The CUSTOMER columns are a saved copy for fast reading. AUDIT_EVENT is an append-only ledger table.*
 
-The AML alert and case lifecycle:
+The life cycle of an AML alert and case:
 
 ```mermaid
 stateDiagram-v2
@@ -1248,9 +1403,9 @@ stateDiagram-v2
   Exited --> [*]
 ```
 
-*There's no transition from Open to a closed state without InReview, and no Filed without an MLRO decision.*
+*You cannot go from Open to closed without InReview, and you cannot reach Filed without an MLRO decision.*
 
-When compliance restricts an account, money is moved, not deleted. A **compliance hold** is a ledger transfer between two liability accounts, so the customer's total doesn't change but the available balance does ([Chapter 2](#fin-ledger) has the posting rules):
+When compliance restricts an account, money is moved to another bucket, not deleted. A **compliance hold** is a ledger transfer between two liability accounts (accounts showing money you owe). The customer's total does not change, but the money they can spend goes down ([Chapter 2](#fin-ledger) has the entry rules):
 
 | Entry | Account | Debit | Credit |
 |---|---|---|---|
@@ -1263,7 +1418,7 @@ When compliance restricts an account, money is moved, not deleted. A **complianc
 
 <details><summary>Answer</summary>
 
-The app shows the **available** balance, $2,350.00 lower, and may show the held amount as "under review" without saying why. The trial balance is unchanged: one liability account went down and another went up by the same $2,350.00, so ApexWealth still owes the customer the full amount.
+The app shows the **available** balance, which is $2,350.00 lower. It may show the held amount as "under review" without saying why. The trial balance (the check that debits equal credits) is unchanged. One liability account went down and another went up by the same $2,350.00. So ApexWealth still owes the customer the full amount.
 
 </details>
 
@@ -1302,11 +1457,11 @@ flowchart LR
   ONB -.-> KV
 ```
 
-*Every service reaches data with a managed identity, as in [Chapter 4 of the security track](#sec-managed-identity); there are no connection strings with passwords.*
+*Every service reaches data with a managed identity (a login Azure manages), as in [Chapter 4 of the security track](#sec-managed-identity). No connection string contains a password.*
 
 ### 1. The KYC state machine
 
-The state machine is a **pure function**: given the current state and a command, it returns the new state and the events, or a refusal. No I/O, no clock, no randomness, so it's trivially testable and replayable.
+The state machine is a **pure function**. It takes the current state and a command. It returns the new state and the events, or a refusal. It has no I/O (reading or writing), no clock and no randomness. So it is easy to test and replay.
 
 ```csharp
 public enum KycState
@@ -1372,8 +1527,8 @@ public static class KycMachine
 ```
 
 
-> **Boundary check:** the sketch covers onboarding and restriction. `Active → RefreshDue`, `Restricted → Active` and `InfoRequested` handling follow the same pattern and are left out to keep it short; a real machine needs every edge in the diagram, each with a test.
-The handler around the machine makes it **idempotent**: the `CommandId` is the primary key of the event row, so a retried command inserts nothing new.
+> **Boundary check:** the example covers sign-up and restriction only. `Active → RefreshDue`, `Restricted → Active` and `InfoRequested` work the same way and are left out to keep it short. A real state machine needs every arrow in the diagram, each with a test.
+The handler around the state machine makes it **idempotent**. The `CommandId` is the primary key of the event row, so a repeated command adds nothing new.
 
 ```csharp
 public sealed class KycCaseHandler(KycDbContext db, IAuditWriter audit)
@@ -1404,11 +1559,11 @@ public sealed class KycCaseHandler(KycDbContext db, IAuditWriter audit)
 }
 ```
 
-> **Watch out!** Serializable isolation on one case row is fine at KYC volumes. Don't copy it to a hot wallet balance; the ledger chapter uses different techniques. Isolation levels and their costs are in [Concurrency](#db-concurrency).
+> **Watch out!** Serializable isolation (the strictest database locking level) on one case row is fine at KYC volumes. Do not copy it to a busy wallet balance. The ledger chapter uses other techniques. Isolation levels and their costs are in [Concurrency](#db-concurrency).
 
 ### 2. A rule-engine sketch
 
-Rules are **data plus a small, versioned function**. The engine evaluates every rule against a context of precomputed aggregates and returns hits with reasons. It's deterministic: same context, same rule set, same result.
+Rules are **data plus a small, versioned function**. The engine checks every rule against a set of totals calculated in advance, and returns the hits with reasons. It is deterministic: the same input and rule set always give the same result.
 
 ```csharp
 public sealed record TxnContext(
@@ -1483,12 +1638,12 @@ public sealed record RuleSet(string Name, string Version, IReadOnlyList<IRule> R
 
 **Edge cases and exceptions:**
 
-- **Culture.** Reason codes and hashes must be built with the invariant culture. On a server set to a culture that writes decimals with a comma, `PASS_THROUGH_0.978` would become `PASS_THROUGH_0,978`, and replays would disagree. The `string.Create(CultureInfo.InvariantCulture, ...)` call above prevents it.
-- **Rule configuration in the hash.** The rule set hash includes each rule's parameters, so changing a threshold changes the hash even if the code didn't change. That's the point: the decision record pins logic **and** settings.
+- **Culture (country number formats).** Build reason codes and hashes with the invariant culture (a fixed format). Some server settings write decimals with a comma. Then `PASS_THROUGH_0.978` becomes `PASS_THROUGH_0,978`, and replays disagree. The `string.Create(CultureInfo.InvariantCulture, ...)` call above prevents this.
+- **Rule settings are in the hash.** The rule set hash includes each rule's parameters. So changing a limit changes the hash, even if the code did not change. That is the purpose: the decision record fixes both the logic **and** the settings.
 
 With customer C's numbers (₹2,46,500 in, ₹2,41,000 out, 31 payers, 19-day-old account) and `new PassThroughRule(0.9m, 10_000_000, 10)` (₹1,00,000 in paise), the rule fires with reason `PASS_THROUGH_0.978_PAYERS_31`.
 
-The aggregates come from **Azure Managed Redis** for short windows. A sorted set per key holds event IDs scored by timestamp; `ZREMRANGEBYSCORE` trims the window and `ZCARD` counts it. Shape only; check the current client docs:
+The totals for short windows come from **Azure Managed Redis**. Each key has a sorted set of event IDs, ordered by time. `ZREMRANGEBYSCORE` removes entries outside the window and `ZCARD` counts the rest. This is only the outline. Check the current client docs:
 
 ```csharp
 public async Task<long> CountInWindowAsync(IDatabase redis, string key, string eventId,
@@ -1507,7 +1662,7 @@ public async Task<long> CountInWindowAsync(IDatabase redis, string key, string e
 
 ### 3. A hash-chained audit event
 
-Each event is serialised **canonically** (fixed property order, no whitespace, UTC timestamps, amounts in minor units) and hashed together with the previous hash. The chain is written to an **append-only ledger table**, so the database's own digests protect it too.
+Each event is written in a **canonical** (one fixed standard) form: fixed property order, no spaces, UTC times, money in the smallest units. Then it is hashed together with the previous hash. The chain is written to an **append-only ledger table**, so the database's own digests protect it too.
 
 ```csharp
 public sealed record AuditEvent(
@@ -1565,7 +1720,7 @@ public static class AuditChain
 }
 ```
 
-The table is an append-only ledger table (shape only; check the current docs):
+The table is an append-only ledger table (outline only; check the current docs):
 
 ```sql
 CREATE TABLE audit.AuditEvent
@@ -1582,11 +1737,11 @@ CREATE TABLE audit.AuditEvent
 WITH (LEDGER = ON (APPEND_ONLY = ON));
 ```
 
-A writer appends with a single-writer lease per chain (or one chain per partition, such as per day), so sequence numbers don't race. Every five minutes an anchor job writes `{seq, hash}` of the head to **Azure confidential ledger** and stores the returned transaction ID; the receipt can be fetched later and given to an auditor. Automatic digest storage for the database itself is enabled to the same ACL instance. The SDK call shapes for ACL change between versions, so treat any snippet as shape only and check the current docs.
+One writer at a time holds a lease for each chain (or there is one chain per partition, such as per day), so sequence numbers do not clash. Every five minutes, an anchor job writes `{seq, hash}` of the latest event to **Azure confidential ledger**. It saves the returned transaction ID. Later you can fetch the receipt and give it to an auditor. The database's automatic digest storage uses the same ACL instance. The SDK calls for ACL change between versions, so treat any example as an outline only and check the current docs.
 
 ### 4. Immutable storage, as infrastructure
 
-Shape only; check the current Bicep reference for property names:
+Outline only. Check the current Bicep reference for property names:
 
 ```bicep
 resource auditContainer 'Microsoft.Storage/storageAccounts/blobServices/containers@2023-05-01' = {
@@ -1609,14 +1764,14 @@ resource worm 'Microsoft.Storage/storageAccounts/blobServices/containers/immutab
 
 ### Production checklist
 
-- [ ] No path from `Verifying` to `Verified` without every check result; vendor timeouts land in `ManualReview`.
-- [ ] `CanMove` is the only gate for money movement, and it reads ledger totals for limits.
+- [ ] No path from `Verifying` to `Verified` without every check result. Vendor timeouts go to `ManualReview`.
+- [ ] `CanMove` is the only gate for moving money, and it reads ledger totals for limits.
 - [ ] Every alert has an owner, a due time and an escalation; queue age is on Damodar's daily dashboard.
-- [ ] Rule and threshold changes ship with a replay report and MLRO approval in the change record.
+- [ ] Rule and limit changes ship with a replay report and MLRO approval in the change record.
 - [ ] Case and SAR or STR data is readable only by the compliance role; support tools can't see that a case exists.
-- [ ] Sanctions list age is a metric with an alert; validation rejects "0 changes" when the publisher shows an update; stale lists fail closed.
+- [ ] Sanctions list age is a metric with an alert. A check rejects "0 changes" when the publisher shows an update. Old lists fail closed.
 - [ ] Every list update triggers a delta re-screen of all customers and owners.
-- [ ] Card entry is in hosted fields; the gateway rejects Luhn-valid 13–19 digit strings; log processors mask PANs; a scheduled scan pages on any PAN in logs.
+- [ ] Card entry is in hosted fields. The gateway rejects Luhn-valid 13–19 digit strings. Log processors mask PANs. A timed scan alerts on any PAN in logs.
 - [ ] India card payments use CoFT tokens only.
 - [ ] Audit events are in an append-only ledger table, hash-chained, anchored to Azure confidential ledger, and exported to a locked immutable container.
 - [ ] Retention is configured per record type, and legal hold blocks lifecycle deletion.
@@ -1625,25 +1780,37 @@ resource worm 'Microsoft.Storage/storageAccounts/blobServices/containers/immutab
 
 ## War stories
 
-> **War story: the loader that succeeded at doing nothing.** Finding 5 is the classic failure of batch jobs: success meant "the process exited 0", not "the list is current". The fix wasn't a better parser. It was a definition of success that included an outcome ("active list is younger than the SLA") and a system that stopped risky activity when the outcome wasn't met.
+> **War story: the loader that succeeded at doing nothing.** Finding 5 is a very common failure of batch (timed) jobs. Success meant "the process ended without error", not "the list is current". A better parser was not the fix. The fix was a definition of success that included the result ("the active list is newer than the limit"), and a system that stopped risky activity when that was not true.
 
-> **War story: a middleware ledger that didn't match the bank (public case).** After the banking-as-a-service middleware firm Synapse filed for bankruptcy in April 2024, its ledger did not reconcile with its partner banks' records. The trustee's early estimate was an $85M shortfall, and the CFPB's September 2025 stipulated judgment cites a $60–90M gap between bank-held funds and Synapse's ledger balances (sources below). The lesson for this chapter: when the partner bank asks whose money is whose, your records, and the evidence that they weren't altered, are the only answer customers have.
+> **War story: a middle-layer ledger that did not match the bank (public case).** Synapse was a banking-as-a-service middle company (between apps and banks). It filed for bankruptcy in April 2024. Then its ledger did not match its partner banks' records. The trustee's early estimate was an $85M shortfall. The CFPB's (US consumer finance regulator) September 2025 stipulated judgment (an agreed court order) mentions a $60–90M gap between money held at banks and Synapse's ledger balances (sources below). The lesson for this chapter: when the partner bank asks whose money is whose, your records are the only answer customers have. So is the proof that nobody changed them.
 
-> **War story: the harmless edit.** The typo fix in finding 4 changed nothing that mattered, but nobody could answer the auditor's real question: "how many other rows changed, and how would you know?" Now the same edit is impossible through the database and detectable outside it. The engineer was the first to ask for their own `db_owner` to be removed.
+> **War story: the harmless edit.** The typo fix in finding 4 changed nothing important. But nobody could answer the auditor's real question: "how many other rows changed, and how would you know?" Now the same edit is impossible through the database and visible from outside it. The engineer was the first to ask to lose their own `db_owner` rights.
 
 ## Interview corner
 
 **Q: A vendor timeout during KYC. What should the system do?**
-Route the case to manual review, never approve it. "Unknown" is a state. Retries are fine, but the account stays in a state that doesn't allow money movement, or allows only the lowest tier the partner bank has agreed to. More onboarding questions are in [Tier 1](#fin-interview-tier1).
+Send the case to manual review and never approve it. "Unknown" is a state. Retrying is fine. But the account stays in a state where money cannot move, or only at the lowest tier the partner bank has agreed. More sign-up questions are in [Tier 1](#fin-interview-tier1).
 
 **Q: Your AML queue has 6,400 alerts and one analyst. What do you do this week and this quarter?**
-This week: risk-rank the queue so mule and rapid-movement alerts go first, merge alerts per customer into cases, and add temporary analyst capacity. This quarter: tune the two noisy rules using replay tests with MLRO sign-off, add a ranking model on top of rules, and put SLA clocks and escalation on every alert. Never bulk-close without review. See [Tier 2](#fin-interview-tier2).
+This week:
+
+- rank the queue by risk, so mule and fast-movement alerts go first;
+- join alerts for one customer into one case;
+- add temporary analysts.
+
+This quarter:
+
+- improve the two noisy rules with replay tests and MLRO approval;
+- add a ranking model on top of the rules;
+- put deadline clocks and escalation on every alert.
+
+Never close many alerts without reading them. See [Tier 2](#fin-interview-tier2).
 
 **Q: How do you prove to an auditor that audit logs weren't changed?**
-Append-only ledger tables with digests stored automatically in Azure confidential ledger, a hash chain across events with periodic anchors in ACL, and exports to locked immutable Blob Storage. Then demonstrate verification: run it, show it pass, tamper with a copy and show it fail. See [Tier 3](#fin-interview-tier3).
+Use append-only ledger tables, with digests stored automatically in Azure confidential ledger. Add a hash chain across events with regular anchors in ACL. Copy to locked immutable Blob Storage. Then show the check working: run it and show it passes. Change a copy and show it fails. See [Tier 3](#fin-interview-tier3).
 
 **Q: How would you design sanctions screening so a list update can't be missed?**
-Hourly fetch, validation that expects change, atomic promotion of a list version, delta re-screen of the whole base, list age as an alerted metric, and fail closed for risky activity when the list is stale. Good-guy entries expire and are re-reviewed when the matching list entry changes.
+Fetch every hour. Fail the check if an expected change is missing. Switch to the new list version in one step. Re-check all customers against the new and changed entries. Measure list age and alert on it. Block risky activity when the list is too old. Good-guy entries expire, and someone reviews them again when the matching list entry changes.
 
 ## Check your understanding
 
@@ -1667,7 +1834,7 @@ No: 40% × 50% = 20%. B is still screened for sanctions.
 
 <details><summary>Answer</summary>
 
-Onboarding and cross-border payouts fail closed until a validated list is promoted.
+Sign-up and cross-border payments are blocked (fail closed) until a checked list is put in place.
 
 </details>
 
@@ -1675,7 +1842,7 @@ Onboarding and cross-border payouts fail closed until a validated list is promot
 
 <details><summary>Answer</summary>
 
-The hash chain with an anchor in Azure confidential ledger. Immutability stops edits; tamper-evidence proves none happened. You want both.
+The hash chain with an anchor in Azure confidential ledger. Immutability stops edits. Tamper-evidence proves no edit happened. You want both.
 
 </details>
 
@@ -1683,21 +1850,21 @@ The hash chain with an anchor in Azure confidential ledger. Immutability stops e
 
 <details><summary>Answer</summary>
 
-No. That's tipping off. Use the neutral scripted message.
+No. That is tipping off. Use the neutral prepared message.
 
 </details>
 
 ## Key takeaways
 
-- A partner bank's licence comes with its duties; your records are its evidence.
+- A partner bank's licence comes with its duties. Your records are its evidence.
 - KYC is a state machine with tiers. "Unknown" is a state, and money asks one function.
 - Beneficial ownership is a graph: multiply percentages down every path.
 - AML rules are the floor and models rank. Every alert has an owner and a clock, and nobody tips off the customer.
-- Sanctions lists need a measured freshness SLA, a delta re-screen and a fail-closed switch.
-- The cheapest PCI DSS scope is the one where your API never sees a PAN; in India, RBI CoFT makes that mandatory.
-- Immutable (WORM) and tamper-evident are different properties; use locked immutable Blob, SQL ledger tables and Azure confidential ledger together.
-- Retention is per record type, legal hold beats deletion, and every decision must be replayable from its record.
-- The EU AMLA and AMLR are harmonising AML; the AMLR applies from 10 July 2027.
+- Sanctions lists need a measured freshness limit, a re-check of changes for all customers, and a switch that blocks when the list is old.
+- PCI DSS scope is smallest when your API never sees a PAN. In India, RBI CoFT requires this.
+- Immutable (WORM) and tamper-evident are different. Use locked immutable Blob, SQL ledger tables and Azure confidential ledger together.
+- Retention is per record type, legal hold beats deletion, and you must be able to replay every decision from its record.
+- The EU AMLA and AMLR are making AML rules the same across countries. The AMLR applies from 10 July 2027.
 
 ## Sources
 
