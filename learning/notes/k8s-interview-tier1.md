@@ -1454,7 +1454,7 @@ flowchart TB
 - **Standard** adds an SLA backed by money and a control plane sized for production.
 - **Premium** adds **long-term support** (LTS) for a version.
 
-Kubernetes **1.37** is the latest release of the open-source project. AKS supports **1.34 to 1.37**. The portal and CLI choose N-1 (one version behind the latest) by default.
+Kubernetes **1.37** is the latest release of the open-source project. AKS supports **1.35 to 1.37** (1.34 on LTS, long-term support, only). The portal and CLI choose N-1 (one version behind the latest) by default.
 
 CloudCart's month-1 surprise was that production ran on the **Free** tier. There was no SLA. A CI script listed every pod in every namespace every few seconds and slowed the API server for everyone.
 
@@ -1609,7 +1609,7 @@ If the scheduler crashes, running pods are not affected, and a new scheduler pic
 | Debug a shell-less image? | `kubectl debug` with an ephemeral container and `--target`. |
 | Who talks to etcd? | Only the API server. |
 | AKS tiers? | Free (no SLA), Standard (SLA), Premium (adds LTS). |
-| Latest Kubernetes, AKS range? | 1.37. AKS supports 1.34–1.37, default N-1. |
+| Latest Kubernetes, AKS range? | 1.37. AKS supports 1.35–1.37 (1.34 on LTS only), default N-1. |
 | `apply` succeeded but no pods? | Check the ReplicaSet for `FailedCreate`: admission or quota. |
 
 ## Where to go next

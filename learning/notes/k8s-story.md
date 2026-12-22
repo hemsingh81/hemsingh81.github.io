@@ -571,7 +571,7 @@ You'll see these boxes in the pages:
 The CloudCart incidents are illustrative. They're the kinds of failure that happen on real clusters, told through one company. The Linux features, Kubernetes APIs and Azure services are real. Products change fast. At the time of writing:
 
 - Kubernetes 1.37 is the latest release;
-- AKS supports 1.34 to 1.37;
+- AKS supports 1.35 to 1.37 (1.34 on LTS, long-term support, only);
 - kubenet retires on 2028-03-31;
 - managed NGINX in the AKS app routing add-on stopped getting patches on 2026-11-30.
 
