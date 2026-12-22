@@ -2,60 +2,86 @@
 title: Chapter 3 · Who owns the data
 track: Services
 date: 2026-12-01
-summary: Why splitting code without splitting data gives you a distributed monolith, and how SwiftBite gave every service its own data on Azure with database-per-service, polyglot persistence, CQRS read models, caching and event-driven data sync.
+summary: If you split the code but not the data, you get a distributed monolith. This chapter shows how SwiftBite gave every service its own data on Azure, with a database per service, different database types, CQRS read models, caching and data sync through events.
 ---
 
 ## In short
 
-A service that shares its database with other services isn't independent; it's just a monolith with extra network hops. Each service must **own its data** and expose it only through **its API or its events**. On Azure that means picking the right store per service (Azure SQL, Cosmos DB, Azure Managed Redis, Blob, PostgreSQL), answering cross-service questions with **read models** built from events, caching wisely, and accepting **eventual consistency** where the business can live with it.
+A service that shares its database with other services is not independent. It is only a monolith with extra network steps. Each service must **own its data**. Others reach it only through **its API or its events** (messages that say what happened).
+
+On Azure this means:
+
+- choose the right data store for each service (Azure SQL, Cosmos DB, Azure Managed Redis, Blob, PostgreSQL);
+- answer questions that need several services with **read models** (copies shaped for reading) built from events;
+- cache with care;
+- accept **eventual consistency** (data agrees a little later) where the business can live with it.
 
 > **Related tracks:** [Databases in Depth: The ShopScale story and cross-link map](#db-story); [Databases in Depth: Ch 4 · Concurrency, isolation levels, locking and deadlocks](#db-concurrency); [Databases in Depth: Ch 7 · Thinking in NoSQL: Cosmos DB partitioning and RU economics](#db-cosmos-partitioning).
 
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Schema | A named group of tables, or the shape of the data |
+| Coupling | How much one part depends on another part |
+| Elastic pool | Several Azure SQL databases that share one amount of compute |
+| Read model | A copy of data shaped for fast reading |
+| Projection | Code that builds a read model from events |
+| CQRS | One model to change data, another to read it |
+| Event sourcing | Save every change as an event, not only the latest state |
+| Cache | A fast, temporary copy of data |
+| TTL | Time to live: how long a copy is kept |
+| Stale | Old; not the latest value |
+| Partition key | The field that decides which partition holds a row |
+| Outbox | A table of messages that are saved now and sent later |
+| Idempotent | Safe to repeat. Doing it twice gives the same result |
+| Backfill | A one-time copy of old data into a new store |
+
 ## The crisis
 
-It's **year 2**. SwiftBite has crossed **1 million users**. Notifications and Delivery Tracking are running as separate services ([Chapter 2](#services-breaking-monolith)), and the team is extracting Catalog and Promotions. The dashboards look healthy. Everyone feels very modern.
+It is **year 2**. SwiftBite has more than **1 million users**. Notifications and Delivery Tracking run as separate services ([Chapter 2](#services-breaking-monolith)). The team is moving Catalog and Promotions out. The dashboards look healthy. Everyone feels very modern.
 
-There's one small detail nobody wants to talk about: **every service still connects to the same Azure SQL database**, `swiftbite-prod`.
+There is one small fact that nobody wants to talk about: **every service still connects to the same Azure SQL database**, `swiftbite-prod`.
 
-**Thursday, 16:05.** The Promotions team ships a tidy-up. They rename the column `promotions.Coupons.DiscountPct` to `DiscountPercent`, because the old name annoyed them. Their service is updated. Their tests pass. Their deployment is green.
+**Thursday, 16:05.** The Promotions team releases a small clean-up. They rename the column `promotions.Coupons.DiscountPct` to `DiscountPercent`, because they did not like the old name. They update their service. Their tests pass. Their deployment succeeds.
 
-**Thursday, 16:06.** The Ordering service, which (nobody remembered) reads `promotions.Coupons` directly in a SQL view to validate coupons at checkout, starts throwing:
+**Thursday, 16:06.** The Ordering service starts to throw errors. It reads `promotions.Coupons` directly, through a SQL view (a saved query), to check coupons at checkout. Nobody remembered this.
 
 ```text
 Microsoft.Data.SqlClient.SqlException:
   Invalid column name 'DiscountPct'.
 ```
 
-Every order with a coupon fails. On a Thursday evening, during a "30% off" campaign, that's **almost every order**.
+Every order with a coupon fails. It is Thursday evening, during a "30% off" offer, so that is **almost every order**.
 
-At 16:09 a support agent pastes the first customer screenshot into the incident channel: "Code SPICE30 not valid. Is the sale fake?" Within ten minutes there are forty more. In the Promotions channel, someone is still celebrating the tidy-up.
+At 16:09 a support agent posts the first customer screenshot in the incident channel: "Code SPICE30 not valid. Is the sale fake?" In ten minutes there are forty more. In the Promotions channel, someone is still happy about the clean-up.
 
-**Thursday, 16:31.** Dev Sharma finds the view. The Promotions team didn't know it existed. The Ordering team didn't know Promotions was renaming anything. **25 minutes** of failed coupon checkouts.
+**Thursday, 16:31.** Dev Sharma finds the view. The Promotions team did not know it existed. The Ordering team did not know that Promotions was renaming anything. Coupon checkouts failed for **25 minutes**.
 
-**Thursday, 19:20.** A second, quieter problem shows up on Maya's screen. The database is at **94% CPU**. She opens Query Store. About **90% of the load is menu reads**: millions of customers browsing restaurants and menus every evening. The same database serves checkout writes. When menus are busy, checkout slows down, and a slow checkout loses orders.
+**Thursday, 19:20.** Maya sees a second, quieter problem. The database is at **94% CPU**. She opens Query Store (a tool that shows which queries use the database most). About **90% of the load is menu reads**, because millions of customers look at restaurants and menus every evening. The same database also saves checkouts. When menus are busy, checkout slows down, and a slow checkout loses orders.
 
-At the Friday review, Lakshmi says what everybody's thinking: "We split the **code**. We didn't split the **data**. We built a distributed monolith."
+At the Friday review, Lakshmi says what everyone is thinking: "We split the **code**. We did not split the **data**. We built a distributed monolith."
 
-You nod. "The database is the last shared thing. And it's the most dangerous one, because nobody can see who depends on what."
+You agree. "The database is the last shared thing. It is also the most dangerous one, because nobody can see who depends on what."
 
 ## The concept in plain English
 
 ### The shared-database trap
 
-> **Aha!** A database shared between services is like a **shared kitchen fridge** in an office. Everyone can take anything. Nobody knows who owns the milk. Somebody "tidies up" and throws away your lunch. And when the fridge breaks, nobody eats.
+> **Aha!** A database that services share is like a **shared fridge** in an office. Anyone can take anything. Nobody knows who owns the milk. Someone "cleans up" and throws away your lunch. And when the fridge breaks, nobody eats.
 
-Where the analogy breaks: a fridge at least shows you who's taking what. A database doesn't. Ordering's hidden view was invisible to Promotions until it broke.
+The example is not perfect. At a fridge you can at least see who takes what. A database does not show this. Promotions could not see Ordering's hidden view until it broke.
 
-**In plain English:** if two services read the same tables, neither can change those tables alone. They're one system pretending to be two.
+**In plain English:** if two services read the same tables, neither can change those tables alone. They are one system that looks like two.
 
-A shared database creates **invisible coupling**:
-- **Schema coupling:** any team can break any other team by changing a table.
+A shared database creates **hidden coupling**:
+- **Schema coupling:** any team can break another team by changing a table.
 - **Load coupling:** one service's heavy queries slow down everyone.
-- **Deployment coupling:** schema migrations must be coordinated across teams.
-- **Technology coupling:** everyone is stuck with one database engine, even when another would fit better.
-- **Ownership confusion:** if three services write to `Orders`, who is responsible for its rules?
+- **Deployment coupling:** teams must plan database changes together.
+- **Technology coupling:** everyone must use one database engine, even when another would be better.
+- **Unclear ownership:** if three services write to `Orders`, who is responsible for its rules?
 
-Here's Thursday's database drawn out, with the schema coupling and the load coupling that both hit SwiftBite:
+Here is Thursday's database as a diagram, with the schema coupling and load coupling that hurt SwiftBite:
 
 ```mermaid
 flowchart TB
@@ -77,109 +103,109 @@ flowchart TB
   menu -->|"evening reads"| menus
 ```
 
-The rule that fixes it is simple to say and hard to do:
+The rule that fixes this is easy to say and hard to do:
 
-> **Each service owns its data. Other services may only get it through that service's API or its published events. No back doors. No shared tables. No "just this one view".**
+> **Each service owns its data. Other services may get it only through that service's API or its published events. No hidden ways in. No shared tables. No "just this one view".**
 
-> **Boundary check:** the rule is about **ownership**, not hardware. Several services' databases can share one server or elastic pool, and a modular monolith's modules can share one database, as long as nobody reads another owner's tables. The rule also doesn't forbid copies; it forbids copies that the owner doesn't know about.
+> **Boundary check:** the rule is about **who owns** the data, not about servers. Databases of several services can be on one server or in one elastic pool. Modules of a modular monolith can share one database, if nobody reads another owner's tables. The rule also allows copies. It does not allow copies that the owner does not know about.
 
 **Edge cases and exceptions:**
 
-- **Read-only "harmless" access.** A reporting tool that only reads still breaks on a rename, exactly like Ordering's view. Read-only consumers are consumers.
-- **Stored procedures and views as an API.** A team can publish a view as a deliberate, versioned contract. That's legitimate when it's owned, documented and tested by the owner, which Thursday's view was not.
+- **"Harmless" read-only access.** A reporting tool that only reads still breaks when a column is renamed, just like Ordering's view. A reader is still a user of the data.
+- **Stored procedures and views as an API.** A team can publish a view on purpose, as a contract with versions. This is fine when the owner knows about it, documents it and tests it. Thursday's view was not like that.
 
 ### Database per service vs schema per service vs shared database
 
-There's more than one way to give services their own data. They differ in how strongly the separation is **enforced**.
+There is more than one way to give services their own data. The difference is how strongly the separation is **enforced**.
 
 | Option | How it works | Isolation | Cost and ops | Good for | Watch out |
 |---|---|---|---|---|---|
-| **Shared database, shared tables** | Everyone reads and writes the same tables | None | Cheapest | A monolith, not services | The distributed-monolith trap |
-| **Shared server, schema per service** | One database, each service has its own schema and SQL user with rights only on its schema | Logical (permissions enforce it) | Cheap; one thing to back up | Modular monolith; early extraction steps | Load still shared; one engine for all |
-| **Database per service, same server or elastic pool** | Each service gets its own database, possibly in one Azure SQL elastic pool | Strong for schema; load partly shared in the pool | Moderate; pools share compute cost | Many small services on SQL | Pool is still a shared resource; noisy neighbours |
-| **Database per service, own server or own engine** | Each service has a dedicated store, maybe a different technology | Strongest | Highest | Services with very different load or data shapes | More things to secure, back up and monitor |
+| **Shared database, shared tables** | Everyone reads and writes the same tables | None | Cheapest | A monolith, not services | The distributed monolith trap |
+| **Shared server, schema per service** | One database; each service has its own schema and a SQL user with rights only on that schema | Logical (permissions enforce it) | Cheap; one thing to back up | Modular monolith; first steps of moving out | Load is still shared; one engine for all |
+| **Database per service, same server or elastic pool** | Each service has its own database, maybe all in one Azure SQL elastic pool | Strong for schema; load partly shared in the pool | Medium; pools share compute cost | Many small services on SQL | The pool is still shared; a busy neighbour can slow you |
+| **Database per service, own server or own engine** | Each service has its own store, maybe another technology | Strongest | Highest | Services with very different load or data shapes | More things to protect, back up and monitor |
 
-> **Aha!** **Schema per service** is a great **stepping stone**, not a destination. It stops the column-rename disaster (each service's SQL user can only see its own schema), but not the CPU disaster (menu reads still share the same compute).
+> **Aha!** **Schema per service** is a very good **first step**, not the final goal. It stops the column rename problem, because each service's SQL user sees only its own schema. It does not stop the CPU problem, because menu reads still share the same compute.
 
-**SwiftBite's path, step by step, against Thursday's two incidents:**
+**SwiftBite's steps, checked against Thursday's two problems:**
 
 | Step | Stops the column rename? | Stops the 94% CPU? |
 |---|---|---|
-| Schema per service, one SQL user each | Yes: Ordering can't see `promotions.*` | No |
-| Database per service in an elastic pool | Yes | Partly: per-database limits cap a noisy neighbour |
-| Catalog's menus in their own Cosmos DB | Yes | Yes: menu reads leave the SQL compute entirely |
+| Schema per service, one SQL user each | Yes: Ordering cannot see `promotions.*` | No |
+| Database per service in an elastic pool | Yes | Partly: a limit for each database holds back a busy neighbour |
+| Catalog's menus in their own Cosmos DB | Yes | Yes: menu reads leave the SQL compute completely |
 
-**The everyday analogy:** labelled shelves in a shared kitchen, then separate kitchens in one building, then a separate restaurant. Each step costs more rent and buys more independence.
+**The everyday example:** first, labelled shelves in one shared kitchen. Then separate kitchens in one building. Then a separate restaurant. Each step costs more rent and gives more independence.
 
-> **Boundary check:** stronger isolation costs more to run: more databases to back up, patch, secure and monitor, and no cross-database joins. Pick the weakest option that stops the pain you actually have.
+> **Boundary check:** stronger separation costs more to run. There are more databases to back up, update, protect and monitor, and you cannot join across databases. Choose the weakest option that stops the pain you really have.
 
 ### Data ownership: the API is the only door
 
-Once Promotions owns its data, Ordering can't read `promotions.Coupons` any more. So how does checkout validate a coupon? Three choices, and each is valid in different situations:
+When Promotions owns its data, Ordering cannot read `promotions.Coupons` any more. So how does checkout check a coupon? There are three choices. Each one is right in some situations:
 
-1. **Ask synchronously:** Ordering calls `GET /promotions/coupons/{code}` on the Promotions API. Simple, always fresh. But now checkout depends on Promotions being up (we'll protect that call in [Chapter 5](#services-resilience)).
-2. **Keep a local copy:** Promotions publishes `CouponCreated`, `CouponUpdated`, `CouponExpired` events. Ordering keeps a small local table of active coupons, updated from those events. Fast and independent. Slightly stale.
-3. **Move the responsibility:** Maybe coupon **validation** belongs inside Promotions, and Ordering simply asks "price this cart" and gets back a final discount. That's often the best answer: **put the behaviour where the data lives.**
+1. **Ask and wait (synchronously):** Ordering calls `GET /promotions/coupons/{code}` on the Promotions API. It is simple and always up to date. But now checkout needs Promotions to be working (we protect that call in [Chapter 5](#services-resilience)).
+2. **Keep a local copy:** Promotions publishes `CouponCreated`, `CouponUpdated` and `CouponExpired` events. Ordering keeps a small table of active coupons and updates it from these events. It is fast and independent, but a little old.
+3. **Move the job:** maybe checking a coupon belongs **inside** Promotions. Ordering only asks "price this cart" and gets the final discount back. This is often the best answer: **put the behaviour where the data is.**
 
-> **Aha!** When you feel the urge to "just read their table", ask: **is this logic in the wrong service?** Very often, the need to share data is really a sign that a behaviour sits in the wrong place.
+> **Aha!** When you want to "just read their table", ask: **is this logic in the wrong service?** Very often, the need to share data shows that a job is in the wrong place.
 
-**The three options when Promotions is down at 19:30 on a Friday:**
+**The three choices when Promotions is down at 19:30 on a Friday:**
 
 | Option | Ananya's coupon checkout | What she might see |
 |---|---|---|
-| Ask synchronously, no fallback | Fails | An error, or an order without the discount |
-| Local copy of active coupons | Works | A coupon that expired a few seconds ago may still be accepted |
+| Ask and wait, no fallback | Fails | An error, or an order without the discount |
+| Local copy of active coupons | Works | A coupon that ended a few seconds ago may still be accepted |
 | "Price this cart" in Promotions | Fails unless Promotions has a fallback | The same as the first row |
 
-No option is free. The local copy buys availability with staleness; the other two buy freshness with a runtime dependency.
+No choice is free. The local copy keeps working but the data can be old. The other two give fresh data but need another service at run time.
 
-**Edge case: the stale copy at the money moment.** If a few seconds of staleness could cost money (a limited-use coupon), use the local copy for display and validation, then let Promotions **confirm the redemption** asynchronously and compensate in the rare case it refuses.
+**Edge case: old data when money is involved.** A coupon with limited uses could cost money if the data is a few seconds old. Then use the local copy to show and check it. Let Promotions **confirm the use** later, asynchronously. In the rare case that it refuses, correct the order.
 
-> **Mini-challenge:** Delivery needs each restaurant's latitude and longitude for every ETA it calculates, thousands of times a minute. The coordinates change perhaps once a year. Which of the three options fits, and why not the others?
+> **Mini-challenge:** Delivery needs each restaurant's latitude and longitude (map position) for every arrival time it calculates, thousands of times a minute. The position changes about once a year. Which of the three choices fits, and why not the others?
 
 <details><summary>Answer</summary>
 
-A local copy, updated from Catalog's `RestaurantMoved` (or `RestaurantUpdated`) events. It's read constantly and changes rarely, so staleness is almost free. A synchronous call would add a network hop and a dependency to every ETA. Moving the behaviour into Catalog would make Catalog responsible for delivery maths, which isn't its job.
+A local copy, updated by Catalog's `RestaurantMoved` (or `RestaurantUpdated`) events. Delivery reads it all the time and it rarely changes, so old data is almost no risk. A call that waits would add a network step and a dependency to every arrival time. Moving the behaviour into Catalog would make Catalog do delivery maths, which is not its job.
 
 </details>
 
 ### Polyglot persistence: the right store for each job
 
-When each service owns its data, it can also choose **the right kind of database**. That's **polyglot persistence**.
+When each service owns its data, it can also choose **the right type of database**. This is called **polyglot persistence**.
 
-> **Aha!** A restaurant kitchen doesn't keep everything in one cupboard. Ice cream goes in the freezer, bread on a shelf, spices in a rack by the stove. Different storage for different needs. Your services are the same.
+> **Aha!** A restaurant kitchen does not keep everything in one cupboard. Ice cream goes in the freezer, bread on a shelf, spices next to the stove. Different needs need different storage. Your services are the same.
 
-Where the analogy breaks: a kitchen doesn't need a different engineer, backup plan and security review for the freezer. Every new database engine does.
+The example is not perfect. A kitchen does not need another engineer, backup plan and security review for the freezer. Every new database engine does.
 
-SwiftBite's services have very different data shapes:
+SwiftBite's services have very different kinds of data:
 
 | Service | Data shape | Main need | Natural fit |
 |---|---|---|---|
-| **Ordering** | Orders, lines, status changes; strong rules | Transactions, consistency, relational queries | **Azure SQL Database** |
-| **Payments** | Payment attempts, refunds, ledger | Strict ACID, auditability | **Azure SQL Database** (separate from Ordering) |
-| **Catalog** (read side) | Restaurant + menu documents, read millions of times | Very fast reads, flexible shape, global scale | **Azure Cosmos DB for NoSQL** |
-| **Delivery** tracking | Rider locations every few seconds; recent only | High write rate, partitioned by rider/city | **Cosmos DB** (+ Redis for "latest position") |
-| **Customer Accounts** | Profiles, addresses, preferences | Simple key lookups, consistent | Azure SQL or Cosmos DB |
-| **Notifications** | Templates, send log | Append-only log, TTL | Cosmos DB with TTL, or Table storage |
-| **Promotions** | Campaigns, coupon rules | Moderate, relational rules | Azure SQL or PostgreSQL |
-| **Everyone** | Session data, rate-limit counters, hot cache | Microsecond reads, expiry | **Azure Managed Redis** |
-| **Catalog** images | Food photos, restaurant logos | Cheap, durable blobs served via CDN | **Azure Blob Storage** + Front Door |
+| **Ordering** | Orders, lines, status changes; strict rules | Transactions, consistency, table queries | **Azure SQL Database** |
+| **Payments** | Payment tries, refunds, ledger (money record) | Strict ACID, a clear record for auditors | **Azure SQL Database** (separate from Ordering) |
+| **Catalog** (read side) | Restaurant and menu documents, read millions of times | Very fast reads, flexible shape, worldwide scale | **Azure Cosmos DB for NoSQL** |
+| **Delivery** tracking | Rider positions every few seconds; only recent ones | Very many writes, split by rider or city | **Cosmos DB** (+ Redis for "latest position") |
+| **Customer Accounts** | Profiles, addresses, preferences | Simple lookups by key, consistent | Azure SQL or Cosmos DB |
+| **Notifications** | Message texts, record of what was sent | A log that only grows, TTL (automatic delete after a time) | Cosmos DB with TTL, or Table storage |
+| **Promotions** | Offers, coupon rules | Medium size, rules that link tables | Azure SQL or PostgreSQL |
+| **Everyone** | Login session data, request-limit counters, busy cache | Reads in microseconds, automatic expiry | **Azure Managed Redis** |
+| **Catalog** images | Food photos, restaurant logos | Cheap, safe file storage, sent through a CDN | **Azure Blob Storage** + Front Door |
 
-> **Boundary check:** "right store per job" has a running cost per engine: skills, backups, monitoring, security baselines and on-call knowledge. SwiftBite uses two databases (Azure SQL and Cosmos DB) plus Redis and Blob, not a different engine per service. Add an engine only when the data's shape or scale clearly demands it.
+> **Boundary check:** "the right store for each job" has a cost for every engine: skills, backups, monitoring, security settings and on-call knowledge. SwiftBite uses two databases (Azure SQL and Cosmos DB), plus Redis and Blob. It does not use a different engine for each service. Add an engine only when the shape or size of the data clearly needs it.
 
-**Edge case: the cache that became a database.** Redis is listed for everyone, but only for data you can rebuild. If losing Redis would lose something the business needs (an unpaid basket, a coupon redemption), that data belongs in a real store first.
+**Edge case: the cache that became a database.** Redis is listed for everyone, but only for data that you can build again. If losing Redis would lose something the business needs (an unpaid basket, a coupon use), put that data in a real store first.
 
 ### Querying across services: three patterns
 
-The hardest question in microservices data: **"How do I answer a question that needs data from several services?"**
+The hardest question about data in microservices is: **"How do I answer a question that needs data from several services?"**
 
-The Partner Portal wants a screen: "Today's orders for Spice Route Kitchen, with the rider name and the customer's rating." That's data from **Ordering**, **Delivery**, and **Customer Accounts**.
+The Partner Portal needs a screen: "Today's orders for Spice Route Kitchen, with the rider name and the customer's rating." This data comes from **Ordering**, **Delivery** and **Customer Accounts**.
 
 | Pattern | How it works | Freshness | Coupling | Best for |
 |---|---|---|---|---|
-| **API composition** | A composer (BFF or service) calls each service and joins results in memory | Live | Runtime: needs all services up | Small result sets, few services, low traffic |
-| **CQRS read model** | A dedicated view store is built from events of several services; queries read only the view | Seconds behind | Low: queries don't touch source services | Busy screens, complex joins, search, dashboards |
-| **Data replication by events** | A service keeps a local copy of just the fields it needs from another service | Seconds behind | Low | A service needs a few reference fields often |
+| **API composition** | One piece (BFF or service) calls each service and joins the results in memory | Live | At run time: needs all services up | Few results, few services, little traffic |
+| **CQRS read model** | A separate view store is built from events of several services; queries read only the view | A few seconds behind | Low: queries do not touch the source services | Busy screens, complex joins, search, dashboards |
+| **Copying data through events** | A service keeps its own copy of only the fields it needs from another service | A few seconds behind | Low | A service often needs a few reference fields |
 
 ```mermaid
 flowchart TB
@@ -199,27 +225,27 @@ flowchart TB
   PP --> VIEW
 ```
 
-The events flow out using the **transactional outbox** pattern (covered properly in [Chapter 5](#services-resilience)) or the **Cosmos DB change feed**, travel through **Service Bus** ([Chapter 6](#services-messaging)), and a small projection worker builds the read model.
+Events go out with the **transactional outbox** pattern (explained in [Chapter 5](#services-resilience)) or the **Cosmos DB change feed** (a list of changes). They travel through **Service Bus** ([Chapter 6](#services-messaging)). A small projection worker builds the read model.
 
-**API composition, done naively (illustrative):** Spice Route Kitchen has 40 orders today. The composer fetches them from Ordering, then calls Delivery once per order for the rider name and Accounts once per order for the rating: 81 calls for one screen, and the screen is as slow as the slowest of them. Batch endpoints (`GET /riders?orderIds=...`) cut that to 3 calls, but the screen still fails when any one service is down.
+**API composition done in a simple way (illustrative):** Spice Route Kitchen has 40 orders today. The composer gets them from Ordering. Then it calls Delivery once per order for the rider name, and Accounts once per order for the rating. That is 81 calls for one screen, and the screen is as slow as the slowest call. Batch endpoints (`GET /riders?orderIds=...`), which take many IDs at once, reduce this to 3 calls. But the screen still fails when any one service is down.
 
 **Edge cases and exceptions:**
 
-- **Sorting and paging across services.** "Top 20 orders by customer rating" can't be paged in Ordering, because Ordering doesn't know the ratings. Composition has to fetch everything first. That's the moment to build a read model.
-- **Partial results.** If Accounts is down, should the screen show orders without ratings, or nothing? Decide per screen, and show the gap honestly ("ratings unavailable").
+- **Sorting and pages across services.** You cannot make pages of "top 20 orders by customer rating" in Ordering, because Ordering does not know the ratings. The composer must get everything first. That is the time to build a read model.
+- **Missing parts.** If Accounts is down, should the screen show orders without ratings, or nothing? Decide for each screen, and say clearly what is missing ("ratings unavailable").
 
-> **Boundary check:** read models aren't free either. They need a projection to run, monitoring for lag, and a way to **rebuild** them, which needs events you can replay. Service Bus deletes messages once they're consumed, so keep the history somewhere replayable (the outbox table, the change feed or an event stream) before you depend on rebuilding.
+> **Boundary check:** read models also have a cost. They need a projection to run, a check for delay, and a way to **build them again**. Building again needs events that you can replay. Service Bus deletes messages after they are used. So keep the history somewhere that you can replay (the outbox table, the change feed or an event stream) before you depend on this.
 
 ### CQRS, explained simply
 
-**CQRS** stands for **Command Query Responsibility Segregation**. Big name, simple idea:
+**CQRS** stands for **Command Query Responsibility Segregation**. The name is long, but the idea is simple:
 
-> **Aha!** Use **one model to change data** (commands) and **a different model to read data** (queries). Like a library: the **back office** catalogues and repairs books with strict rules (writes); the **front desk** has a fast, searchable index built just for visitors (reads). The front desk index is rebuilt from the back office's records.
+> **Aha!** Use **one model to change data** (commands) and **another model to read data** (queries). Think of a library. The **back office** records and repairs books with strict rules (writes). The **front desk** has a fast search list made only for visitors (reads). The front desk list is built again from the back office records.
 
-Why bother?
-- Reads and writes have **different shapes**. Writes care about rules ("an order can't be cancelled after pickup"). Reads care about convenient, denormalised views ("one document with everything the menu screen needs").
-- Reads and writes have **different volumes**. SwiftBite has \~200 menu reads for every order placed.
-- Reads and writes can use **different stores** and scale independently.
+Why do this?
+- Reads and writes need **different shapes**. Writes care about rules ("an order cannot be cancelled after pickup"). Reads want easy views with copied data ("one document with everything the menu screen needs").
+- Reads and writes have **different amounts**. SwiftBite has \~200 menu reads for every order.
+- Reads and writes can use **different stores** and scale separately.
 
 ```mermaid
 flowchart TB
@@ -240,24 +266,30 @@ flowchart TB
   C --> API2 --> RM
 ```
 
-> **Watch out!** CQRS is **not** a whole-system architecture. Use it **where reads and writes really differ**: the menu, the partner dashboard, order tracking. A plain CRUD screen for "edit my address" doesn't need it.
+> **Watch out!** CQRS is **not** a design for the whole system. Use it **only where reads and writes are really different**: the menu, the partner dashboard, order tracking. A simple screen for "edit my address" does not need it.
 
-**A worked example: the order that vanished for a second.** Ananya places ORD-7781. The command side saves it and returns `201 Created`. The app immediately opens the summary screen, which reads the Cosmos DB view. The projection hasn't caught up yet, so the summary says "order not found". She taps "order" again.
+**A worked example: the order that disappeared for a second.** Ananya places ORD-7781. The command side saves it and returns `201 Created`. The app opens the summary screen at once. That screen reads the Cosmos DB view. The projection has not updated it yet, so the screen says "order not found". She taps "order" again.
 
-Fixes, from simplest: return the summary in the command's response; or read from the write side for the few seconds after a write ("read your own writes"); or show "confirming..." and poll. Never "fix" it by making the projection synchronous, which throws away the reason you split them.
+Fixes, from the simplest:
 
-**Edge case:** a projection bug that wrote wrong data for a week needs a **rebuild**: clear the view and replay events from the start. Design for that on day one, with replayable events and an idempotent projection.
+- return the summary in the answer to the command;
+- or read from the write side for a few seconds after a write ("read your own writes");
+- or show "confirming..." and check again.
+
+Never "fix" it by making the projection synchronous (the save waits for it). That removes the reason why you split them.
+
+**Edge case:** a projection bug wrote wrong data for a week. You must **build the view again**: empty it and replay the events from the start. Plan for this from the first day, with events that you can replay and an idempotent projection.
 
 ### Event sourcing: storing the story, not just the ending
 
-CQRS often gets mixed up with **event sourcing**. They're different.
+People often mix up CQRS and **event sourcing**. They are different.
 
 - **Normal storage** saves the **current state**: "Order ORD-7781, status: Delivered."
-- **Event sourcing** saves **every change as an event**, and computes current state by replaying them: "Placed → Paid → Accepted by restaurant → Rider assigned → Picked up → Delivered."
+- **Event sourcing** saves **every change as an event**. You get the current state by replaying them: "Placed → Paid → Accepted by restaurant → Rider assigned → Picked up → Delivered."
 
-> **Aha!** Normal storage is a **bank balance**. Event sourcing is the **bank statement**. You can always compute the balance from the statement, but not the other way round.
+> **Aha!** Normal storage is a **bank balance**. Event sourcing is the **bank statement** (the list of all payments). You can always calculate the balance from the statement, but you cannot make the statement from the balance.
 
-Here's ORD-7781 stored both ways:
+Here is ORD-7781 stored in both ways:
 
 ```mermaid
 flowchart LR
@@ -276,52 +308,52 @@ flowchart LR
 
 | | Event sourcing worth it | Event sourcing not worth it |
 |---|---|---|
-| **Audit** | Regulators need every change, forever (payments ledger) | A simple log table would do |
-| **Business value of history** | You'll analyse "how did orders move through statuses" | Nobody will ever look at history |
-| **Temporal queries** | "What did the cart look like at 19:42?" | Only the current state matters |
-| **Team experience** | Team has done it before | First time; learning curve is steep |
-| **Schema evolution** | You're ready to version events forever | Events will change often and you'll hate upcasting |
+| **Audit** | Regulators need every change, forever (payments ledger) | A simple log table is enough |
+| **Business value of history** | You will study "how did orders move between statuses" | Nobody will ever look at history |
+| **Questions about the past** | "What was in the cart at 19:42?" | Only the current state matters |
+| **Team experience** | The team has done it before | First time; it is hard to learn |
+| **Schema changes** | You are ready to version events forever | Events will change often, and you will hate upcasting (changing old events to the new shape as you read them) |
 
-SwiftBite's decision: **event sourcing only for the Payments ledger**, where an append-only history is a legal and financial necessity. Everywhere else: normal state storage plus published events. That's the common, sensible choice.
+SwiftBite's decision: use **event sourcing only for the Payments ledger**. There, a history that you only add to is needed by law and for money. Everywhere else, use normal state storage plus published events. This is the common, sensible choice.
 
-**What the ledger buys SwiftBite:** a restaurant disputes a payout. With current-state storage, Finance sees "balance: 0, paid out". With the event-sourced ledger, they replay every charge, refund and payout for that restaurant up to any minute, and find the refund that was applied twice.
+**What the ledger gives SwiftBite:** a restaurant says its payout is wrong. With current-state storage, Finance sees only "balance: 0, paid out". With the event-sourced ledger, they replay every charge, refund and payout for that restaurant up to any minute. They find a refund that was applied twice.
 
-> **Boundary check:** events are forever, so their schema is forever. Every version you ever wrote must stay readable, or be upcast when read. If your team isn't ready to version events for years, event sourcing is a trap.
+> **Boundary check:** events stay forever, so their shape stays forever too. Every version you ever wrote must stay readable, or be upcast when you read it. If your team is not ready to version events for years, event sourcing is a trap.
 
 **Edge cases and exceptions:**
 
-- **Erasure in an append-only log.** You can't edit history to delete Ananya's address. Keep personal data out of events, or encrypt it with a per-customer key and delete the key when she asks (crypto-shredding).
-- **Long streams.** An account with a million events is slow to replay. Store periodic **snapshots** and replay only the events after the latest one.
+- **Deleting data from a log that only grows.** You cannot edit history to delete Ananya's address. Keep personal data out of events. Or encrypt it with a key for each customer, and delete the key when she asks (crypto-shredding).
+- **Long event lists.** An account with a million events is slow to replay. Save **snapshots** (saved states) from time to time, and replay only the events after the newest one.
 
 ### Caching: the cheapest speed-up, and the easiest way to show wrong data
 
-> **Aha!** "There are only two hard things in computer science: cache invalidation and naming things." (Phil Karlton). Caching is like keeping a **printed menu** at the front door so customers don't have to ask the chef. Fast, but when the chef changes a price, someone has to reprint the menu.
+> **Aha!** Phil Karlton said: "There are only two hard things in computer science: cache invalidation and naming things." (Cache invalidation means knowing when to remove old copies.) A cache is like a **printed menu** at the door, so customers do not need to ask the chef. It is fast. But when the chef changes a price, someone must print the menu again.
 
-Where the analogy breaks: a printed menu at the door is one copy. A real cache has many copies, one per server for in-memory caches, and each must be reprinted.
+The example is not perfect. The menu at the door is one copy. A real cache has many copies, one on each server for in-memory caches, and each must be updated.
 
 | Pattern | How it works | Pros | Cons | SwiftBite use |
 |---|---|---|---|---|
-| **Cache-aside** (lazy loading) | App checks cache; on miss reads DB and fills cache | Simple; cache only holds what's used | First request is slow; stale until TTL or invalidation | Menu documents, restaurant details |
-| **Read-through** | Cache library loads from DB on miss for you | Cleaner app code | Needs a library/provider that supports it | Via HybridCache-style libraries |
-| **Write-through** | App writes cache and DB together | Cache always fresh | Every write slower; caches data nobody reads | Rider's latest position |
-| **Write-behind** (write-back) | App writes cache; cache flushes to DB later | Very fast writes | Risk of losing data if cache dies | Rarely; analytics counters only |
-| **Refresh-ahead** | Cache refreshes popular items before they expire | No slow misses on hot items | Extra load; refreshes things that may not be needed | Top 1% restaurants on busy nights |
+| **Cache-aside** (load when needed) | The app looks in the cache; if the item is missing, it reads the DB and fills the cache | Simple; the cache holds only what is used | The first request is slow; data is old until TTL or removal | Menu documents, restaurant details |
+| **Read-through** | A cache library loads from the DB for you when the item is missing | Cleaner app code | Needs a library or provider that supports it | With libraries like HybridCache |
+| **Write-through** | The app writes to the cache and the DB together | Cache is always fresh | Every write is slower; caches data that nobody reads | Rider's latest position |
+| **Write-behind** (write-back) | The app writes to the cache; the cache saves to the DB later | Very fast writes | You can lose data if the cache fails | Rarely; only counters for analytics |
+| **Refresh-ahead** | The cache reloads popular items before they expire | No slow first reads for popular items | Extra load; reloads things that may not be needed | Top 1% of restaurants on busy nights |
 
-Three problems to design for:
-- **TTL (time to live):** how long is stale acceptable? Menu: 5 minutes is fine. Rider location: 10 seconds. Price at checkout: **zero**; always check the source of truth before charging.
-- **Cache stampede:** a hot key expires and 5,000 requests hit the database at once. Fix with request coalescing (one request reloads, the others wait), jittered TTLs, or refresh-ahead.
-- **Invalidation:** when Catalog changes a menu, it publishes `MenuUpdated`; a subscriber deletes or refreshes the cache key. Event-driven invalidation beats short TTLs.
+Plan for three problems:
+- **TTL (time to live):** how long is old data acceptable? Menu: 5 minutes is fine. Rider position: 10 seconds. Price at checkout: **zero**; always check the main data before you charge.
+- **Cache stampede:** a popular key expires and 5,000 requests hit the database at once. Fix it with request coalescing (one request reloads and the others wait), TTLs with a small random extra time (jitter), or refresh-ahead.
+- **Invalidation:** when Catalog changes a menu, it publishes `MenuUpdated`. A listener deletes or reloads the cache key. Removing by event is better than a short TTL.
 
-**The stampede, with numbers (illustrative):** the menu of the busiest restaurant expires at 19:30:00. Without protection, the 5,000 requests in that second all miss and all read Cosmos DB. With per-instance coalescing on 10 Catalog replicas, it's at most 10 reads, one per replica. With a jittered TTL, the hot keys don't all expire in the same second in the first place ([System Design · Caching — Stampede fixes](#sd-caching/h-stampede-fixes)).
+**The stampede with numbers (illustrative):** the menu of the busiest restaurant expires at 19:30:00. With no protection, the 5,000 requests in that second all find nothing and all read Cosmos DB. With coalescing on each of 10 Catalog replicas (copies), there are at most 10 reads, one per replica. With jitter on the TTL, the popular keys do not all expire in the same second at all ([System Design · Caching — Stampede fixes](#sd-caching/h-stampede-fixes)).
 
 **Edge cases and exceptions:**
 
-- **Caching "not found".** A request for a restaurant that doesn't exist yet misses every time and hits the database every time. Cache the "not found" briefly too, or a mistyped link becomes a free load test.
-- **Invalidation that arrives before the write is visible.** If `MenuUpdated` is published before the new menu is readable everywhere, a reload can refill the cache with the old version. Publish after commit (the outbox), and include a version so stale refills can be spotted.
+- **Caching "not found".** A request for a restaurant that does not exist yet finds nothing every time and hits the database every time. Cache the "not found" answer for a short time too. Without that, one wrong link can put heavy load on you.
+- **Removal before the new data can be read.** If `MenuUpdated` is published before the new menu is readable everywhere, a reload can fill the cache with the old version again. Publish after the save is committed (the outbox). Include a version number, so you can find old reloads.
 
-> **Boundary check:** a cache makes reads cheaper, not correct. Never charge money, check permissions or enforce stock from a cached value without a check against the owner.
+> **Boundary check:** a cache makes reads cheaper, not correct. Never charge money, check permissions or limit stock from a cached value without checking with the owner.
 
-Cache-aside for one menu, from the first miss to an event-driven invalidation:
+Cache-aside for one menu, from the first missing read to removal by an event:
 
 ```mermaid
 sequenceDiagram
@@ -349,61 +381,61 @@ sequenceDiagram
 
 ### Consistency: strong vs eventual
 
-When data lives in several places, you must choose **how fresh** each copy must be.
+When data is in several places, you must choose **how fresh** each copy must be.
 
-- **Strong consistency:** every reader sees the latest write immediately. Easy to reason about. Costs latency and availability, especially across regions.
-- **Eventual consistency:** copies converge "soon" (usually milliseconds to seconds). Faster and more available. Readers may briefly see old data.
+- **Strong consistency:** every reader sees the newest write at once. It is easy to think about. It costs speed and availability, especially across regions.
+- **Eventual consistency:** copies become equal "soon" (usually in milliseconds to seconds). It is faster and more available. Readers may see old data for a short time.
 
-> **Aha!** Eventual consistency is how the **real world** works. When you pay at a restaurant, the restaurant's bank doesn't see the money instantly; it settles later. Nobody panics. The trick is to know **which data can wait** and which can't.
+> **Aha!** The **real world** often works with eventual consistency. When you pay at a restaurant, the restaurant's bank does not get the money at once. It arrives later. Nobody worries. You must know **which data can wait** and which cannot.
 
-Where the analogy breaks: the restaurant's bank settling late is harmless because nobody acts on the missing money. In software, a service that reads stale data may **act** on it, such as dispatching a rider to a cancelled order.
+The example is not perfect. The bank being late does no harm, because nobody acts on the missing money. In software, a service that reads old data may **act** on it. For example, it may send a rider to a cancelled order.
 
 | Data | Can it be a few seconds stale? | Choice |
 |---|---|---|
 | Order total at payment time | No | Strong: read from Ordering's own SQL |
-| Coupon still valid | No, at charge time | Check the source (Promotions) at checkout; cached copy only for display |
-| Menu shown to browsing customers | Yes | Eventual: cached read model |
+| Coupon still valid | No, at the time of charging | Check the owner (Promotions) at checkout; use the cached copy only for display |
+| Menu shown to customers who are browsing | Yes | Eventual: cached read model |
 | Rider position on the map | Yes (seconds) | Eventual: Redis + Cosmos DB |
 | Partner dashboard "orders today" | Yes | Eventual: CQRS view |
-| Customer's own new address right after saving | Ideally no | "Read your own writes": read from the owning service right after a change |
+| Customer's own new address just after saving | Better not | "Read your own writes": read from the owner service just after a change |
 
-Cosmos DB makes this choice explicit with **five consistency levels**:
+Cosmos DB lets you choose this, with **five consistency levels**:
 
 | Level | What readers get | Latency and availability | Use when |
 |---|---|---|---|
-| **Strong** | Always the latest committed write | Highest latency; limited with multi-region writes | Rare; must never read stale data |
-| **Bounded staleness** | At most K versions or T seconds behind | High | Need a guaranteed maximum lag |
-| **Session** (default) | Within one session: read your own writes, in order | Low latency, good availability | Most apps; per-user consistency |
-| **Consistent prefix** | Never out of order, maybe behind | Low | Event-like data where order matters |
-| **Eventual** | Will converge, no ordering guarantee | Lowest latency, highest availability | Counters, likes, non-critical views |
+| **Strong** | Always the newest committed write | Slowest; limited when several regions accept writes | Rare; must never read old data |
+| **Bounded staleness** | At most K versions or T seconds behind | High | You need a promised maximum delay |
+| **Session** (default) | Within one session: you read your own writes, in order | Fast, good availability | Most apps; consistency for each user |
+| **Consistent prefix** | Never out of order, but maybe behind | Low | Event-like data where order matters |
+| **Eventual** | Becomes equal later, with no promise of order | Fastest, most available | Counters, likes, views that are not critical |
 
-SwiftBite uses **Session** consistency for almost everything in Cosmos DB, which gives each user "read your own writes" without paying for global strong consistency.
+SwiftBite uses **Session** consistency for almost everything in Cosmos DB. Each user can "read your own writes", and SwiftBite does not pay for strong consistency worldwide.
 
-**Edge case: whose session?** In Cosmos DB, a session is identified by a session token held by the client. If Ananya's save goes through one Catalog replica and her next read lands on another with a different client, the read may not see her write. Pass the session token along (for example in a response header the app sends back), or route her reads to the owner's write side for a moment.
+**Edge case: whose session?** In Cosmos DB, the client holds a session token that identifies its session. Ananya's save may go through one Catalog replica. Her next read may go to another replica with a different client. Then the read may not see her write. Send the session token along (for example in a response header that the app sends back). Or send her reads to the owner's write side for a short time.
 
-> **Boundary check:** consistency levels describe one Cosmos DB account. Nothing in them makes **two services** consistent with each other; across services you're always eventual, and sagas and reconciliation ([Chapter 5](#services-resilience)) cover the gap.
+> **Boundary check:** consistency levels work only inside one Cosmos DB account. They do not make **two services** agree with each other. Between services, data always agrees later. Sagas and reconciliation (checking that records match) cover the gap ([Chapter 5](#services-resilience)).
 
 ## Monolith vs microservices
 
 | Concern | In the monolith | In microservices |
 |---|---|---|
-| **Getting related data** | One SQL `JOIN` across tables | API composition, read models or replicated data |
-| **Changing two things together** | One ACID transaction | One service per transaction + events + sagas ([Chapter 5](#services-resilience)) |
-| **Schema changes** | One migration, one deploy | Each service migrates its own store; contracts versioned separately |
-| **Reporting** | Query the production DB (and slow everyone down) | A separate analytics store fed by events or replication |
-| **Consistency** | Strong by default | Strong inside a service, eventual across services |
-| **Technology choice** | One engine for everything | Best store per service (polyglot) |
-| **Scaling reads** | Scale the whole database | Scale each service's store separately; cache and read models for hot paths |
-| **Data deletion (privacy)** | `DELETE` in a few tables | Every service that holds a copy must delete its part |
-| **Seeing who uses the data** | Hard (any query can touch any table) | Clear: only the owner touches its store |
+| **Getting related data** | One SQL `JOIN` across tables | API composition, read models or copied data |
+| **Changing two things together** | One ACID transaction | One transaction per service + events + sagas ([Chapter 5](#services-resilience)) |
+| **Schema changes** | One migration, one deploy | Each service changes its own store; contracts are versioned separately |
+| **Reporting** | Query the live DB (and slow everyone down) | A separate analytics store, fed by events or copying |
+| **Consistency** | Strong by default | Strong inside a service, eventual between services |
+| **Technology choice** | One engine for everything | The best store for each service (polyglot) |
+| **Scaling reads** | Scale the whole database | Scale each service's store separately; cache and read models for busy paths |
+| **Deleting data (privacy)** | `DELETE` in a few tables | Every service with a copy must delete its part |
+| **Seeing who uses the data** | Hard (any query can use any table) | Clear: only the owner uses its store |
 
-> **Aha!** In a monolith, **joins are free and ownership is invisible**. In microservices, **ownership is visible and joins are expensive**. You're trading one problem for another, on purpose.
+> **Aha!** In a monolith, **joins are free and ownership is hidden**. In microservices, **ownership is clear and joins are expensive**. You exchange one problem for another, on purpose.
 
-> **Mini-challenge:** Finance wants a nightly report joining every order with its payment and its restaurant payout. A developer suggests a composer that calls Ordering and Payments for every order of the day. What do you recommend?
+> **Mini-challenge:** Finance wants a report every night that joins every order with its payment and its restaurant payout. A developer suggests a composer that calls Ordering and Payments for every order of the day. What do you advise?
 
 <details><summary>Answer</summary>
 
-Not composition: it means hundreds of thousands of calls against live services, at night, when the batch jobs run too. Feed an analytics store instead, with mirroring or events from Ordering and Payments, and run the join there. The report becomes minutes behind rather than live, which is fine for a nightly report.
+Not composition. It would mean hundreds of thousands of calls to live services, at night, when other batch jobs run too. Instead, fill an analytics store from Ordering and Payments, with mirroring (automatic copying) or events, and do the join there. The report is then a few minutes behind, not live. That is fine for a nightly report.
 
 </details>
 
@@ -445,40 +477,40 @@ flowchart TB
 | **Azure Blob Storage** | Catalog images, exports | Cheap durable storage, served via Front Door |
 | **Azure Database for PostgreSQL flexible server** | Option for teams that prefer Postgres (JSONB, extensions) | Open-source engine, strong relational features |
 
-> **Boundary check:** the elastic pool shares compute between the smaller services' databases. Set per-database minimum and maximum limits, or one busy Promotions campaign can still starve Accounts. Ordering and Payments, the money path, sit outside any pool the others can crowd.
+> **Boundary check:** the elastic pool shares compute between the databases of the smaller services. Set a minimum and maximum for each database. If you do not, one busy Promotions offer can still leave Accounts with nothing. Ordering and Payments handle money, so they are outside any pool that others can fill.
 
 #### Choosing a store: a quick rule
 
 | If the service needs… | Choose |
 |---|---|
-| Multi-row transactions, complex relational rules, reporting joins inside the service | **Azure SQL** (or PostgreSQL) |
-| Massive read/write scale, simple access by key, flexible documents, global distribution | **Cosmos DB** |
-| Microsecond reads of hot data, counters, expiring keys | **Azure Managed Redis** (as a cache, not the source of truth) |
+| Transactions over many rows, complex rules between tables, report joins inside the service | **Azure SQL** (or PostgreSQL) |
+| Very large read and write scale, simple access by key, flexible documents, worldwide copies | **Cosmos DB** |
+| Reads of busy data in microseconds, counters, keys that expire | **Azure Managed Redis** (as a cache, not the main data) |
 | Files, images, large objects | **Blob Storage** |
-| Open-source preference, rich SQL plus JSON, extensions | **PostgreSQL** |
+| You prefer open source, rich SQL plus JSON, extensions | **PostgreSQL** |
 
 ### Designing the Cosmos DB partition key (the decision you can't easily undo)
 
-Cosmos DB spreads data across **physical partitions** using the **partition key** you choose. A good key gives **even spread** and keeps **common queries inside one partition**.
+Cosmos DB spreads data over **physical partitions** (separate storage units). It uses the **partition key** that you choose. A good key spreads data **evenly** and keeps **common queries inside one partition**.
 
-> **Watch out!** You can't simply change a container's partition key later. Changing it means creating a new container and migrating the data. Spend an hour here; save a month later.
+> **Watch out!** You cannot simply change the partition key of a container (like a table) later. To change it, you create a new container and move the data. Spend an hour on this now, and save a month later.
 
-**The everyday analogy:** a sorting office that splits mail by postcode keeps every sorter busy. Split it by city, and on Friday night the Lakeview sorter drowns while the rest stand idle.
+**The everyday example:** a post office that sorts letters by postcode keeps every worker busy. If it sorts by city, then on Friday night the worker for Lakeview has far too much and the others do nothing.
 
 | Container | Candidate key | Verdict |
 |---|---|---|
-| `menus` | `/restaurantId` | **Good.** Menu screen reads one restaurant at a time; thousands of restaurants spread load |
-| `menus` | `/city` | Bad: Lakeview city becomes one giant hot partition on Friday night |
-| `riderPings` | `/riderId` | **Good.** Each rider writes their own stream; queries are "this rider's recent pings" |
-| `riderPings` | `/timestamp` hour | Bad: all writes for the current hour hit one partition |
+| `menus` | `/restaurantId` | **Good.** The menu screen reads one restaurant at a time; thousands of restaurants spread the load |
+| `menus` | `/city` | Bad: Lakeview becomes one very large hot (very busy) partition on Friday night |
+| `riderPings` | `/riderId` | **Good.** Each rider writes their own stream; queries ask for "this rider's recent positions" |
+| `riderPings` | `/timestamp` hour | Bad: all writes of the current hour go to one partition |
 | `partnerOrdersView` | `/restaurantId` | **Good.** The partner dashboard always filters by restaurant |
 
-For very large single keys (a mega-restaurant chain with millions of items), Cosmos DB also supports **hierarchical partition keys** (for example `/restaurantId` then `/menuSection`).
+Sometimes one key value is very large (a restaurant chain with millions of items). Cosmos DB also supports **hierarchical partition keys** (keys in levels, for example `/restaurantId` then `/menuSection`).
 
 **Edge cases and exceptions:**
 
-- **One logical partition has a size limit.** Everything for one key value must fit in one logical partition (check the current limit in the docs). A mega-chain under one `restaurantId` is exactly where hierarchical keys help ([Databases in Depth · Ch 7 — Hierarchical partition keys](#db-cosmos-partitioning/h-hierarchical-partition-keys)).
-- **Queries without the key.** A query that doesn't filter on the partition key fans out to every partition and costs more request units. "All orders for Ananya" on a container keyed by `restaurantId` is one of those; give it its own view.
+- **One logical partition has a size limit.** All data for one key value must fit in one logical partition (check the current limit in the docs). A very large chain under one `restaurantId` is where hierarchical keys help ([Databases in Depth · Ch 7 — Hierarchical partition keys](#db-cosmos-partitioning/h-hierarchical-partition-keys)).
+- **Queries without the key.** A query that does not filter on the partition key goes to every partition and costs more request units (the Cosmos DB cost measure). "All orders for Ananya" on a container keyed by `restaurantId` is like this. Give it its own view.
 
 ### Code: CQRS on Azure, end to end
 
@@ -508,7 +540,7 @@ internal sealed class PlaceOrderHandler(OrderingDbContext db, IPricingClient pri
 }
 ```
 
-A background **outbox relay** reads unsent rows from `OutboxMessages` and publishes them to Service Bus. Why not publish directly inside the handler? Because "save to SQL" and "publish to Service Bus" can't be one transaction: if the app crashes between them, you either lose the event or publish an event for an order that was never saved. The outbox fixes this. It gets its full treatment in [Chapter 5](#services-resilience).
+A background **outbox relay** reads unsent rows from `OutboxMessages` and publishes them to Service Bus. Why not publish directly in the handler? Because "save to SQL" and "publish to Service Bus" cannot be one transaction. If the app crashes between them, you either lose the event, or you publish an event for an order that was never saved. The outbox fixes this. [Chapter 5](#services-resilience) explains it fully.
 
 #### 2. The projection builds a Cosmos DB read model
 
@@ -551,14 +583,14 @@ public sealed class PartnerOrdersProjection(CosmosClient cosmos, ServiceBusClien
 ```
 
 Notice two things:
-- **Upserts and patches are idempotent:** processing the same event twice gives the same result. Service Bus delivers **at least once**, so duplicates will happen.
-- **Out-of-order events:** `RiderAssigned` could arrive before `OrderPlaced`. Production projections store a version or timestamp per document and ignore older updates, or create a placeholder document that later events fill in.
+- **Upserts (insert or update) and patches are idempotent:** handling the same event twice gives the same result. Service Bus delivers **at least once**, so repeats will happen.
+- **Events in the wrong order:** `RiderAssigned` could arrive before `OrderPlaced`. Real projections keep a version or time on each document and ignore older updates. Or they create an empty placeholder document that later events fill.
 
-> **Mini-challenge:** in the code above, `RiderAssigned` for a new order arrives two seconds before its `OrderPlaced`. Trace what happens.
+> **Mini-challenge:** in the code above, `RiderAssigned` for a new order arrives two seconds before its `OrderPlaced`. What happens, step by step?
 
 <details><summary>Answer</summary>
 
-`PatchItemAsync` finds no document and throws "not found". The handler never reaches `CompleteMessageAsync`, so the message is abandoned and Service Bus redelivers it. If `OrderPlaced` lands before the delivery limit, a later retry succeeds. If it's delayed longer, the message is dead-lettered and the rider name never appears. That's why production projections create a placeholder on "not found" or keep a version per document.
+`PatchItemAsync` finds no document and throws "not found". The handler never reaches `CompleteMessageAsync`, so the message is given up and Service Bus sends it again. If `OrderPlaced` arrives before the delivery limit, a later try succeeds. If it is later than that, the message goes to the dead-letter queue (a place for failed messages) and the rider name never appears. That is why real projections create a placeholder on "not found", or keep a version on each document.
 
 </details>
 
@@ -579,13 +611,13 @@ app.MapGet("/partner/{restaurantId:guid}/orders/today", async (Guid restaurantId
 });
 ```
 
-One partition, one query, no calls to Ordering, Delivery or Accounts. If any of them is down, the partner dashboard still works.
+One partition, one query, and no calls to Ordering, Delivery or Accounts. If any of them is down, the partner dashboard still works.
 
-**Edge case: whose "today"?** The query uses the UTC date. For a restaurant open until 1 a.m., orders after midnight UTC drop off "today's" list. Store the restaurant's local business date in the document and query by that.
+**Edge case: whose "today"?** The query uses the UTC date (world standard time). For a restaurant that is open until 1 a.m., orders after midnight UTC disappear from "today". Save the restaurant's local business date in the document and query by that.
 
 #### The Cosmos DB change feed: an alternative event source
 
-When the **owning service itself stores data in Cosmos DB** (like Catalog), you don't need an outbox. The **change feed** is a built-in, ordered (per partition) log of every insert and update. A change feed processor (or an Azure Function with a Cosmos DB trigger) can publish `MenuUpdated` events or update other views.
+Sometimes the **owner service stores its data in Cosmos DB** (like Catalog). Then you do not need an outbox. The **change feed** is a built-in list of every insert and update, in order within each partition. A change feed processor (or an Azure Function with a Cosmos DB trigger) can publish `MenuUpdated` events or update other views.
 
 ```csharp
 // Catalog · publish MenuUpdated from the Cosmos DB change feed (shape only)
@@ -601,16 +633,16 @@ var processor = cosmos.GetContainer("catalog", "menus")
 await processor.StartAsync();
 ```
 
-> **Watch out!** The change feed (in its default "latest version" mode) shows **inserts and updates, not deletes**. Use **soft deletes** (`isDeleted: true` with a TTL) so that deletions also appear in the feed. Cosmos DB also has an "all versions and deletes" change feed mode; check its current status on Microsoft Learn.
+> **Watch out!** In its default "latest version" mode, the change feed shows **inserts and updates, not deletes**. Use **soft deletes** (mark it `isDeleted: true` and add a TTL), so that deletes also appear in the feed. Cosmos DB also has an "all versions and deletes" change feed mode. Check its current status on Microsoft Learn.
 
 **Edge cases and exceptions:**
 
-- **Intermediate versions can be skipped.** In latest-version mode, two quick updates to one menu may arrive as only the final version. Fine for "menu changed"; not fine if every step matters.
-- **Batches are retried whole.** If publishing fails halfway through a batch, the whole batch is delivered again, so some `MenuUpdated` events go out twice. Consumers must be idempotent.
+- **Some middle versions can be skipped.** In latest-version mode, two quick updates to one menu may arrive as only the last version. That is fine for "menu changed". It is not fine if every step matters.
+- **A whole batch is tried again.** If publishing fails half-way through a batch, the whole batch is delivered again. So some `MenuUpdated` events are sent twice. Readers must be idempotent.
 
 ### Code: caching with Azure Managed Redis
 
-Cache-aside for menus, with stampede protection and event-driven invalidation:
+Cache-aside for menus, with stampede protection and removal by event:
 
 ```csharp
 // Catalog API · cache-aside with request coalescing (shape only)
@@ -645,11 +677,11 @@ public sealed class MenuCacheInvalidator(HybridCache cache)
 }
 ```
 
-> **Watch out!** With an in-process L1 cache on **many instances**, removing a key in Redis doesn't clear the in-memory copies on other instances. Keep the L1 lifetime short (30 seconds here), or broadcast invalidations to all instances. Check how your caching library handles distributed invalidation.
+> **Watch out!** With a first-level (L1) cache inside each of **many instances**, removing a key in Redis does not remove the memory copies on other instances. Keep the L1 time short (30 seconds here), or send the removal message to all instances. Check how your caching library does this.
 
-**Edge case: coalescing is per instance.** `HybridCache` makes concurrent misses share one factory call **within one process**. Ten replicas can still make ten calls for the same key, which is usually fine; if it isn't, add refresh-ahead for the hottest keys.
+**Edge case: coalescing works per instance.** With `HybridCache`, requests that miss at the same moment share one database call **inside one process**. Ten replicas can still make ten calls for the same key. That is usually fine. If it is not, add refresh-ahead for the busiest keys.
 
-The latest rider position uses Redis directly, with a short expiry:
+The latest rider position uses Redis directly, with a short expiry time:
 
 ```csharp
 // Delivery · write-through of the latest position (shape only)
@@ -666,42 +698,42 @@ public async Task OnPingAsync(RiderPing ping, IDatabase redis, Container pings, 
 }
 ```
 
-> **Try this yourself:** Run a local Redis (or use Aspire, formerly .NET Aspire, to spin one up), put a 2-second artificial delay in your repository method, then hammer the endpoint with 200 concurrent requests. Without stampede protection, you'll see 200 repository calls on the first miss. With `HybridCache`, you should see one.
+> **Try this yourself:** Run a local Redis (or start one with Aspire, earlier called .NET Aspire). Add a 2-second delay in your repository method (the code that reads data). Then send 200 requests at the same time. Without stampede protection, you will see 200 repository calls on the first miss. With `HybridCache`, you should see one.
 
 ### Reporting and analytics without hurting checkout
 
-Remember the 16:05 incident's quieter twin: reports competing with checkout. With data split across services, **reporting needs its own home**.
+Remember the quieter problem after the 16:05 incident: reports competing with checkout. When data is split across services, **reporting needs its own place**.
 
 | Option | How it works | Freshness | Best for | Watch out |
 |---|---|---|---|---|
-| **Readable secondary / read replica** | Point reports at a read-only replica of one service's DB (Azure SQL Business Critical/Premium readable secondary; geo-replicas; PostgreSQL read replicas) | Near real time | Reports about one service's data | Still one service only; no cross-service joins |
-| **Azure SQL Hyperscale named replicas** | Separate read-only compute on the same storage, sized independently | Near real time | Heavy reporting on a big Hyperscale DB | Hyperscale tier needed |
-| **Analytics store fed by events** | Projections write events into a warehouse or lakehouse | Seconds to minutes | Cross-service analytics, finance reports | Need to model the warehouse |
-| **Microsoft Fabric with database mirroring** | Near-real-time replication of operational databases (such as Azure SQL and Cosmos DB) into OneLake for analytics | Near real time | Analytics across many services without building pipelines | Check which sources are supported and generally available on Microsoft Learn |
+| **Readable secondary / read replica** | Point reports at a read-only copy of one service's DB (Azure SQL Business Critical/Premium readable secondary; geo-replicas; PostgreSQL read replicas) | Almost live | Reports about one service's data | Still one service only; no joins across services |
+| **Azure SQL Hyperscale named replicas** | Separate read-only compute on the same storage, with its own size | Almost live | Heavy reporting on a large Hyperscale DB | Needs the Hyperscale tier |
+| **Analytics store fed by events** | Projections write events into a data warehouse or lakehouse (stores for analysis) | Seconds to minutes | Analytics across services, finance reports | You must design the warehouse |
+| **Microsoft Fabric with database mirroring** | Copies operational databases (such as Azure SQL and Cosmos DB) almost live into OneLake for analytics | Almost live | Analytics across many services without building pipelines | Check on Microsoft Learn which sources are supported and generally available |
 
-SwiftBite's approach: **per-service reports** use readable replicas; **cross-service analytics** (finance, growth, restaurant performance) live in an analytics platform fed by mirroring and events. **No report ever runs on a primary OLTP database again.** That alone ended the Friday-night slowdowns from [Chapter 1](#services-monolith).
+SwiftBite's way: **reports for one service** use readable replicas. **Analytics across services** (finance, growth, restaurant results) is in an analytics platform, filled by mirroring and events. **No report ever runs on a primary transaction (OLTP) database again.** This alone ended the Friday-night slowness from [Chapter 1](#services-monolith).
 
-> **Boundary check:** a readable replica protects the primary from report load, but it's still one service's schema. The moment a report needs another service's data, it belongs in the analytics store, not in a replica plus a cross-service join.
+> **Boundary check:** a readable replica protects the primary from report load, but it still has only one service's data. As soon as a report needs another service's data, it belongs in the analytics store, not in a replica with a join across services.
 
 ### Reference data: the data everybody needs
 
-Some data is needed everywhere: **cities, cuisines, currencies, tax rates, opening hours rules**. Rules for reference data:
+Some data is needed everywhere: **cities, cuisines (food types), currencies, tax rates, opening-hour rules**. The rules for reference data:
 - **One owner** (often Catalog, or a small "Reference Data" service).
-- **Published as events** or as a versioned snapshot file; consumers keep a **local read-only copy**.
-- **Changes are rare and additive**: never repurpose an ID.
-- Consumers **cache it aggressively** (hours) because it rarely changes.
+- **Published as events** or as a full file with a version number; users keep a **local read-only copy**.
+- **Changes are rare and only add things**: never give an old ID a new meaning.
+- Users **cache it for a long time** (hours), because it rarely changes.
 
-**A worked example: a tax rate changes.** The rate for delivered food changes on the first of next month (illustrative). The owner publishes the new rate a week early with an **effective date**. Every consumer stores both rows, and on the first, orders automatically use the new one. No midnight deploy, no race between services switching at slightly different moments.
+**A worked example: a tax rate changes.** The tax rate for delivered food changes on the first of next month (illustrative). The owner publishes the new rate a week early, with an **effective date** (the day it starts). Every service saves both rows. On the first, orders use the new rate automatically. Nobody deploys at midnight, and services do not switch at slightly different times.
 
-**Edge case:** a consumer that was down for a week has missed the event. Publish reference data as a full versioned snapshot as well as change events, so a lagging consumer can catch up in one read.
+**Edge case:** a service was down for a week and missed the event. Publish reference data as a full versioned copy as well as change events. Then a late service can catch up with one read.
 
 ### Migrating data out of the monolith safely
 
-Extracting the Catalog data from `swiftbite-prod` into Cosmos DB took SwiftBite six weeks. Here's the sequence that worked, and the trap they avoided.
+Moving the Catalog data from `swiftbite-prod` into Cosmos DB took SwiftBite six weeks. Here are the steps that worked, and the trap they avoided.
 
-> **Watch out!** The tempting approach is **dual writes**: the app writes to the old SQL table **and** the new Cosmos DB in the same request. It looks simple and fails quietly: if the second write fails or the app crashes between the two, the stores drift apart forever and nobody notices for weeks. Avoid dual writes from application code.
+> **Watch out!** The tempting way is **dual writes**: in one request, the app writes to the old SQL table **and** to the new Cosmos DB. It looks simple but fails without any sign. If the second write fails, or the app crashes between the two, the two stores differ forever. Nobody notices for weeks. Do not do dual writes from application code.
 
-**The everyday analogy:** moving house while still living in it. You set up mail forwarding first (the change stream), move the old boxes (the backfill), check nothing's missing (verify), sleep in the new house (switch reads), change your address everywhere (switch writes), and only then hand back the keys.
+**The everyday example:** moving house while you still live in it. First you set up mail forwarding (the change stream). Then you move the old boxes (the backfill) and check that nothing is missing (verify). Then you sleep in the new house (switch reads). Then you give your new address everywhere (switch writes). Only then do you give back the old keys.
 
 ```mermaid
 flowchart TB
@@ -717,28 +749,28 @@ flowchart TB
 
 | Step | Detail |
 |---|---|
-| **Stream changes** | The monolith writes an outbox event (`MenuItemChanged`) in the same transaction as the table change; or use **change data capture (CDC)** on Azure SQL to read changes from the log. |
-| **Backfill** | A one-off job copies existing rows. Run it **after** the stream starts, and make it idempotent (upserts with versions), so changes during the backfill are not lost. |
-| **Verify** | Compare row counts per restaurant, checksums of key fields, and a random sample of full records, daily, until the difference is zero for a week. |
-| **Switch reads** | Behind a feature flag. Compare responses from old and new paths in shadow mode first. |
-| **Switch writes** | The new service becomes the **single writer**. The monolith's menu screens now call the Catalog API. |
-| **Clean up** | Keep old tables read-only for a safety period, then drop them. Revoke the monolith's permissions first so anything still using them fails loudly in testing. |
+| **Stream changes** | The monolith saves an outbox event (`MenuItemChanged`) in the same transaction as the table change; or use **change data capture (CDC)** on Azure SQL, which reads changes from the database log. |
+| **Backfill** | A one-time job copies the existing rows. Run it **after** the stream starts, and make it idempotent (upserts with versions), so that changes during the copy are not lost. |
+| **Verify** | Every day, compare row counts per restaurant, checksums (summary values) of key fields, and a random sample of full records, until the difference is zero for a week. |
+| **Switch reads** | Behind a feature flag. First compare answers from the old and new paths in shadow mode. |
+| **Switch writes** | The new service becomes the **only writer**. The monolith's menu screens now call the Catalog API. |
+| **Clean up** | Keep the old tables read-only for a safety time, then delete them. First remove the monolith's permissions, so anything that still uses them fails clearly in testing. |
 
-> **Boundary check:** this sequence assumes the new store can represent the old data. If the shape changes (rows become documents, IDs change), the translation belongs in the stream and the backfill, tested on real data. And during the window between "switch reads" and "switch writes", the new store lags the old one by the stream's delay.
+> **Boundary check:** these steps assume that the new store can hold the old data. If the shape changes (rows become documents, IDs change), the translation must be in both the stream and the backfill, and tested on real data. Also, between "switch reads" and "switch writes", the new store is behind the old one by the delay of the stream.
 
 ### Deleting a customer across services (privacy requests)
 
-A customer asks SwiftBite to delete their account. In the monolith, that was a few `DELETE` statements. Now Ananya's data lives in **Accounts, Ordering, Delivery, Notifications, Promotions, the read models, the caches and the analytics store**.
+A customer asks SwiftBite to delete their account. In the monolith, this was a few `DELETE` statements. Now Ananya's data is in **Accounts, Ordering, Delivery, Notifications, Promotions, the read models, the caches and the analytics store**.
 
-The pattern that works:
+This pattern works:
 1. **Customer Accounts** owns the request. It records `ErasureRequested` and publishes **`CustomerErasureRequested`** (with only the customer ID).
-2. **Every service that holds personal data subscribes** and deletes or anonymises its part (for example, keeps order totals for accounting but replaces name and address with "erased").
+2. **Every service that keeps personal data listens** and deletes or anonymises (removes identity from) its part. For example, it keeps order totals for accounting but replaces the name and address with "erased".
 3. Each service publishes **`CustomerErasureCompleted { service, customerId }`**.
-4. Accounts tracks completions and **escalates** if a service hasn't confirmed within the deadline.
-5. Caches expire naturally or are cleared by the same event; read models are rebuilt or patched.
-6. **Logs and traces** must not contain personal data in the first place (see [Chapter 4](#services-observability)), so they don't need scrubbing.
+4. Accounts counts the completions. If a service has not confirmed before the deadline, it **raises an alert**.
+5. Caches expire by themselves or are cleared by the same event. Read models are built again or changed.
+6. **Logs and traces** must not contain personal data at all (see [Chapter 4](#services-observability)), so you do not need to clean them.
 
-Here's the flow for Ananya's request, end to end:
+Here is the flow for Ananya's request from start to end:
 
 ```mermaid
 sequenceDiagram
@@ -769,73 +801,73 @@ sequenceDiagram
   end
 ```
 
-> **Aha!** Keep a **data inventory**: a simple table of "which service stores which personal fields, and how it handles erasure". It's the map you'll need for every privacy request, every audit and every security review ([Chapter 10](#services-security)).
+> **Aha!** Keep a **data inventory** (a list of data): a simple table of "which service stores which personal fields, and how it deletes them". You will need it for every privacy request, every audit and every security review ([Chapter 10](#services-security)).
 
 **Edge cases and exceptions:**
 
-- **Backups.** Last week's backup still holds Ananya's address. Document how long backups live and make sure restored data is re-erased (replay the erasure requests after any restore).
-- **Messages in flight.** An `OrderPlaced` with her address may sit in a queue or dead-letter queue. Keep personal data out of events where you can; send IDs, and let consumers fetch details from the owner.
-- **Legal holds.** Payments may be required to keep transaction records for years. Anonymise what you can, keep what the law demands, and record why.
+- **Backups.** Last week's backup still has Ananya's address. Write down how long backups are kept. After you restore data, delete again: replay the erasure requests after any restore.
+- **Messages on the way.** An `OrderPlaced` with her address may be in a queue or a dead-letter queue. Keep personal data out of events where you can. Send IDs, and let readers ask the owner for details.
+- **Legal holds (a law says you must keep it).** Payments may have to keep transaction records for years. Anonymise what you can, keep what the law requires, and write down why.
 
 ### Pros, cons and trade-offs
 
 | Decision | Pros | Cons | Choose when |
 |---|---|---|---|
-| **Database per service** | True independence; schema and load isolation; right store per service | More databases to run; no cross-service joins or transactions | Services are truly independent and owned by different teams |
-| **Schema per service** (stepping stone) | Cheap; stops accidental cross-table access | Load and engine still shared | Early in the extraction journey |
-| **API composition** | Simple; always fresh | Runtime coupling; slow with many services | Few services, small results, low traffic |
-| **CQRS read models** | Fast queries; isolation from source services | Eventual consistency; more moving parts | Busy, read-heavy, multi-service screens |
-| **Event sourcing** | Full history; audit; replays | Steep learning; schema evolution pain | Ledgers and true audit needs only |
-| **Caching** | Huge speed-up, lower DB cost | Staleness; invalidation bugs | Read-heavy data that tolerates seconds or minutes of staleness |
-| **Polyglot persistence** | Best tool per job | More skills, tools and backups | Clear differences in data shape or scale |
+| **Database per service** | Real independence; schema and load are separate; the right store for each service | More databases to run; no joins or transactions across services | Services are really independent and owned by different teams |
+| **Schema per service** (first step) | Cheap; stops access to other tables by mistake | Load and engine are still shared | Early in the move |
+| **API composition** | Simple; always fresh | Services must be up at run time; slow with many services | Few services, small results, little traffic |
+| **CQRS read models** | Fast queries; separate from source services | Data agrees later; more parts to run | Busy screens that mostly read and use several services |
+| **Event sourcing** | Full history; audit; replay | Hard to learn; changing event shapes is painful | Ledgers and real audit needs only |
+| **Caching** | Much faster, lower DB cost | Old data; bugs in removing old copies | Data that is read a lot and can be seconds or minutes old |
+| **Polyglot persistence** | The best tool for each job | More skills, tools and backups | Clear differences in data shape or size |
 
 ## Production war stories
 
-> **Production war story: the cache that served yesterday's prices.** After launching menu caching, a restaurant raised its prices at 18:00. The menu cache had a 24-hour TTL "for speed". Customers saw old prices, checkout charged new prices (correctly, from the source of truth), and support got 600 angry chats. **Lesson:** short TTLs plus **event-driven invalidation** (`MenuUpdated` clears the key), and always price checkout from the owning service.
+> **Production war story: the cache that showed yesterday's prices.** After menu caching started, a restaurant raised its prices at 18:00. The menu cache had a 24-hour TTL "for speed". Customers saw old prices, but checkout charged the new prices (correctly, from the main data). Support got 600 angry chats. **Lesson:** use short TTLs plus **removal by event** (`MenuUpdated` clears the key), and always get the checkout price from the owner service.
 
-> **Production war story: the hot partition on cricket night.** An early version of the delivery read model used `/city` as its Cosmos DB partition key. On a big cricket night, every order in Lakeview hit one logical partition, requests were throttled with **429 (request rate too large)**, and the partner dashboard lagged by 20 minutes. **Lesson:** model the partition key on the **busiest real query and write pattern**, test with production-like load (Azure Load Testing, [Chapter 11](#services-scale)), and remember that changing the key means a new container and a migration.
+> **Production war story: the hot partition on cricket night.** An early version of the delivery read model used `/city` as its Cosmos DB partition key. On a big cricket night, every order in Lakeview went to one logical partition. Requests were refused with **429 (request rate too large)**, and the partner dashboard was 20 minutes behind. **Lesson:** design the partition key for the **busiest real queries and writes**, and test with load like production (Azure Load Testing, [Chapter 11](#services-scale)). Remember that a new key means a new container and a data move.
 
-> **Production war story: the projection that fell behind silently.** A bug made the partner-view projection crash on one malformed event. Service Bus retried it until it went to the **dead-letter queue**, which nobody watched. The dashboard quietly stopped updating for one restaurant for three days. **Lesson:** alert on dead-letter queue depth and on **projection lag** (time between event and view update). More in [Chapter 4](#services-observability) and [Chapter 5](#services-resilience).
+> **Production war story: the projection that stopped without any sign.** A bug made the partner-view projection crash on one badly formed event. Service Bus tried it again and again until it went to the **dead-letter queue**, which nobody watched. The dashboard stopped updating for one restaurant for three days, and nobody knew. **Lesson:** set alerts on the number of messages in the dead-letter queue and on **projection lag** (time between event and view update). More in [Chapter 4](#services-observability) and [Chapter 5](#services-resilience).
 
 ## Interview corner
 
-1. **Why is a shared database an anti-pattern in microservices?** It creates hidden schema, load and deployment coupling, so teams can't change or scale independently. See [Interview bank · Junior and mid-level](#services-interview-junior).
-2. **How do you query data that lives in three services?** API composition for small, live results; CQRS read models built from events for busy or complex views; local replicated copies for a few reference fields.
-3. **What's the difference between CQRS and event sourcing?** CQRS separates read and write models. Event sourcing stores changes as an append-only sequence of events. You can use either without the other. More in [Interview bank · Senior](#services-interview-senior).
-4. **How would you pick a Cosmos DB partition key?** High cardinality, even distribution of storage and throughput, and keeping the most common queries within one partition; validated under realistic load.
-5. **How do you migrate data out of a monolith without downtime?** Stream changes out (outbox or CDC), backfill idempotently, verify, switch reads, switch writes to a single owner, then clean up. Avoid dual writes from application code. See [Interview bank · Principal and architect](#services-interview-principal).
+1. **Why is a shared database a bad pattern in microservices?** It creates hidden coupling in schema, load and deployment, so teams cannot change or scale alone. See [Interview bank · Junior and mid-level](#services-interview-junior).
+2. **How do you query data that is in three services?** API composition for small, live results. CQRS read models built from events for busy or complex views. Local copies for a few reference fields.
+3. **What is the difference between CQRS and event sourcing?** CQRS separates the read model and the write model. Event sourcing saves changes as a list of events that you only add to. You can use either one without the other. More in [Interview bank · Senior](#services-interview-senior).
+4. **How would you choose a Cosmos DB partition key?** Many different values, storage and load spread evenly, and the most common queries inside one partition. Test it with realistic load.
+5. **How do you move data out of a monolith without downtime?** Stream the changes out (outbox or CDC), backfill in an idempotent way, verify, switch reads, switch writes to one owner, then clean up. Do not do dual writes from application code. See [Interview bank · Principal and architect](#services-interview-principal).
 
 ## Check your understanding
 
-1. Schema per service stopped Thursday's column-rename outage. Why didn't it stop the 94% CPU?
+1. Schema per service stopped Thursday's column rename outage. Why did it not stop the 94% CPU?
 
 <details><summary>Answer</summary>
 
-Permissions separate who can see which tables, not who uses the CPU. Menu reads still ran on the same compute as checkout until Catalog moved to its own store.
+Permissions control who can see which tables, not who uses the CPU. Menu reads still ran on the same compute as checkout until Catalog moved to its own store.
 
 </details>
 
-2. What happens if a projection worker reads from a Service Bus subscription and you later need to rebuild the read model from scratch?
+2. A projection worker reads from a Service Bus subscription. Later you need to build the read model again from nothing. What happens?
 
 <details><summary>Answer</summary>
 
-Service Bus has already deleted the consumed messages, so there's nothing to replay. Keep a replayable history (the outbox table, the change feed or an event stream) if you plan to rebuild.
+Service Bus has already deleted the used messages, so there is nothing to replay. If you plan to build again, keep a history that you can replay (the outbox table, the change feed or an event stream).
 
 </details>
 
-3. Ananya saves a new address and immediately sees the old one. Name the problem and one fix.
+3. Ananya saves a new address and at once sees the old one. Name the problem and one fix.
 
 <details><summary>Answer</summary>
 
-A read-your-own-writes gap: the read hit a lagging copy or another Cosmos DB session. Read from the owner right after a write, or pass the session token along.
+It is a "read your own writes" gap: the read reached a copy that was behind, or another Cosmos DB session. Read from the owner just after a write, or send the session token along.
 
 </details>
 
-4. Which would you choose for "orders today with rider names" on a busy partner dashboard: API composition or a CQRS read model?
+4. A busy partner dashboard shows "orders today with rider names". Would you choose API composition or a CQRS read model?
 
 <details><summary>Answer</summary>
 
-A read model. It's busy, joins three services and must keep working when one of them is down. Composition suits small, low-traffic, live views.
+A read model. The screen is busy, joins three services, and must keep working when one of them is down. Composition fits small, live views with little traffic.
 
 </details>
 
@@ -843,30 +875,30 @@ A read model. It's busy, joins three services and must keep working when one of 
 
 <details><summary>Answer</summary>
 
-Load concentrates on one city at peak, creating a hot partition that is throttled with 429s, as on cricket night. Use a high-cardinality key that matches the busiest query, such as `/restaurantId`.
+At the busiest time the load goes to one city. This makes a hot partition that is refused with 429 errors, as on cricket night. Use a key with many different values that matches the busiest query, such as `/restaurantId`.
 
 </details>
 
-6. What's wrong with the app writing to both the old SQL table and the new Cosmos DB container during a migration?
+6. During a data move, the app writes to both the old SQL table and the new Cosmos DB container. What is wrong with this?
 
 <details><summary>Answer</summary>
 
-Dual writes drift silently whenever one write fails or the app crashes between them. Stream changes from one source (outbox or CDC), backfill idempotently and verify.
+With dual writes, the two stores slowly differ, without any sign, each time one write fails or the app crashes between them. Stream changes from one source (outbox or CDC), backfill in an idempotent way and verify.
 
 </details>
 
 ## Key takeaways
 
-- Splitting code without splitting data gives you a **distributed monolith**. The database is the last and most dangerous shared thing.
-- **Each service owns its data**; others use its **API or events**. Often the real fix is to move behaviour to where the data lives.
-- **Schema per service** is a stepping stone; **database per service** is the goal for truly independent services.
-- Choose stores per need (**polyglot persistence**): Azure SQL for transactions, Cosmos DB for scale and documents, Azure Managed Redis for hot data, Blob for files.
-- Answer cross-service questions with **API composition**, **CQRS read models**, or **replicated copies**, and make projections **idempotent**.
-- Use **event sourcing** only where history is truly valuable (SwiftBite: the Payments ledger).
-- Cache with clear **TTLs**, **stampede protection** and **event-driven invalidation**; never charge money from a cache.
-- Decide **strong vs eventual consistency** per piece of data, not per system.
-- Migrate data with **streams, backfills and verification**, never with dual writes.
-- Keep a **data inventory** so privacy requests and audits are possible.
+- If you split the code but not the data, you get a **distributed monolith**. The database is the last and most dangerous shared thing.
+- **Each service owns its data**; others use its **API or events**. Often the real fix is to move the behaviour to where the data is.
+- **Schema per service** is a first step. **Database per service** is the goal for really independent services.
+- Choose stores by need (**polyglot persistence**): Azure SQL for transactions, Cosmos DB for scale and documents, Azure Managed Redis for busy data, Blob for files.
+- Answer questions across services with **API composition**, **CQRS read models** or **local copies**, and make projections **idempotent**.
+- Use **event sourcing** only where history is really valuable (at SwiftBite: the Payments ledger).
+- Cache with clear **TTLs**, **stampede protection** and **removal by event**. Never charge money from a cache.
+- Choose **strong or eventual consistency** for each piece of data, not for the whole system.
+- Move data with **streams, backfills and checks**, never with dual writes.
+- Keep a **data inventory**, so that privacy requests and audits are possible.
 
 ## Sources
 

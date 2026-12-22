@@ -2,100 +2,147 @@
 title: The SwiftBite story
 track: Services
 date: 2026-12-01
-summary: The premise, the cast, the growth timeline and the map of every chapter in a story-driven masterclass on service-based architecture on Microsoft Azure.
+summary: The story setup, the people, the growth timeline and the map of every chapter. A course on service-based architecture on Microsoft Azure, told as a story.
 ---
 
 ## In short
 
-This section teaches service-based architecture on Microsoft Azure: monoliths, modular monoliths, microservices and everything that makes them work in production. It does it through **one story**. You join **SwiftBite**, a food-delivery startup, on launch day as its founding architect, and you stay until it serves **10 million users**. Every chapter starts with a real production crisis, then explains the idea in plain English, compares the monolith and microservices answers, and ends with the exact Azure solution.
+This section teaches service-based architecture on Microsoft Azure. It covers monoliths, modular monoliths, microservices and what makes them work in production.
+
+It does this through **one story**:
+
+- You join **SwiftBite**, a food-delivery startup, on launch day. You are its founding architect.
+- You stay until it serves **10 million users**.
+- Every chapter starts with a real production crisis.
+- Then it explains the idea in plain English.
+- It compares the monolith answer and the microservices answer.
+- It ends with the exact Azure solution.
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Architecture | The big parts of a system and how they connect |
+| Monolith | One application that you deploy (release) as one piece |
+| Modular monolith | One application with clear walls between its parts |
+| Microservice | A small service that you can deploy on its own, and that owns its data |
+| Production | The live system that real users use |
+| Crisis | A serious problem in the live system |
+| Deploy | Put new code on the live servers |
+| Outage | A time when the system does not work |
+| Event | A message that says "this thing happened" |
+| Azure | Microsoft's cloud platform |
+| Trade-off | You get one good thing and give up another |
+| On-call | The person who must answer alerts, even at night |
 
 > **Related tracks:** [Kubernetes and AKS: The CloudCart story and cross-link map](#k8s-story); [Observability and SRE: The PulsePay story and cross-link map](#sre-story); [Azure Services Field Guide: The HorizonCloud story and Azure service map](#azs-story).
 
 ## Launch day
 
-It's 6:42 p.m. on a Thursday in Lakeview, and the office smells of cold pizza and fresh paint.
+It is 6:42 p.m. on a Thursday in Lakeview. The office smells of cold pizza and fresh paint.
 
-Maya Rao, co-founder and CTO of SwiftBite, is standing behind Dev Sharma's chair, watching a single number on a dashboard. It says **3**.
+Maya Rao is the co-founder and CTO (head of technology) of SwiftBite. She stands behind Dev Sharma's chair. She is watching one number on a dashboard (a screen with live numbers). It says **3**.
 
-"Three orders," Maya says. "Three real people, in this city, just paid us to bring them dinner."
+"Three orders," Maya says. "Three real people in this city just paid us to bring them dinner."
 
-Dev grins. "One of them is my mum."
+Dev smiles. "One of them is my mum."
 
-"Two of them are real people, then."
+"Then two of them are real customers."
 
-You're the newest hire. You started this morning with the title **founding architect**, which sounds grand until you notice the "architecture" is a single ASP.NET Core application, one Azure App Service, one Azure SQL database and a storage account full of blurry photos of butter chicken.
+You are the newest person in the team. You started this morning with the title **founding architect**. It sounds very important. Then you see what the "architecture" is:
+
+- one ASP.NET Core application;
+- one Azure App Service (Azure's web hosting);
+- one Azure SQL database;
+- a storage account full of unclear photos of butter chicken.
 
 Maya turns to you. "So, architect. What do we build next? Microservices? Kubernetes? Event sourcing? I read a blog post."
 
-This is the first decision in your new job, and it's a trap. You can see the blog posts she's read. They were written by companies with 2,000 engineers and 200 million users. SwiftBite has four engineers and three orders.
+This is your first decision in the new job, and it is a trap. You know the blog posts she has read. Companies with 2,000 engineers and 200 million users wrote them. SwiftBite has four engineers and three orders.
 
-"None of those," you say. "We keep the monolith. We make it clean. And we watch for the moment it stops being enough."
+"None of those," you say. "We keep the monolith. We make it clean. And we watch for the time when it is not enough any more."
 
-Maya raises an eyebrow. "How will we know?"
+Maya looks doubtful. "How will we know?"
 
-"It'll tell us," you say. "Loudly. Probably on a Friday night."
+"The system will tell us," you say. "Very loudly. Probably on a Friday night."
 
-You don't know it yet, but over the next few years you'll be right about that more often than you'd like. This section is the story of those Friday nights, and of what you build after each one.
+You do not know it yet. Over the next few years you will be right about this very often. This section is the story of those Friday nights, and of what you build after each one.
 
 ## Why a story?
 
-Most architecture tutorials start with the answer: "Here are 14 microservices patterns. Memorise them." That's backwards. Patterns only make sense when you've felt the pain they cure.
+Most architecture lessons start with the answer: "Here are 14 microservices patterns. Memorise them." That is the wrong order. A pattern (a known way to solve a problem) makes sense only after you feel the problem it solves.
 
-> **Aha!** Every pattern in distributed systems is a **scar**. Idempotency keys exist because someone was charged twice. Correlation IDs exist because someone spent a night reading logs from twelve services. Circuit breakers exist because one slow service took down everything that called it. Learn the scar first, and the pattern explains itself.
+> **Aha!** Every pattern in distributed systems (systems spread over many machines) comes from a past failure:
+>
+> - Idempotency keys (a unique code that makes repeats safe) exist because someone paid twice.
+> - Correlation IDs (one ID that follows a request) exist because someone spent a night reading logs from twelve services.
+> - Circuit breakers (they stop calls to a broken service) exist because one slow service broke everything that called it.
+>
+> Learn the failure first. Then the pattern is easy to understand.
 
-So every chapter here follows the same loop:
+So every chapter follows the same four steps:
 
-1. **The crisis.** SwiftBite grows, and something breaks in production. You'll see the timeline, the numbers and the people in the room.
-2. **The concept in plain English.** The theory and mechanics, with everyday analogies and no jargon left unexplained.
-3. **Monolith vs microservices.** How this exact problem looks in a monolith, how it changes (and often gets worse) in a distributed system, and how each world solves it.
-4. **The Azure solution.** The exact Azure services, an architecture diagram, C#/.NET code, configuration and Bicep, plus the pros, cons and trade-offs.
+1. **The crisis.** SwiftBite grows, and something breaks in production. You see the timeline, the numbers and the people in the room.
+2. **The concept in plain English.** The theory and how it works. It uses everyday examples and explains every technical word.
+3. **Monolith vs microservices.** How this problem looks in a monolith. How it changes in a distributed system, where it often gets worse. How each side solves it.
+4. **The Azure solution.** The exact Azure services, a diagram, C#/.NET code, settings and Bicep (Azure's language for creating resources). Also the good points, bad points and trade-offs.
 
-Then come **production war stories** (extra incidents with their lessons), an **interview corner** (quick questions you'll be asked about this topic) and **key takeaways**.
+After that come:
 
-By the end, you won't just know what a saga or an API gateway is. You'll know **why SwiftBite needed one, what it cost, and what it would have cost not to have it**. That's the difference between a developer who has read about microservices and an architect who can defend a design in a room full of sceptics.
+- **production war stories** (extra real-life problems and their lessons);
+- an **interview corner** (short questions you may get in an interview);
+- **key takeaways** (the main points).
+
+At the end, you will know more than what a saga or an API gateway is. You will know:
+
+- **why SwiftBite needed it**;
+- **what it cost**;
+- **what it would have cost not to have it**.
+
+Some developers have only read about microservices. An architect can defend a design in a room of people who doubt it. That is the difference.
 
 ## Meet the cast
 
 | Who | Role | When they join | What they care about |
 |---|---|---|---|
-| **Maya Rao** | Co-founder and CTO | Day one | Shipping fast, staying alive, not wasting money. She wrote the first monolith herself and is fond of it. |
-| **Dev Sharma** | Engineer #1, .NET developer; later leads the Ordering team | Day one | Clean code, fast builds, not being paged at 2 a.m. |
-| **You** | Founding architect | Launch day | Making decisions that are right for *now* and still reversible *later*. |
-| **Lakshmi Iyer** | Head of Engineering | Chapter 2, when the team hits 40 | Team autonomy, delivery speed, people not stepping on each other. |
-| **Sanjana Kulkarni** | SRE and platform lead | Chapter 4 | Observability, reliability, error budgets, sleep. |
-| **Omkar Hegde** | Security engineer | Chapter 10 | Zero trust, least privilege, never seeing a secret in a Git repo again. |
-| **Karthik** | Engineer on the Delivery team | Chapter 8 | Kubernetes. He'd run everything on AKS if you let him. |
-| **Varun** | Summer intern on the Delivery team | Chapter 10 | Learning fast, and learning the hard way why secrets don't belong in Git. |
+| **Maya Rao** | Co-founder and CTO | Day one | Releasing fast, keeping the company alive, not wasting money. She wrote the first monolith herself and likes it. |
+| **Dev Sharma** | Engineer #1, .NET developer; later leads the Ordering team | Day one | Clean code, fast builds, no alert calls at 2 a.m. |
+| **You** | Founding architect | Launch day | Making decisions that are right for *now*, and that you can still change *later*. |
+| **Lakshmi Iyer** | Head of Engineering | Chapter 2, when the team reaches 40 | Teams that can decide for themselves, fast delivery, people not blocking each other. |
+| **Sanjana Kulkarni** | SRE (site reliability engineer: keeps the system running) and platform lead | Chapter 4 | Observability (seeing what the system is doing), reliability, error budgets (how much failure is allowed), sleep. |
+| **Omkar Hegde** | Security engineer | Chapter 10 | Zero trust (check every request), least privilege (give only the access that is needed), never seeing a secret in a Git repo again. |
+| **Karthik** | Engineer on the Delivery team | Chapter 8 | Kubernetes. If you allow it, he will run everything on AKS (Azure Kubernetes Service). |
+| **Varun** | Summer intern on the Delivery team | Chapter 10 | Learning fast, and learning from a painful mistake why secrets must not go into Git. |
 
-And the people SwiftBite exists for:
+And these are the people SwiftBite works for:
 
 | Who | Role in the story |
 |---|---|
-| **Ananya** | A loyal customer whose order **ORD-7781** gets into more trouble than any order should. |
-| **Rohit** | Another customer, whose order must never be visible to Ananya (Chapter 10). |
-| **Spice Route Kitchen** | A popular partner restaurant whose menu, orders and earnings report show up in many chapters. |
-| **Raghav** | A rider whose phone sends GPS pings every few seconds while he's out delivering. |
-| **PayFlow** | SwiftBite's (made-up) payment provider. Mostly reliable. Mostly. |
+| **Ananya** | A regular customer. Her order **ORD-7781** has far more problems than any order should. |
+| **Rohit** | Another customer. Ananya must never be able to see his order (Chapter 10). |
+| **Spice Route Kitchen** | A popular partner restaurant. Its menu, orders and earnings report appear in many chapters. |
+| **Raghav** | A delivery rider. His phone sends GPS positions every few seconds while he is delivering. |
+| **PayFlow** | SwiftBite's payment company (not a real one). It works most of the time, but not always. |
 
 ## The growth timeline
 
-SwiftBite grows fast. Each stage brings a new crisis, and each crisis teaches a new part of the craft.
+SwiftBite grows fast. Each stage brings a new crisis, and each crisis teaches something new.
 
 | Stage | Users | Team | Architecture at the time | The crisis | Chapter |
 |---|---|---|---|---|---|
-| Launch | 100 → 50k | 4 engineers | One ASP.NET Core monolith on App Service, Azure SQL, Blob Storage | Friday dinner rush: a restaurant earnings report locks the Orders table; the whole site is down for 25 minutes | [Chapter 1](#services-monolith) |
-| Year 1 | 500k | 40 engineers, 6 teams | A big monolith everyone is afraid to touch | Merge conflicts, a 50-minute build, and a Promotions bug that takes down checkout | [Chapter 2](#services-breaking-monolith) |
-| Year 2 | 1M | 8 teams | First services extracted, but all share one database | Promotions renames a column and Ordering breaks; menu reads are about 90% of database load | [Chapter 3](#services-data) |
-| Year 2 | 2M | Platform team forms | A dozen services | Ananya's checkout fails, 12 services log errors, and nobody can tell which logs belong together | [Chapter 4](#services-observability) |
-| Year 3 | 3M | | Services calling a payment provider | PayFlow times out, the client retries, and Ananya is charged twice for ORD-7781 | [Chapter 5](#services-resilience) |
-| Year 3 | 4M | | A long chain of synchronous calls | A Notifications outage blocks checkout, because everything waits for everything | [Chapter 6](#services-messaging) |
-| Year 3 | 5M | Partner API team | Mobile app calls nine services directly | A scraper hammers the menu API, every service re-implements auth, and a partner API is about to launch | [Chapter 7](#services-gateways) |
-| Year 4 | 6M | | A hosting zoo | Some App Service, some Functions, someone wants Kubernetes for everything; the bill and the on-call load climb | [Chapter 8](#services-compute) |
-| Year 4 | 7M | | Many teams deploying weekly | A Friday deploy breaks Android payments for 40 minutes; rollback takes 30 more | [Chapter 9](#services-deployments) |
-| Year 4 | 8M | Security engineer joins | Dozens of resources, many secrets | A SQL connection string lands in a public GitHub repo, and a storage account of rider documents is found public | [Chapter 10](#services-security) |
-| Year 5 | 10M | | A platform serving a whole region | Cricket-final night: traffic hits 15 times normal, then an Azure region has an outage | [Chapter 11](#services-scale) |
+| Launch | 100 → 50k | 4 engineers | One ASP.NET Core monolith on App Service, Azure SQL, Blob Storage (Azure's file storage) | Friday dinner rush: a restaurant earnings report locks the Orders table. The whole site is down for 25 minutes | [Chapter 1](#services-monolith) |
+| Year 1 | 500k | 40 engineers, 6 teams | A big monolith that everyone is afraid to change | Merge conflicts, a 50-minute build, and a Promotions bug that stops checkout | [Chapter 2](#services-breaking-monolith) |
+| Year 2 | 1M | 8 teams | The first services are moved out, but all share one database | Promotions renames a column and Ordering breaks. Menu reads are about 90% of the database load | [Chapter 3](#services-data) |
+| Year 2 | 2M | A platform team forms | A dozen services | Ananya's checkout fails. 12 services log errors, and nobody can tell which logs belong together | [Chapter 4](#services-observability) |
+| Year 3 | 3M | | Services call a payment company | PayFlow does not answer in time. The app tries again, and Ananya pays twice for ORD-7781 | [Chapter 5](#services-resilience) |
+| Year 3 | 4M | | A long chain of calls where each one waits for the next | Notifications goes down and blocks checkout, because everything waits for everything | [Chapter 6](#services-messaging) |
+| Year 3 | 5M | Partner API team | The mobile app calls nine services directly | A scraper (a program that copies data) sends huge numbers of requests to the menu API. Every service has its own login code. A partner API is about to start | [Chapter 7](#services-gateways) |
+| Year 4 | 6M | | Many different kinds of hosting | Some App Service, some Functions, and someone wants Kubernetes for everything. The bill and the on-call work both grow | [Chapter 8](#services-compute) |
+| Year 4 | 7M | | Many teams deploy every week | A Friday deploy breaks Android payments for 40 minutes. Going back to the old version takes 30 more | [Chapter 9](#services-deployments) |
+| Year 4 | 8M | A security engineer joins | Dozens of resources, many secrets | A SQL connection string (the database address and password) appears in a public GitHub repo. A storage account with rider documents is open to the public | [Chapter 10](#services-security) |
+| Year 5 | 10M | | A platform that serves a whole region | Night of the cricket final: traffic is 15 times normal. Then an Azure region has an outage | [Chapter 11](#services-scale) |
 
-The same growth as a timeline, with each stage's crises stacked under it:
+Here is the same growth as a timeline, with each stage's crises under it:
 
 ```mermaid
 timeline
@@ -108,11 +155,11 @@ timeline
   Year 5 · 10M : Cricket-final traffic at 15 times normal, then a regional outage
 ```
 
-> **Watch out!** Notice what's **not** on this timeline: "Year 1: rewrite everything as microservices." SwiftBite only splits things when a specific, measurable pain demands it. That restraint is the most important lesson in the whole section.
+> **Watch out!** See what is **not** on this timeline: "Year 1: rewrite everything as microservices." SwiftBite splits something only when a clear, measured problem needs it. This self-control is the most important lesson in the whole section.
 
 ## How the architecture evolves
 
-Here's SwiftBite's architecture at five moments in its life. Each step is a response to a crisis, never a fashion choice.
+Here is SwiftBite's architecture at five moments. Each step answers a crisis. No step happens because something is fashionable.
 
 ```mermaid
 flowchart TB
@@ -137,11 +184,11 @@ flowchart TB
   M4 -- "10 million users, regional outage" --> M5
 ```
 
-> **Aha!** Look at Stage 2. Before SwiftBite extracts a single service, it becomes a **modular monolith**. That's the step most teams skip, and it's the one that makes every later step cheap. If you can't draw clean boundaries inside one codebase, you'll draw messy boundaries across a network, and network boundaries are far more expensive to fix.
+> **Aha!** Look at Stage 2. SwiftBite becomes a **modular monolith** before it moves out any service. Most teams skip this step, but it makes every later step cheap. You may fail to draw clean walls inside one codebase. Then you will draw bad walls across a network, and those cost much more to fix.
 
 ## A preview of the destination
 
-Here's where SwiftBite ends up at 10 million users. Don't worry if half of these boxes are unfamiliar. Every one of them is introduced by a crisis in a later chapter, and by then you'll know exactly why it's there.
+Here is SwiftBite at 10 million users. Half of these boxes may be new to you. That is fine. A later chapter introduces each one through a crisis, and then you will know why it is there.
 
 ```mermaid
 flowchart TB
@@ -187,25 +234,25 @@ flowchart TB
   SVC -.-> AI
 ```
 
-Two things to notice:
+Notice two things:
 
-- **Not everything is a microservice.** Notifications runs on Azure Functions because it's event-driven and bursty. The Partner Portal stays on App Service for most of the story. The right compute depends on the workload ([Chapter 8](#services-compute)).
-- **Not everything talks directly.** Ordering doesn't call Delivery and Notifications and wait. It publishes an event and moves on. That one change is what stops a Notifications outage from blocking checkout ([Chapter 6](#services-messaging)).
+- **Not everything is a microservice.** Notifications runs on Azure Functions (code that runs only when something happens). Its work arrives as events, in sudden bursts. The Partner Portal stays on App Service for most of the story. The right hosting depends on the kind of work ([Chapter 8](#services-compute)).
+- **Not everything talks directly.** Ordering does not call Delivery and Notifications and then wait. It publishes an event and continues. This one change stops a Notifications outage from blocking checkout ([Chapter 6](#services-messaging)).
 
 ## The master table of contents
 
 | # | Page | The crisis | What you'll own by the end |
 |---|---|---|---|
-| — | [The SwiftBite story](#services-story) | — | The premise, cast, timeline and map (you are here) |
-| 1 | [The humble monolith](#services-monolith) | A report query locks the Orders table during the Friday rush | Why a monolith is the right start; building it well on App Service and Azure SQL; the tipping-point scorecard for when it becomes a big ball of mud |
-| 2 | [Breaking the monolith](#services-breaking-monolith) | 40 engineers, a 50-minute build, and a Promotions bug that kills checkout | Modular monolith vs SOA vs microservices; Domain-Driven Design, bounded contexts, context maps; the Strangler Fig pattern; the hidden costs of microservices and when *not* to use them |
-| 3 | [Who owns the data](#services-data) | One shared database: a renamed column breaks Ordering | Database per service, the shared-database anti-pattern, CQRS and read models, caching, polyglot persistence, keeping data in sync with events |
-| 4 | [Observability and correlation IDs](#services-observability) | A failed checkout, 12 services, logs nobody can join up | Correlation IDs, W3C trace context, distributed tracing with OpenTelemetry, Application Insights, Log Analytics and KQL, alerts that matter |
+| — | [The SwiftBite story](#services-story) | — | The setup, people, timeline and map (you are here) |
+| 1 | [The humble monolith](#services-monolith) | A report query locks the Orders table during the Friday rush | Why a monolith is the right start; how to build it well on App Service and Azure SQL; a scorecard that shows when it has become a big ball of mud |
+| 2 | [Breaking the monolith](#services-breaking-monolith) | 40 engineers, a 50-minute build, and a Promotions bug that stops checkout | Modular monolith vs SOA vs microservices; Domain-Driven Design, bounded contexts, context maps; the Strangler Fig pattern; the hidden costs of microservices and when *not* to use them |
+| 3 | [Who owns the data](#services-data) | One shared database: a renamed column breaks Ordering | Database per service, why a shared database is a bad pattern, CQRS and read models, caching, using different database types, keeping data in step with events |
+| 4 | [Observability and correlation IDs](#services-observability) | A failed checkout, 12 services, logs that nobody can connect | Correlation IDs, W3C trace context, distributed tracing with OpenTelemetry, Application Insights, Log Analytics and KQL, useful alerts |
 | 5 | [Idempotency, retries and sagas](#services-resilience) | A timeout and a retry charge Ananya twice | Idempotency keys, retries with exponential backoff and jitter, circuit breakers, dead-letter queues, ACID vs sagas, eventual consistency, the outbox pattern, Polly |
 | 6 | [Messaging and events](#services-messaging) | A Notifications outage blocks checkout | Sync vs async, REST vs gRPC, queues vs pub/sub, event-driven design, Service Bus vs Event Grid vs Event Hubs, event schemas and versioning |
-| 7 | [Gateways, APIs and service discovery](#services-gateways) | A chatty mobile app, a scraper and nine copies of auth code | API gateway, Backend for Frontend, rate limiting, authentication, API versioning, service discovery; API Management and Front Door |
-| 8 | [Where do services live](#services-compute) | A hosting zoo and a growing bill | App Service vs Functions vs Container Apps vs AKS: why, when, strengths and weaknesses, and SwiftBite's final placement |
-| 9 | [Zero-downtime deployments](#services-deployments) | A Friday deploy breaks Android payments for 40 minutes | Recreate, rolling, blue-green, canary, feature flags, real rollback scenarios, Bicep and Terraform, GitHub Actions and Azure DevOps |
+| 7 | [Gateways, APIs and service discovery](#services-gateways) | A mobile app that makes too many calls, a scraper and nine copies of login code | API gateway, Backend for Frontend, rate limiting, authentication, API versioning, service discovery; API Management and Front Door |
+| 8 | [Where do services live](#services-compute) | Many kinds of hosting and a growing bill | App Service vs Functions vs Container Apps vs AKS: why, when, good and weak points, and where SwiftBite puts each service in the end |
+| 9 | [Zero-downtime deployments](#services-deployments) | A Friday deploy breaks Android payments for 40 minutes | Recreate, rolling, blue-green, canary, feature flags, real examples of going back, Bicep and Terraform, GitHub Actions and Azure DevOps |
 | 10 | [Security, secrets and governance](#services-security) | A leaked connection string and a public storage account | Managed identities, Key Vault, VNet integration, private endpoints, zero-trust networking, Azure Policy and landing zones |
 | 11 | [Scale, reliability and cost](#services-scale) | Cricket-final traffic at 15x, then a regional outage | Autoscaling, caching, load levelling, multi-region active-active, SLOs and error budgets, load testing, chaos testing, cost per order |
 | I | [Interview bank · Junior and mid-level](#services-interview-junior) | — | Fundamentals questions with model answers and follow-ups |
@@ -218,39 +265,39 @@ Every chapter page has the same shape, so you always know where you are:
 
 | Section | What it gives you | Why it's there |
 |---|---|---|
-| **In short** | The whole chapter in a few lines | So you can decide whether to read it now |
-| **The crisis** | A vivid incident: timestamps, numbers, dialogue, the moment it went wrong | Pain first. You remember the patterns that rescued you |
-| **The concept in plain English** | The theory, the mechanics and everyday analogies | So you understand *why* it works, not just *what* to type |
-| **Monolith vs microservices** | How the problem looks in each world, side by side | Because the right answer depends on which world you live in |
-| **The Azure solution** | Services, diagram, C# code, Bicep, pros and cons | So you can build it on Monday |
-| **Production war stories** | Two or three extra incidents and their lessons | Real systems fail in more than one way |
-| **Interview corner** | Quick questions on this topic, linking to the interview bank | So you can explain it out loud, under pressure |
+| **In short** | The whole chapter in a few lines | So you can decide if you want to read it now |
+| **The crisis** | A real-feeling problem: times, numbers, talk, the moment it went wrong | You feel the problem first. Then you remember the pattern that solved it |
+| **The concept in plain English** | The theory, how it works and everyday examples | So you understand *why* it works, not only *what* to type |
+| **Monolith vs microservices** | The problem on each side, one next to the other | Because the right answer depends on which side you are on |
+| **The Azure solution** | Services, diagram, C# code, Bicep, good and bad points | So you can build it on Monday |
+| **Production war stories** | Two or three more problems and their lessons | Real systems fail in more than one way |
+| **Interview corner** | Short questions on this topic, with links to the interview bank | So you can explain it aloud, under pressure |
 | **Key takeaways** | Five to eight points to remember | Your revision notes |
 
-Throughout, you'll see these callouts:
+You will also see these boxes:
 
-> **Aha!** A moment where the idea clicks.
+> **Aha!** A moment when the idea becomes clear.
 
-> **Production war story:** A short incident from the field and what it taught.
+> **Production war story:** A short real-life problem and its lesson.
 
-> **Watch out!** A trap that catches experienced teams.
+> **Watch out!** A trap that catches even experienced teams.
 
-> **Try this yourself:** A small exercise you can do in your own Azure subscription or codebase.
+> **Try this yourself:** A small exercise for your own Azure subscription or code.
 
-> **Mini-challenge:** A design question to think through before reading on.
+> **Mini-challenge:** A design question to think about before you read on.
 
-The war stories in this section are **illustrative**: they're the kinds of incidents that happen on real systems, told through SwiftBite. The Azure services, features and code patterns are real; check names and versions against Microsoft Learn, because Azure moves fast.
+The war stories in this section are **illustrative**. These kinds of problems happen on real systems, but here they are told through SwiftBite. The Azure services, features and code patterns are real. Check names and versions against Microsoft Learn, because Azure changes fast.
 
 ## Choose your reading path
 
 | You are | Read in this order | Why |
 |---|---|---|
-| **A developer** moving into distributed systems | 1 → 2 → 4 → 5 → 6 → 9 | The patterns you'll write code for every week: boundaries, tracing, idempotency, messaging, safe releases |
-| **A tech lead** whose monolith is starting to hurt | 1 → 2 → 3 → 8 → 9 → 4 | When and how to split, where to host it, and how to ship it without fear |
-| **An architect** designing a platform | Everything in order, then the Principal interview bank | The full journey, then the questions you'll be challenged with |
+| **A developer** moving into distributed systems | 1 → 2 → 4 → 5 → 6 → 9 | The patterns you write code for every week: boundaries, tracing, idempotency, messaging, safe releases |
+| **A tech lead** whose monolith is starting to cause pain | 1 → 2 → 3 → 8 → 9 → 4 | When and how to split, where to host it, and how to release it without fear |
+| **An architect** designing a platform | Everything in order, then the Principal interview bank | The full journey, then the hard questions you will get |
 | **Preparing for an interview in two weeks** | See the plan below | |
 
-If you're not sure which row is you, start from what you need this month:
+If you are not sure which row is you, start from what you need this month:
 
 ```mermaid
 flowchart TB
@@ -269,22 +316,22 @@ flowchart TB
 
 | Day | Read | Practise |
 |---|---|---|
-| 1 | This page, Chapter 1 | Explain "why monolith first" out loud in 60 seconds |
+| 1 | This page, Chapter 1 | Explain aloud "why monolith first" in 60 seconds |
 | 2 | Chapter 2 | Draw SwiftBite's bounded contexts from memory |
 | 3 | Chapter 3 | Explain database per service and CQRS with one example |
-| 4 | Chapter 4 | Explain how a correlation ID flows through three services |
-| 5 | Chapter 5 | Walk through the double-charge fix end to end |
+| 4 | Chapter 4 | Explain how a correlation ID moves through three services |
+| 5 | Chapter 5 | Explain the double-charge fix from start to end |
 | 6 | Chapter 6 | Compare Service Bus, Event Grid and Event Hubs in a table |
 | 7 | Junior and mid-level interview bank | Answer every question out loud, then check |
-| 8 | Chapter 7 | Sketch gateway + BFFs + auth on a whiteboard |
-| 9 | Chapter 8 | Defend a compute choice for three different services |
-| 10 | Chapter 9 | Explain blue-green vs canary with a rollback story |
-| 11 | Chapter 10 | Explain managed identity to a non-technical manager |
-| 12 | Chapter 11 | Design multi-region for checkout; state your SLO |
-| 13 | Senior interview bank | Time yourself: 3 minutes per answer |
+| 8 | Chapter 7 | Draw gateway + BFFs + auth on a whiteboard |
+| 9 | Chapter 8 | Defend a hosting choice for three different services |
+| 10 | Chapter 9 | Explain blue-green vs canary with a story about going back |
+| 11 | Chapter 10 | Explain managed identity to a manager who is not technical |
+| 12 | Chapter 11 | Design multi-region for checkout; say your SLO (reliability target) |
+| 13 | Senior interview bank | Time yourself: 3 minutes for each answer |
 | 14 | Principal interview bank | Do one full system-design round with a friend |
 
-Seen as a plan, each week is a run of chapters that ends with an interview-bank checkpoint:
+Here is the same plan as a chart. Each week is a set of chapters that ends with an interview-bank check:
 
 ```mermaid
 gantt
@@ -311,24 +358,24 @@ gantt
 
 ## What you need before you start
 
-- **Comfort with C# and ASP.NET Core.** Code samples use modern .NET (8 or later). Python appears only where it fits better.
-- **A basic idea of HTTP APIs and SQL.** If you've built a CRUD web app, you're ready.
-- **An Azure subscription** if you want to try things yourself. A free or pay-as-you-go subscription is enough for every "Try this yourself" exercise; delete resource groups when you're done.
-- **No prior microservices experience.** That's the point.
+- **You are comfortable with C# and ASP.NET Core.** Code samples use modern .NET (8 or later). Python appears only where it fits better.
+- **You know the basics of HTTP APIs and SQL.** If you have built a simple web app that saves and reads data, you are ready.
+- **An Azure subscription**, if you want to try things yourself. A free or pay-as-you-go subscription is enough for every "Try this yourself" exercise. Delete resource groups when you finish.
+- **You do not need any microservices experience.** That is the point.
 
 ## Glossary: thirty words you'll own
 
 | Term | One-line meaning | Taught in |
 |---|---|---|
 | **Monolith** | One application, deployed as one unit, usually with one database | [Ch 1](#services-monolith) |
-| **Big ball of mud** | A system with no clear internal structure, where everything depends on everything | [Ch 1](#services-monolith) |
+| **Big ball of mud** | A system with no clear structure inside, where everything depends on everything | [Ch 1](#services-monolith) |
 | **Scale up / scale out** | A bigger machine vs more copies of the same machine | [Ch 1](#services-monolith) |
 | **Read replica** | A read-only copy of a database for reports and heavy reads | [Ch 1](#services-monolith) |
 | **Modular monolith** | One deployable app with strict internal module boundaries | [Ch 2](#services-breaking-monolith) |
 | **SOA** | Service-oriented architecture: larger shared services, often joined by an enterprise bus | [Ch 2](#services-breaking-monolith) |
 | **Microservice** | A small, independently deployable service that owns one business capability and its data | [Ch 2](#services-breaking-monolith) |
 | **Bounded context** | The boundary inside which a word (like "order") has one exact meaning | [Ch 2](#services-breaking-monolith) |
-| **Strangler Fig** | Replacing a legacy system piece by piece behind a routing layer | [Ch 2](#services-breaking-monolith) |
+| **Strangler Fig** | Replacing an old system piece by piece, with a router in front of it | [Ch 2](#services-breaking-monolith) |
 | **Database per service** | Each service owns its data; others reach it only through the service's API or events | [Ch 3](#services-data) |
 | **CQRS** | Separate models for writing data and for reading it | [Ch 3](#services-data) |
 | **Polyglot persistence** | Using different database types for different services' needs | [Ch 3](#services-data) |
@@ -336,10 +383,10 @@ gantt
 | **Distributed trace** | The full tree of calls (spans) that one request made across services | [Ch 4](#services-observability) |
 | **OpenTelemetry** | The open standard for collecting traces, metrics and logs | [Ch 4](#services-observability) |
 | **Idempotency** | Doing the same operation twice has the same effect as doing it once | [Ch 5](#services-resilience) |
-| **Exponential backoff** | Waiting longer after each failed retry, with random jitter | [Ch 5](#services-resilience) |
+| **Exponential backoff** | Waiting longer after each failed retry, with a small random extra wait (jitter) | [Ch 5](#services-resilience) |
 | **Circuit breaker** | Stopping calls to a failing dependency for a while so it can recover | [Ch 5](#services-resilience) |
 | **Dead-letter queue** | Where messages go when they can't be processed after several tries | [Ch 5](#services-resilience) |
-| **Saga** | A sequence of local transactions with compensating steps instead of one big transaction | [Ch 5](#services-resilience) |
+| **Saga** | A set of small transactions, each with an undo step, in place of one big transaction | [Ch 5](#services-resilience) |
 | **Outbox pattern** | Saving an event in the same database transaction as the data change, then publishing it reliably | [Ch 5](#services-resilience) |
 | **Eventual consistency** | Data in different places agrees *eventually*, not instantly | [Ch 5](#services-resilience) |
 | **Pub/sub** | Publishers send events to a topic; any number of subscribers receive them | [Ch 6](#services-messaging) |
@@ -347,19 +394,19 @@ gantt
 | **API gateway** | One front door for clients that handles routing, auth, limits and versions | [Ch 7](#services-gateways) |
 | **Backend for Frontend (BFF)** | A thin backend shaped for one client, such as the mobile app | [Ch 7](#services-gateways) |
 | **Service discovery** | How a service finds the network address of another service | [Ch 7](#services-gateways) |
-| **Blue-green / canary** | Switching all traffic to a new copy at once vs shifting a small share first | [Ch 9](#services-deployments) |
+| **Blue-green / canary** | Moving all traffic to a new copy at once vs moving a small share first | [Ch 9](#services-deployments) |
 | **Feature flag** | A switch that turns code paths on or off without redeploying | [Ch 9](#services-deployments) |
 | **Managed identity** | An Azure-managed identity for your app, so it needs no passwords | [Ch 10](#services-security) |
 | **Private endpoint** | A private IP address in your VNet for an Azure service, so traffic never crosses the public internet | [Ch 10](#services-security) |
-| **SLO and error budget** | A reliability target, and the amount of failure you're allowed before you stop shipping features | [Ch 11](#services-scale) |
+| **SLO and error budget** | A reliability target, and how much failure is allowed before you stop releasing features | [Ch 11](#services-scale) |
 
 ## A promise before you begin
 
-You'll notice this section rarely says "always" or "never". Real architecture is a set of trade-offs, made by real people, under real pressure, with incomplete information. SwiftBite makes mistakes. Some decisions turn out to be wrong and get reversed. That's not a flaw in the story; it's the most realistic part of it.
+This section rarely says "always" or "never". Real architecture is a set of trade-offs. Real people make them, under pressure, without all the facts. SwiftBite makes mistakes. Some decisions are wrong, and the team changes them later. This is the most realistic part of the story.
 
-The goal is not to make you memorise the "right" architecture. It's to give you the instincts to find the right architecture **for your situation**, and the words to explain why.
+The goal is not to make you memorise the "right" architecture. The goal is to help you find the right architecture **for your situation**, and to explain why.
 
-Back to launch day. Three orders on the dashboard, one monolith in production, and a Friday night coming. Let's go and build it properly.
+Back to launch day. There are three orders on the dashboard, one monolith in production, and a Friday night coming. Let us build it properly.
 
 **Next:** [Chapter 1 · The humble monolith](#services-monolith)
 
