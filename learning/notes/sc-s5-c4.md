@@ -2,12 +2,35 @@
 title: Kosh · Ch 4 · Two wallets, one limit
 track: The Scale Chronicles
 date: 2026-12-15
-summary: On Dhanteras Saturday, at 11.6M accounts, Kosh credits 1,906 Gulf remittances twice because it de-duplicates on a transport ID, and lets 3,317 joint accounts overrun their shared overdraft because REPEATABLE READ cannot see write skew.
+summary: On a busy festival Saturday, with 11.6M accounts, Kosh pays 1,906 money transfers from the Gulf twice, because it checks for repeats using the wrong ID. It also lets 3,317 joint accounts spend past their shared overdraft limit, because a database setting (REPEATABLE READ) cannot see this kind of clash (write skew).
 ---
 
 ## In short
 
-At 11.6 million accounts, the hard part of Kosh is still a thin stream of money writes: 4,200 journals a second, against 261,000 reads. On Dhanteras Saturday two old decisions bite at once. A UAE partner retries timed-out remittance credits with a fresh message ID, as its contract says; Kosh de-duplicates on that transport ID and credits 1,906 remittances twice: ₹5.28 crore. Meanwhile the new joint accounts check "both wallets plus the shared limit" and then debit only the payer's wallet. Under REPEATABLE READ, two simultaneous gold-savings debits each see enough room, write different rows, and both commit. That is write skew, and 3,317 families end up ₹1.47 crore beyond their limit. The fix puts the conflict in one row (`joint_pool`), keys inbound credits on the partner's business reference, runs cross-border payments as idempotent sagas, shards the ledger 64 ways, moves fraud features onto a stream and turns Jaya's spreadsheet into `recon-svc`.
+Kosh is a banking system that has grown to 11.6 million accounts. Most requests only read data: 261,000 a second. The hard part is the much smaller stream of money writes: 4,200 journals (money records) a second.
+
+On Dhanteras Saturday (a big shopping festival), two old decisions cause problems at the same time.
+
+**Problem 1: money paid twice.**
+
+- A UAE partner gets a timeout (no reply in time). It sends the same money transfer again with a new message ID. Its contract says to do this.
+- Kosh checks for repeats using that message ID, so it does not notice the repeat.
+- Kosh pays 1,906 remittances (money sent home from abroad) twice: ₹5.28 crore.
+
+**Problem 2: joint accounts spend too much.**
+
+- A joint account has two wallets and one shared limit. Kosh checks "both wallets plus the shared limit", then takes money only from the payer's wallet.
+- Under REPEATABLE READ (a database isolation level), two gold purchases can run at the same moment. Each one sees enough money. Each one changes a different row. Both are saved.
+- This is called write skew. 3,317 families end up ₹1.47 crore past their limit.
+
+**The fix:**
+
+- Both members now change the same single row (`joint_pool`).
+- Money coming in is checked using the partner's business reference (the number on the receipt).
+- Payments to other countries run as sagas (a chain of steps, each with an undo), and are safe to repeat.
+- The ledger (the book of all money records) is split into 64 parts.
+- Fraud data is updated all the time from a live stream of events.
+- Jaya's spreadsheet becomes a service called `recon-svc`.
 
 | Scale card | Value |
 |---|---|
@@ -21,33 +44,78 @@ At 11.6 million accounts, the hard part of Kosh is still a thin stream of money 
 
 - why REPEATABLE READ stops lost updates but not write skew, and the two honest fixes;
 - how to de-duplicate partner retries on the business reference, not a transport ID;
-- how to run a cross-border payment as a saga with a pivot, status inquiries and idempotent compensations;
-- why 64 logical shards on 8 clusters beat 8 shards;
-- why fraud features belong on a stream, and how three-way reconciliation finds what totals cannot.
+- how to run a payment to another country as a saga, with a point of no return, status checks and undo steps that are safe to repeat;
+- why 64 small logical shards (data parts) on 8 clusters are better than 8 shards;
+- why fraud data should come from a live stream, and how a three-way match finds errors that totals cannot show.
 
 > **Related tracks:** [Isolation levels and the anomalies they allow](#db-concurrency/h-isolation-levels-and-the-anomalies-they-allow) · [Saga transaction types and isolation countermeasures](#dp-saga/h-pattern-transaction-types-and-isolation-countermeasures) · [The rules for idempotency keys](#messaging-delivery/h-the-rules-for-idempotency-keys) · [Reconciliation: proving the money actually moved](#fin-payments/h-reconciliation-proving-the-money-actually-moved)
 
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Ledger | The book of all money records |
+| Journal | One money event, written as matching plus and minus lines (postings) |
+| Transaction | A group of database steps that all succeed or all fail |
+| Commit | Save a transaction permanently |
+| Isolation level | How much running transactions are hidden from each other |
+| Snapshot | A frozen picture of the data, as it was when the transaction started |
+| Write skew | Two transactions read the same data, then change different rows, and break a rule |
+| Lost update | One change silently overwrites another change |
+| Idempotent | Safe to repeat. Doing it twice gives the same result as once. |
+| Remittance | Money sent home from another country |
+| Saga | A chain of steps. If one fails, earlier steps are undone. |
+| Pivot | The step after which you cannot undo |
+| Shard | One part of the data, when the data is split across databases |
+| Reconciliation (recon) | Comparing two or more records to check that they match |
+| p99 | 99 out of 100 requests are faster than this time |
+
 ## Previously on Kosh
 
-On salary day in [Chapter 3](#sc-s5-c3), one ₹2 fee stopped the company. Every payout locked the fee-income row `900001` and P-0042's payroll locked employer row `700042`; a row takes only 312.5 transactions a second, demand was over 1,600, and 2,000 connections were gone in about 1.2 seconds. Vimala made house accounts append-only, batched salaries, added PgBouncer and split the monolith, so `ledger-svc` became the ledger's only writer. One amber line on a beta dashboard was acknowledged and forgotten: three joint accounts sat ₹1,240 below their shared overdraft floor, status "rounding?". Then Padma announced Kosh Global (money in from the UAE and Singapore) and Kosh Together (joint family accounts with one shared ₹50,000 overdraft), with a target of 10 million accounts in twelve months. They got there in thirteen.
+In [Chapter 3](#sc-s5-c3), on salary day, one ₹2 fee stopped the company.
+
+- Every payout locked the fee-income row `900001`. P-0042's payroll locked employer row `700042`.
+- One row can take only 312.5 transactions a second. Demand was over 1,600.
+- All 2,000 connections were used up in about 1.2 seconds.
+
+Vimala fixed it:
+
+- Kosh's own accounts now only add new lines and never update one shared row.
+- Salaries are processed in groups (batches).
+- She added PgBouncer (a tool that shares database connections).
+- She split the single large app, so only `ledger-svc` writes to the ledger.
+
+One warning on a test (beta) dashboard was marked as seen and then forgotten. Three joint accounts were ₹1,240 below their shared overdraft floor (the lowest balance allowed). Its status said "rounding?".
+
+Then Padma announced two new products:
+
+- **Kosh Global:** money coming in from the UAE and Singapore.
+- **Kosh Together:** joint family accounts with one shared ₹50,000 overdraft (permission to go below zero).
+
+The target was 10 million accounts in twelve months. They reached it in thirteen.
 
 ## 1 · The scene and the scale numbers
 
 **Dhanteras Saturday, Year 3, month 2. 09:58:40. The Kosh floor in BKC, Mumbai.**
 
-The big screen shows a countdown that marketing insisted on: **KOSH GOLD · 00:01:20**. 820,000 customers have a standing instruction to buy a sliver of digital gold at exactly 10:00:00 on the most auspicious shopping morning of the year. 410,000 of them are members of joint family accounts, and the app's "Gift gold together" button sets up one instruction per member, so 205,000 pairs of debits will fire in the same second.
+A countdown is on the big screen because the marketing team asked for it: **KOSH GOLD · 00:01:20**.
 
-Mallika Deshpande, now SRE lead, has a timer in the corner of the screen out of habit. Behind her is her wall of mystery alerts, names nobody can explain; she retires one a chapter. Today's candidate, circled in red, is `ISO_ROUND_DRIFT`.
+- 820,000 customers have a standing instruction (a payment set to run by itself) to buy a tiny amount of digital gold.
+- It runs at exactly 10:00:00, on the luckiest shopping morning of the year.
+- 410,000 of them are members of joint family accounts.
+- The app's "Gift gold together" button makes one instruction for each member. So 205,000 pairs of payments will start in the same second.
 
-Subhash Mishra has his Why Book open at page 160. Page 95's "rounding?" is still open; under it: *"RR = no lost updates. Arvind says. Check?"*
+Mallika Deshpande is now the SRE lead (she leads the team that keeps the system running). Out of habit, she keeps a timer in the corner of the screen. Behind her is a wall of strange alerts with names nobody can explain. She removes one in each chapter. Today's target, circled in red, is `ISO_ROUND_DRIFT`.
+
+Subhash Mishra has his Why Book (his notebook of open questions) open at page 160. The "rounding?" note on page 95 is still open. Under it he wrote: *"RR = no lost updates. Arvind says. Check?"* (RR means REPEATABLE READ.)
 
 Arvind Kamath leans back. "Relax. Every gold buy is one journal. It's one UPDATE."
 
-Jaya Pandit, without looking up, pushes a steel jar across the desk. On masking tape, in her neat accountant's hand: **₹100 · "It's one UPDATE"**. Arvind stares at it, then drops in a note. The room applauds.
+Jaya Pandit does not look up. She pushes a steel jar across the desk. A label in her neat accountant's writing says: **₹100 · "It's one UPDATE"**. It is a fine for saying that sentence. Arvind looks at it, then puts in a note. Everyone in the room claps.
 
-On a second screen the Dubai team waves: Diwali week is the Gulf corridor's peak, and UAE remittances will run at about 20 a second all afternoon. On the client wall hangs a new logo: Tvara Exchange, the trading venue that has just moved its settlement accounts to Kosh Core.
+A second screen shows the Dubai team. This is Diwali week, the busiest time for money sent from the Gulf. UAE remittances will come in at about 20 a second all afternoon. There is a new client logo on the wall: Tvara Exchange. This trading company has just moved its settlement accounts (accounts used to pay for trades) to Kosh Core.
 
-Padma Chatterjee is at home for the family *puja* later. Her last message in `#leadership` reads: *"Whose money is it, and where is it right now? I want that answer to be boring today."*
+Padma Chatterjee will be at home later for the family *puja* (prayer ceremony). Her last message in `#leadership` says: *"Whose money is it, and where is it right now? I want that answer to be boring today."* In other words, she wants no surprises.
 
 | Item | Value | Derivation |
 |---|---|---|
@@ -70,11 +138,25 @@ Padma Chatterjee is at home for the family *puja* later. Her last message in `#l
 | Team | 160 | |
 | Cost | ₹4.2 crore a month (about $500,000) (illustrative) | |
 
-Ninety-seven per cent of the traffic is reads, and caches and replicas could serve every one. **The hard part is the 4,200 money journals a second**: each must be balanced, durable, applied exactly once and correct under concurrency. And today some of those writes are triggered by systems Kosh does not own: a partner's retry logic in Dubai, and a scheduler that fires both halves of a family at the same instant. The business goal: a clean Dhanteras makes Kosh Gold, Kosh Together and Kosh Global the story of the quarter.
+97% of the requests only read data. Caches and replicas (copies of the database) could answer all of them.
+
+**The hard part is the 4,200 money journals a second.** Each one must:
+
+- be balanced;
+- be saved safely;
+- be applied exactly once;
+- stay correct when many run at the same time.
+
+Today, systems outside Kosh start some of these writes:
+
+- a partner's retry code in Dubai;
+- a scheduler (timer program) that starts both family members' payments at the same moment.
+
+The business goal: if Dhanteras goes well, Kosh Gold, Kosh Together and Kosh Global will be the big success of the quarter.
 
 ## 2 · The architecture before it breaks
 
-Kosh has services now, but the ledger is still **one** PostgreSQL cluster: 96 vCPU, 78% CPU at last Diwali's peak.
+Kosh now has separate services. But the ledger is still **one** PostgreSQL cluster (database server group). It has 96 vCPU (processor cores), and it reached 78% CPU at last Diwali's busiest time.
 
 ```mermaid
 flowchart LR
@@ -94,22 +176,24 @@ flowchart LR
   kafka --> recon["Recon scripts plus<br/>RECON_FINAL_v7_REALFINAL.xlsx"]
 ```
 
-**Hot path A: an inbound remittance from the UAE.**
+**Busy path A: money coming in from the UAE.**
 
-1. The exchange house sends `POST /inbound/credit` with a header `X-Message-Id` (a transport ID, new for every HTTP message) and a body field `remittance_ref` (the business reference on the sender's receipt).
-2. The partner gateway forwards it with a 10-second timeout. If the handler takes longer, the partner gets `504`, but the handler keeps running; nobody cancels it.
-3. `partner-ae` checks a de-duplication table keyed on `X-Message-Id`, then calls sanctions screening **synchronously** (normal p99 0.8 s).
-4. It calls `ledger-svc.PostJournal`: debit `H-PARTNER-PREFUND-AE`, credit the beneficiary. Idempotency key: the `X-Message-Id`.
-5. Documented partner behaviour on a `504`: wait 15 seconds, retry **with a new `X-Message-Id`**.
+1. The exchange house (money transfer company) sends `POST /inbound/credit`. It has two IDs:
+   - a header `X-Message-Id`: a transport ID. Every new message gets a new one.
+   - a body field `remittance_ref`: the business reference, printed on the sender's receipt.
+2. The partner gateway passes the request on, with a 10-second timeout (time limit). If the handler takes longer, the partner gets `504` (a timeout error). But the handler keeps running. Nobody stops it.
+3. `partner-ae` looks for repeats in a table that uses `X-Message-Id`. Then it calls sanctions screening (a check against banned people) and **waits** for the answer. Normally 99 in 100 checks take under 0.8 s.
+4. It calls `ledger-svc.PostJournal`: take money from `H-PARTNER-PREFUND-AE` (the partner's money paid in advance) and give it to the receiver. The idempotency key (the key that stops repeats) is the `X-Message-Id`.
+5. The partner's documented rule after a `504`: wait 15 seconds, then try again **with a new `X-Message-Id`**.
 
-**Hot path B: a joint-member debit.**
+**Busy path B: a payment by a joint account member.**
 
-1. A member pays (or a standing instruction fires) for amount X. `ledger-svc` opens a REPEATABLE READ transaction.
-2. It reads both member wallets and the shared limit.
-3. If `wallet_A + wallet_B + limit ≥ X`, it debits **only the payer's wallet**, with an optimistic version check on that row.
-4. Chapter 2's CHECK is per row: `posted_paise - held_paise >= floor_paise`. Each member's floor is −₹50,000, because either member may use the whole shared limit.
+1. A member pays amount X, or a standing instruction starts. `ledger-svc` opens a REPEATABLE READ transaction.
+2. It reads both members' wallets and the shared limit.
+3. If `wallet_A + wallet_B + limit ≥ X`, it takes money from **only the payer's wallet**. It uses an optimistic version check on that row (save only if nobody changed the row since it was read).
+4. The CHECK rule from Chapter 2 works on one row at a time: `posted_paise - held_paise >= floor_paise`. Each member's floor is −₹50,000, because either member may use the whole shared limit.
 
-Here is the joint debit in `ledger-svc`, after Arvind's isolation change:
+Here is the joint payment code in `ledger-svc`, after Arvind changed the isolation level:
 
 ```go
 // ledger-svc · joint.go (as shipped). tx is REPEATABLE READ.
@@ -134,39 +218,54 @@ func DebitJointMember(ctx context.Context, tx pgx.Tx, j JointDebit) error {
 }
 ```
 
-Tidy, tested, and wrong in a way no unit test shows.
+The code is clean and tested. It is also wrong, and no unit test (a test of one small piece of code) can show it.
 
 ## 3 · The mistake and the war room
 
 ### The mistake
 
-There are two, and both were reasonable when they were made.
+There are two mistakes. Both decisions made sense at the time.
 
-**The first is an isolation level that promised less than people heard.** A month before Diwali, Arvind moved `ledger-svc` from READ COMMITTED with `SELECT … FOR UPDATE` to REPEATABLE READ with optimistic version checks, to cut lock waits. He was right as far as it went: in PostgreSQL, if a concurrent transaction commits an update to a row this transaction then tries to update, REPEATABLE READ fails with `could not serialize access due to concurrent update`, so lost updates on the **same row** cannot happen. But the joint rule reads two wallets and writes one. Jepsen describes write skew as transactions that "read overlapping state, modify disjoint sets of objects, then commit", and snapshot isolation allows it. The PostgreSQL wiki's SSI page even has the banking version: an "overdraft protection" example with two accounts and one combined limit.
+**The first mistake: the isolation level promised less than people thought.**
 
-The C3 cliffhanger's three accounts were the same bug under READ COMMITTED. **REPEATABLE READ did not cause the bug. It failed to fix it, and everyone believed it had.** The per-row CHECK could not help: each member's floor was −₹50,000, so −₹28,000 and −₹29,000 were both legal rows. The rule belonged to the family, and no row held it. The system allowed it.
+- A month before Diwali, Arvind changed `ledger-svc`. Before, it used READ COMMITTED with `SELECT … FOR UPDATE` (lock the row while reading it).
+- After, it used REPEATABLE READ with optimistic version checks. The goal was less waiting for locks.
+- He was partly right. In PostgreSQL, another transaction may save a change to a row that this transaction then tries to change. REPEATABLE READ then fails with `could not serialize access due to concurrent update`. So two changes to the **same row** can never silently overwrite each other (no lost updates).
+- But the joint rule reads two wallets and writes only one.
+- Jepsen (a group that tests databases) describes write skew as transactions that "read overlapping state, modify disjoint sets of objects, then commit". This means they read the same data, change different rows, and both save.
+- Snapshot isolation (each transaction sees a frozen picture of the data) allows this.
+- The PostgreSQL wiki's page on SSI (a stricter method) even has a banking example: an "overdraft protection" case with two accounts and one shared limit.
 
-**The second is de-duplicating on the wrong identifier.** The partner's guide said `X-Message-Id` is unique per message, which is true. Nobody asked whether a retry is a new message. In the partner's world it is. The business event carries `remittance_ref`, which stays the same across retries. On a normal day the question never came up, because screening answered in under a second and nothing timed out.
+At the end of Chapter 3, three accounts were already below the limit. That was the same bug under READ COMMITTED. **REPEATABLE READ did not cause the bug. It did not fix it, but everyone believed it had.**
+
+The CHECK rule on each row could not help. Each member's floor was −₹50,000, so −₹28,000 and −₹29,000 were both allowed rows. The rule was for the whole family, and no row stored it. So the system allowed it.
+
+**The second mistake: checking for repeats with the wrong ID.**
+
+- The partner's guide said `X-Message-Id` is unique for each message. That is true.
+- Nobody asked: is a retry a new message? For the partner, it is.
+- The business event carries `remittance_ref`. It stays the same on every retry.
+- On a normal day this did not matter. Screening answered in under a second, so nothing timed out.
 
 ### Live incident timeline
 
 | Time | Event |
 |---|---|
-| 10:00:00 | Gold instructions fire: 820,000 debits by 10:05:30 (about 2,485 a second), including 205,000 joint pairs, both halves in the same second. Every dashboard green |
-| 12:40:00 | Sanctions-screening p99 rises from 0.8 s to 9.6 s as Diwali remittance volume peaks and fuzzy name-matching queues grow |
-| 13:05:00 | Gateway `504`s on `/inbound/credit`: 2.1% and rising. The partner starts retrying after 15 s with new message IDs |
+| 10:00:00 | Gold instructions start: 820,000 payments by 10:05:30 (about 2,485 a second). This includes 205,000 joint pairs, both halves in the same second. All dashboards are green |
+| 12:40:00 | The slowest sanctions checks (p99) grow from 0.8 s to 9.6 s. Diwali money transfers reach their peak, and the queues for close name matching grow |
+| 13:05:00 | The gateway returns `504` on `/inbound/credit` for 2.1% of requests, and the number is rising. The partner starts retrying after 15 s with new message IDs |
 | 13:22:04 | Alert: `inbound credits/min vs partner instructed/min ratio 1.016 (threshold 1.005)` |
-| 13:40:00 | Support ticket: "My brother got my money twice." Beneficiaries are withdrawing instantly to their banks |
-| 13:58:00 | Jaya, from `recon-svc` beta (intraday recon v0): "UAE partner prefund draw exceeds instructions by ₹2.9 crore" |
-| 14:05:00 | Mallika declares SEV-1. Timer on |
-| 14:12:00 | Ketan: "Fraud features are 1.4M messages behind. Screening was blind." |
-| 14:30:00 | Padma joins from home, mid-*puja*: "Is the money leaving faster than we're finding it?" Mallika: "Yes, at about ₹55 lakh every ten minutes." |
-| 14:41:00 | Inbound API from the UAE partner paused. The partner queues instructions on its side |
-| 14:55:00 | Hotfix: idempotency on `(partner_id, remittance_ref)` |
-| 15:10:00 | Holds placed on still-unspent duplicate credits: ₹2.06 crore secured |
+| 13:40:00 | Support ticket: "My brother got my money twice." Receivers are moving the money to their banks at once |
+| 13:58:00 | Jaya reports from the test version of `recon-svc` (same-day recon v0): "UAE partner prefund draw exceeds instructions by ₹2.9 crore". This means Kosh took more from the partner's advance money than the partner asked it to pay |
+| 14:05:00 | Mallika declares SEV-1 (the most serious level of incident). She starts her timer |
+| 14:12:00 | Ketan: "Fraud features are 1.4M messages behind. Screening was blind." Fraud features are the facts used to spot fraud |
+| 14:30:00 | Padma joins from home, during the *puja*: "Is the money leaving faster than we're finding it?" Mallika: "Yes, at about ₹55 lakh every ten minutes." |
+| 14:41:00 | The team pauses the UAE partner's inbound API. The partner holds its requests in a queue on its side |
+| 14:55:00 | Hotfix (urgent fix): check for repeats using `(partner_id, remittance_ref)` |
+| 15:10:00 | Holds (freezes) are placed on repeat payments not yet spent: ₹2.06 crore saved |
 | 16:20:00 | Vimala: "Two correct systems, ₹5 crore." Subhash writes it in the Why Book |
 | 18:30:00 | Credit-risk end-of-day report: **3,317 joint accounts beyond the shared limit, ₹1.47 crore** |
-| Mon 10:00:00 | Joint-account hotfix ships; Gold standing instructions for joint accounts paused |
+| Mon 10:00:00 | The joint account hotfix goes live. Gold standing instructions for joint accounts are paused |
 
 ### The war room
 
@@ -178,42 +277,53 @@ service : partner-ae / inbound-credits
 alert   : inbound credits/min vs partner instructed/min = 1.016 (threshold 1.005)
 first   : 13:22:04 IST    acked: 13:24:40 by mallika.d    escalated: SEV-1 at 14:05
 
-mallika.d   14:05  SEV-1. Clock's running. What do we know, what do we think, what do we do?
-                   KNOW: UAE credits exceed partner instructions. +₹2.9 crore at 13:58.
-jaya.p      14:06  Growing. Matching by remittance_ref: hundreds of refs have two journals.
-ketan.s     14:07  Same beneficiaries, money in twice, withdrawn in minutes. That is a
-                   mule pattern. I want the corridor shut.
-subhash.m   14:09  Pulled one ref, R-AE-7731. Two X-Message-Ids, 15.2 s apart. Same
-                   sender, same amount, same beneficiary. Two journals.
-arvind.k    14:09  We dedupe on X-Message-Id. That's their unique ID. Their bug.
-vimala.r    14:10  Their guide, section 6: "on 504, retry after 15 s with a new
-                   X-Message-Id". It's documented. Is our handler finishing AFTER the 504?
-mallika.d   14:11  Gateway timeout 10 s. Sanctions p99 9.6 s. So yes.
-ketan.s     14:12  And fraud features are 1.4M messages behind on Kafka. Screening was
-                   blind all afternoon. That's how this got through.
-mallika.d   14:13  THINK: partner retry + our dedupe on the wrong key + slow sanctions.
-                   Subhash, take Ketan's lag. Prove or kill.
-padma.c     14:30  Joining from home, aarti plate in one hand. Is the money leaving
-                   faster than we're finding it?
-mallika.d   14:30  Yes. About ₹55 lakh every ten minutes. Recommending we pause the UAE
-                   inbound API now. Partner queues on their side; nothing is lost.
+mallika.d   14:05  SEV-1. The clock is running. What do we know, what do we think,
+                   what do we do?
+                   KNOW: UAE credits are more than the partner asked for.
+                   +₹2.9 crore at 13:58.
+jaya.p      14:06  It is growing. I matched by remittance_ref: hundreds of refs have
+                   two journals.
+ketan.s     14:07  The same receivers got money twice and took it out in minutes.
+                   That looks like mule accounts (accounts used to move stolen money).
+                   I want the UAE route closed.
+subhash.m   14:09  I checked one ref, R-AE-7731. It has two X-Message-Ids, 15.2 s apart.
+                   Same sender, same amount, same receiver. Two journals.
+arvind.k    14:09  We remove repeats by X-Message-Id. That is their unique ID.
+                   It is their bug.
+vimala.r    14:10  Their guide, section 6, says: "on 504, retry after 15 s with a new
+                   X-Message-Id". So it is documented. Does our handler finish
+                   AFTER the 504?
+mallika.d   14:11  Gateway timeout is 10 s. Sanctions p99 is 9.6 s. So yes.
+ketan.s     14:12  Also, fraud features are 1.4M messages behind on Kafka. Screening
+                   was blind all afternoon. That is how this got through.
+mallika.d   14:13  THINK: partner retry + we check repeats with the wrong key + slow
+                   sanctions checks.
+                   Subhash, check Ketan's delay. Prove it or rule it out.
+padma.c     14:30  Joining from home, with the prayer plate in one hand. Is the money
+                   leaving faster than we're finding it?
+mallika.d   14:30  Yes. About ₹55 lakh every ten minutes. I suggest we pause the UAE
+                   inbound API now. The partner queues on their side. Nothing is lost.
 padma.c     14:31  Then pause it. And call their CTO yourself, Arvind. Politely.
 arvind.k    14:33  Calling.
-mallika.d   14:41  DO: UAE inbound paused. Partner confirms they're queueing.
-subhash.m   14:48  Lag is real, rebalance at 11:52. BUT both copies of every duplicate were
-                   screened. Screening isn't dedupe.
-ketan.s     14:50  Fine. Wrong about the cause. The money still walked. Freeze the walkers.
-vimala.r    14:55  Hotfix live: idempotency on (partner_id, remittance_ref), plus a 7-day
-                   replay check.
-mallika.d   15:10  Holds placed on unspent duplicates: ₹2.06 crore secured.
-vimala.r    16:20  For the post-mortem. The partner retried exactly as documented. We
-                   de-duplicated exactly as documented. Two correct systems, ₹5 crore.
-subhash.m   16:21  Writing that down. Page 163.
-mallika.d   16:22  Retiring ISO_ROUND_DRIFT from the wall. It's the FX rounding monitor,
-                   firing on ₹41.37. The only thing today exactly as small as it looks.
+mallika.d   14:41  DO: UAE inbound is paused. The partner confirms they are queueing.
+subhash.m   14:48  The delay is real. It started with a rebalance (consumers sharing out
+                   work again) at 11:52. BUT both copies of every repeat were screened.
+                   Screening does not remove repeats.
+ketan.s     14:50  Fine. I was wrong about the cause. The money still left. Freeze the
+                   accounts that took it out.
+vimala.r    14:55  Hotfix is live: idempotency on (partner_id, remittance_ref), plus a
+                   check for repeats over the last 7 days.
+mallika.d   15:10  Holds placed on repeat money not yet spent: ₹2.06 crore saved.
+vimala.r    16:20  For the post-mortem (incident review). The partner retried exactly
+                   as documented. We checked repeats exactly as documented.
+                   Two correct systems, ₹5 crore.
+subhash.m   16:21  I am writing that down. Page 163.
+mallika.d   16:22  I am removing ISO_ROUND_DRIFT from the wall. It is the FX (currency
+                   exchange) rounding monitor, showing ₹41.37. It is the only thing
+                   today that is really as small as it looks.
 ```
 
-At 18:30 the credit-risk report lands in the same channel, and the second incident of the day begins without an alert at all:
+At 18:30 the credit risk report arrives in the same channel. The second incident of the day starts with no alert at all:
 
 ```plaintext
 [credit-risk-eod 18:30]  joint accounts below shared overdraft floor
@@ -221,15 +331,15 @@ accounts: 3,317    excess beyond limit: ₹1,47,01,000    first seen: 10:00:00
 oldest similar finding: 3 accounts, ₹1,240, ack'd "rounding?" (Kosh Together beta)
 ```
 
-Mallika types: *"Second SEV. Nobody touch joint accounts by hand. Vimala, Subhash: war room, now."*
+Mallika types: *"Second SEV. Nobody change joint accounts by hand. Vimala, Subhash: war room, now."*
 
 ## 4 · Live debugging
 
-Mallika runs both threads on the glass: duplicates on the left, joint accounts on the right, Vimala's T-account down the middle.
+Mallika puts both problems on the glass wall: repeat payments on the left, joint accounts on the right. Vimala's T-account (a two-column money sketch) is in the middle.
 
 ### Step 1 · Reconcile by business reference, not by total
 
-Jaya matches instructions against credits by `remittance_ref`, because a duplicate is a *count* problem before it is a *sum* problem.
+Jaya matches the partner's instructions to the credits using `remittance_ref`. A repeat payment is first a problem of *how many*, and only then a problem of *how much*.
 
 ```sql
 -- recon-svc beta · 13:05 to 14:41, UAE corridor (window filters omitted)
@@ -246,7 +356,7 @@ SELECT (SELECT count(*) FROM partner_instruction WHERE partner_id = 'ae-01') AS 
        115200 |  117106 |                1906 |                    0
 ```
 
-115,200 instructions is exactly 96 minutes × 60 seconds × 20 a second. 117,106 − 115,200 = 1,906. No reference was credited three times, which already hints at a single retry per failure.
+115,200 instructions is exactly 96 minutes × 60 seconds × 20 a second. 117,106 − 115,200 = 1,906. No reference was paid three times. This already suggests there was one retry for each failure.
 
 ### Step 2 · Count the gateway timeouts and ask which ones committed
 
@@ -259,7 +369,12 @@ $ kosh-logs gateway --route /inbound/credit --status 504 --join ledger.journal_b
     838 rolled_back_server_deadline
 ```
 
-Of 2,744 timeouts, 1,906 (69%) had already committed by the time the partner retried. The other 838 hit the handler's own 20-second deadline and rolled back, so their retry was the only credit. Originals committed: 115,200 − 838 = 114,362; plus 2,744 retries = 117,106 credits. The arithmetic closes to the rupee, which is the most frustrating kind of wrong.
+There were 2,744 timeouts. In 1,906 of them (69%), the payment had already been saved when the partner retried. The other 838 reached the handler's own 20-second limit and were rolled back (cancelled). So for those, the retry was the only credit.
+
+- Original requests that were saved: 115,200 − 838 = 114,362.
+- Add the 2,744 retries: 117,106 credits.
+
+The numbers match to the rupee. That is very frustrating, because everything adds up and it is still wrong.
 
 ### Step 3 · Trace one reference end to end
 
@@ -273,11 +388,11 @@ trace remittance_ref=R-AE-7731   partner=ae-01   amount AED 1,212.00 → ₹27,7
 13:33:40.551  led  payout to beneficiary bank  ₹55,000.00  (both credits spent)
 ```
 
-Two transport IDs, one business reference, two journals. Every component did what it was told.
+Two transport IDs, one business reference, two journals. Every part of the system did what it was told.
 
 ### Red herring: Kafka lag on `fraud-features`
 
-Ketan's theory deserves a real test, because a blind fraud screen is a serious thing. Subhash pulls the consumer group:
+Ketan's idea needs a real test. A fraud check that cannot see new data is serious. Subhash looks at the Kafka consumer group (the programs that read the messages together):
 
 ```bash
 $ kafka-consumer-groups --bootstrap-server kafka:9092 --describe --group fraud-features
@@ -289,21 +404,26 @@ TOTAL LAG                                                                     1,
 last rebalance: 11:52:07 (broker kafka-5 restart), consumers rejoined 11:58:40
 ```
 
-The lag is real: 1.4 million messages, from a rebalance at 11:52. But it does not explain the duplicates:
+The delay (lag) is real: 1.4 million messages, since a rebalance at 11:52. But it does not explain the repeat payments:
 
-- Sanctions screening is synchronous and reads no stream features. Both copies of every duplicate were screened and both passed, because both were copies of a legitimate remittance.
-- `fraud-svc` scores *outgoing* money; the duplicates were *incoming* credits. Stale features let 52 of the later withdrawals skip a step-up they should have had. That changed how fast the money left, not why it arrived.
-- Screening is not de-duplication. An honest identical remittance must pass twice.
+- Sanctions screening runs while the request waits. It does not use any stream data. Both copies of every repeat were screened and both passed, because both were copies of a real, legal remittance.
+- `fraud-svc` checks money going *out*. The repeats were money coming *in*. Old data let 52 of the later withdrawals skip an extra identity check (step-up) they should have had. That changed how fast the money left, not why it arrived.
+- Screening does not remove repeats. Two honest remittances that look the same must both pass.
 
-Ruled out as the cause, kept as a contributing factor. Ketan writes "Wrong about the cause, right about the consequence (again)" on the glass himself.
+So the delay is not the cause, but it made things worse. Ketan himself writes "Wrong about the cause, right about the consequence (again)" on the glass wall.
 
 ### Red herring: the FX rounding residue
 
-At 15:40 `ISO_ROUND_DRIFT` fires on the mystery wall: ₹41.37 of residue across all corridors. For ten minutes it looks like the thread that unravels everything. It is not: each FX conversion rounds the INR leg half-even to the paisa, and the residues are posted daily to an FX rounding account (the method is in [the ledger track](#fin-ledger)). Unrelated, and finally explained.
+At 15:40 the `ISO_ROUND_DRIFT` alert fires on the wall of strange alerts. It shows ₹41.37 left over across all country routes. For ten minutes it looks like the clue that explains everything. It is not.
+
+- Each currency exchange rounds the rupee side to the nearest paisa (using "half-even" rounding).
+- The small leftovers are recorded every day in an FX rounding account. The method is in [the ledger track](#fin-ledger).
+
+It has nothing to do with today, and now it is explained.
 
 ### Step 4 · Find every joint account over its limit
 
-Subhash writes the invariant as a query. Vimala's rule: if you can't write it as SQL, you don't know the rule.
+Subhash writes the invariant (a rule that must always be true) as a query. Vimala's rule: if you cannot write it as SQL, you do not know the rule.
 
 ```sql
 SELECT j.joint_id,
@@ -323,7 +443,7 @@ SELECT count(*), sum(excess_paise)/100 AS excess_rupees, avg(excess_paise)/100 A
   3317 |   14701000.00 |    4432.02
 ```
 
-Every one has the same fingerprint: two member debits whose transactions overlapped, median overlap 6 ms. 3,317 is 1.6% of the 205,000 pairs; the rest had enough for both debits or didn't overlap. Vimala draws the worst case on the glass:
+All of them show the same pattern: two members' payments ran at overlapping times. The middle (median) overlap was 6 ms. 3,317 is 1.6% of the 205,000 pairs. The other pairs had enough money for both payments, or did not overlap. Vimala draws the worst case on the glass wall:
 
 ```text
   Joint J-88412     shared limit 50,000 (rupees)
@@ -359,44 +479,61 @@ COMMIT;   -- ok                               COMMIT;
                                               -- SQLSTATE 40001
 ```
 
-Under REPEATABLE READ both commit. Under SERIALIZABLE, PostgreSQL's predicate locks spot the read-write dependency cycle and abort one with SQLSTATE `40001`.
+Under REPEATABLE READ, both save. Under SERIALIZABLE (the strictest level), PostgreSQL uses predicate locks (notes of what each transaction read). It sees that the two depend on each other in a circle. It stops one of them with error code (SQLSTATE) `40001`.
 
-> **Wait, why this?** *"Postgres REPEATABLE READ is snapshot isolation. Snapshot isolation is supposed to be strong. Why didn't it stop this?"* — Subhash
+> **Wait, why this?** *"Postgres REPEATABLE READ is snapshot isolation. People say snapshot isolation is strong. Why did it not stop this?"* — Subhash
 >
-> **Reasoning and trade-offs:** Snapshot isolation gives every transaction a consistent picture of the past and refuses two concurrent writes to the **same** row. That kills lost updates. In write skew each transaction writes a **different** row, so there is no write-write conflict to refuse; Jepsen says snapshot isolation "is strictly weaker than serializability". You need either SERIALIZABLE (PostgreSQL's Serializable Snapshot Isolation), which tracks read-write dependencies and aborts one of a dangerous pair, or a design where both transactions must write a **shared** row. The first is general but costs retries and predicate-lock bookkeeping. The second is cheap and explicit, but you must find every such rule.
+> **Reasoning and trade-offs:**
 >
-> *When the alternative wins:* plain snapshot isolation is fine, and faster, whenever every invariant lives inside one row: a single wallet's floor, a single order's state.
+> - Snapshot isolation gives every transaction a consistent picture of the past. It refuses two changes at the same time to the **same** row. That stops lost updates.
+> - In write skew, each transaction writes a **different** row. So there is no write clash to refuse. Jepsen says snapshot isolation "is strictly weaker than serializability" (that is, weaker than acting as if transactions ran one at a time).
+>
+> You have two honest fixes:
+>
+> - **SERIALIZABLE** (PostgreSQL calls it Serializable Snapshot Isolation). It tracks who read and wrote what, and stops one of a risky pair. It works everywhere, but costs retries and extra record keeping.
+> - **A design where both transactions must write one shared row.** It is cheap and clear, but you must find every rule like this yourself.
+>
+> *When the alternative wins:* plain snapshot isolation is fine, and faster, when every rule fits inside one row. Examples: one wallet's floor, or one order's state.
 
 ### The root cause
 
-Two independent causes, one Saturday.
+There were two separate causes on the same Saturday.
 
-**Inbound duplicates.** Kosh de-duplicated on the partner's transport ID. Synchronous screening ran past the gateway's 10-second timeout; the handler carried on and committed; the partner, as documented, retried with a new transport ID. 69% of timeouts had already committed, so 1,906 remittances were credited twice.
+**Repeat payments coming in.**
 
-**Joint-account write skew.** The family rule was checked by reading two rows and enforced by writing one. Under snapshot isolation both members' simultaneous debits passed and committed, and per-row CHECKs could not see a per-family rule.
+- Kosh checked for repeats using the partner's transport ID.
+- Kosh waited for screening, which took longer than the gateway's 10-second time limit.
+- The handler kept running and saved the payment.
+- The partner, as documented, tried again with a new transport ID.
+- 69% of timed-out requests had already been saved, so 1,906 remittances were paid twice.
+
+**Joint account write skew.** The family rule was checked by reading two rows, but only one row was written. Under snapshot isolation, both members' payments at the same moment passed and saved. CHECK rules on single rows could not see a rule about the whole family.
 
 | Cause | Count | Amount |
 |---|---|---|
-| Inbound duplicates (transport-ID de-duplication + gateway `504` + partner retry) | 1,906 remittances | ₹5.28 crore (AED 2,310,072 at ₹22.87; average AED 1,212) |
-| Joint-account write skew (snapshot isolation + per-member rows) | 3,317 accounts | ₹1.47 crore beyond limits (credit exposure, not a recon gap) |
+| Repeat payments coming in (checking by transport ID + gateway `504` + partner retry) | 1,906 remittances | ₹5.28 crore (AED 2,310,072 at ₹22.87; average AED 1,212) |
+| Joint account write skew (snapshot isolation + one row per member) | 3,317 accounts | ₹1.47 crore past limits (money at risk, not a mismatch in the books) |
 | FX rounding residue | — | ₹41.37 (unrelated, explained) |
 
-The two are different kinds of loss. The ₹5.28 crore is money no partner funded: a hole in the books. The ₹1.47 crore is credit Kosh never meant to give: an exposure Jaya's recon could never see, because every journal balanced.
+These are two different kinds of loss.
+
+- ₹5.28 crore is money no partner paid for. It is a hole in the books.
+- ₹1.47 crore is credit (lending) Kosh never meant to give. It is money at risk. Jaya's recon could never see it, because every journal was balanced.
 
 ## 5 · The two-phase fix
 
 ### Phase A · Stop the bleeding
 
-| Time | Action | Side effect or debt it creates |
+| Time | Action | Side effect, or problem it leaves for later |
 |---|---|---|
-| Sat 14:41 | Pause the UAE partner's inbound API; the partner queues | Diwali remittances delayed about 2 hours |
-| Sat 14:55 | Idempotency on `(partner_id, remittance_ref)` in a new table; a 7-day replay check finds no other duplicates | References must be truly unique. One Singapore partner reuses them yearly, so the key gains a year |
-| Sat 15:10 | Holds on still-unspent duplicate credits | ₹2.06 crore secured (39%); the other 61% goes to collections |
-| Sat 15:30 | Inbound returns `202 Accepted` with a status URL; screening runs before *release*, not before the response | Credits are "pending" for seconds; the app and support must explain it |
-| Mon 10:00 | Joint-member debits first bump the joint parent row's version | Joint-payment p99 about +12 ms |
-| Mon 10:30 | Gold standing instructions for joint accounts paused | Product unhappy |
+| Sat 14:41 | Pause the UAE partner's inbound API. The partner queues requests | Diwali money transfers are delayed about 2 hours |
+| Sat 14:55 | Stop repeats using `(partner_id, remittance_ref)` in a new table. A check of the last 7 days finds no other repeats | References must be truly unique. One Singapore partner uses them again each year, so the key also gets the year |
+| Sat 15:10 | Freeze repeat money that is not yet spent | ₹2.06 crore saved (39%). The other 61% goes to the debt collection team |
+| Sat 15:30 | Inbound now replies `202 Accepted` (received, still working) with a status link. Screening runs before the money is *released*, not before the reply | Money shows as "pending" for a few seconds. The app and support staff must explain this |
+| Mon 10:00 | A joint member's payment first updates the version of the shared joint parent row | The slowest joint payments (p99) take about 12 ms more |
+| Mon 10:30 | Gold standing instructions for joint accounts are paused | The product team is unhappy |
 
-The 14:55 hotfix had a false start: a unique index on `inbound_credit` would not build, because the 1,906 duplicates already violated it. So it became a new table, written in the credit's transaction:
+The first try at the 14:55 hotfix failed. A unique index (a rule that blocks repeat values) on `inbound_credit` could not be built, because the 1,906 repeats already broke it. So the team made a new table instead. It is written in the same transaction as the credit:
 
 ```sql
 -- Sat 14:55 hotfix
@@ -412,22 +549,26 @@ ON CONFLICT DO NOTHING RETURNING journal_id;
 -- no row returned → this business reference was already credited: return the stored receipt
 ```
 
-If two copies arrive at once, the unique index makes the second insert wait or conflict (check the INSERT docs); either way only one credit commits.
+If two copies arrive at once, the unique index makes the second insert wait or conflict (check the INSERT docs). Either way, only one credit is saved.
 
-Monday's joint-account hotfix is one line before the old check: `UPDATE joint_account SET version = version + 1 WHERE joint_id = $1`. `SELECT … FOR UPDATE` would not do at REPEATABLE READ: PostgreSQL raises a serialization error only if the first transaction *updated* the row, not merely locked it, so the second debit would read its old snapshot. With the update, it gets `could not serialize access due to concurrent update` and retries. "It's one UPDATE," Arvind says. Jaya slides the jar across.
+Monday's hotfix for joint accounts is one line, added before the old check: `UPDATE joint_account SET version = version + 1 WHERE joint_id = $1`.
+
+`SELECT … FOR UPDATE` would not work at REPEATABLE READ. PostgreSQL raises an error only if the first transaction *changed* the row, not just locked it. So the second payment would still read its old snapshot. With the update, the second payment gets `could not serialize access due to concurrent update` and tries again.
+
+"It's one UPDATE," Arvind says. Jaya pushes the fine jar towards him.
 
 ### Phase B · The permanent fix
 
-Vimala writes the design goals on the glass, under the T-account:
+Vimala writes the design goals on the glass wall, under the T-account:
 
-1. **Every rule that spans rows gets a row**, or runs SERIALIZABLE with retries.
-2. **Every partner request is idempotent on its business reference**, with a hash of the request.
-3. **No blind resends across a company boundary.** An unknown outcome means a status inquiry.
-4. **The ledger scales out without re-hashing**, and families stay on one shard.
-5. **Fraud features are fresh within seconds and fail safe**, never open, for large amounts.
-6. **Reconciliation proves the money moved**, every 15 minutes, by count and by value.
+1. **Every rule that covers more than one row gets its own row.** Or it runs as SERIALIZABLE, with retries.
+2. **Every partner request is safe to repeat, using its business reference.** It also stores a hash (short fingerprint) of the request.
+3. **Never resend blindly to another company.** If you do not know the result, ask for the status.
+4. **The ledger can grow without moving data by a new formula**, and each family stays on one shard.
+5. **Fraud data is at most a few seconds old.** If it fails, large amounts are blocked or limited, never just allowed.
+6. **Reconciliation proves the money moved**, every 15 minutes, by number of items and by amount.
 
-**1. Materialise the conflict: `joint_pool`.** The joint pool becomes the authoritative balance for a family. Member wallets stay, but as spending sub-ledgers for display and statements; the money decision is made on one row.
+**1. Materialise the conflict: `joint_pool`.** "Materialise the conflict" means: give both transactions one shared row, so that they clash. `joint_pool` now holds the true balance of a family. Member wallets stay, but only to show spending on screens and statements. The money decision is made on one row.
 
 ```sql
 CREATE TABLE joint_pool (
@@ -454,17 +595,30 @@ func DebitJointMember(ctx context.Context, tx pgx.Tx, j JointDebit) error {
 }
 ```
 
-Now the two members' debits write the **same** row. Under REPEATABLE READ the second gets `could not serialize access due to concurrent update` and retries, seeing the first debit; under READ COMMITTED it would wait and re-evaluate. Either way the CHECK is the last line of defence. The family rule finally lives where the data lives.
+Now both members' payments write the **same** row.
 
-> **Wait, why this?** *"Why add a pool row and touch every debit path? Couldn't we just switch `ledger-svc` to SERIALIZABLE and keep the code?"* — Arvind
+- Under REPEATABLE READ, the second gets `could not serialize access due to concurrent update`. It retries and sees the first payment.
+- Under READ COMMITTED, it would wait and then check again.
+- Either way, the CHECK rule is the last protection.
+
+The family rule is now stored where the data is.
+
+> **Wait, why this?** *"Why add a pool row and change every payment path? Could we just switch `ledger-svc` to SERIALIZABLE and keep the code?"* — Arvind
 >
-> **Reasoning and trade-offs:** SERIALIZABLE would make the old code correct. But it applies to every transaction at that level: PostgreSQL's SSI keeps predicate locks and aborts one transaction of any dangerous read-write pattern, including some false positives, and a sequential scan takes a relation-level predicate lock. Ports and Grittner report throughput "only slightly below" snapshot isolation, and Kosh's staging replay agrees. What moves is **p99**: every abort is a full retry of a money transaction, and aborts cluster exactly when traffic does. The pool row makes the one conflict that matters explicit and cheap, with a retry rate you can measure (0.8% in rehearsal). Its cost is design work: a missed cross-row rule fails silently.
+> **Reasoning and trade-offs:** SERIALIZABLE would make the old code correct. But it has costs:
 >
-> *When the alternative wins:* SERIALIZABLE wins when invariants span many rows or tables you can't restructure, when rules change faster than you can model them, or at low volume. Kosh uses it exactly there, next.
+> - It affects every transaction at that level. PostgreSQL's SSI keeps predicate locks. It stops one transaction in any risky read-write pattern, including some that were actually safe.
+> - A full table scan (reading every row) takes a predicate lock on the whole table.
+> - Ports and Grittner report speed (throughput) "only slightly below" snapshot isolation. Kosh's test replay agrees.
+> - What gets worse is **p99**, the time of the slowest requests. Every stopped transaction means a full retry of a money transaction. These stops happen most exactly when traffic is high.
+>
+> The pool row makes the one clash that matters clear and cheap. You can measure how often it retries (0.8% in the practice run). Its cost is design work: if you miss a rule across rows, it fails silently.
+>
+> *When the alternative wins:* SERIALIZABLE is better in three cases. Rules cover many rows or tables you cannot change. Rules change faster than you can design for them. Or traffic is low. Kosh uses it exactly there, next.
 
-**2. SERIALIZABLE where the rules are irregular.** Changing a family's limit or membership reads and writes several rows, a few hundred times an hour. Kosh runs these at SERIALIZABLE, `READ ONLY` where possible, retrying `40001` up to three times, then alerting.
+**2. SERIALIZABLE where the rules are irregular.** Changing a family's limit or members reads and writes several rows. It happens a few hundred times an hour. Kosh runs these as SERIALIZABLE, and marks them `READ ONLY` where possible. It retries error `40001` up to three times, then raises an alert.
 
-**3. Inbound idempotency on the business reference.** The Saturday table grows into a proper contract:
+**3. Inbound idempotency on the business reference.** Saturday's small table grows into a full agreement:
 
 ```sql
 CREATE TABLE inbound_request (
@@ -475,20 +629,20 @@ CREATE TABLE inbound_request (
   PRIMARY KEY (partner_id, ref_year, remittance_ref));   -- retention 30 days, published
 ```
 
-- A retry **while the original is in flight** gets `409 Conflict` and `Retry-After`; the **same key with a different hash** gets `422`; a retry after completion gets the stored response.
-- The handler answers `202 Accepted` in about 40 ms with a status URL, so the partner's timeout no longer races the sanctions vendor. The credit is released for spending only when screening passes.
-- The contract now requires a stable `remittance_ref` across retries, and a fault-injecting partner simulator tests it before every release.
+- A retry **while the first request is still running** gets `409 Conflict` and `Retry-After` (how long to wait). The **same key with a different hash** gets `422` (the request is not valid). A retry after the work is done gets the saved reply.
+- The handler replies `202 Accepted` with a status link in about 40 ms. So the partner's time limit no longer depends on how fast the sanctions company is. The money can be spent only after screening passes.
+- The contract now says `remittance_ref` must stay the same on every retry. A fake partner that causes errors on purpose tests this before every release.
 
-**4. The outbound saga, orchestrated and persistent.** Outbound Kosh Global payments were already a saga; now each step is idempotent and the pivot is explicit.
+**4. The outbound saga, orchestrated and persistent.** "Orchestrated" means one central service controls the steps. "Persistent" means it saves its progress. Payments going out in Kosh Global were already a saga. Now every step is safe to repeat, and the pivot (point of no return) is clear.
 
-1. Hold INR on the customer's wallet.
-2. Lock an FX quote for 10 minutes in `fx-svc`.
-3. Post the INR debit and the FX legs.
-4. **Pivot:** instruct the partner payout. Before this step every action can be compensated; after it, the money has left Kosh.
-5. Await the partner's callback or its statement line.
-6. Finalise.
+1. Hold the rupees in the customer's wallet.
+2. Lock an exchange rate quote for 10 minutes in `fx-svc`.
+3. Record the rupee payment and the currency exchange lines.
+4. **Pivot:** tell the partner to pay out. Before this step, every action can be undone (compensated). After it, the money has left Kosh.
+5. Wait for the partner's callback (message back) or the line on its statement.
+6. Finish.
 
-Each step's key is `"{saga_id}:{step}"`, persisted **before** the first call. Compensations are idempotent and needn't run in reverse order. The rule Vimala underlines twice:
+Each step has a key, `"{saga_id}:{step}"`, and it is saved **before** the first call. The undo steps (compensations) are safe to repeat and do not need to run in reverse order. Vimala underlines one rule twice: never resend blindly.
 
 ```kotlin
 // payments-svc · saga-orchestrator · the pivot step
@@ -505,24 +659,42 @@ suspend fun pivot(s: Saga) {
 // NOT_FOUND → partner.cancel(key): CANCELLED → compensate, ALREADY_PAID → Settled
 ```
 
-This is Saturday in the mirror: there, Kosh finished after the caller gave up; here, Kosh is the caller.
+This is Saturday's problem from the other side. On Saturday, Kosh finished after the caller stopped waiting. Here, Kosh is the caller.
 
-**5. Outbox to Kafka with Debezium.** The C2 poller is replaced by change data capture. Debezium's outbox event router reads `outbox_event` from each cluster's write-ahead log; by default the topic is `outbox.event.<aggregatetype>` and the key is `aggregateid`. Kosh routes to `ledger.journal.v1`, keyed by `account_id`, so one account's events stay in order on one of 256 partitions. Consumers keep an inbox table of processed event IDs, which is what the event `id` is for.
+**5. Outbox to Kafka with Debezium.** An outbox is a table of messages waiting to be sent. The program that kept checking it (the C2 poller) is replaced by change data capture (reading changes from the database log).
 
-**6. The ledger, sharded.** **64 logical shards** on **8 PostgreSQL clusters**, each shard a separate database so it can move as a unit. `shard = hash(shard_key) mod 64`, where `shard_key` is `account_id`, or `joint_id` for joint members, so a family's pool and wallets share a shard and stay one local transaction.
+- Debezium's outbox event router reads `outbox_event` from each cluster's write-ahead log (the database's own change log).
+- By default the topic is `outbox.event.<aggregatetype>` and the key is `aggregateid`.
+- Kosh sends events to `ledger.journal.v1`, using `account_id` as the key. So one account's events stay in order, on one of 256 partitions.
+- Each reader keeps an inbox table of event IDs it has already handled. That is what the event `id` is for.
 
-Subhash computes the price on the glass: two random accounts share a shard only 1 time in 64, so about 98.4% of transfers become **cross-shard**. They use holds and deterministic IDs, not a distributed transaction:
+**6. The ledger, sharded.** There are **64 logical shards** on **8 PostgreSQL clusters**. Each shard is a separate database, so it can be moved as one unit. The rule is `shard = hash(shard_key) mod 64`. The `shard_key` is `account_id`, or `joint_id` for joint members. So a family's pool and wallets are on the same shard, and can use one local transaction.
 
-1. On the source shard: `Hold(payer, amount)`, ID `xfer:{transfer_id}:hold`.
-2. On the destination shard: `PostJournal` debit `H-XSHARD-CLEARING`, credit payee, ID `xfer:{transfer_id}:credit`. Each shard's journal balances on its own shard.
-3. On the source shard: `PostHold`, which debits the payer and credits `H-XSHARD-CLEARING`.
-4. If step 2 fails definitively: `VoidHold`. If its outcome is unknown, retry step 2 with the same ID; the ledger answers `exists` if it already happened.
+Subhash works out the price on the glass wall. Two random accounts are on the same shard only 1 time in 64. So about 98.4% of transfers are **cross-shard** (between two shards). These use holds and fixed, predictable IDs, not one transaction across both databases:
 
-The clearing account is append-only (Chapter 3's lesson), and `recon-svc` checks every 15 minutes that it nets to zero across all 64 shards.
+1. On the sender's shard: `Hold(payer, amount)`, ID `xfer:{transfer_id}:hold`.
+2. On the receiver's shard: `PostJournal` takes from `H-XSHARD-CLEARING` (a temporary in-between account) and gives to the receiver, ID `xfer:{transfer_id}:credit`. Each shard's journal balances on its own shard.
+3. On the sender's shard: `PostHold`. This takes the money from the payer and puts it into `H-XSHARD-CLEARING`.
+4. If step 2 surely failed: `VoidHold` (cancel the hold). If you do not know the result, run step 2 again with the same ID. The ledger replies `exists` if it already happened.
 
-**7. Fraud features on a stream.** The Flink job `fraud-features` is keyed by `account_id`, with keyed state and checkpoints for exactly-once state on recovery. It computes counts and sums over 1-minute, 10-minute and 24-hour windows, per-device distinct accounts over an hour, and per-beneficiary distinct senders over 24 hours (the mule pattern). `fraud-svc` reads 14 features per score from Redis within 40 ms at p99. Kosh's thresholds (illustrative, in the spirit of Stripe Radar's defaults): 80 or above blocks, 60 to 79 steps up. Every feature carries a watermark; if it is more than 60 seconds old, `fraud-svc` drops to rules-only with **lower** amount limits. Never fail-open for large amounts ([velocity rules](#fin-compliance/h-fraud-velocity-checks-and-risk-scores)).
+The clearing account only gets new lines added (the lesson from Chapter 3). Every 15 minutes, `recon-svc` checks that it adds up to zero across all 64 shards.
 
-**8. `recon-svc`.** Jaya's spreadsheet becomes a service: three-way matching (ledger ↔ partner statements ↔ saga state) every 15 minutes, by **count** and **value** per business reference, plus invariants (no pool below its floor, `H-XSHARD-CLEARING` nets to zero). It pages above ₹1 lakh or 50 unmatched items. Jaya saves one last copy, `RECON_FINAL_v7_REALFINAL_ARCHIVED.xlsx`, and holds a two-minute silence that is only partly a joke.
+**7. Fraud features on a stream.** The Flink job `fraud-features` (Flink is a stream processing tool) groups data by `account_id`. It saves checkpoints, so after a crash each event still counts exactly once. It calculates:
+
+- counts and totals over the last 1 minute, 10 minutes and 24 hours;
+- for each device, how many different accounts it used in one hour;
+- for each receiver, how many different senders paid them in 24 hours (the mule pattern).
+
+`fraud-svc` reads 14 features from Redis for each score, within 40 ms at p99. Kosh's score limits are (illustrative, similar to Stripe Radar's defaults):
+
+- 80 or above: block.
+- 60 to 79: ask for an extra check (step-up).
+
+Every feature has a watermark (a time stamp that shows how fresh it is). If it is more than 60 seconds old, `fraud-svc` uses only fixed rules, with **lower** amount limits. It never just allows large amounts when it fails ([velocity rules](#fin-compliance/h-fraud-velocity-checks-and-risk-scores)).
+
+**8. `recon-svc`.** Jaya's spreadsheet becomes a service. Every 15 minutes it does a three-way match: ledger, partner statements and saga state. It compares the **number** and the **amount** for each business reference. It also checks fixed rules: no pool is below its floor, and `H-XSHARD-CLEARING` adds up to zero. It pages (calls the on-call person) above ₹1 lakh or 50 unmatched items.
+
+Jaya saves one last copy, `RECON_FINAL_v7_REALFINAL_ARCHIVED.xlsx`. Then she holds a two-minute silence for the spreadsheet. She is only partly joking.
 
 ### The architecture after the fix
 
@@ -545,7 +717,7 @@ flowchart LR
   kafka --> notify["notify-svc and analytics"]
 ```
 
-The inbound path, with a retry that is now harmless:
+The path for incoming money. Now a retry does no harm:
 
 ```mermaid
 sequenceDiagram
@@ -567,7 +739,7 @@ sequenceDiagram
   AE-->>XH: 200, stored receipt, no new credit
 ```
 
-And the outbound saga's states, including the inquiry path that replaces blind resends:
+And here are the states of the outgoing payment saga. It asks for the status instead of resending blindly:
 
 ```mermaid
 stateDiagram-v2
@@ -587,7 +759,12 @@ stateDiagram-v2
   Reversed --> [*]
 ```
 
-**Rehearsal result.** Dhanteras replayed at 1.5× on staging-at-scale, with a partner simulator that times out 5% of calls at 30 seconds and retries with new message IDs: **0 duplicate credits**. Two million concurrent joint-debit pairs: **0 limit breaches**, with a 0.8% retry rate on `joint_pool`. `recon-svc` matched 99.97% of items within 15 minutes. Payment p99 240 ms, inside the 300 ms target.
+**Practice run result.** The team replayed Dhanteras traffic at 1.5× on a full-size test system. A fake partner made 5% of calls time out at 30 seconds and retried with new message IDs.
+
+- **0 repeat credits.**
+- Two million pairs of joint payments at the same moment: **0 limit breaks**, with 0.8% retries on `joint_pool`.
+- `recon-svc` matched 99.97% of items within 15 minutes.
+- Payment p99 was 240 ms, within the 300 ms target.
 
 ## 6 · Wait, why this? Rapid-fire questions
 
@@ -595,31 +772,63 @@ stateDiagram-v2
 
 *Asked by Padma, on the Monday review call.*
 
-**Reasoning and trade-offs:** Kosh controls only its own side of the wire. A `504` tells the partner nothing about whether the credit happened, so a partner that never retries loses real remittances whenever a network blinks. Exactly-once delivery between two companies does not exist; at-least-once delivery plus an idempotent receiver does. And every new corridor brings its own retry habits. The durable fix is on the receiving side: a stable business key, a stored response, `409` in flight, `422` on a mismatch. *When the alternative wins:* "don't retry" never wins for money. "Retry slower, poll status first" is a fine courtesy to ask for, as long as correctness does not depend on it.
+**Reasoning and trade-offs:**
+
+- Kosh controls only its own side of the connection.
+- A `504` does not tell the partner whether the credit happened. A partner that never retries loses real remittances each time the network has a short problem.
+- Between two companies, you cannot promise that a message arrives exactly once. You can send it at least once, and make the receiver safe against repeats.
+- Every new country route brings its own retry habits.
+
+The lasting fix is on the receiving side: a fixed business key, a saved reply, `409` while still running, and `422` if the details do not match.
+
+*When the alternative wins:* "do not retry" is never right for money. You may politely ask the partner to "retry more slowly and check the status first", as long as correct results do not depend on it.
 
 ### Q2. Why orchestration and not choreography for the saga?
 
 *Asked by Mallika.*
 
-**Reasoning and trade-offs:** In choreography each service reacts to the previous one's events, and no one place knows the whole state. That is elegant for loose reactions and painful when Jaya asks "where is saga 7c1e, and who owns undoing it?" at 2 a.m. Money sagas need one state machine, one table of saga rows with their step keys, one place that compensates and one place to page when a saga sits in `Inquiry` for 30 minutes. The cost is a central component that must be durable: `saga-orchestrator` persists every transition with its outbox event and can restart anywhere. *When the alternative wins:* choreography wins for side effects like notifications and analytics, where nothing needs compensating ([orchestration](#dp-saga/h-pattern-orchestration)).
+**Reasoning and trade-offs:**
+
+- **Choreography** means each service reacts to events from the one before. No single place knows the whole state. This is neat for loose reactions. It is painful when Jaya asks at 2 a.m., "where is saga 7c1e, and who must undo it?"
+- **Orchestration** means one central controller. Money sagas need one set of states, one table of sagas with their step keys, and one place that undoes steps. They need one place to alert when a saga stays in `Inquiry` (checking status) for 30 minutes.
+
+The cost: this central part must not lose data. `saga-orchestrator` saves every state change together with its outbox event, and can restart anywhere.
+
+*When the alternative wins:* choreography is better for extra actions such as notifications and reports, where nothing needs to be undone ([orchestration](#dp-saga/h-pattern-orchestration)).
 
 ### Q3. Why compute fraud features on a stream instead of querying the ledger at scoring time?
 
 *Asked by Ketan.*
 
-**Reasoning and trade-offs:** 5,300 scores × 14 features = 74,200 aggregate queries a second against the ledger shards, many of them 24-hour range scans, on the same primaries that commit money. A stream computes each feature once per event and serves it from Redis in under a millisecond. The cost is freshness: a rebalance like Saturday's leaves features stale, so every feature needs a watermark and every score a stale-data rule. *When the alternative wins:* direct queries win at low volume, for deep investigations, and for features that need full history rather than a window.
+**Reasoning and trade-offs:**
+
+- 5,300 scores × 14 features = 74,200 summary queries a second on the ledger shards.
+- Many of them read 24 hours of rows.
+- They would run on the same main databases that save money.
+
+A stream calculates each feature once per event, and Redis serves it in under a millisecond. The cost is freshness. A rebalance like Saturday's leaves features old. So every feature needs a watermark, and every score needs a rule for old data.
+
+*When the alternative wins:* direct queries are better at low traffic, for deep investigations, and for features that need the full history, not just a recent time window.
 
 ### Q4. Why 64 logical shards on 8 clusters instead of just 8 shards?
 
 *Asked by Subhash.*
 
-**Reasoning and trade-offs:** With 8 shards, growing to 16 clusters means changing `mod 8` to `mod 16`, which moves about half of all accounts: a re-hash of a 14 TB ledger. With 64 logical shards, growth moves whole shards (about 220 GB each today) to new clusters: a copy and a routing flip. 64 leaves room for 64 clusters. The cost: 64 databases to back up, monitor and migrate. *When the alternative wins:* fewer shards win when growth is flat, the team is small, or the data fits one cluster with room to spare.
+**Reasoning and trade-offs:**
+
+- With 8 shards, growing to 16 clusters means changing `mod 8` to `mod 16`. That moves about half of all accounts. You would have to reorganise a 14 TB ledger.
+- With 64 logical shards, you grow by moving whole shards (about 220 GB each today) to new clusters. You copy the shard, then change where requests are sent.
+- 64 shards leave room for 64 clusters.
+
+The cost: 64 databases to back up, watch and upgrade.
+
+*When the alternative wins:* fewer shards are better when there is no growth, the team is small, or the data fits easily in one cluster.
 
 ## 7 · The cliffhanger
 
 **Thursday, three weeks later. 11:15. The BKC war room, now permanently booked.**
 
-The post-mortem is done and blameless. The partner's CTO sent a gracious note and a new integration guide. Families have their Gold instructions back. Mallika is reviewing the disaster-recovery panel for the quarterly audit:
+The post-mortem (incident review) is finished and blameless (it blames no person). The partner's CTO sent a kind note and a new integration guide. Families have their Gold instructions back. Mallika is checking the disaster recovery (DR) screen for the quarterly audit:
 
 ```plaintext
 ledger DR (async replica per cluster, South India)
@@ -628,15 +837,19 @@ effective RPO (async): up to 3.4 s
 clusters: 8 → 16 (plan, Q3)    sync standby: zone 2, same region
 ```
 
-She taps the last line with a pen. A synchronous standby in a second zone of the same region, and an asynchronous copy in South India. At the Dhanteras peak, 3.4 seconds is about 14,000 journals that lived in only one region.
+She taps the last line with a pen. There is a standby copy in a second zone of the same region, which is updated before each save finishes (synchronous). There is another copy in South India, which is updated a little later (asynchronous). At the busiest Dhanteras moment, 3.4 seconds is about 14,000 journals that existed in only one region.
 
-Padma walks in with a letter on the regulator's letterhead (role-only, fictional), sets it beside her brass *tijori* paperweight and taps the paperweight twice.
+Padma walks in with a letter from the regulator (role only, fictional). She puts it next to her brass *tijori* (safe) paperweight and taps the paperweight twice.
 
-"Three things," she says. "One: the regulator requires **demonstrable RPO zero** for the core ledger. Demonstrable, as in they watch us prove it. Two: Kosh Core has signed six partner banks. Their accounts come onto our ledger over the next nine months. Three: Kosh Card launches forty million debit cards before the national festival sale."
+"Three things," she says.
 
-Arvind does the maths aloud. "Over a hundred million accounts. Card authorisations, a whole new traffic shape. And every commit waits for another region." He pauses. "Postgres can do that."
+- "One: the regulator requires **demonstrable RPO zero** for the core ledger. RPO zero means no saved data is lost in a disaster. Demonstrable means they watch us prove it.
+- Two: Kosh Core has signed six partner banks. Their accounts move onto our ledger over the next nine months.
+- Three: Kosh Card launches forty million debit cards before the national festival sale."
 
-Vimala doesn't look up. "Postgres can do that, *if we tell it the rule*. Which failure domain? Zone or region?"
+Arvind does the maths out loud. "Over a hundred million accounts. Card approvals, a completely new kind of traffic. And every save waits for another region." He stops. "Postgres can do that."
+
+Vimala does not look up. "Postgres can do that, *if we tell it the rule*. Which failure do we protect against? A zone or a whole region?"
 
 Padma picks up the paperweight. "Zero. Not 'about zero'."
 
@@ -666,7 +879,7 @@ Padma picks up the paperweight. "Zero. Not 'about zero'."
 - Fraud: 5,300 scores × 14 lookups = **74,200** operations a second.
 
 **5. Storage.**
-- 28B postings × about 500 bytes with indexes = **14 TB**; ÷ 64 shards ≈ 220 GB each.
+- 28B postings × about 500 bytes, including indexes = **14 TB**; ÷ 64 shards ≈ 220 GB each.
 - Normal-day growth: 45M × 2.9 = 130.5M postings × 500 B ≈ 65 GB a day, about **2 TB a month**.
 
 **6. The duplicates.**
@@ -695,64 +908,99 @@ Padma picks up the paperweight. "Zero. Not 'about zero'."
 
 ## In plain English
 
-A joint family keeps its rice in one big steel drum. Two people cook tonight; each walks in from a different door, peeks in, sees enough for their own pot and scoops it out. Each was right about what they saw. Together they took more than the drum held. The fix is not to peek harder. It is one ladle, kept in the drum, so the second cook waits for the first to hand it over and then sees what is really left. That ladle is `joint_pool`. The remittances are the same story at the front door: the postman rang twice, and Kosh signed twice because it checked the postman's slip number instead of the parcel's tracking number.
+A joint family keeps its rice in one big steel drum. Two people cook tonight. Each comes in through a different door, looks inside, sees enough rice for their own pot, and takes it. Each was right about what they saw. Together they took more than the drum had.
 
-Where the analogy breaks: real cooks can see each other; transactions under snapshot isolation cannot see each other's uncommitted work, by design. And a row lock is held for milliseconds, so the "wait" costs about 12 ms, not a family argument.
+Looking more carefully does not fix this. The fix is one spoon that stays in the drum. The second cook must wait for the first to hand over the spoon. Then the second cook sees what is really left. That spoon is `joint_pool`.
+
+The remittances are the same problem at the front door. The postman rang twice, and Kosh signed twice. Kosh checked the number on the postman's slip instead of the parcel's tracking number.
+
+Where the comparison stops working: real cooks can see each other. Transactions under snapshot isolation cannot see each other's unsaved work, on purpose. Also, a row lock lasts only milliseconds. So the "wait" costs about 12 ms, not a family argument.
 
 ## Edge cases and exceptions
 
-- **A rule nobody modelled.** `joint_pool` fixes the one cross-row rule the team found. Any other (a merchant's daily refund limit) has the same hole until it gets a row or runs SERIALIZABLE.
-- **Partners without a stable reference.** Derive a key from content (sender, beneficiary, amount, value date) within a short window, and send near-duplicates to manual review, because an honest identical remittance is possible.
-- **References reused over time.** The key includes `ref_year`; a partner that recycles monthly needs a tighter scope, and retention must outlast any partner's retry horizon.
-- **Cross-shard transfers that stall.** A hold whose credit never completes ties up the payer's money, so holds expire and `recon-svc` alerts on old ones.
-- **Stream lag during an attack.** Lower rules-only limits protect large amounts, but a patient fraudster can stay under them. It is a seatbelt, not a replacement.
-- **SERIALIZABLE retries that never succeed.** After three aborts an admin flow must fail loudly, not loop.
-- **`202 Accepted` credits** can show "arriving" money that later fails screening; UI copy and support scripts matter as much as code.
+- **A rule nobody wrote down.** `joint_pool` fixes the one cross-row rule the team found. Any other rule (such as a merchant's daily refund limit) has the same gap until it gets its own row or runs as SERIALIZABLE.
+- **Partners without a fixed reference.** Build a key from the content (sender, receiver, amount, value date) within a short time window. Send near-repeats to a person to check, because two honest, identical remittances are possible.
+- **References used again later.** The key includes `ref_year`. A partner that reuses them every month needs a smaller time range. You must keep the records longer than any partner may keep retrying.
+- **Cross-shard transfers that get stuck.** If the credit never finishes, the hold keeps the payer's money locked. So holds expire, and `recon-svc` alerts on old ones.
+- **Delayed stream data during an attack.** Lower fixed-rule limits protect large amounts. A patient fraudster can still stay below them. It is like a seatbelt, not a full replacement.
+- **SERIALIZABLE retries that never succeed.** After three failures, an admin task must show a clear error and not keep looping.
+- **`202 Accepted` credits** can show money as "arriving" that later fails screening. The words on the screen and the support scripts matter as much as the code.
 
 ## How to use this in an interview
 
-"Design a wallet with joint accounts" or "integrate a partner bank" sets exactly this trap.
+Questions like "design a wallet with joint accounts" or "connect a partner bank" set exactly this trap.
 
 **Things to say:**
-1. "Which rules span more than one row? Each gets a row every writer updates, or runs at SERIALIZABLE with retries."
-2. "Snapshot isolation stops lost updates, not write skew. I'll name the anomaly my isolation level allows."
-3. "Idempotency keys on the business reference plus a request hash: `409` in flight, `422` on a mismatch."
-4. "Across a company boundary, an unknown outcome means a status inquiry, never a blind resend."
-5. "Reconciliation counts items per business reference, because duplicates don't change sums."
+1. "Which rules cover more than one row? Each one gets a row that every writer updates, or runs as SERIALIZABLE with retries."
+2. "Snapshot isolation stops lost updates, not write skew. I will name the problem my isolation level still allows."
+3. "I use the business reference as the idempotency key, plus a hash of the request: `409` if still running, `422` if the details differ."
+4. "When calling another company, if I do not know the result, I ask for the status. I never resend blindly."
+5. "Reconciliation counts items for each business reference, because totals alone may not show repeats."
 
 | Red flag | Strong answer |
 |---|---|
-| "We use Repeatable Read, so we're safe." | "RR stops same-row lost updates. This rule reads two wallets and writes one, so it's write skew: I'll add a pool row or use SERIALIZABLE." |
-| "We de-dupe on the request ID." | "Whose ID? The partner's transport ID changes on retry. I key on their business reference, scoped by partner and year." |
-| "The saga retries until it works." | "Retries are safe only before the pivot or with the partner's idempotency. After a timeout at the pivot, I ask for status and compensate only on a definite answer." |
+| "We use Repeatable Read, so we're safe." | "RR stops lost updates on the same row. This rule reads two wallets and writes one, so it is write skew. I will add a pool row or use SERIALIZABLE." |
+| "We de-dupe on the request ID." | "Whose ID? The partner's transport ID changes on a retry. I use their business reference, per partner and year." |
+| "The saga retries until it works." | "Retries are safe only before the pivot, or if the partner is safe against repeats. If the pivot times out, I ask for the status. I undo only when the answer is certain." |
 
-**Bar-raiser follow-up.** *"Your joint pool row is now a hot spot for a family of six who all pay at once at a festival. And what about a corporate account with 5,000 employee cards sharing one limit?"*
+**Bar-raiser follow-up** (a harder extra question). *"Now your joint pool row is a hot spot (one row that everyone writes) when a family of six all pay at once at a festival. And what about a company account with 5,000 staff cards sharing one limit?"*
 
-**Answer.** For six people the pool row is fine: 312.5 updates a second per row is far above what a family can do. For 5,000 cards it is a genuine hot row. Split the limit into sub-pools (say 16 sixteenths), route each card by hash, and run a rebalancer that moves headroom between them, like Chapter 3's split prefund account. The trade-off: a card can be declined while a sibling sub-pool has headroom, so the decline path may borrow from a sibling under a lock.
+**Answer.**
+
+- For six people the pool row is fine. One row can take 312.5 updates a second, far more than a family can create.
+- For 5,000 cards it really is a hot row. Split the limit into smaller pools (say 16 parts, each one sixteenth).
+- Use a hash to send each card to one pool.
+- Run a rebalancer (a job that moves spare limit between pools), like the split prefund account in Chapter 3.
+
+The trade-off: a card can be refused while another small pool still has spare limit. So before refusing, the system may borrow from another pool, using a lock.
 
 ## Mini-challenges
 
-> **Mini-challenge:** A joint account has wallets of ₹2,000 and ₹1,000 and a shared overdraft limit of ₹50,000. Both members fire a ₹30,000 debit in the same millisecond under REPEATABLE READ, and each debit writes only the payer's wallet. What is the final combined balance, and how far beyond the limit is the family? Then: with `joint_pool`, what happens to the second debit?
+> **Mini-challenge:** A joint account has wallets of ₹2,000 and ₹1,000 and a shared overdraft limit of ₹50,000. Under REPEATABLE READ, both members start a ₹30,000 payment in the same millisecond. Each payment writes only the payer's wallet. What is the final total balance, and how far past the limit is the family? Then: with `joint_pool`, what happens to the second payment?
 
 <details><summary>Answer</summary>
 
-Each transaction reads the same snapshot: 2,000 + 1,000 + 50,000 = 53,000 ≥ 30,000, so each passes. A becomes 2,000 − 30,000 = −28,000 and B becomes 1,000 − 30,000 = −29,000. Different rows, so snapshot isolation sees no conflict. Combined: −57,000, which is ₹7,000 beyond the −50,000 floor. With `joint_pool`, both debits update one row that starts at ₹3,000. The first commits and leaves −27,000. The second gets "could not serialize access due to concurrent update" and retries. Now it sees −27,000; another −30,000 would make −57,000, below the floor, so the CHECK rejects it and the member sees "insufficient funds".
+Each transaction reads the same snapshot: 2,000 + 1,000 + 50,000 = 53,000 ≥ 30,000, so each one passes.
+
+- A becomes 2,000 − 30,000 = −28,000.
+- B becomes 1,000 − 30,000 = −29,000.
+- They are different rows, so snapshot isolation sees no clash.
+- Total: −57,000. That is ₹7,000 past the −50,000 floor.
+
+With `joint_pool`, both payments update one row that starts at ₹3,000. The first saves and leaves −27,000. The second gets "could not serialize access due to concurrent update" and retries. Now it sees −27,000. Another −30,000 would make −57,000, which is below the floor. So the CHECK rejects it, and the member sees "insufficient funds".
 
 </details>
 
-> **Mini-challenge:** On Saturday the gateway returned 2,744 `504`s, and 69% of those requests had already committed before the partner retried with a new message ID. How many remittances were credited twice? At AED 1,212 average and ₹22.87 per AED, what did it cost, and how much was secured if holds caught 39%?
+> **Mini-challenge:** On Saturday the gateway returned 2,744 `504` errors. 69% of those requests were already saved before the partner retried with a new message ID. How many remittances were paid twice? With an average of AED 1,212 and ₹22.87 per AED, what did it cost? How much was saved if holds caught 39%?
 
 <details><summary>Answer</summary>
 
-Duplicates: 2,744 × 0.69 = 1,893; the exact log count is 1,906 (69.5%). Each committed-then-retried request produced one extra credit, because the retry was itself a new, successful credit. The other 838 had rolled back, so their retry was the first credit, not a second. Value: 1,906 × AED 1,212 = AED 2,310,072; × 22.87 = ₹5,28,31,347, about ₹5.28 crore. Holds secured 39%: 0.39 × ₹5.28 crore ≈ ₹2.06 crore. The other ₹3.22 crore had been withdrawn and went to collections. A totals-only recon shows the gap but not the references; only matching by `remittance_ref` lists them.
+Repeats: 2,744 × 0.69 = 1,893. The exact count in the logs is 1,906 (69.5%). Each request that was saved and then retried made one extra credit, because the retry was a new, successful credit. The other 838 had been rolled back, so their retry was the first credit, not a second one.
+
+- Value: 1,906 × AED 1,212 = AED 2,310,072.
+- × 22.87 = ₹5,28,31,347, about ₹5.28 crore.
+- Holds saved 39%: 0.39 × ₹5.28 crore ≈ ₹2.06 crore.
+- The other ₹3.22 crore was already withdrawn and went to the debt collection team.
+
+A recon that checks only totals shows the gap but not which payments. Only matching by `remittance_ref` lists them.
 
 </details>
 
-> **Mini-challenge:** `fraud-svc` scores 5,300 events a second, reading 14 features each from Redis. How many feature-store operations a second is that? If each feature were instead an aggregate SQL query against the ledger, spread evenly over 8 clusters, how many would each cluster serve, against its 525 money journals a second?
+> **Mini-challenge:** `fraud-svc` scores 5,300 events a second and reads 14 features for each from Redis. How many operations a second is that on the feature store? Now suppose each feature was a summary SQL query on the ledger, spread evenly over 8 clusters. How many would each cluster get, compared with its 525 money journals a second?
 
 <details><summary>Answer</summary>
 
-Feature-store operations: 5,300 × 14 = 74,200 a second. Redis serves these as key lookups in well under a millisecond, and pipelining turns a score's 14 reads into one round trip. Against the ledger: 74,200 ÷ 8 = 9,275 aggregate queries a second per cluster, against only 525 money journals a second per cluster (4,200 ÷ 8). Fraud reads would be about 17.7 times the write rate, many of them 24-hour range scans touching hundreds of posting rows, on the same primaries that must commit money within 300 ms at p99. A stream turns those 9,275 scans into zero, at the cost of watermarks and a stale-data rule.
+Feature store operations: 5,300 × 14 = 74,200 a second. Redis answers these simple lookups in well under a millisecond. Pipelining (sending many reads together) turns a score's 14 reads into one network trip.
+
+On the ledger:
+
+- 74,200 ÷ 8 = 9,275 summary queries a second on each cluster.
+- Each cluster has only 525 money journals a second (4,200 ÷ 8).
+- So fraud reads would be about 17.7 times the write rate.
+- Many of them read 24 hours of data, touching hundreds of posting rows.
+- They would hit the same main databases that must save money within 300 ms at p99.
+
+A stream removes those 9,275 queries. The cost is that you need watermarks and a rule for old data.
 
 </details>
 
@@ -762,7 +1010,7 @@ Feature-store operations: 5,300 × 14 = 74,200 a second. Redis serves these as k
 
 <details><summary>Answer</summary>
 
-Each transaction sees a snapshot taken at its first statement. If one commits an update to a row the other then tries to update, the second fails with "could not serialize access due to concurrent update" and must retry. So same-row lost updates cannot happen. Write skew, where transactions read shared rows and write different ones, still can.
+Each transaction sees a snapshot taken at its first statement. One transaction may save a change to a row that the other then tries to change. The second then fails with "could not serialize access due to concurrent update" and must retry. So lost updates on the same row cannot happen. Write skew can still happen: transactions read shared rows and write different ones.
 
 </details>
 
@@ -770,23 +1018,28 @@ Each transaction sees a snapshot taken at its first statement. If one commits an
 
 <details><summary>Answer</summary>
 
-`X-Message-Id` is a transport identifier, unique per HTTP message, so a retry gets a new one. `remittance_ref` is the business reference on the sender's receipt, stable across retries. The idempotency key is `(partner_id, ref_year, remittance_ref)` plus a request hash; the transport ID is kept for tracing.
+`X-Message-Id` is a transport ID. It is unique for each HTTP message, so a retry gets a new one. `remittance_ref` is the business reference on the sender's receipt, and it stays the same on every retry. The idempotency key is `(partner_id, ref_year, remittance_ref)` plus a hash of the request. The transport ID is kept only for tracing.
 
 </details>
 
-3. **What happens if the Debezium outbox router delivers the same journal event twice to `notify-svc`?**
+3. **What happens if the Debezium outbox router sends the same journal event twice to `notify-svc`?**
 
 <details><summary>Answer</summary>
 
-Nothing visible, if the consumer is built as designed. Delivery is at-least-once, so duplicates are expected after a connector restart. Each consumer keeps an inbox table of processed event IDs, which is what Debezium's event `id` is for. The second copy finds its ID in the inbox and is skipped: one SMS, not two.
+Nothing you can see, if the reader is built as planned. Messages are delivered at least once, so repeats are expected after a connector restart. Each reader keeps an inbox table of handled event IDs. That is what Debezium's event `id` is for. The second copy finds its ID in the inbox and is skipped: one SMS, not two.
 
 </details>
 
-4. **What happens if the partner payout call in the outbound saga times out and the orchestrator simply resends it with a new key?**
+4. **What happens if the partner payout call in the outgoing saga times out, and the controller just sends it again with a new key?**
 
 <details><summary>Answer</summary>
 
-It risks paying twice. The first call may have succeeded after Kosh stopped waiting, so a new key looks like a new payment. That is Saturday's bug with Kosh in the partner's shoes. Persist `{saga_id}:payout` before the first attempt, move to `Inquiry` on an unknown outcome, ask for status or cancel by that key, and compensate only on a definite "not paid".
+It may pay twice. The first call may have worked after Kosh stopped waiting, so a new key looks like a new payment. That is Saturday's bug, with Kosh in the partner's place. Instead:
+
+- Save `{saga_id}:payout` before the first try.
+- If the result is unknown, move to `Inquiry`.
+- Ask for the status, or cancel, using that key.
+- Undo only when the answer is clearly "not paid".
 
 </details>
 
@@ -794,50 +1047,50 @@ It risks paying twice. The first call may have succeeded after Kosh stopped wait
 
 <details><summary>Answer</summary>
 
-A counter row if refunds are frequent: `merchant_refund_day(merchant_id, day, refunded_paise)` with a CHECK of at most ₹2 lakh, updated by every refund in the same transaction. That makes the rule a cheap same-row conflict. SERIALIZABLE also works but adds predicate-lock overhead and retries to every refund; it is simpler only if refunds are rare and the rules keep changing.
+Use a counter row if refunds happen often: `merchant_refund_day(merchant_id, day, refunded_paise)`, with a CHECK of at most ₹2 lakh. Every refund updates it in the same transaction. This turns the rule into a cheap clash on one row. SERIALIZABLE also works, but it adds predicate lock cost and retries to every refund. It is simpler only if refunds are rare and the rules keep changing.
 
 </details>
 
-6. **For a payment network with 3 corridors and 2 partners per corridor, would you build the cross-border flow as choreography or orchestration? Why?**
+6. **For a payment network with 3 country routes and 2 partners per route, would you build the cross-border flow as choreography or orchestration? Why?**
 
 <details><summary>Answer</summary>
 
-Orchestration. Money flows need one place holding saga state, step keys and compensation logic, and one place to answer "where is this payment?" during an incident. With six partner adapters, choreography scatters that state and hides stuck payments. Use choreography for side effects around the saga, such as notifications, where nothing needs compensating.
+Orchestration. Money flows need one place that holds the saga state, step keys and undo logic. During an incident, one place must answer "where is this payment?". With six partner connectors, choreography spreads that state around and hides stuck payments. Use choreography for extra actions around the saga, such as notifications, where nothing needs to be undone.
 
 </details>
 
-7. **The ledger takes 4,200 journals a second, spread evenly over 64 shards on 8 clusters. How many journals a second does each shard and each cluster take?**
+7. **The ledger takes 4,200 journals a second, spread evenly over 64 shards on 8 clusters. How many journals a second do each shard and each cluster take?**
 
 <details><summary>Answer</summary>
 
-Per shard: 4,200 ÷ 64 = 65.6 journals a second. Per cluster (8 shards): 65.6 × 8 = 525, or about 1,520 postings a second at 2.9 per journal. Real shards vary with big merchants and partner accounts, so plan headroom from the busiest shard, not the average.
+Per shard: 4,200 ÷ 64 = 65.6 journals a second. Per cluster (8 shards): 65.6 × 8 = 525, or about 1,520 postings a second at 2.9 per journal. Real shards differ because of big merchants and partner accounts. So plan spare capacity for the busiest shard, not the average one.
 
 </details>
 
-8. **Remittances arrive at 20 a second for 96 minutes. What fraction of instructions was duplicated if 1,906 were credited twice?**
+8. **Remittances arrive at 20 a second for 96 minutes. What fraction of instructions was repeated if 1,906 were paid twice?**
 
 <details><summary>Answer</summary>
 
-Instructions: 20 × 96 × 60 = 115,200. Duplicated: 1,906 ÷ 115,200 = 1.65%. That small share is why dashboards looked healthy: the ratio alert fired at 1.016 against a 1.005 threshold. At an average of ₹27,718 each, 1.65% of the corridor was still ₹5.28 crore.
+Instructions: 20 × 96 × 60 = 115,200. Repeated: 1,906 ÷ 115,200 = 1.65%. This small share is why dashboards looked healthy. The ratio alert fired at 1.016, against a limit of 1.005. But with an average of ₹27,718 each, 1.65% of the route was still ₹5.28 crore.
 
 </details>
 
 ## Key takeaways
 
-- **Name the anomaly your isolation level allows.** REPEATABLE READ stops lost updates on a row, not write skew across rows.
-- **Give every cross-row rule a row**, like `joint_pool`, or run it at SERIALIZABLE with bounded retries.
-- **Partners retry, as documented.** Be idempotent on their business reference, never a transport ID.
-- **Unknown outcome means ask, never resend.**
-- **Shard by account, co-locate what must be atomic**, with more logical shards than clusters.
-- **Reconcile by count per business reference**; duplicates don't change sums.
+- **Name the problem your isolation level still allows.** REPEATABLE READ stops lost updates on one row, not write skew across rows.
+- **Give every rule across rows its own row**, like `joint_pool`, or run it as SERIALIZABLE with a fixed number of retries.
+- **Partners retry, as documented.** Use their business reference to stop repeats, never a transport ID.
+- **If you do not know the result, ask. Never resend.**
+- **Split data by account. Keep together what must change together.** Use more logical shards than clusters.
+- **Check by count for each business reference.** Totals alone may not show repeats.
 
 ## What next?
 
 - **Next:** [Chapter 5 · Three seconds of money](#sc-s5-c5)
 - **Deep dive:** [Isolation levels are not consistency models](#sd-consistency/h-isolation-levels-are-not-consistency-models) · [Debezium outbox variant](#messaging-outbox/h-7-variant-b-debezium-azure-sql-cdc-and-event-hubs) · [Choosing a shard key](#sd-replication-sharding/h-choosing-a-shard-key) · [Per-card ordering caps fraud stream parallelism](#perf-m06/h-q261-per-card-ordering-caps-fraud-stream-parallelism)
 - **Challenge the team:**
-  - Your ledger runs at READ COMMITTED with `FOR UPDATE` on the payer row. List three rules in your own product that read more than one row and write one. Which of them has a row?
-  - If a partner's API offers no status inquiry at all, how do you design the pivot step so that a timeout never pays twice and never strands a customer's money?
+  - Your ledger runs at READ COMMITTED with `FOR UPDATE` on the payer row. List three rules in your own product that read more than one row and write one. Which of them has its own row?
+  - A partner's API has no way to ask for status. How do you design the pivot step so that a timeout never pays twice, and a customer's money never gets stuck?
 - **Jump to season:** [Season 1 · Haat](#sc-s1-c1) · [Season 2 · Chitra](#sc-s2-c1) · [Season 3 · Sangam](#sc-s3-c1) · [Season 4 · Tvara Exchange](#sc-s4-c1) · [The series map](#sc-story)
 
 ## Sources
