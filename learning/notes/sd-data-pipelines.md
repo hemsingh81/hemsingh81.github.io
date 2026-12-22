@@ -2,45 +2,69 @@
 title: Chapter 10 · Blobs, search and data pipelines
 track: System Design
 date: 2026-12-01
-summary: At 60 to 80 million users, video uploads choke PulseStream's API, LIKE queries time out and analytics fights production, so this chapter covers direct-to-storage uploads with SAS, chunked uploads, inverted indexes and BM25, and batch versus stream processing, with Azure Blob Storage, Event Grid, Azure AI Search, Event Hubs, Stream Analytics and Databricks.
+summary: At 60 to 80 million users, video uploads block PulseStream's API, LIKE searches time out and reports slow down the live system, so this chapter covers uploads straight to storage with SAS, uploads in chunks, inverted indexes and BM25, and batch and stream processing, with Azure Blob Storage, Event Grid, Azure AI Search, Event Hubs, Stream Analytics and Databricks.
 ---
 
 ## In short
 
-Three kinds of data outgrow the "everything through the API and into SQL" design:
-- **Big files**: videos and images. They should go **straight from the phone to Blob Storage** using a short-lived SAS token, in resumable chunks, never through your API servers.
-- **Text people search**: a SQL `LIKE '%…%'` scans everything and understands nothing. Search needs an **inverted index** with analyzers and relevance scoring (BM25), kept in sync from your database.
-- **Events you analyse**: billions of clicks a day. They flow through **Event Hubs** into **stream processing** for live dashboards, and into a **data lake** for batch processing, away from production databases.
+At first, everything goes through the API and into SQL. Three kinds of data become too big for that design:
+- **Big files**: videos and images. They should go **straight from the phone to Blob Storage** (Azure's store for files). The app uses a short-lived SAS token (a permission slip) and sends the file in parts that can be resumed. The file never goes through your API servers.
+- **Text people search**: a SQL `LIKE '%…%'` reads everything and does not understand language. Search needs an **inverted index** (a list of words and where each one appears). It also needs analyzers (they prepare the words) and relevance scoring (BM25, which ranks the best matches). Your database keeps this index up to date.
+- **Events you analyse**: billions of clicks a day. They go through **Event Hubs** (a service that receives large numbers of events). Then they go into **stream processing** (working on data as it arrives) for live dashboards. They also go into a **data lake** (a large, cheap store of raw files) for batch processing (working on a lot of data at once). This keeps them away from the production databases (the live ones).
 
 > **Related tracks:** [Data Engineering: The OmniRetail Data story and cross-link map](#de-story); [Data Engineering: Ch 7 · Production vector data pipelines](#de-vector-pipelines); [RAG and LLM Applications: Ch 4 · Data ingestion and layout-aware parsing](#rag-ingestion).
 
 On Azure: Blob Storage with user delegation SAS and block uploads, Event Grid, Azure AI Search, Event Hubs with Capture, Azure Stream Analytics, Azure Databricks, Data Factory and Microsoft Fabric.
 
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Blob | A file kept in cloud storage |
+| SAS token | A signed, short-lived permission to use one thing in storage |
+| Block | One part of a big file |
+| Commit | Make the change final |
+| Event | A small message that says something happened |
+| Queue | A waiting line of messages for workers |
+| Worker | A program that does jobs in the background |
+| Idempotent | Safe to repeat. Doing it twice gives the same result as once. |
+| Index | A list built in advance, so finding things is fast |
+| Analyzer | The step that splits text into words and tidies them |
+| Batch | Process a lot of saved data in one go, on a schedule |
+| Stream | Process events one after another, as they arrive |
+| Window | A slice of time used for counting, such as one minute |
+| Sink | The place where a job writes its results |
+| Replay | Read old events again from the start |
+
 ## The scaling crisis
 
-**18:52, a Tuesday in late October.** On the big screen in the Pune office, the bandwidth graph has stopped looking like a graph and started looking like a wall. Sid reads Anushka's latest story aloud from his phone, in a flat voice: "Third time. From zero. Is anyone at PulseStream awake?" Thirty million people have just read it. Ira doesn't look up from the API dashboard. "Comments are at fourteen seconds," she says. "Why are *comments* slow because of *videos*?"
+**18:52, a Tuesday in late October.** In the Pune office, the bandwidth (network traffic) graph on the big screen has shot straight up. Sid reads Anushka's latest story aloud from his phone, in a flat voice: "Third time. From zero. Is anyone at PulseStream awake?" Thirty million people have just read it. Ira keeps looking at the API dashboard. "Comments are at fourteen seconds," she says. "Why are *comments* slow because of *videos*?"
 
-By Friday, search and analytics have asked the same question, and you're drawing three pipes where there used to be one.
+By Friday, search and analytics have the same question. You are now drawing three separate paths where there was only one.
 
-PulseStream is at **62 million daily active users**. Creators post 700,000 videos a day, many of them filmed in 4K. Three things go wrong in the same fortnight.
+PulseStream has **62 million daily active users**. Creators post 700,000 videos a day. Many are filmed in 4K (very high quality). Three things go wrong within two weeks.
 
 ### Tuesday: the upload that took down comments
 
-**18:05.** Anushka Rathore starts uploading a 2.4 GB behind-the-scenes video for her Friday Drop. The app sends it the way it always has: one big `POST /videos` to the PulseStream API, which receives the bytes and writes them to Blob Storage.
+**18:05.** Anushka Rathore starts to upload a 2.4 GB behind-the-scenes video for her Friday Drop. The app sends it the usual way. It makes one big `POST /videos` call to the PulseStream API. The API receives the bytes and writes them to Blob Storage.
 
-**18:20.** Hundreds of creators are uploading their evening videos the same way. Every upload holds an API connection open for minutes. The API pods' network cards are saturated, their memory climbs as request buffers fill, and the autoscaler adds pods because CPU is high (it's busy copying bytes).
+**18:20.** Hundreds of creators upload their evening videos the same way.
+- Every upload keeps an API connection open for minutes.
+- The network cards of the API pods (running copies of the API) are full.
+- Their memory grows as the request buffers (temporary holding areas) fill up.
+- The autoscaler adds pods, because CPU is high. The CPU is busy copying bytes.
 
-**18:31.** Kunal, scrolling in Pune, can't post a comment. His request is stuck behind video bytes on the same pods. Comment latency goes from 80 ms to 14 seconds.
+**18:31.** Kunal, in Pune, cannot post a comment. His request is waiting behind video bytes on the same pods. Comment latency (the delay) goes from 80 ms to 14 seconds.
 
-**18:44.** Anushka's upload fails at 97% when her phone switches from Wi-Fi to mobile data. The app starts again **from zero**. She tries three times, then posts an angry story to her 30 million followers.
+**18:44.** Anushka's upload fails at 97% when her phone moves from Wi-Fi to mobile data. The app starts again **from zero**. She tries three times. Then she posts an angry story to her 30 million followers.
 
-"Our API is a very expensive, very slow file copier," says Gauri Patil, the network and edge engineer, looking at the bandwidth graphs. "Every video byte goes in through Front Door, through the API, then out again to Storage. We pay for it twice and break comments while we do it."
+Gauri Patil, the network and edge engineer, looks at the bandwidth graphs. "Our API is a very expensive, very slow file copier," she says. "Every video byte goes in through Front Door, through the API, then out again to Storage. We pay for it twice, and we break comments while we do it."
 
 ### Thursday: the search box that searched nothing
 
 **21:00.** A Drop of limited-edition "Monsoon Runner" sneakers goes live. Two million people type into the search box.
 
-The search box runs this against Azure SQL:
+The search box runs this on Azure SQL:
 
 ```sql
 SELECT TOP 20 PostId, Title FROM dbo.Posts
@@ -48,36 +72,45 @@ WHERE Title LIKE '%sneaker%' OR Description LIKE '%sneaker%'
 ORDER BY CreatedAt DESC;
 ```
 
-There are **900 million posts**. A leading `%` means the index on `Title` can't be used, so every search reads every row. CPU on the posts database hits 100%. Searches time out, and so does everything else on that database: likes, comments, the Drop page itself.
+There are **900 million posts**. The pattern starts with `%`, so the database cannot use the index on `Title`. Every search reads every row. CPU on the posts database reaches 100%. Searches time out. So does everything else on that database: likes, comments and the Drop page itself.
 
-The searches that do finish are bad anyway. "sneakers" doesn't match "sneaker"? It does here by luck, but "running shoes" finds nothing about "runners", "Monsoon Runner" with a typo finds nothing, and results come back newest first instead of most relevant first.
+The searches that do finish give bad results. Does "sneakers" fail to match "sneaker"? Here it matches, but only by luck. "running shoes" finds nothing about "runners". "Monsoon Runner" with a typing mistake finds nothing. And results are sorted newest first, not most relevant (useful) first.
 
 ### Friday: the dashboards that were always a day late
 
-Ishaan Kapoor (CEO) wants a live dashboard of the Drop: views, add-to-carts and sales per minute, per country. What exists is a nightly SQL job that builds yesterday's numbers.
+Ishaan Kapoor (CEO) wants a live dashboard of the Drop: views, add-to-carts and sales per minute, per country. Today there is only a nightly SQL job that builds yesterday's numbers.
 
-At 21:14, during the Drop, a data analyst runs a heavy "sales by creator by hour" query against the production read replica to get fresher numbers. It saturates the replica's IO, replication lag climbs to 4 minutes, and users start seeing stale stock levels ("in stock!" for sneakers already sold out).
+At 21:14, during the Drop, a data analyst wants fresher numbers. They run a heavy "sales by creator by hour" query on the production read replica (a live copy used for reading).
+- The query uses all of the replica's IO (disk reading and writing).
+- Replication lag (how far the copy is behind) grows to 4 minutes.
+- Users see old stock levels: "in stock!" for sneakers that are already sold out.
 
-Ira Deshpande (CTO) sums up the review: "We have three different workloads (files, search, analytics) and we've been forcing all of them through the same API and the same database. Each needs its own path."
+Ira Deshpande (CTO) sums up the review: "We have three different kinds of work (files, search, analytics). We have been pushing all of them through the same API and the same database. Each needs its own path."
 
 ## The core mechanism in plain English
 
 ### Part A: big files belong in blob storage, not in your API
 
-**In plain English:** your API should decide *who* may upload *what*, and then get out of the way. The bytes go from the phone straight to storage, carrying a small, short-lived permission slip the API signed.
+**In plain English:** your API should decide *who* may upload *what*. Then it should step aside. The bytes go from the phone straight to storage. The phone carries a small, short-lived permission slip that the API signed.
 
-**Analogy: hotel valet parking.** A guest arriving with a car doesn't drive it through the hotel lobby to the reception desk. Reception checks the booking and hands over a **parking ticket**; the guest drives straight to the garage. Your API is reception. Blob Storage is the garage. A **SAS token** is the parking ticket. Where the analogy breaks: a valet looks at the car and can refuse a lorry. A SAS is checked by a machine that only reads what's printed on it: the path, the permissions and the expiry. Anything you didn't print, such as "no bigger than 3 GB", isn't enforced.
+**Analogy: hotel valet parking.** A guest with a car does not drive it through the hotel lobby to the reception desk. Reception checks the booking and gives a **parking ticket**. The guest drives straight to the garage.
 
-> 🔗 **Deep dive:** The general pattern, and where else it fits, is in [Design Patterns · Ch 10 · Claim check, asynchronous request-reply and valet key — Pattern: Valet Key](#dp-claim-check-async/h-pattern-valet-key).
+- Your API is reception.
+- Blob Storage is the garage.
+- A **SAS token** is the parking ticket.
+
+Where the analogy is wrong: a parking attendant looks at the car and can refuse a lorry. A SAS is checked by a machine. It reads only what is written on the SAS: the path, the permissions and the expiry time. A rule that is not written there, such as "no bigger than 3 GB", is not checked.
+
+> 🔗 **Deep dive:** For the general pattern, and other places it fits, see [Design Patterns · Ch 10 · Claim check, asynchronous request-reply and valet key — Pattern: Valet Key](#dp-claim-check-async/h-pattern-valet-key).
 
 #### Direct-to-storage uploads with SAS, step by step
 
 1. The app asks the API: "I want to upload a 2.4 GB video."
-2. The API checks who the user is and whether they're allowed (a creator, not banned, within quota), and creates an **upload record** in the database: `uploadId`, owner, expected size, status `Pending`.
-3. The API generates a **SAS token** (Shared Access Signature) that allows **only** writing to **one** blob path, such as `raw-uploads/{creatorId}/{uploadId}.mp4`, for the next **15 minutes**, and returns the URL to the app.
-4. The app uploads **directly to Blob Storage** with that URL, in chunks (next section). The API never sees a single video byte.
-5. When the upload is committed, Blob Storage raises a **BlobCreated** event through **Event Grid**.
-6. The event lands in a **queue**. A worker checks the file (size, type, malware scan, the upload record exists), then starts processing (thumbnails, transcoding) and marks the upload `Ready`.
+2. The API checks who the user is and whether they may do this. They must be a creator, not banned, and within quota (their allowed limit). The API creates an **upload record** in the database: `uploadId`, owner, expected size, status `Pending`.
+3. The API creates a **SAS token** (Shared Access Signature). It allows **only** writing to **one** blob path (file address), such as `raw-uploads/{creatorId}/{uploadId}.mp4`, for the next **15 minutes**. The API returns the URL to the app.
+4. The app uploads **directly to Blob Storage** with that URL, in chunks (see the next section). The API never sees any video bytes.
+5. When the upload is committed (finished), Blob Storage raises a **BlobCreated** event through **Event Grid** (a service that delivers events).
+6. The event goes into a **queue**. A worker checks the file: size, type, malware scan (virus check), and that the upload record exists. Then it starts processing: thumbnails (small preview images) and transcoding (converting the video to other formats). It marks the upload `Ready`.
 
 ```mermaid
 sequenceDiagram
@@ -103,141 +136,162 @@ sequenceDiagram
 
 #### Tuesday evening, replayed with SAS
 
-Here's 18:20 again with the new flow. The numbers are illustrative; the shape is what PulseStream saw.
+Here is 18:20 again with the new design. The numbers are illustrative. The pattern is what PulseStream saw.
 
 | | Before: bytes through the API | After: bytes straight to Storage |
 |---|---|---|
-| What the API does per upload | Holds a connection for minutes and copies 2.4 GB | One short request: check, write a record, sign a SAS |
+| What the API does per upload | Keeps a connection open for minutes and copies 2.4 GB | One short request: check, write a record, sign a SAS |
 | API time per upload | Minutes | Tens of milliseconds |
-| Who absorbs the evening peak | API pods, scaled on CPU spent copying | Blob Storage, which is built for exactly this |
-| Kunal's comment at 18:31 | Queued behind video bytes: 14 seconds | Same pods, no video bytes: back near 80 ms |
-| Anushka's drop at 97% | Start again from zero | Resume the missing blocks (two sections down) |
+| Who handles the evening peak | API pods. More are added because CPU is busy copying. | Blob Storage, which is built for exactly this |
+| Kunal's comment at 18:31 | Waits behind video bytes: 14 seconds | Same pods, no video bytes: back near 80 ms |
+| Anushka's drop at 97% | Start again from zero | Send only the missing blocks (two sections down) |
 
-> **Boundary check:** direct uploads move the bytes, not the responsibility. Storage can't tell whether a file is really a video, under quota or free of malware, so validation moves to the worker **after** the upload, and nothing is served until the worker says so. And a phone can only upload directly if it can reach the storage endpoint at all.
+> **Boundary check:** direct uploads move the bytes. They do not move the responsibility. Storage cannot tell if a file is really a video, within quota or free of malware. So the worker checks the file **after** the upload. Nothing is shown to users until the worker approves it. Also, a phone can upload directly only if it can reach the storage address.
 
 **Edge cases and exceptions:**
 
-- **The SAS expires mid-upload.** 2.4 GB at an average 16 Mbit/s takes about 20 minutes, longer than a 15-minute SAS, so later block requests are refused. Let the app ask for a fresh SAS for the **same** `uploadId` (the API re-checks that the record is still `Pending` and belongs to this creator) and resume.
-- **A locked-down storage account.** If public network access is off, phones can't reach it. Keep `raw-uploads` in a separate ingest account that accepts HTTPS with a SAS only, and keep internal data in accounts behind private endpoints.
-- **Browser uploads.** The web app uploads from a different origin, so the account needs a **CORS** rule allowing PulseStream's origins and the `PUT` method. Phones don't need it; browsers do.
+- **The SAS expires during the upload.** 2.4 GB at an average 16 Mbit/s takes about 20 minutes. That is longer than a 15-minute SAS, so later block requests are refused. Let the app ask for a new SAS for the **same** `uploadId`. The API checks again that the record is still `Pending` and belongs to this creator. Then the upload continues.
+- **A locked-down storage account.** If public network access is off, phones cannot reach it. Keep `raw-uploads` in a separate account just for incoming files. It accepts only HTTPS with a SAS. Keep internal data in accounts behind private endpoints (private network addresses).
+- **Browser uploads.** The web app uploads from a different origin (website address). So the account needs a **CORS** rule (a browser permission rule). It must allow PulseStream's origins and the `PUT` method. Phones do not need this. Browsers do.
 
 #### Which kind of SAS?
 
-| SAS type | Signed with | Can be revoked by | Use it for |
+| SAS type | Signed with | Can be revoked (cancelled) by | Use it for |
 |---|---|---|---|
-| **User delegation SAS** | A key obtained with **Microsoft Entra ID** credentials (your API's managed identity) | Revoking the user delegation key, or the identity's permissions | **The default** for apps: no storage account keys anywhere |
-| **Service SAS** | The storage **account key** | Rotating the account key (breaks every other SAS too), or a stored access policy | Legacy, or where Entra ID isn't available |
-| **Account SAS** | The storage **account key** | Rotating the account key | Rarely: it can span multiple services, so it's powerful and risky |
+| **User delegation SAS** | A key that you get with **Microsoft Entra ID** sign-in details (your API's managed identity) | Revoking the user delegation key, or the identity's permissions | **The default** for apps: no storage account keys anywhere |
+| **Service SAS** | The storage **account key** | Changing the account key (this breaks every other SAS too), or a stored access policy | Old systems, or places where Entra ID is not available |
+| **Account SAS** | The storage **account key** | Changing the account key | Rarely. It can cover several services, so it is powerful and risky. |
 
-> **Watch out!** A SAS is a bearer token: whoever holds the URL can use it. Keep the scope tiny (one blob path, write or create only, no read, no list, no delete), keep the expiry short (minutes), require HTTPS, and never log full SAS URLs. A SAS also **can't limit file size**, so the worker must check the size after upload and delete anything over quota.
+A managed identity is an account that Azure manages for your app, with no password for you to store.
+
+> **Watch out!** A SAS is a bearer token: whoever has the URL can use it.
+> - Keep the access very small: one blob path, write or create only. No read, no list, no delete.
+> - Keep the expiry short (minutes).
+> - Require HTTPS.
+> - Never write full SAS URLs to logs.
+>
+> A SAS also **cannot limit file size**. So the worker must check the size after upload and delete anything over quota.
 
 **Edge cases and exceptions:**
 
-- **User delegation keys expire.** A key is valid for at most seven days, and no SAS signed with it can outlive it (check the current docs). Cache one key per API instance for a few hours instead of fetching one per upload.
-- **No stored access policies.** Those work with service SAS, not user delegation SAS (check the current docs). If someone proposes one "for revocation", they're proposing account keys again.
+- **User delegation keys expire.** A key is valid for at most seven days. No SAS signed with it can live longer than the key (check the current docs). Each API instance should keep one key for a few hours. Do not get a new key for every upload.
+- **No stored access policies.** Those work with service SAS, not user delegation SAS (check the current docs). If someone suggests one "for revocation", they are really suggesting account keys again.
 
 #### Chunked, resumable uploads with block blobs
 
-Uploading 2.4 GB in one request is a bet that nothing goes wrong for several minutes on a phone. Lose the bet at 97% and you start again. **Block blobs** fix this.
+To upload 2.4 GB in one request, nothing may go wrong on a phone for several minutes. If it fails at 97%, you start again. **Block blobs** (files built from separate blocks) fix this.
 
-**Analogy:** posting a big jigsaw puzzle in numbered envelopes. Each envelope can be resent on its own if it gets lost. At the end, you send a list saying "assemble envelopes 1 to 600 in this order". Where the analogy breaks: the post office never looks at the picture. If your list names the envelopes in the wrong order, Storage commits a perfectly valid, perfectly scrambled video.
+**Analogy:** you post a big jigsaw puzzle in numbered envelopes. If one envelope is lost, you send just that one again. At the end, you send a list that says "put together envelopes 1 to 600 in this order". Where the analogy is wrong: the post office never looks at the picture. If your list has the envelopes in the wrong order, Storage accepts it. You get a valid video file with the parts mixed up.
 
 **The algorithm:**
-1. Split the file into blocks, for example **8 MB** each (a 2.4 GB file becomes about 300 blocks).
-2. Give each block an ID. IDs must be base64 strings, and **all IDs in one blob must be the same length**, so use zero-padded numbers like `000001`.
-3. Upload blocks with **Put Block**, several in parallel (4 to 8 is typical on mobile). Each block is stored but **uncommitted**: invisible as part of the blob.
-4. Send a checksum (MD5 or CRC64) with each block so Storage rejects corrupted ones.
-5. If the connection drops, ask Storage which blocks it already has (**Get Block List** for uncommitted blocks) and upload only the missing ones.
-6. When all blocks are there, call **Put Block List** with the ordered list of IDs. This **commits** the blob atomically: it appears all at once, complete.
-7. Uncommitted blocks that are never committed are discarded automatically after about a week, so abandoned uploads clean themselves up.
+1. Split the file into blocks, for example **8 MB** each. A 2.4 GB file becomes about 300 blocks.
+2. Give each block an ID. IDs must be base64 strings (text in a safe encoding). **All IDs in one blob must be the same length**. So use numbers padded with zeros, like `000001`.
+3. Upload blocks with **Put Block**, several at the same time (4 to 8 is usual on mobile). Each block is stored but **uncommitted**: it is not yet visible as part of the blob.
+4. Send a checksum (a short value that detects damage, MD5 or CRC64) with each block. Storage then rejects damaged blocks.
+5. If the connection drops, ask Storage which blocks it already has (**Get Block List** for uncommitted blocks). Upload only the missing ones.
+6. When all blocks are there, call **Put Block List** with the list of IDs in order. This **commits** the blob atomically (all in one step): it appears all at once, complete.
+7. Blocks that are never committed are deleted automatically after about a week. So abandoned uploads clean themselves up.
 
-A single block blob can hold up to 50,000 blocks, which gives very large maximum sizes (check the current limits for block size and blob size). Anushka's next upload drops at 97%, resumes 4 seconds later and finishes. She doesn't notice.
+One block blob can hold up to 50,000 blocks, so files can be very large (check the current limits for block size and blob size). Anushka's next upload drops at 97%. It continues 4 seconds later and finishes. She does not notice.
 
-> **Aha!** Resumable uploads aren't a nicety for big files on phones. They change the failure from "start again" to "send the last two envelopes". That's the difference between a creator finishing an upload on a train and giving up.
+> **Aha!** For big files on phones, resumable uploads are not just a nice extra. They change the failure from "start again" to "send the last two envelopes". That decides whether a creator on a train finishes the upload or gives up.
 
-> **Boundary check:** block blobs make an upload resumable, not foolproof. Each block is stored whole or not at all, but nothing checks that the blocks come from the **same version** of the file, and uncommitted blocks still take up space until they're committed or cleaned up.
+> **Boundary check:** block blobs let you resume an upload, but things can still go wrong. Each block is stored completely or not at all. But nothing checks that all blocks come from the **same version** of the file. And uncommitted blocks still use space until they are committed or cleaned up.
 
 **Edge cases and exceptions:**
 
-- **The file changed between attempts.** Anushka trims ten seconds and taps upload again. Blocks 1 to 290 from the old cut are still there, so a naive resume stitches old and new together. Store the file size and a hash of its first and last blocks in the upload record; if they differ, start a new `uploadId`.
-- **Very large files.** With 8 MB blocks, 50,000 blocks caps one blob at about 390 GiB. Plenty for phone video; raise the block size for raw camera footage rather than hoping.
+- **The file changed between attempts.** Anushka cuts ten seconds and taps upload again. Blocks 1 to 290 from the old version are still there. A simple resume would join old and new parts. Store the file size and a hash (a fingerprint) of the first and last blocks in the upload record. If they are different, start a new `uploadId`.
+- **Very large files.** With 8 MB blocks, 50,000 blocks limits one blob to about 390 GiB. That is plenty for phone video. For raw camera footage, choose a bigger block size. Do not just hope it fits.
 
 #### After the upload: event-driven processing
 
-Don't make the app wait while you make thumbnails. The commit triggers a chain:
+Do not make the app wait while you create thumbnails. The commit starts a chain of steps (event-driven means each step starts because an event arrived):
 
-1. **Event Grid** publishes `Microsoft.Storage.BlobCreated` for the `raw-uploads` container (filter by path prefix, and only for the final commit).
-2. Event Grid delivers it to a **Service Bus queue or Storage queue**. A queue absorbs bursts and lets workers scale (see [Messaging Ch 1](#messaging-why)).
-3. **Workers** (Container Apps jobs scaled by KEDA on queue length) validate, scan, generate a thumbnail and preview, and hand video to the transcoding pipeline ([Case study 5](#sd-case-video) covers that in detail).
-4. Results go to a **separate container** (`media`) that's served through **Front Door**, never the raw upload container.
-5. Every step is **idempotent**: Event Grid delivers at least once, so processing the same blob twice must be harmless. Use the blob's ETag or version as the idempotency key.
+1. **Event Grid** publishes `Microsoft.Storage.BlobCreated` for the `raw-uploads` container (folder). Filter by path prefix, and only for the final commit.
+2. Event Grid delivers it to a **Service Bus queue or Storage queue**. A queue holds sudden bursts and lets you add more workers (see [Messaging Ch 1](#messaging-why)).
+3. **Workers** (Container Apps jobs that KEDA adds or removes based on queue length) check the file, scan it, and make a thumbnail and preview. They pass video to the transcoding pipeline ([Case study 5](#sd-case-video) explains it in detail).
+4. Results go to a **separate container** (`media`). **Front Door** (Azure's global entry point and cache) serves this one, never the raw upload container.
+5. Every step is **idempotent**. Event Grid delivers each event at least once, so processing the same blob twice must do no harm. Use the blob's ETag (version tag) or version as the idempotency key.
 
-**The everyday analogy:** a restaurant ticket rail. The waiter doesn't stand in the kitchen while the chef cooks. They clip the order to the rail and go back to the tables; cooks take tickets when they're free, and a busy night means a longer rail, not a blocked door. Event Grid is the waiter, the queue is the rail. Where the analogy breaks: this waiter sometimes clips the same ticket twice, and never promises the tickets are in order.
+**The everyday analogy:** a restaurant's order rail. The waiter does not stand in the kitchen while the chef cooks. They clip the order to the rail and go back to the tables. Cooks take orders when they are free. On a busy night the line of orders gets longer, but nobody is blocked. Event Grid is the waiter. The queue is the rail. Where the analogy is wrong: this waiter sometimes clips the same order twice, and does not promise that orders are in the right order.
 
-> **Boundary check:** event-driven processing makes the upload fast for the creator, not the video ready. The app must show "Processing" honestly, and nothing may link to a rendition until its record says `Ready`.
+> **Boundary check:** event-driven processing makes the upload fast for the creator. It does not make the video ready fast. The app must honestly show "Processing". Nothing may link to a processed version until its record says `Ready`.
 
 **Edge cases and exceptions:**
 
-- **The creator overwrites after you checked.** The SAS allows `Write` until it expires, so a different file can be committed after the worker validated the first. Record the ETag you validated and make every later step read that exact version, or copy it into an internal container first. A second `BlobCreated` with a new ETag starts a fresh validation.
-- **The queue is unreachable.** Event Grid retries with backoff for a limited time (up to a day by default) and then drops the event unless **dead-lettering** is configured (check the current retry policy). Turn it on, and run a nightly sweep for records stuck in `Pending` whose blob exists.
+- **The creator replaces the file after you checked it.** The SAS allows `Write` until it expires. So a different file can be committed after the worker checked the first one. Record the ETag you checked, and make every later step read that exact version. Or copy it into an internal container first. A second `BlobCreated` with a new ETag starts a new check.
+- **The queue cannot be reached.** Event Grid retries with longer and longer waits for a limited time (up to a day by default). Then it drops the event, unless **dead-lettering** (saving failed events to a separate place) is set up (check the current retry policy). Turn it on. Also run a nightly check for records stuck in `Pending` whose blob exists.
 
 #### Storage tiers, lifecycle and protection
 
-Not every video is watched forever. A post from yesterday is hot; a post from three years ago is watched rarely. Blob Storage has **access tiers**, and **lifecycle management** rules move data between them automatically.
+Not every video is watched forever. A post from yesterday is popular ("hot"). A post from three years ago is rarely watched. Blob Storage has **access tiers** (price levels). **Lifecycle management** rules move data between them automatically.
 
-| Tier | Good for | Cost shape | Watch out |
+| Tier | Good for | Cost pattern | Watch out |
 |---|---|---|---|
-| **Hot** | Recent and popular media | Highest storage price, cheapest access | Paying hot prices for cold data |
-| **Cool** | Older media, occasional views | Cheaper storage, more expensive reads | Minimum storage period (30 days); early-deletion charges |
+| **Hot** | New and popular media | Highest storage price, cheapest to read | Paying Hot prices for data nobody reads |
+| **Cool** | Older media, viewed now and then | Cheaper to store, more expensive to read | Minimum storage period (30 days). You pay a charge if you delete early. |
 | **Cold** | Rarely viewed, still online | Cheaper again | Longer minimum period (90 days) |
-| **Archive** | Raw originals kept for compliance | Cheapest storage | **Offline**: reading needs rehydration that can take hours; minimum period (180 days) |
+| **Archive** | Original files kept to meet rules | Cheapest storage | **Offline**: you must rehydrate (bring it back online) before reading, which can take hours. Minimum period (180 days). |
 
-Check the current minimum periods and prices before designing around them.
+Check the current minimum periods and prices before you design around them.
 
-**The everyday analogy:** your wardrobe, your loft and a storage unit across town. This season's clothes hang in the wardrobe (Hot): easy to reach, but space is precious. Last winter's coats go in the loft (Cool and Cold): cheaper space, a ladder to climb. Your grandmother's wedding sari goes to the storage unit (Archive): almost free to keep, but getting it out means booking a van and waiting. Where the analogy breaks: this storage unit fines you for collecting early. That's the early-deletion charge.
+**The everyday analogy:** your wardrobe, your loft (roof storage) and a rented storage room across town.
+
+- This season's clothes are in the wardrobe (Hot). They are easy to reach, but space is precious.
+- Last winter's coats are in the loft (Cool and Cold). The space is cheaper, but you need a ladder.
+- Your grandmother's wedding sari is in the storage room (Archive). It costs almost nothing to keep. To get it back, you must book a van and wait.
+
+Where the analogy is wrong: this storage room also charges you a fee for collecting early. That is the early-deletion charge.
 
 PulseStream's rules:
-- **Raw uploads**: move to Cool after 7 days (transcoded copies serve viewers), to Archive after 90 days, keep originals for re-transcoding.
-- **Renditions**: Hot for 30 days, Cool after **60 days without access** (lifecycle rules can use last-access time when access tracking is turned on), never Archive (an old video can go viral again).
+- **Raw uploads**: move to Cool after 7 days (viewers use the converted copies). Move to Archive after 90 days. Keep the originals so you can convert them again.
+- **Renditions** (the converted versions of a video): Hot for 30 days. Cool after **60 days without access** (lifecycle rules can use the last-access time when access tracking is turned on). Never Archive, because an old video can become popular again.
 - **Upload leftovers**: delete raw uploads still marked `Pending` after 2 days.
 
-Protection features worth switching on:
-- **Soft delete** for blobs and containers: deleted data is recoverable for a retention period.
-- **Versioning**: overwrites keep the previous version.
-- **Immutability policies** (time-based retention or legal hold) for data that must not be changed or deleted, such as payout records and moderation evidence.
+Protection features to turn on:
+- **Soft delete** for blobs and containers: you can get deleted data back for a set period.
+- **Versioning**: when a file is replaced, the old version is kept.
+- **Immutability policies** (keep for a fixed time, or legal hold) for data that must not be changed or deleted, such as payout records and moderation evidence.
 
-> **Boundary check:** lifecycle rules save money, not data. They run on a schedule (roughly once a day, and a new rule can take a day or more to act; check the current docs), so they're no use for "archive this within the hour". Soft delete protects against deleted blobs, not overwritten ones (that's versioning), and neither survives someone deleting the whole storage account: put a **resource lock** on it.
+> **Boundary check:** lifecycle rules save money. They do not protect data.
+> - They run on a schedule, about once a day. A new rule can take a day or more to act (check the current docs). So they cannot do "archive this within the hour".
+> - Soft delete protects against deleted blobs, not replaced ones. Versioning covers replaced ones.
+> - Neither helps if someone deletes the whole storage account. Put a **resource lock** (a delete block) on it.
 
-> **Watch out!** An archived blob can't be read at all until it's rehydrated to an online tier, which can take hours (high-priority rehydration is faster for smaller blobs; check the current limits). Never archive anything a viewer might click.
+> **Watch out!** You cannot read an archived blob until you move it back to an online tier. This can take hours. High-priority rehydration is faster for smaller blobs (check the current limits). Never archive anything a viewer might click.
 
 #### Variants and delivery
 
-Viewers never download the raw file. Workers produce **variants**: thumbnails, previews, several video resolutions for adaptive streaming. They're stored once and served through **Azure Front Door**, which caches them at edge locations close to viewers (see [Chapter 1](#sd-networking)). The full video pipeline, with transcoding and adaptive bitrate, is [Case study 5](#sd-case-video).
+Viewers never download the raw file. Workers create **variants** (different versions): thumbnails, previews, and several video resolutions (quality levels) for adaptive streaming (the player picks the quality to suit the network). These are stored once and served through **Azure Front Door**. It keeps copies at edge locations close to viewers (see [Chapter 1](#sd-networking)). The full video pipeline, with transcoding and adaptive bitrate, is [Case study 5](#sd-case-video).
 
-> **Mini-challenge:** Sid's first draft of the SAS issuer signs a URL for the whole `raw-uploads` container, with read, write and list permissions, valid for 24 hours, "so the app can resume tomorrow without asking again". It passes every test. What can a curious creator do with that URL, and what would you change?
+> **Mini-challenge:** Sid writes the first draft of the code that issues SAS URLs. It signs a URL for the whole `raw-uploads` container, with read, write and list permissions, valid for 24 hours, "so the app can resume tomorrow without asking again". It passes every test. What can a curious creator do with that URL, and what would you change?
 
 <details><summary>Answer</summary>
 
-List and download every other creator's raw uploads, including unreleased Drop videos, and overwrite them, for a whole day, from anywhere the URL leaks to: logs, screenshots, a support ticket. Sign one blob path, create and write only, for 15 minutes. Resuming tomorrow is still easy: the app asks for a fresh SAS for the same `uploadId`, and the uncommitted blocks are waiting for it.
+They can list and download every other creator's raw uploads, including Drop videos that are not yet released. They can also replace them. They can do this for a whole day, from anywhere the URL leaks to: logs, screenshots, a support ticket. Instead, sign one blob path, create and write only, for 15 minutes. Resuming tomorrow is still easy. The app asks for a new SAS for the same `uploadId`, and the uncommitted blocks are still waiting.
 
 </details>
 
 ### Part B: search, and the inverted index
 
-**In plain English:** search is a different job from storage. A database finds a row by its key and keeps it correct. A search engine finds the **best** twenty documents for a few vague words, in milliseconds, out of hundreds of millions. It does that with a word list built in advance, not by reading anything at query time.
+**In plain English:** search is a different job from storage. A database finds a row by its key and keeps it correct. A search engine finds the **best** twenty documents for a few unclear words. It does this in milliseconds, out of hundreds of millions of documents. It uses a word list built in advance. It does not read the documents at search time.
 
 #### Why `LIKE '%sneaker%'` can't scale
 
-A B-tree index (Chapter 5) is sorted, like a phone book. It's great for "names starting with Sh" and useless for "names **containing** ar", because the matches are scattered everywhere. A leading wildcard forces a **full scan**: every row, every search. And even when it works, `LIKE` knows nothing about language:
-- no relevance: a post that mentions sneakers once ranks the same as one that's entirely about sneakers
-- no word forms: "running" doesn't match "run"
-- no typos, no synonyms, no "did you mean".
+A B-tree index (Chapter 5) is sorted, like a phone book. It is great for "names starting with Sh". It is useless for "names **containing** ar", because the matches are spread everywhere. A `%` at the start forces a **full scan**: every row, every search. And even when it works, `LIKE` knows nothing about language:
+- no relevance: a post that mentions sneakers once ranks the same as a post that is all about sneakers
+- no word forms: "running" does not match "run"
+- no help with typing mistakes, no synonyms (words with the same meaning), no "did you mean".
 
-Thursday in numbers (illustrative): 900 million rows with about 300 bytes of title and description each is roughly **270 GB** to read for **one** search. Even from memory, that's seconds of CPU per query. Two million people searching turns that into a queue nobody leaves.
+Thursday in numbers (illustrative):
+- 900 million rows, each with about 300 bytes of title and description.
+- That is roughly **270 GB** to read for **one** search.
+- Even from memory, that is seconds of CPU per query.
+- With two million people searching, the waiting line never ends.
 
 #### The inverted index, step by step
 
-**Analogy:** the index at the back of a textbook. Instead of reading the whole book to find "photosynthesis", you look the word up and get page numbers. An **inverted index** is that, for every word in every document. Where the analogy breaks: a textbook's index is printed once. PulseStream's changes thousands of times a minute, so most engines add small new segments and merge them in the background. That's one reason "searchable" lags "saved".
+**Analogy:** the index at the back of a textbook. You do not read the whole book to find "photosynthesis". You look the word up and get page numbers. An **inverted index** does that for every word in every document. Where the analogy is wrong: a textbook index is printed once. PulseStream's index changes thousands of times a minute. So most engines add small new pieces (segments) and join them in the background. That is one reason a post can be "saved" before it is "searchable".
 
 Take three PulseStream posts:
 
@@ -247,12 +301,12 @@ Take three PulseStream posts:
 | 2 | "Running in the monsoon: my rain gear" |
 | 3 | "Best sneakers for running in 2 minutes" |
 
-**Indexing (done once per document, when it's added or changed):**
+**Indexing (done once for each document, when it is added or changed):**
 1. **Tokenise:** split text into words. "Monsoon Runner sneakers: unboxing!" becomes `Monsoon`, `Runner`, `sneakers`, `unboxing`.
-2. **Normalise:** lowercase, remove accents and punctuation: `monsoon`, `runner`, `sneakers`, `unboxing`.
+2. **Normalise:** make everything lowercase and remove accents and punctuation: `monsoon`, `runner`, `sneakers`, `unboxing`.
 3. **Remove stop words** (optional): very common words like "the", "in", "my", "for" add little meaning.
-4. **Stem or lemmatise:** reduce words to a root, so `running` and `runner` become `run` (depending on the analyzer), and `sneakers` becomes `sneaker`.
-5. **Record postings:** for each term, a list of the documents containing it, how many times, and where.
+4. **Stem or lemmatise:** cut words down to their root. So `running` and `runner` become `run` (this depends on the analyzer), and `sneakers` becomes `sneaker`.
+5. **Record postings:** for each term (word), keep a list of the documents that contain it, how many times, and where.
 
 The result:
 
@@ -267,14 +321,14 @@ The result:
 | best | 3: [1] |
 
 **Querying "sneakers for running":**
-1. Run the **same analyzer** on the query: `sneaker`, `run` ("for" is a stop word).
-2. Look up each term's postings: `sneaker` gives {1, 3}; `run` gives {1, 2, 3}.
-3. Combine: documents with all terms are {1, 3}; with any term, {1, 2, 3}.
-4. **Score** each candidate for relevance, sort, and return the top 20.
+1. Run the **same analyzer** on the search words: `sneaker`, `run` ("for" is a stop word).
+2. Look up the list for each term. `sneaker` gives {1, 3}. `run` gives {1, 2, 3}.
+3. Combine them. Documents with all terms are {1, 3}. Documents with any term are {1, 2, 3}.
+4. **Score** each one for relevance, sort, and return the top 20.
 
-Looking up a term is a dictionary lookup, so a search touches a few postings lists instead of 900 million rows. Positions make **phrase search** possible ("monsoon runner" means the two terms appear next to each other).
+Looking up a term is very fast, like looking up a word in a dictionary. So a search reads a few lists, not 900 million rows. The positions make **phrase search** possible: "monsoon runner" means the two terms are next to each other.
 
-Indexing and querying, sharing one analyzer:
+Indexing and searching use the same analyzer:
 
 ```mermaid
 flowchart TB
@@ -291,22 +345,22 @@ flowchart TB
   POST -.-> LOOK
 ```
 
-> **Boundary check:** an inverted index finds documents that share **words** with the query, after the analyzer has had its way with both. It doesn't understand meaning ("shoes for rain" won't find "waterproof trainers" without synonyms or vector search), and it's only as good as the agreement between the index-time and query-time analyzers.
+> **Boundary check:** an inverted index finds documents that share **words** with the search, after the analyzer has processed both. It does not understand meaning. "shoes for rain" will not find "waterproof trainers" without synonyms or vector search (search by meaning). And it works well only if the indexing analyzer and the search analyzer agree.
 
 **Edge cases and exceptions:**
 
-- **Analyzer mismatch.** A Hindi query against a field indexed with the English analyzer finds almost nothing, because the stems never meet. Query each language field with its own analyzer, or search both fields.
-- **Stop words in names.** Dropping "the" and "my" is fine until a creator calls her brand "The Edit". Keep a name field with an analyzer that keeps every word.
-- **Hinglish.** Creators write "joote", "जूते" and "shoes" for the same thing. Only a synonym map bridges spellings and scripts.
+- **Analyzer mismatch.** A Hindi search on a field indexed with the English analyzer finds almost nothing, because the word roots never match. Search each language field with its own analyzer, or search both fields.
+- **Stop words in names.** Removing "the" and "my" is fine until a creator calls her brand "The Edit". Keep a name field with an analyzer that keeps every word.
+- **Hinglish.** Creators write "joote", "जूते" and "shoes" for the same thing. Only a synonym map (a list of words that mean the same) connects different spellings and scripts.
 
 #### Relevance: TF-IDF and BM25 in plain words
 
-Which of posts 1 and 3 should come first? Scoring answers with three intuitions:
-1. **Term frequency:** a document that mentions "sneaker" more often is probably more about sneakers. But with **diminishing returns**: the tenth mention adds much less than the second.
-2. **Inverse document frequency:** **rare** terms matter more. Matching "monsoon" (in 0.1% of posts) is a stronger signal than matching "video" (in 40%).
-3. **Length normalisation:** a match in a short title counts more than the same match buried in a 2,000-word description.
+Which should come first, post 1 or post 3? Scoring uses three simple ideas:
+1. **Term frequency:** a document that mentions "sneaker" more often is probably more about sneakers. But each extra mention helps **less**. The tenth mention adds much less than the second.
+2. **Inverse document frequency:** **rare** terms matter more. Matching "monsoon" (in 0.1% of posts) tells you more than matching "video" (in 40%).
+3. **Length normalisation:** a match in a short title counts more than the same match inside a 2,000-word description.
 
-**BM25** is the standard formula that combines these. In plain text, for each query term:
+**BM25** is the standard formula that combines these ideas. Written as plain text, for each search term:
 
 ```text
 score += IDF(term) * tf * (k1 + 1)
@@ -322,7 +376,7 @@ Azure AI Search, Elasticsearch and OpenSearch all use BM25 by default.
 
 #### BM25, worked by hand
 
-Two small tables make the formula feel real. First, **IDF**. Lucene-style engines use `IDF = ln(1 + (N − n + 0.5) / (n + 0.5))`, where `N` is the number of documents and `n` is how many contain the term. With 900 million posts:
+Two small tables make the formula easier to understand. First, **IDF** (inverse document frequency). Engines based on Lucene (a search library) use `IDF = ln(1 + (N − n + 0.5) / (n + 0.5))`. Here `N` is the number of documents, and `n` is how many contain the term. With 900 million posts:
 
 | Term | Share of posts containing it | IDF, roughly |
 |---|---|---|
@@ -330,9 +384,9 @@ Two small tables make the formula feel real. First, **IDF**. Lucene-style engine
 | sneaker | 2% (illustrative) | 3.9 |
 | video | 40% | 0.9 |
 
-One "monsoon" match is worth about seven and a half "video" matches. Common words barely move the score.
+One "monsoon" match is worth about seven and a half "video" matches. Common words change the score very little.
 
-Second, **saturation**. Ignoring length (b = 0) with k1 = 1.2, the term-frequency part is `tf × 2.2 / (tf + 1.2)`:
+Second, **saturation** (the point where more repeats stop helping). Ignore length (b = 0) and use k1 = 1.2. Then the term-frequency part is `tf × 2.2 / (tf + 1.2)`:
 
 | Mentions (tf) | Contribution | Gain |
 |---|---|---|
@@ -341,109 +395,111 @@ Second, **saturation**. Ignoring length (b = 0) with k1 = 1.2, the term-frequenc
 | 10 | 1.96 | +0.58 for eight more |
 | 100 | 2.17 | +0.21 for ninety more |
 
-No amount of repetition can pass k1 + 1 = 2.2. A creator who writes "sneakers" forty times in a description gains almost nothing over one who writes it three times. 
+No amount of repeating can go past k1 + 1 = 2.2. A creator who writes "sneakers" forty times in a description gains almost nothing over one who writes it three times.
 
-> **Mini-challenge:** Kunal searches "sneakers for running". Posts 1 and 3 each contain `sneaker` once and `run` once. With plain BM25 and no boosts, which ranks first, and why? Then the freshness boost from the index later in this chapter goes live: post 3 is two hours old, post 1 a month old. What now?
+> **Mini-challenge:** Kunal searches "sneakers for running". Posts 1 and 3 each contain `sneaker` once and `run` once. With plain BM25 and no boosts (extra points), which ranks first, and why? Then the freshness boost from the index later in this chapter goes live. Post 3 is two hours old. Post 1 is a month old. What happens now?
 
 <details><summary>Answer</summary>
 
-Post 1, by a nose. Same terms, same counts, same IDF, so only length normalisation differs: post 1's title has four terms after analysis, post 3's has five (`best`, `sneaker`, `run`, `2`, `minut`), so each match in post 1 counts slightly more. With the 7-day freshness boost, post 3 gets a multiplier that post 1 aged out of, and it jumps ahead. BM25 decides **what matches well**; boosts decide **what the business wants first**.
+Post 1 wins, by a very small amount. The terms, counts and IDF are the same, so only length normalisation is different. After analysis, post 1's title has four terms. Post 3's has five (`best`, `sneaker`, `run`, `2`, `minut`). So each match in post 1 counts a little more. With the 7-day freshness boost, post 3 gets extra points that post 1 is now too old for, and post 3 moves ahead. BM25 decides **what matches well**. Boosts decide **what the business wants first**.
 
 </details>
 
 #### Analyzers, autocomplete and facets
 
-- **Language analyzers** know a language's stemming and stop words. PulseStream indexes titles with both an English analyzer and a Hindi analyzer, in separate fields, because creators post in both.
-- **Synonyms:** a synonym map says "trainers, sneakers, kicks" are the same thing.
-- **Fuzzy matching** tolerates typos ("snekers") by allowing one or two edited characters.
-- **Autocomplete (typeahead):** as Kunal types "mons", suggest "Monsoon Runner". Implemented with **edge n-grams** (index `m`, `mo`, `mon`, `mons`…) or a dedicated **suggester**. For the most popular queries, a small precomputed list of "top completions for each prefix" in Redis is even faster. Debounce on the client: query after the user pauses for about 150 ms, not on every keystroke.
-- **Facets:** the counts beside results ("Sneakers (1,204), Jackets (310), Under ₹5,000 (880)") computed from filterable fields in the same query.
+- **Language analyzers** know a language's word roots and stop words. PulseStream indexes titles with both an English analyzer and a Hindi analyzer, in separate fields, because creators post in both.
+- **Synonyms:** a synonym map says that "trainers, sneakers, kicks" are the same thing.
+- **Fuzzy matching** accepts typing mistakes ("snekers") by allowing one or two wrong characters.
+- **Autocomplete (typeahead):** when Kunal types "mons", suggest "Monsoon Runner". You can build it with **edge n-grams** (index the beginnings of words: `m`, `mo`, `mon`, `mons`…) or with a special **suggester**. For the most popular searches, a small ready-made list of "top completions for each prefix" in Redis (a fast in-memory store) is even faster. Debounce on the phone or browser: search after the user pauses for about 150 ms, not on every key press.
+- **Facets:** the counts shown beside results ("Sneakers (1,204), Jackets (310), Under ₹5,000 (880)"). The same query calculates them from fields that can be filtered.
 
 **Edge cases and exceptions:**
 
-- **Edge n-grams are big.** Indexing every prefix of every word can multiply a field's index size several times. Use them on short fields (titles, creator names), never on descriptions.
-- **Fuzzy matching surprises people.** Two edits turn "shoe" into "show" and "snow". Allow fuzziness only on longer terms, and rank exact matches above fuzzy ones.
+- **Edge n-grams are big.** Indexing the beginning of every word can make a field's index several times larger. Use them on short fields (titles, creator names), never on descriptions.
+- **Fuzzy matching surprises people.** Two changes can turn "shoe" into "show" or "snow". Allow fuzzy matching only on longer words. Rank exact matches above fuzzy ones.
 
 #### Relevance tuning
 
-BM25 is a starting point, not a product decision. PulseStream adds:
-- **field boosts**: a match in the title counts three times more than in the description
-- **freshness**: newer posts get a boost that fades over days
-- **popularity**: posts with more likes or sales get a gentle boost
-- **business rules**: a live Drop for the searched term is pinned to the top.
+BM25 is only a starting point. The business still has to decide what comes first. PulseStream adds:
+- **field boosts**: a match in the title counts three times more than a match in the description
+- **freshness**: newer posts get extra points that fade over days
+- **popularity**: posts with more likes or sales get a small boost
+- **business rules**: a live Drop for the searched word is fixed at the top.
 
-Measure changes with real behaviour: click-through rate on the first results, "searches with no click", and "zero-result searches" (a great source of missing synonyms).
+Measure changes using what real users do: the click rate on the first results, "searches with no click", and "searches with zero results" (a great way to find missing synonyms).
 
 #### Keeping the index in sync
 
-The search index is a **copy** of data that lives in your databases. Two ways to keep it fresh:
+The search index is a **copy** of data that lives in your databases. There are two ways to keep it up to date:
 
 | Approach | How it works | Good for | Watch out |
 |---|---|---|---|
-| **Pull (indexers)** | The search service periodically reads changes from the source: Azure SQL change tracking, the Cosmos DB change feed, Blob Storage | Simple pipelines with supported sources | Schedule-based delays (minutes); less control over transformation |
-| **Push** | Your code sends documents to the index API when data changes, typically from an **outbox** or change feed through a queue to an indexing worker | Near-real-time updates; custom shaping and enrichment | You own retries, ordering and idempotency |
+| **Pull (indexers)** | The search service reads changes from the source on a schedule: Azure SQL change tracking, the Cosmos DB change feed, Blob Storage | Simple setups with supported sources | Delays of minutes because of the schedule. Less control over how data is changed on the way. |
+| **Push** | Your code sends documents to the index API when data changes. The changes usually come from an **outbox** or change feed, through a queue, to an indexing worker. | Updates almost at once. You can reshape and add to the data. | You must handle retries, ordering and idempotency yourself. |
 
-Either way, the index is **eventually consistent**: a new post may take a few seconds to become searchable. Design the UI for it: after posting, show the post from the database, not from search.
+An outbox is a table where you save "this changed" together with the change itself. A change feed is a list of changes that the database provides.
 
-**Rebuilding an index without downtime:** never delete and recreate the live index. Build a **new** index, fill it, test it, then switch traffic, using an index **alias** if your search service supports one (check the current status in Azure AI Search), or a setting in your app that names the active index.
+With either way, the index is **eventually consistent** (it catches up after a short delay). A new post may take a few seconds to appear in search. Design the screens for this: right after posting, show the post from the database, not from search.
 
-**The everyday analogy:** a library's catalogue. A new book goes on the shelf first, then a librarian types its card. For a few minutes the book exists but the catalogue can't find it, and nobody panics, because the desk can still hand it to you. Where the analogy breaks: a library rarely gets an edit and a withdrawal of the same book in the same second. PulseStream does, all day.
+**Rebuilding an index without downtime:** never delete and recreate the live index. Build a **new** index, fill it and test it. Then switch users to it. Use an index **alias** (a fixed name that points to the real index) if your search service supports one (check the current status in Azure AI Search). Or use a setting in your app that names the active index.
+
+**The everyday analogy:** a library's catalogue. A new book goes on the shelf first. Later a librarian writes its catalogue card. For a few minutes the book exists but the catalogue cannot find it. Nobody panics, because the desk can still hand it to you. Where the analogy is wrong: in a library, a book is rarely changed and removed in the same second. In PulseStream this happens all day.
 
 **Edge cases and exceptions:**
 
-- **Deletes that never arrive.** A pull indexer can't see a row that's gone. Use a soft-delete column with the indexer's deletion-detection policy, or push deletes from the outbox; otherwise deleted posts live on as ghost results.
-- **Edit and delete in the same second.** Events can arrive as "deleted, then changed". A worker that indexes the event payload resurrects the post. A worker that reads current state, as the code later does, sees it's gone and deletes it twice, harmlessly.
+- **Deletes that never arrive.** A pull indexer cannot see a row that is gone. Use a soft-delete column (a "deleted" flag) with the indexer's deletion-detection policy, or push deletes from the outbox. Otherwise deleted posts stay in search results.
+- **Edit and delete in the same second.** Events can arrive as "deleted, then changed". A worker that indexes the data inside the event brings the deleted post back. A worker that reads the current state, as the code below does, sees the post is gone. It deletes it twice, which does no harm.
 
 #### Azure AI Search or Elasticsearch?
 
 | | Azure AI Search | Elasticsearch or OpenSearch on Azure |
 |---|---|---|
-| Model | Fully managed PaaS | Elastic Cloud (Azure Native ISV service), or self-run on AKS or VMs |
-| Operations | Microsoft runs it; you choose tier, replicas and partitions | You (or Elastic) run clusters, shards, upgrades |
-| Strengths | Built-in indexers for Azure data sources, Entra ID and private endpoints, semantic ranker, vector and hybrid search | Huge ecosystem, very flexible queries and aggregations, log and observability use cases |
-| Limits | Fewer low-level tuning knobs | More to run and secure |
-| Pick it when | You're on Azure and want search as a service | You need features or control it doesn't have, or already run the Elastic stack |
+| Model | Fully managed PaaS (Microsoft runs the platform) | Elastic Cloud (Azure Native ISV service), or run it yourself on AKS or VMs |
+| Operations | Microsoft runs it. You choose tier, replicas and partitions. | You (or Elastic) run clusters, shards and upgrades |
+| Strengths | Built-in indexers for Azure data sources, Entra ID and private endpoints, semantic ranker, vector and hybrid search | Very large set of tools, very flexible queries and summaries, good for logs and monitoring |
+| Limits | Fewer detailed settings to adjust | More work to run and secure |
+| Pick it when | You use Azure and want search as a service | You need features or control it does not have, or you already run the Elastic tools |
 
 Vector and hybrid search (searching by meaning, not just words) is covered in [Azure AI Playbook: semantic search and vector stores](#azure-semantic-search).
 
 ### Part C: batch versus stream processing
 
-**In plain English:** some questions need **all** the data and can wait; others need an answer **now** and can live with a provisional one. Batch processing answers the first kind on a schedule; stream processing answers the second kind continuously. Most real platforms need both, fed from the same events.
+**In plain English:** some questions need **all** the data and can wait. Others need an answer **now**, and a first estimate is good enough. Batch processing answers the first kind on a schedule. Stream processing answers the second kind all the time. Most real platforms need both, using the same events.
 
-PulseStream's apps emit **clickstream events**: view started, video watched 50%, added to cart, purchase. At 100 million DAU that's tens of billions a day. Two questions get asked of them:
-- "What happened **yesterday**, in detail, across everything?" That's **batch**.
-- "What's happening **right now**?" That's **stream**.
+PulseStream's apps send **clickstream events** (records of what users tap and watch): view started, video watched 50%, added to cart, purchase. At 100 million DAU (daily active users), that is tens of billions a day. People ask two kinds of question about them:
+- "What happened **yesterday**, in detail, across everything?" That is **batch**.
+- "What is happening **right now**?" That is **stream**.
 
-**Analogy:** batch processing is doing laundry: wait until the basket is full, wash it all, fold it all. Stream processing is a sushi conveyor belt: dishes are prepared and taken continuously, a few at a time, forever. Where the analogy breaks: sushi doesn't arrive late. Events do, sometimes minutes after the dish they describe has gone round, and a stream job has to decide what to do with them.
+**Analogy:** batch processing is like doing laundry. You wait until the basket is full, then wash and fold it all. Stream processing is like a sushi conveyor belt. Dishes are made and taken all the time, a few at once, without stopping. Where the analogy is wrong: sushi does not arrive late. Events do. Sometimes they arrive minutes after their time has passed, and a stream job must decide what to do with them.
 
 | | Batch | Stream |
 |---|---|---|
-| Input | **Bounded**: a day's files, a table snapshot | **Unbounded**: events keep arriving |
-| Latency | Minutes to hours | Seconds or less |
-| Correctness | Easier: all the data is there; just rerun | Harder: late and out-of-order data |
-| Typical jobs | Daily reports, ML training sets, billing, reconciliation | Live dashboards, fraud flags, trending now, alerts |
+| Input | **Bounded** (has an end): a day's files, a copy of a table | **Unbounded** (never ends): events keep arriving |
+| Latency (delay) | Minutes to hours | Seconds or less |
+| Correctness | Easier: all the data is there. Just run it again. | Harder: data can be late or in the wrong order |
+| Typical jobs | Daily reports, ML (machine learning) training data, billing, reconciliation (checking that records match) | Live dashboards, fraud warnings, what is trending now, alerts |
 | Azure | Data Factory, Databricks jobs, Synapse or Fabric pipelines | Event Hubs plus Stream Analytics, Databricks structured streaming, Fabric Real-Time Intelligence |
 
 #### One Drop, two answers
 
-The Monsoon Runner Drop, seen by both pipelines (numbers illustrative):
+Both pipelines look at the Monsoon Runner Drop (numbers illustrative):
 
 | | Stream, at 21:03 | Batch, at 06:00 the next day |
 |---|---|---|
-| "Pairs sold 21:00 to 21:01" | 4,120, labelled provisional | 4,371 |
-| Why they differ | Late events still in metro tunnels; payment failures not yet known | Every late event, every refund and failed payment included |
-| Who uses it | Ishaan on the war-room screen, deciding whether to extend the Drop | Finance, creator payouts, Anushka's monthly statement |
+| "Pairs sold 21:00 to 21:01" | 4,120, marked "not final" | 4,371 |
+| Why they differ | Some late events are still on phones in metro tunnels. Payment failures are not yet known. | Every late event, every refund and failed payment is included |
+| Who uses it | Ishaan, on the big screen in the control room, deciding whether to make the Drop longer | Finance, creator payments, Anushka's monthly statement |
 
-Neither number is wrong; the dashboard must say which one it's showing.
+Neither number is wrong. The dashboard must say which one it shows.
 
 #### Lambda and Kappa architectures
 
-- **Lambda architecture:** run **both**. A batch layer recomputes accurate results from all the data; a speed layer gives approximate real-time results; a serving layer merges them. Accurate and fast, but you write and maintain **the same logic twice**.
-- **Kappa architecture:** run **only streaming**, and keep the raw event log long enough to **replay** it. To fix a bug or change logic, start a new stream job from the beginning of the log and swap over when it catches up. One codebase, but you need a replayable log (Event Hubs or Kafka retention, plus captured files in the lake).
+- **Lambda architecture:** run **both**. A batch layer calculates correct results again from all the data. A speed layer gives rough real-time results. A serving layer joins them. It is correct and fast, but you write and maintain **the same logic twice**.
+- **Kappa architecture:** run **only streaming**. Keep the raw event log long enough to **replay** it (read it again). To fix a bug or change the logic, start a new stream job from the start of the log. Switch to it when it has caught up. There is only one set of code. But you need a log you can replay (Event Hubs or Kafka retention, plus saved files in the lake).
 
-Most modern platforms land in between: one streaming path for real-time views, plus the same events captured to the lake for batch and machine learning.
+Most modern platforms are in between. They have one streaming path for live views. The same events are also saved to the lake for batch jobs and machine learning.
 
-The two shapes side by side:
+The two designs side by side:
 
 ```mermaid
 flowchart TB
@@ -461,23 +517,23 @@ flowchart TB
   end
 ```
 
-> **Boundary check:** Kappa only works while you can replay. Event Hubs keeps events for days, not years (the limit depends on the tier; check the current docs), so "replay from the beginning" really means "replay from the files Capture wrote to the lake". And replaying a month takes real time: estimate it before promising a deadline.
+> **Boundary check:** Kappa works only while you can replay. Event Hubs keeps events for days, not years (the limit depends on the tier; check the current docs). So "replay from the beginning" really means "replay from the files that Capture wrote to the lake". Replaying a month takes real time. Estimate it before you promise a deadline.
 
 **Edge cases and exceptions:**
 
-- **Replays rewrite history.** A fixed bug changes last month's numbers. Version the output (a `v2` table) rather than silently overwriting.
-- **Partitions cap parallelism.** Within one consumer group, each Event Hubs partition is read by one consumer at a time, so partition count caps your scale-out. On the Standard tier you can't raise it after creation (check the current docs). Size it for peak plus growth up front.
+- **Replays change old results.** A fixed bug changes last month's numbers. Write the new output to a new version (a `v2` table). Do not silently replace the old one.
+- **Partitions limit how much can run in parallel.** A partition is one separate lane of the event stream. Within one consumer group (a set of readers), each Event Hubs partition is read by one reader at a time. So the number of partitions limits how far you can scale out. On the Standard tier you cannot add partitions after creation (check the current docs). Choose the number for your peak plus growth at the start.
 
 #### Windows: grouping an infinite stream
 
-You can't "count all events" in a stream that never ends. You count **within windows**:
+You cannot "count all events" in a stream that never ends. You count **inside windows** (slices of time):
 
 | Window | What it does | PulseStream example |
 |---|---|---|
 | **Tumbling** | Fixed size, no overlap: 21:00–21:01, 21:01–21:02 | Sales per minute during a Drop |
-| **Hopping** | Fixed size, overlapping: 5-minute windows starting every minute | "Views in the last 5 minutes", refreshed each minute |
-| **Sliding** | Recomputed whenever events arrive or leave, over a fixed duration | Alert when a creator gets 10,000 reports within any 60 seconds |
-| **Session** | Groups a user's events separated by gaps of inactivity | One viewing session: until 30 minutes of no activity |
+| **Hopping** | Fixed size, overlapping: 5-minute windows that start every minute | "Views in the last 5 minutes", updated each minute |
+| **Sliding** | Calculated again when events arrive or leave, over a fixed length of time | Alert when a creator gets 10,000 reports within any 60 seconds |
+| **Session** | Groups one user's events. A quiet gap ends the group. | One viewing session: until 30 minutes with no activity |
 
 ```text
 time ---------------------------------------------->
@@ -490,51 +546,58 @@ session   [ * * *  * ]   gap > 30 min   [ * *  * ]
 
 **Edge cases and exceptions:**
 
-- **Empty windows are silent.** A window with no events produces no row at all, not a zero. A chart that draws the last value it saw shows a calm flat line during an outage. Fill gaps with zeros in the dashboard, or compare against a reference clock.
-- **Hopping windows overlap.** Each event appears in five 5-minute windows. Add up hopping results and you count everything five times.
-- **Sessions need a cap.** A bot that never pauses builds one session that never ends. Set a maximum session duration (Stream Analytics' session window takes one).
+- **Empty windows give nothing.** A window with no events creates no row at all, not a zero. So during an outage, a chart that keeps showing the last value shows a calm flat line. Fill the gaps with zeros in the dashboard, or compare with a reference clock.
+- **Hopping windows overlap.** Each event appears in five 5-minute windows. If you add up hopping results, you count everything five times.
+- **Sessions need a maximum length.** A bot (automatic program) that never pauses creates one session that never ends. Set a maximum session length (Stream Analytics' session window accepts one).
 
 #### Event time, processing time and watermarks
 
-- **Event time:** when the thing actually happened (the phone's timestamp when Kunal tapped "add to cart").
+- **Event time:** when the thing really happened (the phone's time when Kunal tapped "add to cart").
 - **Processing time:** when your stream job saw it.
 
-They differ, sometimes by a lot. Kunal's phone was in a metro tunnel; his events arrive **six minutes late**, all at once. If you count by processing time, his add-to-cart lands in the wrong minute. Counting by **event time** is right, but raises a question: when is the 21:00–21:01 window **finished**? You can't wait forever for stragglers.
+These can be different, sometimes by a lot. Kunal's phone was in a metro tunnel. His events arrive **six minutes late**, all at once. If you count by processing time, his add-to-cart goes into the wrong minute. Counting by **event time** is correct. But then when is the 21:00–21:01 window **finished**? You cannot wait forever for late events.
 
-A **watermark** is the stream job's statement: "I believe I've now seen everything up to time T." It usually trails the newest event time by an **allowed lateness**, say 2 minutes. When the watermark passes 21:01, the window closes and its result is emitted. Events arriving after that are **late**, and you choose a policy: drop them, adjust the timestamp into the current window, or update the already-emitted result.
+A **watermark** is the stream job saying: "I believe I have now seen everything up to time T." It usually stays behind the newest event time by an **allowed lateness**, for example 2 minutes. When the watermark passes 21:01, the window closes and its result is sent out. Events that arrive after that are **late**. You choose what to do with them: drop them, move their time into the current window, or update the result you already sent.
 
-> **Watch out!** Event timestamps come from phones, and phone clocks are wrong (see [Chapter 9](#sd-coordination)). Clamp obviously impossible values, and record the server receive time alongside the device time.
+> **Watch out!** Event times come from phones, and phone clocks can be wrong (see [Chapter 9](#sd-coordination)). Limit values that are clearly impossible. Also record the time the server received the event, next to the phone's time.
 
-**A worked example.** The watermark trails the newest event time by 2 minutes. At 21:03:10 the newest event the job has seen is stamped 21:03:05, so the watermark is 21:01:05: the 21:00–21:01 window closes and is emitted. Kunal's add-to-cart, stamped 21:00:40, reaches the job at 21:06:50 from the metro tunnel, long after its window closed. What happens depends on the policy:
+**A worked example.** The watermark stays 2 minutes behind the newest event time.
+
+- At 21:03:10, the newest event the job has seen has the time 21:03:05.
+- So the watermark is 21:01:05.
+- The 21:00–21:01 window closes and its result is sent out.
+- Kunal's add-to-cart has the time 21:00:40. It reaches the job at 21:06:50 from the metro tunnel, long after its window closed.
+
+What happens next depends on your rule:
 
 | Policy | Kunal's event | The dashboard |
 |---|---|---|
-| Drop | Thrown away | 21:00 undercounts by one, for ever |
-| Adjust into the current window | Counted in 21:06 | Totals right, minute wrong |
-| Update the emitted result | 21:00 is re-emitted with one more | Right, if the sink accepts updates |
+| Drop | Thrown away | 21:00 is one too low, for ever |
+| Adjust into the current window | Counted in 21:06 | Totals are right, the minute is wrong |
+| Update the emitted result | 21:00 is sent again with one more | Right, if the sink (the output target) accepts updates |
 
-> **Boundary check:** a watermark is a bet, not a fact. More allowed lateness catches more stragglers but delays every result by the same amount: with 2 minutes, the "live" figure for 21:00 can't appear before about 21:03. Choose it from the measured lateness distribution, not from how fresh you'd like the chart to feel.
+> **Boundary check:** a watermark is a guess, not a fact. A longer allowed lateness catches more late events, but delays every result by the same time. With 2 minutes, the "live" number for 21:00 cannot appear before about 21:03. Choose it by measuring how late events really are, not by how fresh you want the chart to look.
 
 #### What "exactly once" really means in streaming
 
-Stream processors advertise exactly-once processing. Read the small print: it usually means **the processor's internal state** is updated exactly once thanks to checkpoints, and replays after a failure don't double-count **inside** the job. Whether the **output** is exactly once depends on the **sink**:
-- an idempotent sink (upsert by a key such as `window + country`) makes replays harmless
-- a transactional sink (Delta Lake tables with Databricks, for example) commits output together with progress
-- a plain "append a row" or "send an email" sink will duplicate on replay.
+Stream processors advertise exactly-once processing. Read the details. It usually means only that **the processor's own stored state** is updated exactly once. It saves checkpoints (progress points), so a replay after a failure does not count twice **inside** the job. Whether the **output** is exactly once depends on the **sink**:
+- an idempotent sink (insert or update by a key such as `window + country`) makes replays harmless
+- a transactional sink (for example, Delta Lake tables with Databricks) saves the output and the progress together
+- a simple "add a row" or "send an email" sink will create duplicates on replay.
 
-The rule from [Messaging Ch 2](#messaging-delivery) applies: **at-least-once delivery plus idempotent writes** is what gets you effectively-once results.
+The rule from [Messaging Ch 2](#messaging-delivery) applies: **at-least-once delivery plus idempotent writes** gives you results that are effectively exactly once.
 
-> **Mini-challenge:** a stream job emails Anushka "Congratulations, 10,000 pairs sold!" when the running total for her Drop crosses 10,000. A worker node dies, and the job replays a minute of events from its last checkpoint. Anushka gets the email twice and screenshots both. The engine promises exactly-once. Where's the bug?
+> **Mini-challenge:** a stream job emails Anushka "Congratulations, 10,000 pairs sold!" when the total for her Drop passes 10,000. A worker machine fails. The job replays one minute of events from its last checkpoint. Anushka gets the email twice and takes screenshots of both. The engine promises exactly-once. Where is the bug?
 
 <details><summary>Answer</summary>
 
-The engine kept its own **state** exactly once; the email is a side-effecting sink, and the replay re-ran it. Make the sink idempotent: insert a "milestone reached" row keyed by `dropId` and milestone, with a unique constraint, and send the email only from that row (an outbox). The replay's second insert fails harmlessly.
+The engine kept its own **state** exactly once. Sending an email is an action outside the engine, and the replay did it again. Make the sink idempotent. Insert a "milestone reached" row with the key `dropId` plus milestone, with a unique constraint (a rule that blocks duplicates). Send the email only from that row (an outbox). During the replay, the second insert fails and does no harm.
 
 </details>
 
 #### Backfills and reprocessing
 
-Logic changes. Bugs happen. Keep raw events immutable in the lake, partitioned by date (`/clickstream/date=…/hour=…`), so any day can be recomputed. Batch jobs should be **rerunnable**: write to a staging location, then swap, so a rerun replaces results instead of appending duplicates.
+Logic changes. Bugs happen. Keep raw events in the lake unchanged (immutable), split into folders by date (`/clickstream/date=…/hour=…`). Then you can calculate any day again. This is a backfill: filling in past data. Batch jobs should be **safe to run again**: write to a temporary place first, then swap it in. Then a second run replaces the results instead of adding duplicates.
 
 ## Trade-offs and alternatives
 
@@ -542,32 +605,37 @@ Logic changes. Bugs happen. Keep raw events immutable in the lake, partitioned b
 
 | | Why | When to use | When NOT to use | Advantages | Disadvantages | Hidden costs |
 |---|---|---|---|---|---|---|
-| **Through the API** | Simplest code | Tiny files (avatars under a few MB) at low volume | Video, large images, any real volume | One auth path | API bandwidth, memory and latency; double data transfer | Autoscaling compute to copy bytes |
-| **Direct with SAS** | Storage handles the bytes | Almost all user uploads | When you must inspect content inline before it's stored (rare; scan after instead) | Scales with Storage, not your API | Two-step flow; size limits enforced after upload | SAS issuance and validation workers |
-| **Chunked and resumable** | Survive flaky networks | Anything over a few MB on mobile | Tiny files (overhead) | Resume instead of restart; parallel speed | Client complexity; block bookkeeping | Uncommitted blocks count toward storage until cleaned up |
+| **Through the API** | Simplest code | Tiny files (profile pictures under a few MB) with low traffic | Video, large images, any real volume | One login path | Uses API bandwidth and memory, and adds delay. Data is transferred twice. | Adding more servers just to copy bytes |
+| **Direct with SAS** | Storage handles the bytes | Almost all user uploads | When you must check the content before it is stored (rare; scan after instead) | Grows with Storage, not with your API | Two steps. Size limits are checked after upload. | Code to issue SAS, and workers to check files |
+| **Chunked and resumable** | Survives unstable networks | Anything over a few MB on mobile | Tiny files (extra work for nothing) | Resume instead of restart. Parallel upload is faster. | More complex app code. You must track blocks. | Uncommitted blocks use storage until cleaned up |
 
 ### Search
 
 | | Why | When to use | When NOT to use | Advantages | Disadvantages | Hidden costs |
 |---|---|---|---|---|---|---|
-| **SQL `LIKE` or `=`** | Already there | Exact codes, prefixes with an index, small tables | Free-text search at scale | No new system | Full scans, no relevance | Takes the database down with it |
-| **Database full-text search** (SQL Server full-text, PostgreSQL `tsvector`) | Inverted index inside the database | Modest scale, simple relevance | Hundreds of millions of documents at high QPS | Transactional freshness | Competes with OLTP for resources | Scaling search means scaling the database |
-| **Dedicated search service** | Purpose-built | Real product search | Tiny datasets | Relevance, analyzers, facets, typeahead, scale-out replicas | Eventual consistency; another system | Sync pipeline, reindexing, relevance tuning effort |
+| **SQL `LIKE` or `=`** | Already there | Exact codes, prefixes with an index, small tables | Free-text search on large data | No new system | Reads every row. No relevance. | Can bring down the database |
+| **Database full-text search** (SQL Server full-text, PostgreSQL `tsvector`) | Inverted index inside the database | Medium size, simple ranking | Hundreds of millions of documents with many queries per second (QPS) | Results are up to date with each transaction | Competes with normal database work (OLTP) for resources | To scale search you must scale the database |
+| **Dedicated search service** | Built for this job | Real product search | Tiny datasets | Relevance, analyzers, facets, typeahead, extra replicas to scale out | Results catch up after a delay. It is one more system. | Sync pipeline, rebuilding indexes, time spent tuning ranking |
 
 ### Processing
 
 | | Why | When to use | When NOT to use | Advantages | Disadvantages | Hidden costs |
 |---|---|---|---|---|---|---|
-| **Batch** | Complete data, simple reruns | Reports, billing, training data | Anything that must react in seconds | Simple, cheap per event, easy to fix and rerun | Stale by design | Scheduling, backfill tooling |
-| **Stream** | React now | Live dashboards, fraud, alerts, trending | When daily is good enough | Fresh results | Late data, state, checkpoints, harder to test | Always-on compute; operational skill |
-| **Lambda** | Fast and accurate | Rarely now; when both are essential and tools differ | When one engine can do both | Accurate eventually, fast now | Logic written twice | Keeping two codebases in agreement |
-| **Kappa** | One path | When a replayable log exists | When replaying history is too slow or costly | One codebase | Reprocessing means replaying large volumes | Log retention and lake storage |
+| **Batch** | All the data, easy to run again | Reports, billing, training data | Anything that must react in seconds | Simple, cheap per event, easy to fix and run again | Old by design | Tools for scheduling and backfill |
+| **Stream** | React now | Live dashboards, fraud, alerts, trending | When once a day is good enough | Fresh results | Late data, stored state, checkpoints, harder to test | Servers that run all the time. Team needs the skills. |
+| **Lambda** | Fast and correct | Rarely now. Only when both are essential and need different tools. | When one engine can do both | Fast now, correct later | Logic written twice | Keeping two sets of code giving the same answers |
+| **Kappa** | One path | When a log you can replay exists | When replaying history is too slow or costly | One set of code | To reprocess, you must replay large amounts | Keeping the log and lake storage |
 
-**How to choose:** default to **direct SAS uploads with block blobs**, a **managed search service fed by an outbox or change feed**, and **one stream path plus a lake** for analytics. Add complexity only when a specific requirement demands it.
+**How to choose:** start with these defaults:
+- **direct SAS uploads with block blobs**
+- a **managed search service fed by an outbox or change feed**
+- **one stream path plus a lake** for analytics.
+
+Add more complex parts only when a clear requirement needs them.
 
 ## The Azure blueprint and code
 
-PulseStream's data platform after the fortnight of incidents:
+PulseStream's data platform after two weeks of incidents:
 
 ```mermaid
 flowchart TB
@@ -608,7 +676,7 @@ flowchart TB
 
 ### Issuing a user delegation SAS in C#
 
-The API uses its **managed identity** (no account keys) to get a user delegation key, then signs a SAS for exactly one blob. Shape only: check names against the package versions you install.
+The API uses its **managed identity** (no account keys) to get a user delegation key. Then it signs a SAS for exactly one blob. This shows the shape only: check the names against the package versions you install.
 
 ```csharp
 using Azure.Identity;
@@ -650,7 +718,7 @@ public sealed class UploadSasIssuer(BlobServiceClient blobService)   // built wi
 
 ### A resumable block upload in C#
 
-Here's Anushka's upload that drops at 97%, as the client sees it:
+Here is Anushka's upload that drops at 97%, as her app sees it:
 
 ```mermaid
 sequenceDiagram
@@ -665,7 +733,7 @@ sequenceDiagram
   Note over Blob: The blob appears all at once, complete
 ```
 
-The same algorithm a mobile SDK would follow, shown with the .NET Storage SDK.
+A mobile SDK (developer toolkit) would follow the same algorithm. It is shown here with the .NET Storage SDK.
 
 ```csharp
 using Azure.Storage.Blobs.Specialized;
@@ -720,7 +788,7 @@ public static async Task UploadResumableAsync(Uri sasUri, Stream file, Cancellat
 }
 ```
 
-> **Watch out!** The options type for per-block checksums has changed between SDK versions. Check the current `StageBlockAsync` overloads in the version you install.
+> **Watch out!** The options type for per-block checksums has changed between SDK versions. Check the current `StageBlockAsync` overloads (method variants) in the version you install.
 
 ### Routing blob events to a queue
 
@@ -736,7 +804,7 @@ az eventgrid event-subscription create \
   --endpoint "$SERVICE_BUS_QUEUE_ID"
 ```
 
-> **Watch out!** On an account with a **hierarchical namespace** (ADLS Gen2), uploads through the Data Lake API finish with a different operation (`FlushWithClose`), so a filter on `PutBlockList` and `PutBlob` alone can miss them. Keep raw uploads in a plain blob account, or add that value to the filter (check the current event schema).
+> **Watch out!** Some accounts have a **hierarchical namespace** (real folders, called ADLS Gen2). On these, uploads through the Data Lake API finish with a different operation (`FlushWithClose`). So a filter on `PutBlockList` and `PutBlob` only can miss them. Keep raw uploads in a plain blob account, or add that value to the filter (check the current event schema).
 
 ### A lifecycle rule
 
@@ -830,17 +898,17 @@ stateDiagram-v2
 }
 ```
 
-Synonym maps, semantic ranking and vector fields can be added on top (see [semantic search and vector stores](#azure-semantic-search)).
+You can add synonym maps, semantic ranking (ranking by meaning) and vector fields on top (see [semantic search and vector stores](#azure-semantic-search)).
 
-> **Watch out!** Some changes need a new index. You can add a field to a live index, but you can't change an existing field's type or analyzer in place (check the current docs). Plan those as `posts-v4`, built side by side. (The reindex war story below began with adding a field, which never needed a rebuild at all.)
+> **Watch out!** Some changes need a new index. You can add a field to a live index. But you cannot change an existing field's type or analyzer in the same index (check the current docs). Plan those changes as `posts-v4`, built next to the old one. (The rebuild war story below started with adding a field, which did not need a rebuild at all.)
 
 ### Pushing changes from the outbox to the index
 
 **The algorithm:**
 1. When a post is created or edited, the posts service writes the change and an **outbox** row in the same transaction ([Messaging Ch 3](#messaging-outbox)).
-2. A relay publishes `PostChanged` events to a queue.
-3. The indexing worker reads a batch, loads the current state of each post (so out-of-order events don't matter), and **merges or uploads** them by `postId`, which is idempotent.
-4. Deletes send a delete action for the key.
+2. A relay (a small forwarding program) publishes `PostChanged` events to a queue.
+3. The indexing worker reads a group of events. It loads the current state of each post, so the order of events does not matter. It **merges or uploads** them by `postId`, which is idempotent.
+4. For a deleted post, it sends a delete action for that key.
 
 ```csharp
 using Azure.Search.Documents;
@@ -886,11 +954,11 @@ WHERE eventType = 'view_start'
 GROUP BY creatorId, HoppingWindow(minute, 5, 1);
 ```
 
-The job's **event ordering** settings define how late an event may arrive (the late-arrival tolerance) and what happens to events outside it (adjust or drop). PulseStream uses a 2-minute tolerance and adjusts later events into the current window, after measuring that 99.7% of events arrive within 2 minutes.
+The job's **event ordering** settings decide two things: how late an event may arrive (the late-arrival tolerance), and what happens to events later than that (adjust or drop). PulseStream measured that 99.7% of events arrive within 2 minutes. So it uses a 2-minute tolerance, and moves later events into the current window.
 
 ### Databricks structured streaming with a watermark
 
-For heavier logic (joins with reference data, machine learning features) PulseStream uses Databricks. PySpark shown, since that's the natural language here:
+For harder logic (joining with reference data, or machine learning inputs), PulseStream uses Databricks. The code is PySpark (Python for Spark), the usual language here:
 
 ```python
 from pyspark.sql import functions as F
@@ -917,81 +985,91 @@ per_minute = (events
 
 ### Capturing everything to the lake
 
-- **Event Hubs Capture** writes every event to **ADLS Gen2** (Blob Storage with a hierarchical namespace) as files on a schedule or size threshold, with no code. Capture's default format is Avro; check the current options for other formats.
-- **Data Factory** (or Fabric pipelines) copies data from operational databases into the lake on a schedule, from **read replicas**, never the primary.
-- **Databricks jobs** or **Microsoft Fabric** turn raw files into clean tables for reports and machine learning. Fabric's **Real-Time Intelligence** (eventstreams and KQL-based eventhouses) is another option for live analytics; check the current product names and features.
-- Analysts query the **lake and warehouse**, not production. Friday's incident can't happen again.
+- **Event Hubs Capture** writes every event to **ADLS Gen2** (Blob Storage with a hierarchical namespace). It creates files on a schedule or at a size limit, with no code. Capture's default file format is Avro. Check the current options for other formats.
+- **Data Factory** (or Fabric pipelines) copies data from the live databases into the lake on a schedule. It copies from **read replicas**, never from the primary (main) database.
+- **Databricks jobs** or **Microsoft Fabric** turn raw files into clean tables for reports and machine learning. Fabric's **Real-Time Intelligence** (eventstreams, and eventhouses that use the KQL query language) is another option for live analytics. Check the current product names and features.
+- Analysts query the **lake and warehouse**, not production. Friday's incident cannot happen again.
 
 ### Production guardrails
 
-- [ ] No API endpoint accepts file uploads larger than a few MB; everything bigger uses SAS.
-- [ ] SAS tokens are **user delegation**, scoped to one blob, create or write only, HTTPS only, valid for minutes, and never logged.
-- [ ] Uploads are **chunked and resumable**, with per-block checksums.
-- [ ] Workers validate size, type and ownership after upload, and delete anything invalid.
+- [ ] No API endpoint accepts file uploads larger than a few MB. Everything bigger uses SAS.
+- [ ] SAS tokens are **user delegation**, limited to one blob, create or write only, HTTPS only, valid for minutes, and never logged.
+- [ ] Uploads are **chunked and resumable**, with a checksum on each block.
+- [ ] After upload, workers check size, type and owner, and delete anything invalid.
 - [ ] Event-driven processing is **idempotent** (keyed by blob ETag or version) and has a dead-letter path.
-- [ ] Raw uploads and served media live in **different containers**; only media is behind Front Door.
-- [ ] Lifecycle rules exist for every container, and soft delete and versioning are on.
-- [ ] No search runs `LIKE '%…%'` against production tables.
-- [ ] The search index is fed by an outbox or change feed, with idempotent merge-or-upload, and can be **rebuilt side by side**.
-- [ ] Zero-result searches and click-through rates are measured.
-- [ ] Analytics never queries production primaries; stream jobs count by **event time** with an explicit lateness policy.
-- [ ] Stream outputs are idempotent or transactional; raw events are kept immutable for replay.
+- [ ] Raw uploads and public media are in **different containers**. Only media is behind Front Door.
+- [ ] Every container has lifecycle rules, and soft delete and versioning are on.
+- [ ] No search runs `LIKE '%…%'` on production tables.
+- [ ] The search index is fed by an outbox or change feed, with idempotent merge-or-upload, and can be **rebuilt next to the old one**.
+- [ ] Searches with zero results and click rates are measured.
+- [ ] Analytics never queries production primary databases. Stream jobs count by **event time** with a clear rule for late events.
+- [ ] Stream outputs are idempotent or transactional. Raw events are kept unchanged for replay.
 
 ## Back-of-the-envelope
 
+This section is a rough estimate.
+
 **Uploads at 100M DAU:**
 - Say 1% of daily users post one video a day: **1 million videos a day**.
-- Average raw size of a short video: about **60 MB**.
-- Raw ingress: 1,000,000 × 60 MB = **60 TB a day**.
-- Average rate: 60 TB ÷ 86,400 s ≈ **0.7 GB/s**, about **5.6 Gbit/s**. Evening peaks are 3 times that: about **17 Gbit/s**. Through the API, that's a fleet of servers doing nothing but copying. Through SAS, it's Storage's problem.
-- Renditions add roughly half again: **about 90 TB a day** written in total.
+- The average raw size of a short video is about **60 MB**.
+- Raw ingress (data coming in): 1,000,000 × 60 MB = **60 TB a day**.
+- Average rate: 60 TB ÷ 86,400 s ≈ **0.7 GB/s**.
+- That is about **5.6 Gbit/s**.
+- Evening peaks are 3 times that: about **17 Gbit/s**.
+- Through the API, you would need many servers that only copy data. With SAS, Storage handles it.
+- Renditions add about half again: **about 90 TB a day** written in total.
 
-**Viewing egress:**
-- 100M users × 30 videos a day × 8 MB delivered on average = **24 PB a day**.
-- 24 PB ÷ 86,400 s ≈ **280 GB/s**, about **2.2 Tbit/s** on average. This must be served by the CDN edge; every 1% of cache hit ratio is about 240 TB a day that doesn't come from the origin.
+**Viewing egress (data going out):**
+- 100M users × 30 videos a day × 8 MB sent on average = **24 PB a day**.
+- 24 PB ÷ 86,400 s ≈ **280 GB/s**.
+- That is about **2.2 Tbit/s** on average.
+- The CDN edge (content delivery network: servers close to users) must serve this. Every extra 1% served from the cache is about 240 TB a day that does not come from the origin (your main storage).
 
 **Clickstream:**
 - 100M users × 200 events a day = **20 billion events a day**.
-- 20 × 10^9 ÷ 86,400 ≈ **230,000 events per second** on average, about **700,000 per second** at peak.
-- At about 1 KB each: **20 TB a day** into the lake, before compression.
-- Event Hubs capacity is sold in units with per-unit ingress limits (on the order of 1 MB per second or 1,000 events per second per throughput unit on Standard; check current limits). At peak, about 700 MB/s needs many units or a Premium or Dedicated tier, and **partitions** to match the number of parallel consumers.
+- 20 × 10^9 ÷ 86,400 ≈ **230,000 events per second** on average.
+- At peak it is about **700,000 per second**.
+- At about 1 KB each, that is **20 TB a day** into the lake, before compression.
+- Event Hubs capacity is sold in units, and each unit has a limit on incoming data. On Standard it is about 1 MB per second or 1,000 events per second per throughput unit (check current limits). At peak, about 700 MB/s needs many units, or a Premium or Dedicated tier. You also need enough **partitions** for the number of readers working in parallel.
 
 **Search:**
-- 100M users × 5 searches a day = **500 million queries a day**: about **5,800 QPS** on average, **20,000 QPS** at peak.
-- 900 million posts × about 2 KB indexed = **1.8 TB** of index. That's spread over several **partitions** (for size) and served by several **replicas** (for query throughput and availability).
+- 100M users × 5 searches a day = **500 million queries a day**.
+- That is about **5,800 QPS** (queries per second) on average, and **20,000 QPS** at peak.
+- 900 million posts × about 2 KB indexed = **1.8 TB** of index.
+- The index is split over several **partitions** (because of its size). Several **replicas** (copies) serve it, to handle more queries and stay available.
 
 ## Production war stories
 
-> **Production war story: the old video that went offline.** A lifecycle rule moved any rendition not **modified** for 90 days to Archive. Videos are never modified after transcoding, so every video older than 90 days went to Archive. A year later, Anushka's anniversary repost linked her first-ever video. It was in Archive: rehydration takes hours, and millions of people saw an error. Fix: tier by **last access time**, never archive served media, and keep a "pin hot" tag for creators' featured content.
+> **Production war story: the old video that went offline.** A lifecycle rule moved any rendition not **modified** for 90 days to Archive. Videos are never changed after transcoding. So every video older than 90 days went to Archive. A year later, Anushka's anniversary post linked her first ever video. It was in Archive. Bringing it back takes hours, and millions of people saw an error. Fix: choose the tier by **last access time**, never archive media that viewers can watch, and keep a "pin hot" tag for creators' featured content.
 
-> **Production war story: the reindex that emptied search.** To add a new field, an engineer deleted the live `posts` index and recreated it, planning to refill it "in a few minutes". Refilling 900 million documents took 40 minutes, during which every search returned nothing, during a Drop. Fix: build `posts-v4` alongside `posts-v3`, fill and verify it, then switch the app's active index setting. The old index stays for a day as a rollback.
+> **Production war story: the reindex that emptied search.** To add a new field, an engineer deleted the live `posts` index and created it again. They planned to refill it "in a few minutes". Refilling 900 million documents took 40 minutes. During that time, every search returned nothing, in the middle of a Drop. Fix: build `posts-v4` next to `posts-v3`, fill and check it, then change the app's active index setting. The old index stays for a day so you can go back.
 
-> **Production war story: the metro tunnel undercount.** The first Drop dashboard used a 10-second lateness tolerance. Phones in metro tunnels and on weak mobile data deliver events in bursts minutes later, so those events were dropped, and the live dashboard undercounted Drop sales by 6% compared with the next day's batch report. Finance didn't trust either number. Fix: measure the real lateness distribution, set the tolerance to cover 99.7% of events, label live numbers as provisional, and reconcile with batch.
+> **Production war story: the metro tunnel undercount.** The first Drop dashboard allowed events to be only 10 seconds late. Phones in metro tunnels and on weak mobile data send events in groups, minutes later. Those events were thrown away. The live dashboard showed 6% fewer Drop sales than the next day's batch report. Finance did not trust either number. Fix: measure how late events really are, set the tolerance to cover 99.7% of events, mark live numbers as "not final", and compare them with batch.
 
 ## Interview corner
 
 **Q: Why shouldn't users upload videos through your API servers?**
-A: The API becomes a bandwidth and memory bottleneck, uploads compete with normal requests, and you pay to move every byte twice. Issue a short-lived, narrowly scoped SAS and let the client upload directly to Blob Storage, in resumable chunks. See the [Tier 1 bank](#sd-interview-tier1).
+A: The API runs out of bandwidth and memory. Uploads compete with normal requests. And you pay to move every byte twice. Give a short-lived SAS with very limited access, and let the app upload directly to Blob Storage, in chunks that can be resumed. See the [Tier 1 bank](#sd-interview-tier1).
 
 **Q: How does an inverted index make search fast?**
-A: It maps each term to the list of documents that contain it, built once at indexing time with the same analyzer used for queries. A search looks up a few postings lists and scores the candidates with BM25, instead of scanning every document.
+A: It keeps, for each word, a list of the documents that contain it. It is built once at indexing time, with the same analyzer that searches use. A search reads a few of these lists and scores the matches with BM25. It does not read every document.
 
 **Q: How do you keep a search index consistent with the database?**
-A: You don't make it strongly consistent. Feed it from an outbox or change feed, make indexing idempotent (merge or upload by key, reading current state), design the UI for a few seconds of lag, and rebuild into a new index then switch, rather than editing the live one. More in the [Tier 2 bank](#sd-interview-tier2).
+A: You do not try to make them match at every instant. Feed the index from an outbox or change feed. Make indexing idempotent: merge or upload by key, after reading the current state. Design the screens to accept a few seconds of delay. To make big changes, build a new index and then switch. Do not edit the live one. More in the [Tier 2 bank](#sd-interview-tier2).
 
 **Q: Batch or stream for a live Drop dashboard?**
-A: Stream, counting by event time in tumbling windows with a watermark and an explicit late-data policy, writing to an idempotent sink. Keep the raw events in the lake and reconcile with a batch job afterwards.
+A: Stream. Count by event time, in tumbling windows, with a watermark and a clear rule for late data. Write to an idempotent sink. Keep the raw events in the lake and check the numbers later with a batch job.
 
 **Q: What does exactly-once mean in a streaming engine?**
-A: Usually that the engine's internal state isn't double-counted after a failure, thanks to checkpoints. End-to-end exactly-once also needs an idempotent or transactional sink. See the [Tier 3 bank](#sd-interview-tier3), and [Case study 5](#sd-case-video) for the full media pipeline.
+A: Usually it means the engine's own state is not counted twice after a failure, because of checkpoints. Exactly-once from start to end also needs an idempotent or transactional sink. See the [Tier 3 bank](#sd-interview-tier3), and [Case study 5](#sd-case-video) for the full media pipeline.
 
 ## Check your understanding
 
-1. The SAS is already scoped to one blob. Why does it still need to expire in minutes?
+1. The SAS is already limited to one blob. Why must it still expire in minutes?
 
 <details><summary>Answer</summary>
 
-It's a bearer token: anyone holding the URL can use it, and you can't revoke one user delegation SAS on its own. A short expiry is the revocation mechanism. Resumes ask for a fresh SAS.
+It is a bearer token: anyone who has the URL can use it. You cannot cancel one user delegation SAS on its own. A short life is how access ends. To resume, the app asks for a new SAS.
 
 </details>
 
@@ -999,15 +1077,15 @@ It's a bearer token: anyone holding the URL can use it, and you can't revoke one
 
 <details><summary>Answer</summary>
 
-Storage commits it happily. The blob is valid and the video is scrambled. Block order is decided only by the list, so the client must build it from the file's order, not from the order uploads finished.
+Storage accepts it without any error. The blob is valid, but the video is mixed up. Only the list decides the block order. So the app must build the list in the file's order, not in the order the uploads finished.
 
 </details>
 
-3. Posts are hard-deleted in SQL and the index is fed by a pull indexer with no deletion policy. What do users see?
+3. Posts are permanently deleted in SQL. The index is fed by a pull indexer with no deletion policy. What do users see?
 
 <details><summary>Answer</summary>
 
-Ghost results: deleted posts still appear in search and fail when tapped. Add a soft-delete column with a deletion-detection policy, or push deletes from the outbox.
+Deleted posts still appear in search, and they fail when tapped. Add a soft-delete column with a deletion-detection policy, or push deletes from the outbox.
 
 </details>
 
@@ -1015,7 +1093,7 @@ Ghost results: deleted posts still appear in search and fail when tapped. Add a 
 
 <details><summary>Answer</summary>
 
-Kappa-ish: one streaming path for live views, with every event captured to the lake. It needs a replayable history (Capture files, not just Event Hubs retention) and an estimate of how long a replay takes. Lambda only if the two paths truly need different engines.
+Mostly Kappa: one streaming path for live views, with every event also saved to the lake. It needs history you can replay (Capture files, not only Event Hubs retention) and an estimate of how long a replay takes. Choose Lambda only if the two paths really need different engines.
 
 </details>
 
@@ -1023,19 +1101,19 @@ Kappa-ish: one streaming path for live views, with every event captured to the l
 
 <details><summary>Answer</summary>
 
-Renditions are never modified after transcoding, so "90 days since modified" archives every old video, including the one that goes viral again. Last access follows what viewers actually do.
+Renditions are never changed after transcoding. So "90 days since modified" archives every old video, including one that becomes popular again. Last access follows what viewers actually do.
 
 </details>
 
 ## Key takeaways
 
-- **Bytes go to Storage, not through your API.** User delegation SAS, one blob, write only, minutes to live.
-- **Chunk everything big.** Block blobs make uploads resumable, parallel and atomic on commit.
-- **Process uploads by events**, idempotently, and serve only processed variants through the CDN.
-- **Tier and protect** storage deliberately, based on access, not modification.
-- **Search needs an inverted index**, analyzers and BM25, fed from your database by an outbox or change feed, and rebuilt side by side.
-- **Batch for completeness, stream for freshness.** Count by event time, set a watermark, and make outputs idempotent.
-- **Keep analytics off production.** Event Hubs, the lake, and replicas exist so dashboards can't break checkout.
+- **Bytes go to Storage, not through your API.** Use a user delegation SAS: one blob, write only, valid for minutes.
+- **Split everything big into chunks.** Block blobs make uploads resumable, parallel, and complete in one step on commit.
+- **Process uploads with events**, in an idempotent way, and serve only processed versions through the CDN.
+- **Choose tiers and protection** for storage carefully. Base tiers on access, not on changes.
+- **Search needs an inverted index**, analyzers and BM25. Feed it from your database with an outbox or change feed, and rebuild it next to the old one.
+- **Batch for complete results, stream for fresh results.** Count by event time, set a watermark, and make outputs idempotent.
+- **Keep analytics away from production.** Event Hubs, the lake and replicas exist so that dashboards cannot break checkout.
 
 ## Sources
 
