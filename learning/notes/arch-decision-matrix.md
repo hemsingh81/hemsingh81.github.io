@@ -7,103 +7,129 @@ summary: All 22 architecture patterns from the MelaPass story compared side by s
 
 ## In short
 
-It's 16:40 on a Thursday, twenty minutes before Sudhir's design review. Pournima has ten chapter tabs open and a sticky note saying "queue? cache? both?". "I want every trade-off on one sheet," she sighs. This page is that sheet.
+It is 16:40 on a Thursday. Sudhir's design review starts in twenty minutes. Pournima has ten chapter tabs open and a sticky note that says "queue? cache? both?". "I want every trade-off (what you gain and lose) on one sheet," she says. This page is that sheet.
 
-You've followed MelaPass from one App Service and one database to a two-region platform that sells out a festival in eleven minutes. Along the way you met 22 patterns. This page puts them all on one table so you can compare them quickly, the way you would before a design review or an interview.
+You have followed MelaPass from one App Service and one database to a platform in two regions that sells all festival tickets in eleven minutes. On the way, you met 22 patterns. This page puts them all in one table. You can compare them quickly, as you would before a design review or an interview.
 
-The ratings here are **judgement calls**, not measurements. They are relative to each other, and they come from what each chapter's "Trade-offs (Pros & Cons)" section says. Your own numbers will depend on your scale, your team and your traffic. Use the matrix to narrow a choice to two or three patterns, then read those chapters.
+The ratings here are **opinions based on experience**, not measurements. They compare the patterns with each other. They come from the "Trade-offs (Pros & Cons)" section of each chapter. Your own numbers will depend on your size, your team and your traffic. Use the matrix (comparison table) to choose two or three patterns. Then read those chapters.
 
 **You will learn:**
 
 - how all 22 patterns compare on scalability, complexity, cost, latency and team size;
 - the best Azure tools for each one, and when to use or avoid it;
 - how to go from a problem you have to the pattern that fixes it;
-- which patterns belong together and which ones fight each other;
-- the anti-patterns that catch beginners, and how to fix them.
+- which patterns belong together and which ones work against each other;
+- the anti-patterns (common bad designs) that beginners fall into, and how to fix them.
 
-> **In plain English:** a decision matrix doesn't make the decision for you. It stops you comparing a hammer with a recipe, and it reminds you what each choice will cost.
+> **In plain English:** a decision matrix does not make the decision for you. It stops you comparing two very different things, and it reminds you what each choice will cost.
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Pattern | A known way to solve a common problem |
+| Trade-off | What you gain and what you give up |
+| Scalability | How well the system can take more load |
+| Latency | How long a user waits for an answer |
+| Network hop | One more trip over the network |
+| Read model | A copy of data made only for fast reading |
+| Cache | A fast, temporary copy of data |
+| Queue | A line of messages or people waiting their turn |
+| Idempotent | Safe to repeat: twice gives the same result as once |
+| Compensation | An undo step for work already done |
+| Blast radius | How much else fails when one thing fails |
+| Stamp | A full copy of the platform for one region |
+| Anti-pattern | A common design that causes trouble |
 
 ## The master comparison table
 
-The matrix is split into two tables so it stays readable on a phone. The first gives the ratings. The second gives the best Azure tools and the "use it when" and "avoid it when" in one line each. The pattern names link to the exact section of the chapter that teaches it.
+The matrix is split into two tables, so you can still read it on a phone. The first table gives the ratings. The second gives the best Azure tools, and "use it when" and "avoid it when" in one line each. Each pattern name links to the exact section of the chapter that teaches it.
 
-**The everyday analogy:** a car comparison chart in a showroom, with economy, boot space and insurance side by side, so you can pick three to test-drive. Where the analogy breaks: a boot never changes size, but a pattern's ratings shift with your scale and team.
+**The everyday analogy:** a car comparison chart in a car showroom. It shows fuel use, luggage space and insurance side by side, so you can pick three cars to try. Where the analogy is not the same: luggage space never changes, but a pattern's ratings change with your size and team.
 
 **The key.**
 
 | Column | Low | Medium | High |
 |---|---|---|---|
-| **Scalability**: how much it helps the system carry more load | Little direct effect on load | Helps indirectly, or protects the system under load | It is one of the main ways the system grows |
-| **Complexity**: how hard it is to build, test and run | Configuration or a few lines of code | A new idea to learn and something new to watch | New skills, new ways to fail and ongoing care |
-| **Cost**: extra running cost compared with not using it | Close to nothing | One more paid service or some extra capacity | Significant always-on capacity or a duplicate system |
+| **Scalability**: how much it helps the system carry more load | Little direct effect on load | Helps in an indirect way, or protects the system under load | It is one of the main ways the system grows |
+| **Complexity**: how hard it is to build, test and run | Settings or a few lines of code | A new idea to learn and something new to watch | New skills, new ways to fail and ongoing care |
+| **Cost**: extra running cost compared with not using it | Close to nothing | One more paid service or some extra capacity | A lot of capacity that is always on, or a second copy of the system |
 
-**Latency impact** uses words instead: **Faster** (users get answers sooner), **Neutral**, **Small hit** (a local hop or a few milliseconds), **Bigger hit** (several network hops, or a deliberate wait) and **Mixed** (the user's answer is faster but some effects happen seconds later). Words in brackets qualify a rating.
+**Latency impact** uses words instead:
+
+- **Faster**: users get answers sooner.
+- **Neutral**: no real change.
+- **Small hit**: a short local trip or a few milliseconds more.
+- **Bigger hit**: several network trips, or a wait on purpose.
+- **Mixed**: the user's answer is faster, but some results happen seconds later.
+
+Words in brackets add a condition to a rating.
 
 ### Part 1: the ratings
 
 | Pattern | Scalability | Complexity | Cost | Latency impact | Team size it suits | Chapter |
 |---|---|---|---|---|---|---|
-| [Monolith and layered (N-tier)](#arch-monolith-layered/h-the-simple-concept) | Medium (scales as one unit) | Low | Low | Faster (in-process calls) | One small team, roughly 1–8 developers | [Ch 1](#arch-monolith-layered) |
-| [Microservices](#arch-microservices/h-the-simple-concept) | High | High | High | Bigger hit (every call is a network hop) | Several teams, roughly 8–10 developers or more | [Ch 2](#arch-microservices) |
+| [Monolith and layered (N-tier)](#arch-monolith-layered/h-the-simple-concept) | Medium (scales as one unit) | Low | Low | Faster (calls inside one process) | One small team, roughly 1–8 developers | [Ch 1](#arch-monolith-layered) |
+| [Microservices](#arch-microservices/h-the-simple-concept) | High | High | High | Bigger hit (every call is a network trip) | Several teams, roughly 8–10 developers or more | [Ch 2](#arch-microservices) |
 | [Event-driven architecture](#arch-event-driven/h-event-driven-architecture) | High | Medium | Medium | Mixed | Two or more teams | [Ch 3](#arch-event-driven) |
-| [Publish/subscribe](#arch-event-driven/h-publish-subscribe) | High | Medium | Low (at low volume) | Mixed (reactions arrive seconds later) | Any team with several consumers of one event | [Ch 3](#arch-event-driven) |
+| [Publish/subscribe](#arch-event-driven/h-publish-subscribe) | High | Medium | Low (at low use) | Mixed (reactions happen seconds later) | Any team with several receivers of one event | [Ch 3](#arch-event-driven) |
 | [Event sourcing](#arch-event-driven/h-event-sourcing) | Medium | High | Medium | Neutral (reads need a read model) | An experienced team with time to learn it | [Ch 3](#arch-event-driven) |
 | [Serverless](#arch-serverless/h-the-simple-concept) | High | Low (Medium with Durable Functions) | Low (spiky work); High (steady load) | Small hit (cold starts) | Any; small teams gain most | [Ch 4](#arch-serverless) |
-| [CQRS](#arch-cqrs/h-the-simple-concept) | High (for reads) | Medium | Medium | Faster reads, a second or two of lag | A team that can run and rebuild a read model | [Ch 5](#arch-cqrs) |
-| [API gateway](#arch-gateway-bff/h-api-gateway) | Medium | Medium | Medium (you pay for idle units) | Small hit (a few milliseconds) | Any team with more than one client or outside callers | [Ch 6](#arch-gateway-bff) |
-| [Backend for frontend (BFF)](#arch-gateway-bff/h-backend-for-frontend) | Medium | Medium | Low | Faster on phones (one round trip instead of many) | One team per kind of client app | [Ch 6](#arch-gateway-bff) |
+| [CQRS](#arch-cqrs/h-the-simple-concept) | High (for reads) | Medium | Medium | Faster reads, a second or two behind | A team that can run and rebuild a read model | [Ch 5](#arch-cqrs) |
+| [API gateway](#arch-gateway-bff/h-api-gateway) | Medium | Medium | Medium (you pay for units even when idle) | Small hit (a few milliseconds) | Any team with more than one client or outside callers | [Ch 6](#arch-gateway-bff) |
+| [Backend for frontend (BFF)](#arch-gateway-bff/h-backend-for-frontend) | Medium | Medium | Low | Faster on phones (one trip instead of many) | One team for each kind of client app | [Ch 6](#arch-gateway-bff) |
 | [Retry](#arch-resilience/h-retry) | Low | Low | Low | Small hit (waits between tries) | Any | [Ch 7](#arch-resilience) |
-| [Timeout](#arch-resilience/h-timeout) | Medium (frees stuck threads) | Low (Medium to plan across hops) | Low | Faster worst case | Any | [Ch 7](#arch-resilience) |
+| [Timeout](#arch-resilience/h-timeout) | Medium (frees stuck threads) | Low (Medium to plan across several calls) | Low | Faster in the worst case | Any | [Ch 7](#arch-resilience) |
 | [Circuit breaker](#arch-resilience/h-circuit-breaker) | Medium | Medium | Low | Faster during failures | Any | [Ch 7](#arch-resilience) |
-| [Bulkhead](#arch-resilience/h-bulkhead) | Medium | Medium | Low (in code); Medium (separate compute) | Neutral (protects everything else) | Any team with several dependencies | [Ch 7](#arch-resilience) |
-| [Sidecar](#arch-resilience/h-sidecar) | Low | Medium | Low | Small hit (a local hop) | Several services, often in several languages | [Ch 7](#arch-resilience) |
-| [Ambassador](#arch-resilience/h-ambassador) | Low | Low | Low | Small hit (a local hop) | Any team calling one awkward outside system | [Ch 7](#arch-resilience) |
-| [Saga](#arch-data-workflow-patterns/h-saga) | Medium | High | Low (at low volume) | Mixed (eventually consistent) | A team that can learn one workflow tool well | [Ch 8](#arch-data-workflow-patterns) |
-| [Transactional outbox](#arch-data-workflow-patterns/h-transactional-outbox) | Low | Low | Low | Small hit (milliseconds to seconds before publish) | Any | [Ch 8](#arch-data-workflow-patterns) |
-| [Cache-aside](#arch-data-workflow-patterns/h-cache-aside) | High (for reads) | Low | Medium | Faster (a miss is slower) | Any team that will watch its hit ratio | [Ch 8](#arch-data-workflow-patterns) |
+| [Bulkhead](#arch-resilience/h-bulkhead) | Medium | Medium | Low (in code); Medium (separate servers) | Neutral (protects everything else) | Any team that depends on several other systems | [Ch 7](#arch-resilience) |
+| [Sidecar](#arch-resilience/h-sidecar) | Low | Medium | Low | Small hit (a short local trip) | Several services, often in several programming languages | [Ch 7](#arch-resilience) |
+| [Ambassador](#arch-resilience/h-ambassador) | Low | Low | Low | Small hit (a short local trip) | Any team calling one difficult outside system | [Ch 7](#arch-resilience) |
+| [Saga](#arch-data-workflow-patterns/h-saga) | Medium | High | Low (at low use) | Mixed (eventually consistent) | A team that can learn one workflow tool well | [Ch 8](#arch-data-workflow-patterns) |
+| [Transactional outbox](#arch-data-workflow-patterns/h-transactional-outbox) | Low | Low | Low | Small hit (milliseconds to seconds before publishing) | Any | [Ch 8](#arch-data-workflow-patterns) |
+| [Cache-aside](#arch-data-workflow-patterns/h-cache-aside) | High (for reads) | Low | Medium | Faster (a miss is slower) | Any team that will watch its hit ratio (how often the cache has the data) | [Ch 8](#arch-data-workflow-patterns) |
 | [Claim check](#arch-data-workflow-patterns/h-claim-check) | Medium | Low | Low | Small hit (a second fetch) | Any | [Ch 8](#arch-data-workflow-patterns) |
-| [Strangler fig](#arch-change-scale-patterns/h-strangler-fig) | Low | Medium | Medium (both systems run for months) | Small hit (the façade hop) | Any team replacing a system that still earns money | [Ch 9](#arch-change-scale-patterns) |
-| [Queue-based load levelling](#arch-change-scale-patterns/h-queue-based-load-levelling) | High | Medium | Low | Bigger hit, by design (people wait their turn) | Any | [Ch 9](#arch-change-scale-patterns) |
-| [Deployment stamps](#arch-change-scale-patterns/h-deployment-stamps) | High | High | High | Faster for users far from the first region | A team with infrastructure as code and on-call per stamp | [Ch 9](#arch-change-scale-patterns) |
+| [Strangler fig](#arch-change-scale-patterns/h-strangler-fig) | Low | Medium | Medium (both systems run for months) | Small hit (the extra trip through the front layer) | Any team replacing a system that still earns money | [Ch 9](#arch-change-scale-patterns) |
+| [Queue-based load levelling](#arch-change-scale-patterns/h-queue-based-load-levelling) | High | Medium | Low | Bigger hit, on purpose (people wait their turn) | Any | [Ch 9](#arch-change-scale-patterns) |
+| [Deployment stamps](#arch-change-scale-patterns/h-deployment-stamps) | High | High | High | Faster for users far from the first region | A team with infrastructure as code and on-call people for each stamp | [Ch 9](#arch-change-scale-patterns) |
 
 ### Part 2: tools, and when to use or avoid each one
 
 | Pattern | Best Azure tools | Use it when | Avoid it when |
 |---|---|---|---|
-| **Monolith and layered** | Azure App Service, Azure SQL Database | You're starting out and don't know your boundaries yet | Several teams keep blocking each other, or one feature keeps crashing a critical one |
-| **Microservices** | Azure Container Apps (AKS later), Azure Container Registry, one database per service | Team or scaling pain is real and you can name the boundaries | The team is small, or most changes touch several services at once |
-| **Event-driven** | Service Bus, Event Grid, Event Hubs | One action has follow-up jobs nobody needs to wait for | The user needs the answer right now to carry on |
-| **Pub/sub** | Service Bus topics and subscriptions, with filters | One fact needs several independent reactions | Only one consumer will ever care: use a plain queue |
-| **Event sourcing** | Azure Cosmos DB for NoSQL with its change feed | The history is the business: money, seats, anything people dispute | The data is simple and nobody asks how it changed |
-| **Serverless** | Azure Functions on Flex Consumption, Durable Functions | Work is spiky, short or scheduled | The path is latency-critical and busy all day, like checkout |
-| **CQRS** | Azure Cosmos DB read model, Azure Managed Redis, a change-feed projector | Reads vastly outnumber writes and the reads hurt the writes | It's mostly simple CRUD screens with modest traffic |
+| **Monolith and layered** | Azure App Service, Azure SQL Database | You are just starting and do not know your boundaries yet | Several teams keep blocking each other, or one feature keeps crashing an important one |
+| **Microservices** | Azure Container Apps (AKS later), Azure Container Registry, one database for each service | The team or scaling problem is real and you can name the boundaries | The team is small, or most changes touch several services at once |
+| **Event-driven** | Service Bus, Event Grid, Event Hubs | One action has follow-up jobs that nobody needs to wait for | The user needs the answer right now to continue |
+| **Pub/sub** | Service Bus topics and subscriptions, with filters | One fact needs several separate reactions | Only one receiver will ever care: use a simple queue |
+| **Event sourcing** | Azure Cosmos DB for NoSQL with its change feed | The history is the business: money, seats, anything people argue about | The data is simple and nobody asks how it changed |
+| **Serverless** | Azure Functions on Flex Consumption, Durable Functions | Work comes in bursts, is short or runs on a timetable | The path must be very fast and is busy all day, like checkout |
+| **CQRS** | Azure Cosmos DB read model, Azure Managed Redis, a change-feed projector (builds the read copy) | There are far more reads than writes, and the reads slow the writes | It is mostly simple create, read, update and delete (CRUD) screens with modest traffic |
 | **API gateway** | Azure API Management (v2 tiers), Azure Front Door at the edge | You have several services, several clients or outside callers | You have one app and one API |
-| **BFF** | Azure Container Apps (`web-bff`, `mobile-bff`), Entra External ID | Different clients need different shapes of data | There's one client, or the BFF would only pass calls through |
-| **Retry** | `Microsoft.Extensions.Http.Resilience` (Polly v8), built-in Azure SDK retries | The fault is transient and the call is idempotent | The error is permanent, or the dependency is clearly down |
-| **Timeout** | Standard resilience handler, `CancellationToken`, API Management and Front Door timeouts | Always, on every network call | You'd set one huge timeout "to be safe" |
-| **Circuit breaker** | Standard resilience handler, Dapr resiliency policies | A remote dependency can be slow or down for minutes | The call is in-process, or traffic is too low for ratios to mean anything |
-| **Bulkhead** | Concurrency limiters, one `HttpClient` per dependency, separate container apps | Dependencies differ in reliability, or some work matters more | You're tiny, or compartments would be too small to absorb a normal spike |
-| **Sidecar** | Dapr on Azure Container Apps, extra containers in a container app | Several services need the same plumbing | You have one or two services in one language: a library is simpler |
-| **Ambassador** | A second container in the same container app (YARP or Envoy), Key Vault | You call an old or awkward system you can't change | The remote system has a good modern SDK |
-| **Saga** | Durable Functions as the orchestrator, Service Bus for choreography | One business action changes data in two or more services | All the data lives in one database: use a transaction |
-| **Transactional outbox** | Azure SQL Database outbox table, Service Bus duplicate detection | You save data and must tell others, and a lost message costs money | The message is nice to have, or a change feed already does the job |
-| **Cache-aside** | Azure Managed Redis | Data is read far more often than written, and a little staleness is fine | The data is money, permissions or live seat counts at decision time |
-| **Claim check** | Blob Storage, Event Grid `BlobCreated` events, user delegation SAS | A message would carry a file bigger than a few hundred KB | The payload is a few KB |
-| **Strangler fig** | Azure API Management or Front Door as the façade | An old system still earns money but is hard to change | It's small enough to rewrite and switch over safely in weeks |
-| **Queue-based load levelling** | Service Bus queue, KEDA scale rules on Container Apps, Azure Managed Redis for passes | Bursts are far bigger than a downstream part can take, and people can wait | Every request needs an instant answer, or the load is steady |
-| **Deployment stamps** | Azure Front Door, one resource group per stamp, Bicep with deployment stacks | Data residency, a hard limit or blast radius forces a second copy | One region, scaled out, still has plenty of room |
+| **BFF** | Azure Container Apps (`web-bff`, `mobile-bff`), Entra External ID | Different clients need data in different shapes | There is one client, or the BFF would only pass calls on |
+| **Retry** | `Microsoft.Extensions.Http.Resilience` (Polly v8), built-in Azure SDK retries | The fault is transient (short-lived) and the call is idempotent | The error is permanent, or the other system is clearly down |
+| **Timeout** | Standard resilience handler, `CancellationToken`, API Management and Front Door timeouts | Always, on every network call | You would set one very large timeout "to be safe" |
+| **Circuit breaker** | Standard resilience handler, Dapr resiliency policies | A remote system can be slow or down for minutes | The call is inside one process, or traffic is too low for failure percentages to mean anything |
+| **Bulkhead** | Concurrency limiters, one `HttpClient` for each dependency, separate container apps | Other systems differ in how reliable they are, or some work matters more | You are very small, or each part would be too small to take a normal jump in traffic |
+| **Sidecar** | Dapr on Azure Container Apps, extra containers in a container app | Several services need the same common code | You have one or two services in one language: a library is simpler |
+| **Ambassador** | A second container in the same container app (YARP or Envoy), Key Vault | You call an old or difficult system that you cannot change | The remote system has a good modern SDK |
+| **Saga** | Durable Functions as the orchestrator (controller), Service Bus for choreography (services react to each other) | One business action changes data in two or more services | All the data is in one database: use a transaction |
+| **Transactional outbox** | Azure SQL Database outbox table, Service Bus duplicate detection | You save data and must tell others, and a lost message costs money | The message is only nice to have, or a change feed already does the job |
+| **Cache-aside** | Azure Managed Redis | Data is read far more often than it is written, and slightly old data is fine | The data is money, permissions or live seat counts at the moment of a decision |
+| **Claim check** | Blob Storage, Event Grid `BlobCreated` events, user delegation SAS | A message would carry a file bigger than a few hundred KB | The message data is only a few KB |
+| **Strangler fig** | Azure API Management or Front Door as the façade (front layer) | An old system still earns money but is hard to change | It is small enough to rewrite and switch over safely in weeks |
+| **Queue-based load levelling** | Service Bus queue, KEDA scale rules on Container Apps, Azure Managed Redis for passes | Sudden bursts are much bigger than a later part can take, and people can wait | Every request needs an instant answer, or the load is steady |
+| **Deployment stamps** | Azure Front Door, one resource group for each stamp, Bicep with deployment stacks | Laws about where data is kept, a hard limit or blast radius force a second copy | One region, scaled out, still has plenty of room |
 
-> **Watch out!** Read the two tables together. A pattern rated "Low" on cost can still be expensive in **people**: a saga costs little on Flex Consumption, but every step needs a compensation and every consumer must be idempotent. Complexity is a cost too; it's just paid in salaries and 3 a.m. pages instead of on the Azure bill.
+> **Watch out!** Read the two tables together. A pattern rated "Low" on cost can still be expensive in **people**. A saga costs little on Flex Consumption. But every step needs a compensation, and every receiver must be idempotent. Complexity is a cost too. You pay it in salaries and 3 a.m. alerts, not on the Azure bill.
 
 ### Part 3: each pattern up close
 
-Tables give the verdict; these cards give the feel.
+The tables give the result. These cards give you a feeling for each one.
 
 #### Monolith and layered (N-tier)
 
 **The everyday analogy:** a corner shop with one till, where the owner knows every shelf.
 
-> **Boundary check:** it scales out behind a load balancer for a long time. It runs out on **people and blast radius**, not traffic.
+> **Boundary check:** it scales out behind a load balancer for a long time. It runs out of room because of **people and blast radius**, not traffic.
 
 **Edge cases and exceptions:**
 
@@ -112,97 +138,97 @@ Tables give the verdict; these cards give the feel.
 
 #### Microservices
 
-**The everyday analogy:** a food court. One burnt grill doesn't close the sushi stall.
+**The everyday analogy:** a food court. One burnt cooker does not close the sushi stall.
 
-> **Boundary check:** if most changes touch several services at once, you pay for independence and don't get it.
+> **Boundary check:** if most changes touch several services at once, you pay for independence but do not get it.
 
 **Edge cases and exceptions:**
 
 - A **shared database** turns services into a distributed monolith. Give every table one owner.
-- A screen that calls **five services in a row** is as slow as all five added up.
+- A screen that calls **five services one after another** is as slow as all five added together.
 
 #### Event-driven architecture
 
 **The everyday analogy:** the kitchen rail. The waiter pins the order and walks away.
 
-> **Boundary check:** it removes waiting, not work. "Did my card work?" stays a direct call.
+> **Boundary check:** it removes waiting, not work. "Did my card work?" is still a direct call.
 
 **Edge cases and exceptions:**
 
-- **Order:** reactions can finish in any order. Chain them (`TicketIssued` triggers the email) when order matters.
-- **The broker is unreachable** after the save: the event is lost without an outbox.
+- **Order:** reactions can finish in any order. When order matters, chain them (`TicketIssued` starts the email).
+- **The broker cannot be reached** after the save: without an outbox, the event is lost.
 
 #### Publish/subscribe
 
-**The everyday analogy:** a magazine, printed once, with a copy in every subscriber's letterbox.
+**The everyday analogy:** a magazine, printed once, with a copy in every subscriber's letter box.
 
-> **Boundary check:** it never tells the publisher who succeeded. "All four reactions done" is a saga.
+> **Boundary check:** it never tells the sender who succeeded. "All four reactions done" needs a saga.
 
 **Edge cases and exceptions:**
 
-- The **`$Default` rule** accepts everything; a filter added beside it changes nothing.
-- A **forgotten subscription** collects copies for ever. Give each one a time-to-live and an owner.
+- The **`$Default` rule** accepts everything. A filter added next to it changes nothing.
+- A **forgotten subscription** collects copies for ever. Give each one a time-to-live (expiry time) and an owner.
 
 #### Event sourcing
 
-**The everyday analogy:** a bank passbook: lines only added, the balance is their sum. Where the analogy breaks: the law can make you forget.
+**The everyday analogy:** a bank passbook. Lines are only added, and the balance is their total. Where the analogy is not the same: the law can force you to forget.
 
-> **Boundary check:** it pays off only where the history is the business. Elsewhere it triples the build effort.
+> **Boundary check:** it is worth it only where the history is the business. In other places it triples the work to build.
 
 **Edge cases and exceptions:**
 
-- **Erasure requests:** keep personal details outside events, or encrypt them per fan and discard the key.
-- **Formats are for ever:** a renamed field needs a new event version, never an edit to old events.
+- **Requests to delete personal data:** keep personal details outside events, or encrypt them for each fan and throw away the key.
+- **Formats are for ever:** a renamed field needs a new event version. Never edit old events.
 
 #### Serverless
 
-**The everyday analogy:** hiring a van by the hour: cheap for the odd move, dear if you drive it daily.
+**The everyday analogy:** hiring a van by the hour. It is cheap for a rare move, but expensive if you drive it every day.
 
-> **Boundary check:** "Low cost" holds for spiky, short or scheduled work, not for steady all-day load or a cold-start-sensitive checkout.
+> **Boundary check:** "Low cost" is true for work that comes in bursts, is short or runs on a timetable. It is not true for steady all-day load, or a checkout that a cold start would harm.
 
 **Edge cases and exceptions:**
 
-- **Scale-out floods:** functions can outrun the database behind them. Cap instances or add a queue.
-- **Long jobs:** Durable Functions checkpoints each step, which is why the 9,000 refunds survived restarts.
+- **Too many copies:** functions can send more than the database behind them can take. Limit the instances or add a queue.
+- **Long jobs:** Durable Functions saves its progress after each step. That is why the 9,000 refunds survived restarts.
 
 #### CQRS
 
-**The everyday analogy:** a specials board. Diners read the board, not the stock sheets.
+**The everyday analogy:** a specials board. Diners read the board, not the store-room lists.
 
-> **Boundary check:** it shields writes from reads, nothing more. Write contention stays, and reads lag a second or two.
+> **Boundary check:** it protects writes from reads, nothing more. Competition between writes stays, and reads are a second or two behind.
 
 **Edge cases and exceptions:**
 
 - **"My tickets"** straight after paying must come from the write side.
-- **Never decide from the copy:** the command re-checks price and seat.
+- **Never decide from the copy:** the command checks price and seat again.
 
 #### API gateway
 
-**The everyday analogy:** a festival's main gate: wristbands checked once, signposts to every area.
+**The everyday analogy:** a festival's main gate. It checks wristbands once and shows the way to every area.
 
-> **Boundary check:** it authenticates and routes. It doesn't authorise, and must never hold business rules.
+> **Boundary check:** it checks who you are and sends you to the right place. It does not decide what you may do, and it must never hold business rules.
 
 **Edge cases and exceptions:**
 
-- **IP-based limits behind Front Door** lump fans together. Limit by token subject or key.
-- **Services left public** let callers walk round the gate.
+- **Limits by IP address behind Front Door** group many fans together. Limit by the user in the token, or by key.
+- **Services left public** let callers go round the gate.
 
 #### Backend for frontend (BFF)
 
 **The everyday analogy:** a personal assistant who brings their director exactly one page.
 
-> **Boundary check:** it earns its hop only by combining, trimming or keeping tokens off the browser.
+> **Boundary check:** the extra trip is worth it only if it combines data, trims data or keeps tokens out of the browser.
 
 **Edge cases and exceptions:**
 
-- **A slow optional call:** return a partial response (`ticketsPending`) instead of waiting.
-- **Logic drift:** a rule copied into two BFFs soon disagrees. Push it into a service.
+- **A slow optional call:** return part of the answer (`ticketsPending`) instead of waiting.
+- **Rules drift apart:** a rule copied into two BFFs soon becomes different. Move it into a service.
 
 #### Retry
 
-**The everyday analogy:** redialling a busy line, with longer pauses, giving up after three tries.
+**The everyday analogy:** calling a busy number again, with longer pauses, and stopping after three tries.
 
-> **Boundary check:** for faults that fix themselves. Against overload, the retries **are** the overload.
+> **Boundary check:** it is for faults that fix themselves. When a system is overloaded, the retries **are** the overload.
 
 **Edge cases and exceptions:**
 
@@ -211,64 +237,64 @@ Tables give the verdict; these cards give the feel.
 
 #### Timeout
 
-**The everyday analogy:** "if the bus isn't here in ten minutes, I'll take a taxi."
+**The everyday analogy:** "if the bus is not here in ten minutes, I will take a taxi."
 
-> **Boundary check:** it stops **your** waiting, not the remote work. The outcome is then unknown.
+> **Boundary check:** it stops **your** waiting, not the work on the other side. So you do not know the result.
 
 **Edge cases and exceptions:**
 
-- **Inverted budgets:** an outer timeout shorter than the inner one leaves zombie work.
-- **Ignored `CancellationToken`:** the timeout fires but the thread stays busy.
+- **Time limits the wrong way round:** an outer timeout shorter than the inner one leaves work running that nobody waits for.
+- **Ignored `CancellationToken`:** the timeout fires, but the thread stays busy.
 
 #### Circuit breaker
 
-**The everyday analogy:** a fuse box that trips before the wiring burns.
+**The everyday analogy:** a fuse box that switches off before the wires burn.
 
-> **Boundary check:** it needs enough traffic for a failure ratio to mean something.
+> **Boundary check:** it needs enough traffic for a failure percentage to mean something.
 
 **Edge cases and exceptions:**
 
-- **Many replicas** each see a share of calls, so their breakers open at different moments.
-- **One breaker per partner** trips healthy endpoints with the sick one.
+- **Many copies of the app** each see only some calls, so their breakers open at different times.
+- **One breaker for a whole partner** also blocks the healthy endpoints along with the broken one.
 
 #### Bulkhead
 
-**The everyday analogy:** a ship's watertight compartments. One hold floods; the ship floats.
+**The everyday analogy:** watertight rooms in a ship. One room floods, but the ship stays on the water.
 
-> **Boundary check:** each compartment must still absorb a normal spike, or you reject good traffic.
+> **Boundary check:** each part must still be able to take a normal jump in traffic. If not, you reject good requests.
 
 **Edge cases and exceptions:**
 
-- **A hidden shared pool** (one database, one connection pool) defeats separate limits.
-- **Idle reserves:** size compartments from real peaks.
+- **A hidden shared pool** (one database, one connection pool) makes separate limits useless.
+- **Unused spare capacity:** set the size of each part from real peak traffic.
 
 #### Sidecar
 
-**The everyday analogy:** a motorbike sidecar that carries the luggage everywhere the bike goes.
+**The everyday analogy:** a motorbike sidecar that carries the luggage wherever the bike goes.
 
-> **Boundary check:** for one or two .NET services, a library is simpler and has no extra hop.
+> **Boundary check:** for one or two .NET services, a library is simpler and has no extra trip.
 
 **Edge cases and exceptions:**
 
-- **Start-up order:** the app can call before its sidecar is ready. Wait for readiness.
-- **Upgrades reach every service at once.** Roll them out like a release.
+- **Start-up order:** the app can call before its sidecar is ready. Wait until it is ready.
+- **Upgrades reach every service at once.** Release them step by step, like any release.
 
 #### Ambassador
 
-**The everyday analogy:** an interpreter who knows one difficult client's quirks.
+**The everyday analogy:** a translator who knows the strange habits of one difficult client.
 
-> **Boundary check:** for one awkward system you can't change. A good modern SDK makes it an extra hop.
+> **Boundary check:** it is for one difficult system that you cannot change. With a good modern SDK, it is only an extra trip.
 
 **Edge cases and exceptions:**
 
 - It now **holds the old system's secrets**: keep them in Key Vault.
-- **App and ambassador both retrying** is a small retry storm.
+- **If the app and the ambassador both retry**, you get a small retry storm (many repeated calls).
 
 #### Saga
 
-**The everyday analogy:** booking a holiday; if the car falls through, cancel the hotel and flight. Where the analogy breaks: a sent email can't be unsent; compensation isn't rewind.
+**The everyday analogy:** booking a holiday. If the car booking fails, you cancel the hotel and flight. Where the analogy is not the same: you cannot take back a sent email. An undo step does not turn back time.
 
-> **Boundary check:** eventual consistency, not isolation: others briefly see a doomed hold.
+> **Boundary check:** data becomes correct over time, but steps are not hidden from others. Others may see, for a short time, a seat hold that will fail.
 
 **Edge cases and exceptions:**
 
@@ -277,146 +303,151 @@ Tables give the verdict; these cards give the feel.
 
 #### Transactional outbox
 
-**The everyday analogy:** an out-tray on your desk, filled as you update the file, collected later.
+**The everyday analogy:** a tray for outgoing letters on your desk. You fill it while you update the file, and someone collects it later.
 
 > **Boundary check:** it sends **at least once**, not exactly once.
 
 **Edge cases and exceptions:**
 
-- **The relay crashes before marking a row sent** and sends it again. Consumers absorb it.
-- **Sent rows pile up** without a clean-up job.
+- **The relay (sender) crashes before it marks a row as sent**, and then sends it again. Receivers must handle this safely.
+- **Sent rows pile up** if there is no clean-up job.
 
 #### Cache-aside
 
-**The everyday analogy:** the Wi-Fi password on a sticky note. Check the note; ask only when it's missing.
+**The everyday analogy:** the Wi-Fi password on a sticky note. Check the note first. Ask only when it is not there.
 
-> **Boundary check:** only for data that may be a little old; never money or seats at the moment of sale.
+> **Boundary check:** only for data that may be a little old. Never use it for money or seats at the moment of sale.
 
 **Edge cases and exceptions:**
 
-- **Stampede:** a hot key expires and everyone hits the database. Let one caller rebuild it.
-- **Cache "not found" briefly**, or requests for a deleted event bypass the cache every time.
+- **Stampede:** a popular item expires and everyone hits the database. Let one caller rebuild it.
+- **Cache "not found" for a short time.** If not, requests for a deleted event skip the cache every time.
 
 #### Claim check
 
-**The everyday analogy:** a cloakroom ticket instead of the coat.
+**The everyday analogy:** a cloakroom ticket instead of carrying the coat.
 
-> **Boundary check:** a second fetch and store to secure; pointless for a few KB.
+> **Boundary check:** you get a second fetch and a second store to protect. It is pointless for a few KB.
 
 **Edge cases and exceptions:**
 
-- **The coat goes missing:** a lifecycle rule deletes the blob before a slow consumer reads it.
-- **A short-lived SAS expires** while the message waits. Let the consumer use its own identity.
+- **The coat goes missing:** a lifecycle rule (automatic delete rule) removes the file before a slow receiver reads it.
+- **A short-life SAS (temporary access link) expires** while the message waits. Let the receiver use its own identity.
 
 #### Strangler fig
 
-**The everyday analogy:** renovating room by room while you still live in the house.
+**The everyday analogy:** repairing a house room by room while you still live in it.
 
-> **Boundary check:** you pay to run old and new side by side for months.
+> **Boundary check:** you pay to run the old and new systems side by side for months.
 
 **Edge cases and exceptions:**
 
-- **Shared tables** freeze both sides. Move each route's data with the route.
-- **The last 10%** of routes are the oddest. Budget for them.
+- **Shared tables** stop both sides from changing. Move each route's data with the route.
+- **The last 10%** of routes are the strangest. Plan time and money for them.
 
 #### Queue-based load levelling
 
-**The everyday analogy:** a theme-park queue. The ride runs at its safe pace, however long the line.
+**The everyday analogy:** a queue at a theme park. The ride runs at its safe speed, however long the line is.
 
-> **Boundary check:** it trades waiting for survival; with steady load, it only adds delay.
+> **Boundary check:** you accept waiting so the system survives. With steady load, it only adds delay.
 
 **Edge cases and exceptions:**
 
-- **Fans who leave:** expire their passes, or the line serves ghosts.
-- **Silent growth:** alert on the oldest item's age, not only the count.
+- **Fans who leave:** make their passes expire, or the line serves people who are not there.
+- **Quiet growth:** set an alert on the age of the oldest item, not only the count.
 
 #### Deployment stamps
 
-**The everyday analogy:** a second restaurant branch from the same blueprint.
+**The everyday analogy:** a second restaurant branch built from the same plan.
 
 > **Boundary check:** you run everything twice. If one scaled-out region still has room, wait.
 
 **Edge cases and exceptions:**
 
-- **Global data** such as fan accounts may span stamps. Decide what is shared first.
-- **Hand-built stamps drift**, as the 11 hard-coded names in [Anti-patterns to avoid](#arch-decision-matrix/h-anti-patterns-to-avoid) showed.
+- **Global data**, such as fan accounts, may be needed in several stamps. Decide what is shared first.
+- **Stamps built by hand become different** from each other. The 11 hard-coded names in [Anti-patterns to avoid](#arch-decision-matrix/h-anti-patterns-to-avoid) showed this.
 
 ## How to read the ratings
 
-Four honest notes before you trust any cell in that table.
+Read these four honest notes before you trust any cell in that table.
 
-**1. Ratings are relative, not absolute.** "High complexity" for deployment stamps means "harder than a cache", not "too hard for you". Every rating compares the 22 patterns with each other, at roughly MelaPass's size.
+**1. Ratings are relative, not absolute.** "High complexity" for deployment stamps means "harder than a cache". It does not mean "too hard for you". Every rating compares the 22 patterns with each other, at roughly MelaPass's size.
 
-**2. Cost depends on scale.** Serverless is the clearest example. At MelaPass, ticket PDFs burst for ten minutes and then sit idle, so scale to zero saves real money. A job that runs flat out all day pays per use for something that is always in use, and an always-on container is often cheaper. The same goes the other way: API Management units and Premium Service Bus namespaces cost the same on a quiet Tuesday as on drop day, because **you pay for idle capacity**. No prices appear in this track for that reason; check the Azure pricing calculator with your own numbers.
+**2. Cost depends on scale.** Serverless is the clearest example.
 
-**3. "Scalability" means "helps you carry load", not "is good".** Retry is rated Low because it doesn't help you carry more load; it can even add load during an incident. That doesn't make it a bad pattern. It makes it a reliability pattern, not a scaling one.
+- At MelaPass, ticket PDF work is very busy for ten minutes and then does nothing. Scaling to zero saves real money.
+- A job that runs at full speed all day pays for each use of something that is always in use. A container that is always on is often cheaper.
 
-**4. Latency cuts both ways.** Queue-based load levelling has a **Bigger hit** on purpose: fans wait in line. But the [year-two Diwali on the Common drop in Chapter 9](#arch-change-scale-patterns/h-queue-based-load-levelling) sold out with almost no errors, which no fan would trade for a faster error page. CQRS makes reads faster but lets the screen fall a second or two behind. Always ask "faster for whom, and slower for whom?"
+The opposite is also true. API Management units and Premium Service Bus namespaces cost the same on a quiet Tuesday as on drop day, because **you pay for idle capacity** (space you are not using). That is why this track shows no prices. Check the Azure pricing calculator with your own numbers.
 
-**The everyday analogy:** hotel stars. Three stars in a village and in central London are different hotels. Each cell is a fair label within these 22 patterns, never a measurement.
+**3. "Scalability" means "helps you carry load", not "is good".** Retry is rated Low because it does not help you carry more load. It can even add load during an incident. That does not make it a bad pattern. It makes it a reliability pattern, not a scaling one.
+
+**4. Latency works both ways.** Queue-based load levelling has a **Bigger hit** on purpose: fans wait in line. But the [year-two Diwali on the Common drop in Chapter 9](#arch-change-scale-patterns/h-queue-based-load-levelling) sold all tickets with almost no errors. No fan would prefer a faster error page. CQRS makes reads faster but lets the screen be a second or two behind. Always ask "faster for whom, and slower for whom?"
+
+**The everyday analogy:** hotel stars. A three-star hotel in a village and one in central London are very different. Each cell is a fair label among these 22 patterns, never a measurement.
 
 #### One pattern, rated at two scales
 
-| Serverless for... | Ticket PDFs | An all-day price sync (hypothetical) |
+| Serverless for... | Ticket PDFs | An all-day price sync (imagined example) |
 |---|---|---|
-| Load shape | Ten-minute bursts, then idle | Busy all day |
-| Pay-per-use billing | Pays only for the burst | Pays per use for something always in use |
-| Honest cost rating | Low | Probably higher than one always-on container |
+| Load shape | Ten-minute bursts, then nothing | Busy all day |
+| Pay-per-use billing | Pays only for the burst | Pays for each use of something that is always in use |
+| Honest cost rating | Low | Probably higher than one container that is always on |
 
-Same row, opposite answers: that's why the cell reads "Low (spiky work); High (steady load)".
+Same row, opposite answers. That is why the cell says "Low (spiky work); High (steady load)".
 
-> **Boundary check:** the ratings assume MelaPass's size: a few teams, spiky UK traffic. At ten times the scale, or with one team of three, re-derive them.
+> **Boundary check:** the ratings assume MelaPass's size: a few teams, and UK traffic with sudden jumps. At ten times the size, or with one team of three, work them out again.
 
 **Edge cases and exceptions:**
 
-- **Cost in people:** a Low-cost saga still needs a compensation per step.
-- **Ratings interact:** cache-aside cuts database load but adds a Medium-cost Redis. Judge the pair.
+- **Cost in people:** a Low-cost saga still needs a compensation for each step.
+- **Ratings affect each other:** cache-aside reduces database load but adds a Redis with Medium cost. Judge the two together.
 
 > **Mini-challenge:** Milind reads "Serverless: Cost Low" and asks to move checkout to Azure Functions to save money. Using only the two tables, what do you say?
 
 <details><summary>Answer</summary>
 
-Low is for **spiky** work; checkout is busy for the whole drop. Part 2 says to avoid serverless on a latency-critical, always-busy path, and the clash table warns about cold starts at checkout. Keep checkout on Container Apps with minimum replicas.
+"Low" is for work that comes in **bursts**. Checkout is busy for the whole drop. Part 2 says to avoid serverless on a path that must be very fast and is always busy. The clash table also warns about cold starts at checkout. Keep checkout on Container Apps with a minimum number of replicas (copies).
 
 </details>
 
-> **Interview tip:** when you present a matrix like this, say "these are judgement calls" before anyone else does. Then explain one rating in depth, with the trade-off behind it. That shows you know the matrix is a summary of reasoning, not a replacement for it.
+> **Interview tip:** when you present a matrix like this, say "these are opinions based on experience" before anyone else does. Then explain one rating in detail, with its trade-off. This shows you know the matrix is a summary of reasons, not a replacement for thinking.
 
 ## Pick a pattern from your problem
 
-Most people don't arrive at a pattern by name. They arrive with a pain. Find the row that sounds like your pain, then read the chapter.
+Most people do not come to a pattern by its name. They come with a problem. Find the row that sounds like your problem, then read the chapter.
 
-**The everyday analogy:** a pharmacist's counter: describe the symptom, get a remedy or a referral.
+**The everyday analogy:** a chemist's counter. You describe what is wrong, and you get a medicine or advice on where to go.
 
 | The problem you have | Reach for | What happened at MelaPass | Chapter |
 |---|---|---|---|
 | A new product, a small team and no idea where the boundaries are | Layered monolith, kept modular | Ganesh launched in six weeks | [Ch 1](#arch-monolith-layered) |
-| One leaky feature crashes the critical path | Microservices, or at least a separate worker | The ticket-PDF leak restarted checkout | [Ch 2](#arch-microservices) |
-| Many developers queue to deploy one app | Microservices, after a modular monolith | A one-line email fix waited five days | [Ch 2](#arch-microservices) |
-| Checkout waits for jobs the fan doesn't care about | Event-driven architecture | Loyalty and analytics calls slowed checkout | [Ch 3](#arch-event-driven) |
-| One fact needs several independent reactions | Pub/sub | `OrderPlaced` goes to tickets, email, loyalty and analytics | [Ch 3](#arch-event-driven) |
-| "Who held this seat, and when?" has no answer | Event sourcing | The seat ledger in `seat-events` | [Ch 3](#arch-event-driven) |
-| A huge stream of clicks floods the database | Event-driven, with a streaming service | Clickstream moved to Event Hubs | [Ch 3](#arch-event-driven) |
-| Jobs that are spiky, short or run on a timer | Serverless | Ticket PDFs and nightly payouts | [Ch 4](#arch-serverless) |
-| A long workflow must survive crashes and restarts | Serverless, with Durable Functions | 9,000 refunds after a cancelled show | [Ch 4](#arch-serverless) |
-| Reads swamp writes during spikes | CQRS plus cache-aside | 50,000 event-page views a minute | [Ch 5](#arch-cqrs) |
-| Every client calls every service, each with its own security | API gateway | Scanners in a retry loop nearly took down a sale | [Ch 6](#arch-gateway-bff) |
-| Phones download big responses and make many calls per screen | BFF | The mobile event home went from six calls to one | [Ch 6](#arch-gateway-bff) |
-| Calls fail now and then, and work a moment later | Retry, with backoff, jitter and an idempotency key | Brief blips from the card payment partner | [Ch 7](#arch-resilience) |
-| Calls to a slow partner hang and hold threads | Timeout | The default 100-second `HttpClient` wait | [Ch 7](#arch-resilience) |
-| A dependency is down, and calling it makes things worse | Circuit breaker | The Riverside T20 final drop | [Ch 7](#arch-resilience) |
-| One slow dependency starves everything else | Bulkhead | Payment calls hogged shared connections, so the event page spun too | [Ch 7](#arch-resilience) |
-| Every service copies the same plumbing code | Sidecar (Dapr) | Messaging and secrets code, slightly different everywhere | [Ch 7](#arch-resilience) |
-| An old outside system needs fragile, special handling | Ambassador | The venue box-office system | [Ch 7](#arch-resilience) |
-| One business action spans several services | Saga | Hold seat, take payment, issue ticket | [Ch 8](#arch-data-workflow-patterns) |
+| One leaking feature crashes the most important path | Microservices, or at least a separate worker | The ticket-PDF leak restarted checkout | [Ch 2](#arch-microservices) |
+| Many developers wait in line to deploy one app | Microservices, after a modular monolith | A one-line email fix waited five days | [Ch 2](#arch-microservices) |
+| Checkout waits for jobs the fan does not care about | Event-driven architecture | Loyalty and analytics calls slowed checkout | [Ch 3](#arch-event-driven) |
+| One fact needs several separate reactions | Pub/sub | `OrderPlaced` goes to tickets, email, loyalty and analytics | [Ch 3](#arch-event-driven) |
+| Nobody can answer "Who held this seat, and when?" | Event sourcing | The seat ledger in `seat-events` | [Ch 3](#arch-event-driven) |
+| A very large stream of clicks floods the database | Event-driven, with a streaming service | Clickstream moved to Event Hubs | [Ch 3](#arch-event-driven) |
+| Jobs that come in bursts, are short or run on a timer | Serverless | Ticket PDFs and nightly payments to venues | [Ch 4](#arch-serverless) |
+| A long series of steps must survive crashes and restarts | Serverless, with Durable Functions | 9,000 refunds after a cancelled show | [Ch 4](#arch-serverless) |
+| Reads are far more than writes during jumps in traffic | CQRS plus cache-aside | 50,000 event-page views a minute | [Ch 5](#arch-cqrs) |
+| Every client calls every service, and each has its own security | API gateway | Scanners stuck repeating calls nearly stopped a sale | [Ch 6](#arch-gateway-bff) |
+| Phones download big responses and make many calls for each screen | BFF | The mobile event home screen went from six calls to one | [Ch 6](#arch-gateway-bff) |
+| Calls fail sometimes, and work a moment later | Retry, with backoff (longer waits), jitter (random delay) and an idempotency key | Short problems at the card payment partner | [Ch 7](#arch-resilience) |
+| Calls to a slow partner hang and keep threads busy | Timeout | The default 100-second `HttpClient` wait | [Ch 7](#arch-resilience) |
+| Another system is down, and calling it makes things worse | Circuit breaker | The Riverside T20 final drop | [Ch 7](#arch-resilience) |
+| One slow system takes all the resources from everything else | Bulkhead | Payment calls used up shared connections, so the event page stopped loading too | [Ch 7](#arch-resilience) |
+| Every service copies the same common code | Sidecar (Dapr) | Messaging and secrets code, a little different everywhere | [Ch 7](#arch-resilience) |
+| An old outside system needs special code that breaks easily | Ambassador | The venue box-office system | [Ch 7](#arch-resilience) |
+| One business action goes across several services | Saga | Hold seat, take payment, issue ticket | [Ch 8](#arch-data-workflow-patterns) |
 | Data is saved but the message about it gets lost | Transactional outbox | A fan paid and got no ticket | [Ch 8](#arch-data-workflow-patterns) |
-| The same rarely-changing data is read thousands of times | Cache-aside | Event, venue and artist details | [Ch 8](#arch-data-workflow-patterns) |
+| The same data, which rarely changes, is read thousands of times | Cache-aside | Event, venue and artist details | [Ch 8](#arch-data-workflow-patterns) |
 | A message is too big for the broker | Claim check | 14 MB seat-map files | [Ch 8](#arch-data-workflow-patterns) |
-| An old system must go, but a big-bang rewrite is too risky | Strangler fig | The last monolith routes, moved one by one | [Ch 9](#arch-change-scale-patterns) |
-| The crowd is bigger than the door, for a few minutes | Queue-based load levelling | The virtual waiting room | [Ch 9](#arch-change-scale-patterns) |
-| Customers in another region, a hard limit or too big a blast radius | Deployment stamps | The West Europe stamp | [Ch 9](#arch-change-scale-patterns) |
+| An old system must go, but rewriting it all at once is too risky | Strangler fig | The last monolith routes, moved one by one | [Ch 9](#arch-change-scale-patterns) |
+| For a few minutes, the crowd is too big for the door | Queue-based load levelling | The virtual waiting room | [Ch 9](#arch-change-scale-patterns) |
+| Customers in another region, a hard limit, or one failure hurts too much | Deployment stamps | The West Europe stamp | [Ch 9](#arch-change-scale-patterns) |
 
-If you'd rather follow questions than scan a table, this flowchart covers the most common starting points. It asks one question: what hurts most right now?
+If you prefer to follow questions instead of reading a table, this flowchart covers the most common starting points. It asks one question: what hurts most right now?
 
 ```mermaid
 flowchart TB
@@ -447,117 +478,117 @@ flowchart TB
   start -->|"a region or blast-radius limit"| stamps
 ```
 
-> **Aha!** Notice that "a dependency misbehaves" splits in two. Retry is for the blip that fixes itself in a second. A circuit breaker is for the outage that won't. Using a retry on a dead partner is how one problem becomes 27 calls.
+> **Aha!** Notice that "a dependency misbehaves" (another system you rely on has trouble) splits in two. Retry is for a short problem that fixes itself in a second. A circuit breaker is for an outage that will not fix itself quickly. Using a retry on a dead partner is how one problem becomes 27 calls.
 
 #### One pain, walked through the table
 
 Organisers want a live sales dashboard, refreshed every five seconds, for about 40 staff (illustrative).
 
-1. **Name the pain:** a slow query on the booking database. It sounds like "reads swamp writes".
+1. **Name the problem:** a slow query on the booking database. It sounds like "reads are far more than writes".
 2. **Measure it:** 40 viewers every 5 seconds is 8 queries a second. The query is slow because it adds up every sold seat each time.
-3. **Pick the smallest fix:** a summary table updated in the same transaction as each sale (simple CQRS). No new store, no lag.
-4. **Note the trigger for more:** thousands of viewers would justify a separate read model.
+3. **Pick the smallest fix:** a summary table, updated in the same transaction as each sale (simple CQRS). No new store, no delay.
+4. **Note when to do more:** thousands of viewers would be a good reason for a separate read model.
 
-The table chose the family; the numbers chose the size.
+The table chose the type of pattern. The numbers chose how big to make it.
 
-> **Boundary check:** the table maps a symptom to its usual cure, not to its cause. A memory leak looks like "we need to scale"; a missing index looks like "we need CQRS". Profile first.
+> **Boundary check:** the table links a symptom (sign of trouble) to its usual cure, not to its cause. A memory leak looks like "we need to scale". A missing index looks like "we need CQRS". Profile (measure where time goes) first.
 
 **Edge cases and exceptions:**
 
-- **Two pains at once:** fix the one losing money before the one losing patience.
-- **Some pains are a missing safeguard**, not a missing pattern.
+- **Two problems at once:** first fix the one that is losing money, then the one that only annoys people.
+- **Some problems are a missing safety check**, not a missing pattern.
 
 > **Mini-challenge:** during a drop, some fans get two confirmation emails for one order. Milind asks, "Which row fixes this?"
 
 <details><summary>Answer</summary>
 
-None. Service Bus delivers at least once, so a `notify-worker` that restarts before completing a message gets it again. The fix is an **idempotent consumer** (record the order ID with each email and skip repeats), anti-pattern 6's fix, not a new pattern.
+None. Service Bus delivers at least once. So if `notify-worker` restarts before it finishes a message, it gets the message again. The fix is an **idempotent consumer** (save the order ID with each email and skip repeats). This is the fix for anti-pattern 6, not a new pattern.
 
 </details>
 
 ## Patterns that work together and patterns that clash
 
-Patterns are rarely used alone. Some pairs are so common they're almost one pattern. Others look sensible on their own and hurt badly together.
+Patterns are rarely used alone. Some pairs are so common that they are almost one pattern. Others look sensible alone and do serious harm together.
 
-**The everyday analogy:** salt in the stock is good, salt in the sauce is good, and both together ruin the dish. Two good patterns can double one thing: retries, copies or misplaced logic. Where the analogy breaks: you taste salt at once; clashes hide until drop day.
+**The everyday analogy:** salt in the soup is good, and salt in the sauce is good, but both together can spoil the meal. Two good patterns can double one thing: retries, copies or rules in the wrong place. Where the analogy is not the same: you taste salt at once. Clashes stay hidden until drop day.
 
 ### Combinations that work
 
 | Combination | Why they belong together | At MelaPass |
 |---|---|---|
-| **Saga + transactional outbox + idempotent consumers** | The saga needs every step's message to arrive. The outbox makes sure it's sent; idempotent consumers make "sent twice" harmless | The booking saga publishes `OrderPlaced` through the `Outbox` table in `sqldb-booking`, with duplicate detection on the `orders` topic and an inbox in each consumer |
-| **API gateway + BFF** | The gateway handles who, how often and which version for everyone. Each BFF shapes data for one kind of screen | API Management in front of `web-bff` and `mobile-bff`; scanners use the "Venue Partners" API directly |
-| **CQRS + event sourcing** | Events are the perfect source for read models, and an event store needs read models because folding events on every page view is slow | `seat-events` in Cosmos DB feeds the `event-page-view` read model through the change feed |
-| **CQRS + cache-aside** | The read model makes reads cheap; a cache in front makes the hottest ones nearly free | Redis in front of `event-page-view` during drops |
-| **Retry inside a circuit breaker, inside a timeout** | Retry handles blips; the breaker stops retrying once failure is clearly not a blip; the timeout caps the whole thing | `payments-api`: 2 s per attempt, 2 retries, 6 s total, and a breaker that opens when failures pile up |
-| **Pub/sub + competing consumers** | Each subscription gets its own copy; several replicas share each subscription's work | `tickets-worker` replicas scale on their subscription's backlog |
-| **Queue-based load levelling + cache-aside** | The queue protects booking; the cache protects the database from everyone refreshing while they wait | The waiting room keeps admission passes and "now serving" in Redis |
-| **Strangler fig + API gateway** | The gateway is the natural façade that moves routes one at a time | API Management sent `/payouts/*`, `/vouchers/*`, `/account/*` and `/venues/*` to their new homes |
-| **Serverless + claim check** | A new file triggers a function; only the file's address travels as a message | Seat-map uploads raise Event Grid events, and a function makes phone tiles |
-| **Sidecar + bulkhead and breaker policies** | The sidecar applies the same resilience policies to every app, written once | Dapr resiliency policies on Container Apps |
+| **Saga + transactional outbox + idempotent consumers** | The saga needs the message of every step to arrive. The outbox makes sure it is sent. Idempotent consumers make "sent twice" harmless | The booking saga publishes `OrderPlaced` through the `Outbox` table in `sqldb-booking`. There is duplicate detection on the `orders` topic and an inbox (list of handled messages) in each consumer |
+| **API gateway + BFF** | For everyone, the gateway controls who, how often and which version. Each BFF shapes data for one kind of screen | API Management is in front of `web-bff` and `mobile-bff`. Scanners use the "Venue Partners" API directly |
+| **CQRS + event sourcing** | Events are a very good source for read models. An event store needs read models, because adding up all events on every page view is slow | `seat-events` in Cosmos DB feeds the `event-page-view` read model through the change feed |
+| **CQRS + cache-aside** | The read model makes reads cheap. A cache in front makes the most popular reads almost free | Redis sits in front of `event-page-view` during drops |
+| **Retry inside a circuit breaker, inside a timeout** | Retry handles short problems. The breaker stops retrying when the failure is clearly not short. The timeout limits the total time | `payments-api`: 2 s for each attempt, 2 retries, 6 s in total, and a breaker that opens when failures build up |
+| **Pub/sub + competing consumers** | Each subscription gets its own copy. Several replicas share the work of each subscription | `tickets-worker` replicas increase when their subscription has many waiting messages |
+| **Queue-based load levelling + cache-aside** | The queue protects booking. The cache protects the database from everyone refreshing while they wait | The waiting room keeps entry passes and "now serving" in Redis |
+| **Strangler fig + API gateway** | The gateway is a natural front layer that can move routes one at a time | API Management sent `/payouts/*`, `/vouchers/*`, `/account/*` and `/venues/*` to their new homes |
+| **Serverless + claim check** | A new file starts a function. Only the file's address travels as a message | Seat-map uploads raise Event Grid events, and a function makes small images for phones |
+| **Sidecar + bulkhead and breaker policies** | The sidecar applies the same safety rules to every app, and you write them once | Dapr resiliency policies on Container Apps |
 
 ### Combinations that clash
 
 | Clash | Why it hurts | The fix |
 |---|---|---|
-| **Retries at every layer** | Three layers retrying three times each turns one failing call into 27, aimed at a partner that is already struggling | Pick one retry owner per call, inside a total time budget; the others only time out |
-| **Event sourcing for simple CRUD** | You pay for projections, replays, snapshots and versioning on data nobody disputes | Event-source the few things people argue about; store profiles and settings in plain tables |
-| **Microservices with a shared database** | Services can't change their own tables without breaking others: a distributed monolith | Each service owns its data; others use its API or its events |
-| **Cache-aside on decision data** | A cached price or seat count can sell a seat twice or charge the wrong amount | Cache what's safe to be a little old; read money and seats from the source of truth |
-| **Serverless with cold starts on the hot path** | The first fan after a quiet spell waits for a cold start, right at checkout | Keep checkout on always-on Container Apps with minimum replicas; give functions the background work |
-| **Saga without idempotent steps** | A retried step charges twice or issues two tickets | Give every step an idempotency key and record what it has already done |
-| **Unlimited serverless scale-out in front of a fragile system** | Functions scale so well they flood the database or partner | Cap the maximum instances, or put a queue in between |
-| **Gateway with business rules** | The gateway becomes a new monolith that every team must change | Keep the gateway to cross-cutting chores; Milind's early-bird discount went into `booking-api` |
-| **Retry without a breaker on a dead partner** | Every caller keeps knocking, threads fill and the whole app slows | Put a breaker in front of each remote dependency, behind a timeout |
+| **Retries at every layer** | Three layers that each try three times turn one failing call into 27. All of them hit a partner that is already in trouble | Pick one retry owner for each call, inside a total time limit. The other layers only use timeouts |
+| **Event sourcing for simple CRUD** | You pay for projections (read copies), replays, snapshots and versions on data that nobody argues about | Use event sourcing only for the few things people argue about. Store profiles and settings in simple tables |
+| **Microservices with a shared database** | Services cannot change their own tables without breaking others. This is a distributed monolith | Each service owns its data. Others use its API or its events |
+| **Cache-aside on decision data** | An old cached price or seat count can sell a seat twice or charge the wrong amount | Cache only what is safe to be a little old. Read money and seats from the main, correct source |
+| **Serverless with cold starts on the hot path** (the busiest, most important path) | The first fan after a quiet time waits for a cold start, right at checkout | Keep checkout on Container Apps that are always on, with a minimum number of replicas. Give functions the background work |
+| **Saga without idempotent steps** | A repeated step charges twice or issues two tickets | Give every step an idempotency key and record what it has already done |
+| **Unlimited serverless scale-out in front of a weak system** | Functions scale so well that they flood the database or partner | Set a maximum number of instances, or put a queue in between |
+| **Gateway with business rules** | The gateway becomes a new monolith that every team must change | Keep the gateway for common jobs. Milind's early-bird discount went into `booking-api` |
+| **Retry without a breaker on a dead partner** | Every caller keeps calling, threads fill up and the whole app slows | Put a breaker in front of each remote system, behind a timeout |
 
 #### The 27 calls, worked through
 
-The card payment partner is down. Three layers each make up to three attempts, and every outer attempt starts a full set below it: 3 × 3 × 3 = **27** partner calls per tap.
+The card payment partner is down. Three layers each make up to three attempts. Every outer attempt starts a full set of attempts below it: 3 × 3 × 3 = **27** partner calls for each tap.
 
 | Design | One tap | 1,000 taps (illustrative) |
 |---|---|---|
-| Three retrying layers | up to 27 calls | up to 27,000 |
-| One retry owner (`payments-api`, 2 retries); outer layers only time out | up to 3 | up to 3,000 |
-| The same, once the breaker opens | 0 | close to 0, plus trial calls |
+| Three layers that retry | up to 27 calls | up to 27,000 |
+| One retry owner (`payments-api`, 2 retries); outer layers only use timeouts | up to 3 | up to 3,000 |
+| The same, after the breaker opens | 0 | close to 0, plus test calls |
 
-> **Boundary check:** pairs only work wired right: retry **inside** the breaker, and a total timeout longer than one attempt.
+> **Boundary check:** pairs only work when connected correctly: retry goes **inside** the breaker, and the total timeout is longer than one attempt.
 
 **Edge cases and exceptions:**
 
-- **Retry layers you didn't write:** Azure SDK clients and sidecar policies can retry by default. Count them.
-- **Clashes that need a crowd:** unlimited serverless in front of a fragile partner passes every test, then floods it on drop day.
+- **Retry layers that you did not write:** Azure SDK clients and sidecar policies can retry by default. Count them.
+- **Clashes that need a crowd:** unlimited serverless in front of a weak partner passes every test, and then floods it on drop day.
 
-> **Mini-challenge:** Ganesh proposes Redis in front of the seat-hold check "so holds are faster during drops". Combination or clash?
+> **Mini-challenge:** Ganesh suggests Redis in front of the seat-hold check "so holds are faster during drops". Combination or clash?
 
 <details><summary>Answer</summary>
 
-A clash: **cache-aside on decision data**. A second-old "F12 is free" could tell two fans they hold it. Holds are decided by the seat ledger's optimistic concurrency. Cache what fans browse, never what they buy.
+A clash: **cache-aside on decision data**. A "F12 is free" that is one second old could tell two fans that each of them holds it. The seat ledger's optimistic concurrency (reject a save if the data changed) decides holds. Cache what fans look at, never what they buy.
 
 </details>
 
-> 🔗 **Deep dive:** for the strict boundaries between look-alike patterns, see [Boundary pairs people confuse](#dp-cheatsheet/h-boundary-pairs-people-confuse) in the Design Patterns cheat sheet, especially [Retry vs circuit breaker vs bulkhead](#dp-cheatsheet/h-retry-vs-circuit-breaker-vs-bulkhead) and [CQRS vs event sourcing](#dp-cheatsheet/h-cqrs-vs-event-sourcing).
+> 🔗 **Deep dive:** for the strict differences between patterns that look alike, see [Boundary pairs people confuse](#dp-cheatsheet/h-boundary-pairs-people-confuse) in the Design Patterns cheat sheet. See especially [Retry vs circuit breaker vs bulkhead](#dp-cheatsheet/h-retry-vs-circuit-breaker-vs-bulkhead) and [CQRS vs event sourcing](#dp-cheatsheet/h-cqrs-vs-event-sourcing).
 
 ## MelaPass from month 0 to year three
 
-Here is the whole journey again, this time as a record of decisions. Each row is one moment when a pain became bad enough to pay for a pattern.
+Here is the whole journey again, this time as a list of decisions. Each row is one moment when a problem became bad enough to pay for a pattern.
 
 **The everyday analogy:** a home that grows with the family. Nobody builds six bedrooms on the wedding day.
 
 | When | Patterns added | The pain that forced them | Main Azure tools | Chapter |
 |---|---|---|---|---|
-| Month 0–2 | Layered monolith | A product to launch in six weeks with a tiny team | Azure App Service, one Azure SQL Database | [Ch 1](#arch-monolith-layered) |
-| Month 9 | (the warning) | 12 developers in one codebase; the ticket-PDF leak took checkout down during the Diwali on the Common drop; one-line changes needed a full redeploy | — | [Ch 1](#arch-monolith-layered) |
-| Month 10–14 | Microservices | One feature could crash everything, and teams blocked each other | Azure Container Apps, one database per service (AKS noted for later, not used) | [Ch 2](#arch-microservices) |
-| Month 12 | Event-driven, pub/sub, event sourcing | Checkout waited on side jobs; nobody could explain who held a seat | Service Bus topic `orders`, Event Hubs, Cosmos DB `seat-events` | [Ch 3](#arch-event-driven) |
-| Month 13 | Serverless | Ticket PDFs, refund batches and nightly payouts ran on always-on servers, and refunds broke halfway | Azure Functions on Flex Consumption, Durable Functions | [Ch 4](#arch-serverless) |
-| Month 15 | CQRS | 50,000 event-page views a minute slowed the database bookings needed | Cosmos DB `event-page-view`, Azure Managed Redis | [Ch 5](#arch-cqrs) |
-| Month 16 | API gateway, BFF | Web, mobile and scanners needed different data, and every service defended itself | Azure API Management, `web-bff` and `mobile-bff` on Container Apps | [Ch 6](#arch-gateway-bff) |
-| Month 18 | Retry, timeout, circuit breaker, bulkhead, sidecar, ambassador | The card payment partner slowed during the Riverside T20 final drop, and threads piled up | `Microsoft.Extensions.Http.Resilience`, Dapr on Container Apps | [Ch 7](#arch-resilience) |
-| Month 19–20 | Saga, transactional outbox, cache-aside, claim check | Bookings spanned three services with no clean undo; messages got lost; hot reads; seat maps too big for the broker | Durable Functions, an outbox table in Azure SQL, Azure Managed Redis, Blob Storage with Event Grid | [Ch 8](#arch-data-workflow-patterns) |
-| Year two | Strangler fig, queue-based load levelling with competing consumers, deployment stamps | The last monolith routes; 40,000 fans in one minute; EU fans and one big blast radius | API Management as the façade, a Service Bus queue with KEDA, a second stamp in West Europe | [Ch 9](#arch-change-scale-patterns) |
-| Year three | AI integration reference architecture: AI gateway, orchestration layer, grounding, safety layers, async generation | A model key in the app, an invented refund answer, 429s on a drop day and 40-second drafts | API Management AI gateway, Microsoft Foundry, Azure AI Search, Azure AI Content Safety, a Service Bus queue | [Ch 10](#arch-ai-integration) |
+| Month 0–2 | Layered monolith | A product to launch in six weeks with a very small team | Azure App Service, one Azure SQL Database | [Ch 1](#arch-monolith-layered) |
+| Month 9 | (the warning) | 12 developers in one codebase. The ticket-PDF leak took checkout down during the Diwali on the Common drop. One-line changes needed a full redeploy | — | [Ch 1](#arch-monolith-layered) |
+| Month 10–14 | Microservices | One feature could crash everything, and teams blocked each other | Azure Container Apps, one database for each service (AKS noted for later, not used) | [Ch 2](#arch-microservices) |
+| Month 12 | Event-driven, pub/sub, event sourcing | Checkout waited for side jobs. Nobody could explain who held a seat | Service Bus topic `orders`, Event Hubs, Cosmos DB `seat-events` | [Ch 3](#arch-event-driven) |
+| Month 13 | Serverless | Ticket PDFs, refund batches and nightly payments ran on servers that were always on, and refunds stopped halfway | Azure Functions on Flex Consumption, Durable Functions | [Ch 4](#arch-serverless) |
+| Month 15 | CQRS | 50,000 event-page views a minute slowed the database that bookings needed | Cosmos DB `event-page-view`, Azure Managed Redis | [Ch 5](#arch-cqrs) |
+| Month 16 | API gateway, BFF | Web, mobile and scanners needed different data, and every service had to protect itself | Azure API Management, `web-bff` and `mobile-bff` on Container Apps | [Ch 6](#arch-gateway-bff) |
+| Month 18 | Retry, timeout, circuit breaker, bulkhead, sidecar, ambassador | The card payment partner slowed during the Riverside T20 final drop, and waiting threads built up | `Microsoft.Extensions.Http.Resilience`, Dapr on Container Apps | [Ch 7](#arch-resilience) |
+| Month 19–20 | Saga, transactional outbox, cache-aside, claim check | Bookings went across three services with no simple undo. Messages got lost. Some data was read very often. Seat maps were too big for the broker | Durable Functions, an outbox table in Azure SQL, Azure Managed Redis, Blob Storage with Event Grid | [Ch 8](#arch-data-workflow-patterns) |
+| Year two | Strangler fig, queue-based load levelling with competing consumers, deployment stamps | The last monolith routes. 40,000 fans in one minute. EU fans, and one failure that could hit everyone | API Management as the façade, a Service Bus queue with KEDA, a second stamp in West Europe | [Ch 9](#arch-change-scale-patterns) |
+| Year three | AI integration reference architecture: AI gateway, orchestration layer, grounding, safety layers, async generation (creating text in the background) | A model key inside the app, a made-up refund answer, 429s on a drop day and 40-second drafts | API Management AI gateway, Microsoft Foundry, Azure AI Search, Azure AI Content Safety, a Service Bus queue | [Ch 10](#arch-ai-integration) |
 
-And here is where it ended up: the year-two platform from the [story page](#arch-story/h-the-final-architecture-at-a-glance).
+And here is where it ended: the year-two platform from the [story page](#arch-story/h-the-final-architecture-at-a-glance).
 
 ```text
   Fans: web + app                 Venue scanners
@@ -600,22 +631,30 @@ And here is where it ended up: the year-two platform from the [story page](#arch
        tickets-worker  notify-worker  Azure Functions
 ```
 
-Read it as a list of the patterns in use. (1) Front Door routes fans to a **deployment stamp**. (2) API Management is the **API gateway** and the **strangler fig** façade. (3) The two **BFFs** shape data for each screen. (4) Reads come from the **CQRS** read model with **cache-aside** in Redis. (5) Writes go through the **saga** and the **outbox**, after the **waiting room** has levelled the crowd. (6) The partner call is wrapped in **timeout, retry, circuit breaker and bulkhead** in `payments-api`'s own code, while each app's Dapr **sidecar** handles messaging and secrets. (7) **Pub/sub** fans `OrderPlaced` out to **event-driven** workers and **serverless** functions.
+Read it as a list of the patterns in use. The numbers match the drawing.
 
-> **Aha!** Count the patterns on that one diagram: almost all 22. Yet in month 2, the right number was one. Architecture isn't about using the most patterns. It's about adding the next one at the right time.
+1. Front Door sends fans to a **deployment stamp**.
+2. API Management is the **API gateway** and the **strangler fig** façade.
+3. The two **BFFs** shape data for each screen.
+4. Reads come from the **CQRS** read model, with **cache-aside** in Redis.
+5. Writes go through the **saga** and the **outbox**, after the **waiting room** has smoothed the crowd.
+6. The partner call is wrapped in **timeout, retry, circuit breaker and bulkhead** in the code of `payments-api`. Each app's Dapr **sidecar** handles messaging and secrets.
+7. **Pub/sub** sends `OrderPlaced` to **event-driven** workers and **serverless** functions.
 
-> **Boundary check:** MelaPass's pains set this order. A payments start-up might need event sourcing in month 1. Copy the habit, not the sequence.
+> **Aha!** Count the patterns on that one diagram: almost all 22. But in month 2, the right number was one. Architecture is not about using the most patterns. It is about adding the next one at the right time.
+
+> **Boundary check:** MelaPass's own problems set this order. A payments start-up might need event sourcing in month 1. Copy the habit, not the order.
 
 **Edge cases and exceptions:**
 
-- **Early for a reason:** had venues needed their own keys in month 3, the gateway would have come in month 3.
-- **Patterns leave too:** when the strangler fig's last route moves, remove the old routing rules.
+- **Early for a reason:** if venues had needed their own keys in month 3, the gateway would have come in month 3.
+- **Patterns leave too:** when the strangler fig moves its last route, remove the old routing rules.
 
 > **Mini-challenge:** Ujwala asks, "We were splitting in month 10 anyway. Wouldn't building the West Europe stamp then have been cheaper?"
 
 <details><summary>Answer</summary>
 
-No. With no EU fans yet, a second copy doubles running costs for nothing, and with hard-coded names and no template it drifts from day one. Stamps follow infrastructure as code and a real trigger.
+No. There were no EU fans yet, so a second copy would double running costs for nothing. With hard-coded names and no template, it would also become different from the first copy from day one. Stamps come after infrastructure as code and a real reason.
 
 </details>
 
@@ -623,42 +662,42 @@ No. With no EU fans yet, a second copy doubles running costs for nothing, and wi
 
 These are the mistakes this track saw most often, at MelaPass or on the way there. Each one has a fix.
 
-1. **Microservices on day one.** Splitting before you know the boundaries gives you all the costs of a distributed system and none of the benefits. **Fix:** start with a layered monolith, make it modular, and split only when you can name the pain the split will fix.
-2. **The distributed monolith.** Services that share a database, or must all deploy together, are a monolith with network calls added. **Fix:** one owner per piece of data; other services use its API or its events.
-3. **Chatty synchronous chains.** A request that calls five services in a row is as slow as the slowest and as fragile as all five together. **Fix:** make every synchronous call earn its place; announce events for anything the user doesn't wait for.
-4. **No timeouts, or one huge timeout.** The default `HttpClient` timeout is 100 seconds. During the Riverside T20 drop, that's how threads piled up. **Fix:** give every call a timeout shorter than its caller's, set from real p99 data.
-5. **Retry storms.** Retries at every layer multiply into 27 calls at a struggling partner. **Fix:** one retry owner per call, with backoff and jitter, a total time budget, and a circuit breaker in front.
-6. **Money without idempotency.** A retried payment or a duplicate message charges a fan twice. **Fix:** an idempotency key on every money call, and idempotent consumers on every subscription.
-7. **The dual write.** Saving to the database and then publishing to the broker loses the message whenever the second step fails. **Fix:** the transactional outbox, or a change feed that publishes for you.
-8. **Event sourcing everything.** Profiles and venue addresses don't need a history, and their projections cost real effort. **Fix:** event-source the few things people argue about, such as seats and money.
-9. **The gateway that grew a brain.** Business rules in gateway policies turn the gateway into a monolith every team has to change. **Fix:** keep the gateway to "who, how often, where and which version"; put rules in services.
-10. **Stamps built by hand.** A second region copied click by click drifts from the first within weeks. **Fix:** build every stamp from the same Bicep template, with deployment stacks guarding against drift, and remove hard-coded names first.
+1. **Microservices on day one.** If you split before you know the boundaries, you get all the costs of a distributed system and none of the benefits. **Fix:** start with a layered monolith, make it modular, and split only when you can name the problem the split will fix.
+2. **The distributed monolith.** Services that share a database, or must all deploy together, are a monolith with network calls added. **Fix:** one owner for each piece of data. Other services use its API or its events.
+3. **Too many calls in a chain, each waiting for the next.** A request that calls five services one after another is as slow as the slowest and as easy to break as all five together. **Fix:** make sure every waiting call is really needed. Publish events for anything the user does not wait for.
+4. **No timeouts, or one very large timeout.** The default `HttpClient` timeout is 100 seconds. During the Riverside T20 drop, that is how waiting threads built up. **Fix:** give every call a timeout shorter than its caller's, based on real p99 data (the time within which 99 of 100 calls finish).
+5. **Retry storms.** Retries at every layer multiply into 27 calls to a partner that is already struggling. **Fix:** one retry owner for each call, with backoff and jitter, a total time limit, and a circuit breaker in front.
+6. **Money without idempotency.** A repeated payment or a duplicate message charges a fan twice. **Fix:** an idempotency key on every money call, and idempotent consumers on every subscription.
+7. **The dual write** (writing to two places separately). If you save to the database and then publish to the broker, the message is lost when the second step fails. **Fix:** the transactional outbox, or a change feed that publishes for you.
+8. **Event sourcing everything.** Profiles and venue addresses do not need a history, and their read copies cost real effort. **Fix:** use event sourcing only for the few things people argue about, such as seats and money.
+9. **A gateway that holds too much logic.** Business rules in gateway policies turn the gateway into a monolith that every team has to change. **Fix:** keep the gateway to "who, how often, where and which version". Put rules in services.
+10. **Stamps built by hand.** A second region copied click by click becomes different from the first within weeks. **Fix:** build every stamp from the same Bicep template, with deployment stacks to stop unplanned changes. First remove hard-coded names.
 
-> **War story:** before the West Europe stamp could be built, the team had to remove 11 hard-coded resource names from the code and pipelines, any one of which would have pointed the EU stamp at UK resources. The stamp took three weeks to build. The next one, from a clean template, should take far less.
+> **War story:** before the West Europe stamp could be built, the team had to remove 11 hard-coded resource names from the code and pipelines. Any one of them would have pointed the EU stamp at UK resources. The stamp took three weeks to build. The next one, from a clean template, should take far less.
 
-> **Mini-challenge:** spot the anti-patterns in this merchandise-shop proposal: five microservices for a team of three, sharing one Azure SQL database, with a "bundle discount" in an API Management policy.
+> **Mini-challenge:** find the anti-patterns in this plan for a merchandise (fan goods) shop: five microservices for a team of three, all sharing one Azure SQL database, with a "bundle discount" in an API Management policy.
 
 <details><summary>Answer</summary>
 
-**Microservices on day one** (1), **the distributed monolith** (2) and **the gateway that grew a brain** (9). Start with one service and put the discount in tested code.
+**Microservices on day one** (1), **the distributed monolith** (2) and **the gateway with too much logic** (9). Start with one service and put the discount in tested code.
 
 </details>
 
 ## Your learning path from here
 
-This track is the friendly front door. These pages take the same ideas further.
+This track is the easy first step. These pages take the same ideas further.
 
 | Next step | Where | What you'll find |
 |---|---|---|
-| A stricter pattern matrix | [The pattern selection matrix](#dp-selection-matrix/h-the-selection-matrix) | The same decision, with stricter boundaries and more of Microsoft's catalogue |
+| A stricter pattern matrix | [The pattern selection matrix](#dp-selection-matrix/h-the-selection-matrix) | The same decision, with stricter boundaries and more of Microsoft's pattern list |
 | Look-alike patterns, side by side | [Boundary pairs people confuse](#dp-cheatsheet/h-boundary-pairs-people-confuse) and the [decision trees](#dp-cheatsheet/h-decision-trees) | Exactly where one pattern ends and the next begins |
-| Before you add any pattern | [The 10 questions before adding any pattern](#dp-cheatsheet/h-the-10-questions-before-adding-any-pattern) | A checklist to stop pattern collecting |
-| The monolith-to-microservices journey | [The SwiftBite story](#services-story) | Eleven chapters on splitting, data, gateways, deployments and scale |
-| Choosing a message broker | [The five questions, in order](#messaging-choosing/h-the-five-questions-in-order) | Service Bus vs Event Hubs vs Kafka vs RabbitMQ, chosen by workload |
-| Choosing an Azure service | [The master scenario table](#azs-chooser/h-the-master-scenario-table) and [Container Apps or AKS?](#azs-chooser/h-containers-container-apps-or-aks) | Which Azure product fits each scenario, and how to configure it |
-| Knowing when it's broken | [The PulsePay story and cross-link map](#sre-story) | Tracing, SLOs, alerts and incident response for the systems these patterns build |
+| Before you add any pattern | [The 10 questions before adding any pattern](#dp-cheatsheet/h-the-10-questions-before-adding-any-pattern) | A checklist to stop you adding patterns without need |
+| The journey from monolith to microservices | [The SwiftBite story](#services-story) | Eleven chapters on splitting, data, gateways, deployments and scale |
+| Choosing a message broker | [The five questions, in order](#messaging-choosing/h-the-five-questions-in-order) | Service Bus vs Event Hubs vs Kafka vs RabbitMQ, chosen by type of work |
+| Choosing an Azure service | [The master scenario table](#azs-chooser/h-the-master-scenario-table) and [Container Apps or AKS?](#azs-chooser/h-containers-container-apps-or-aks) | Which Azure product fits each situation, and how to set it up |
+| Knowing when it's broken | [The PulsePay story and cross-link map](#sre-story) | Tracing, SLOs (service targets), alerts and handling incidents for the systems these patterns build |
 
-> 🔗 **Deep dive:** if interviews are your goal, pair this page with [the Design Patterns principal interview bank](#dp-interview-principal) and practise explaining one rating from the matrix out loud, with its trade-off.
+> 🔗 **Deep dive:** if interviews are your goal, use this page with [the Design Patterns principal interview bank](#dp-interview-principal). Practise explaining one rating from the matrix out loud, with its trade-off.
 
 ## Check your understanding
 
@@ -666,15 +705,15 @@ This track is the friendly front door. These pages take the same ideas further.
 
 <details><summary>Answer</summary>
 
-No. It's a **reliability** pattern, not a scaling one, and earns its place on transient blips.
+No. It is a **reliability** pattern, not a scaling one. It is useful for short, temporary problems.
 
 </details>
 
-2. What happens if cache-aside serves live seat counts at the moment of sale?
+2. What happens if cache-aside gives live seat counts at the moment of sale?
 
 <details><summary>Answer</summary>
 
-A slightly old count can call a just-sold seat free, so you risk selling it twice. Decide holds and prices from the source of truth.
+A slightly old count can say that a seat that has just been sold is free. So you risk selling it twice. Decide holds and prices from the main, correct source.
 
 </details>
 
@@ -682,7 +721,7 @@ A slightly old count can call a just-sold seat free, so you risk selling it twic
 
 <details><summary>Answer</summary>
 
-A modular layered monolith, until a real pain (teams blocking each other, one feature crashing another) appears.
+A modular layered monolith, until a real problem appears (teams blocking each other, one feature crashing another).
 
 </details>
 
@@ -690,7 +729,7 @@ A modular layered monolith, until a real pain (teams blocking each other, one fe
 
 <details><summary>Answer</summary>
 
-The alternative was errors, not speed. Fans waited their turn and the drop sold out with almost no errors.
+Without it, fans would have got errors, not a fast answer. Fans waited their turn, and the drop sold all tickets with almost no errors.
 
 </details>
 
@@ -698,20 +737,20 @@ The alternative was errors, not speed. Fans waited their turn and the drop sold 
 
 <details><summary>Answer</summary>
 
-Yes. Capacity answers scale, not residency, and residency is one of the stamp triggers in Part 2.
+Yes. More capacity solves a size problem, not a rule about where data is kept. Such a rule is one of the reasons for a stamp in Part 2.
 
 </details>
 
 ## Key takeaways
 
-- Every pattern fixes one specific pain and adds a cost somewhere else. Name both before you choose.
-- Start with a layered monolith. MelaPass used one pattern in month 2 and nearly all 22 by year two, each earned by a real problem.
-- Scalability patterns (microservices, CQRS, cache-aside, load levelling, stamps) and reliability patterns (retry, timeout, breaker, bulkhead) answer different questions. Don't mix them up.
-- Cost depends on scale. Serverless is cheap for spiky work and can be dear for steady load; gateways and Premium brokers cost money even when idle.
-- Complexity is a cost paid in people. Sagas, event sourcing, microservices and stamps are the most expensive in skills and operations.
+- Every pattern fixes one exact problem and adds a cost somewhere else. Name both before you choose.
+- Start with a layered monolith. MelaPass used one pattern in month 2 and nearly all 22 by year two. A real problem earned each one.
+- Scaling patterns (microservices, CQRS, cache-aside, load levelling, stamps) and reliability patterns (retry, timeout, breaker, bulkhead) answer different questions. Do not mix them up.
+- Cost depends on scale. Serverless is cheap for work that comes in bursts and can be expensive for steady load. Gateways and Premium brokers cost money even when they do nothing.
+- Complexity is a cost that people pay. Sagas, event sourcing, microservices and stamps need the most skill and operations work.
 - The strongest designs combine patterns: saga with outbox and idempotent consumers, gateway with BFFs, CQRS with a cache, retry inside a breaker inside a timeout.
 - The worst designs combine them badly: retries at every layer, a shared database under microservices, event sourcing for simple CRUD.
-- Use the matrix to narrow the choice to two or three patterns, then read those chapters. The trade-offs live in the detail.
+- Use the matrix to choose two or three patterns, then read those chapters. The trade-offs are in the detail.
 - "It depends, and here's on what" is the answer. This page is the "here's on what".
 
 ## Sources

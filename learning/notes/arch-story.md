@@ -7,24 +7,51 @@ summary: The start of a beginner-friendly tour of architecture patterns on Azure
 
 ## In short
 
-This track teaches the core software architecture patterns in plain English, one everyday analogy at a time, and shows you how to build each one on Microsoft Azure. It does it through **one story**. You join **MelaPass**, a small UK ticketing start-up, just as its first app starts to creak. Over the next year and a bit, it grows from one web app and one database into a platform that survives 40,000 fans arriving in the same minute. Every chapter starts with a real problem at MelaPass, explains the pattern that fixes it, and builds it with real Azure services. This page is your map.
+This track teaches the main software architecture patterns in plain English. Each pattern has one everyday analogy (comparison). You also learn how to build each one on Microsoft Azure.
+
+The track uses **one story**. You join **MelaPass**, a small UK company that sells tickets. Its first app is just starting to have problems. Over a little more than a year, it grows. It starts as one web app and one database. It ends as a platform that can handle 40,000 fans arriving in the same minute.
+
+Every chapter does three things:
+
+- starts with a real problem at MelaPass;
+- explains the pattern that fixes it;
+- builds it with real Azure services.
+
+This page is your map.
 
 **You will learn:**
 
-- why ticket drops make MelaPass a perfect teacher for architecture;
-- who the cast are and what each of them cares about;
-- the order in which the patterns arrive, and why that order matters;
+- why ticket drops make MelaPass a very good way to teach architecture;
+- who the people in the story are and what each one cares about;
+- the order in which the patterns appear, and why that order matters;
 - one everyday analogy for each of the 22 patterns in the track;
 - what the finished year-two platform looks like on Azure;
-- how every chapter is laid out, and which path through the track suits you.
+- how every chapter is set out, and which path through the track suits you.
 
 > **Related tracks:** [Design Patterns: The NexusCommerce story and cross-link map](#dp-story); [Services: The SwiftBite story](#services-story); [Azure Services Field Guide: The HorizonCloud story and Azure service map](#azs-story).
 
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Architecture | How the main parts of a system are arranged and how they talk |
+| Pattern | A known way to solve a common problem |
+| Ticket drop | The moment when tickets go on sale, and many people arrive together |
+| Monolith | One app that does everything and is deployed as one piece |
+| Deploy | Put a new version of the app live |
+| Service | A small app that does one job |
+| Load | How much work the system has to do |
+| Request | One call from a browser or app to the server |
+| Memory leak | The app keeps using more memory and never gives it back |
+| Outage | A time when the system does not work |
+| Queue | A line of messages or people waiting their turn |
+| On-call | The person who must fix problems, even at night |
+
 ## 09:58 on drop day
 
-It's 09:58 on a Wednesday, your third day at MelaPass, and nobody in the office is talking.
+It is 09:58 on a Wednesday. It is your third day at MelaPass. Nobody in the office is talking.
 
-Every screen shows the same countdown. At 10:00, tickets for **Diwali on the Common**, the biggest festival MelaPass has ever sold, go on sale. Milind Dabholkar, the product manager, stands behind Ganesh Mirajkar's desk with his arms folded tight.
+Every screen shows the same countdown. At 10:00, tickets go on sale for **Diwali on the Common**. It is the biggest festival MelaPass has ever sold. Milind Dabholkar, the product manager, stands behind Ganesh Mirajkar's desk. His arms are folded tight.
 
 "How many are waiting?" asks Ujwala Sabnis, the founder.
 
@@ -32,66 +59,71 @@ Ganesh refreshes a page. "About 38,000 on the event page right now."
 
 On a normal Tuesday, MelaPass sees a few hundred people an hour. In the next sixty seconds it will see around **40,000**.
 
-Ganesh built MelaPass in six weeks: one ASP.NET Core application on **Azure App Service**, talking to one **Azure SQL Database**. It was the right call. It got MelaPass to market and paid for every salary in this room. But that was eight months ago, and the app has grown in every direction since.
+Ganesh built MelaPass in six weeks. It is one ASP.NET Core application on **Azure App Service**. It talks to one **Azure SQL Database**. This was the right choice. It got MelaPass to market, and it paid every salary in this room. But that was eight months ago. Since then, the app has grown in every direction.
 
-10:00. The countdown hits zero.
+10:00. The countdown reaches zero.
 
-For two minutes, it holds. The event page is slow but alive. Then Rajendra Vaidya, who carries the on-call phone, says quietly, "Memory's climbing."
+For two minutes, the app keeps working. The event page is slow but still loads. Then Rajendra Vaidya, who carries the on-call phone, says quietly, "Memory's climbing."
 
-The ticket-PDF code, the part that draws a ticket with a QR code, has a small memory leak. On a quiet day it never matters. Today, thousands of PDFs are being drawn at once. Memory fills and the app restarts. Because the PDF code lives in the same process as everything else, **checkout restarts with it**. Fans halfway through paying see an error page.
+One part of the code makes the ticket PDF, with a QR code on it. This code has a small memory leak. On a quiet day it does not matter. Today, the app is making thousands of PDFs at the same time. The memory fills up, and the app restarts.
+
+The PDF code runs in the same process (running program) as everything else. So **checkout restarts too**. Fans who are in the middle of paying see an error page.
 
 "Can't we just add a bigger server?" asks Pournima Lele, the junior developer, from the next desk.
 
-It's the question everybody asks first. But a bigger box only gives the leak more room to fill. The crash comes later; it still comes.
+Everybody asks this question first. But a bigger server only gives the leak more memory to fill. The crash happens later, but it still happens.
 
-MelaPass sells the festival out in the end, slowly, painfully, and with a lot of angry posts from fans who were thrown out of checkout.
+In the end, MelaPass sells all the festival tickets. It is slow and painful. Many fans were thrown out of checkout, and they post angry messages.
 
-That afternoon, Sudhir Karnik, the principal cloud architect, pulls you into a meeting room with a whiteboard.
+That afternoon, Sudhir Karnik, the principal (very senior) cloud architect, takes you into a meeting room with a whiteboard.
 
 "Ganesh didn't do anything wrong," he says. "The app does exactly what it was designed to do six weeks after launch. The question is what it needs to do now. And my answer to almost every question you'll ask me this year is: **it depends, and here's on what**."
 
 He draws a small box on the board and writes "the monolith" inside it.
 
-"Over the next year we'll pull this apart, one problem at a time. Every time something hurts, we'll find the pattern that fixes that hurt. Not before."
+"Over the next year we'll split this into parts, one problem at a time. Every time something hurts, we'll find the pattern that fixes that problem. Not before."
 
-That is this track: the year and a bit after that morning.
+That is what this track is about: the year and a bit after that morning.
 
-> **Aha!** Every architecture pattern is a fix for a pain somebody felt. Circuit breakers exist because one slow partner froze a whole app. Learn the pain first, and the pattern explains itself.
+> **Aha!** Every architecture pattern fixes a problem that somebody really had. For example, circuit breakers exist because one slow partner stopped a whole app. Learn the problem first. Then the pattern is easy to understand.
 
-**All names, companies and numbers in this track are invented.** The Azure services, features and code patterns are real; check names and versions against Microsoft Learn, because Azure moves fast.
+**All names, companies and numbers in this track are invented.** The Azure services, features and code patterns are real. Azure changes fast, so check names and versions against Microsoft Learn.
 
 ## Meet the cast
 
-You'll meet the same people in every chapter. Each one sees the architecture through their own job.
+You will meet the same people in every chapter. Each one looks at the architecture from their own job.
 
 | Who | Role | What they care about | What they'll ask you |
 |---|---|---|---|
 | **Ujwala Sabnis** | Founder and CEO | Sales, fans and cost | "Will this sell more tickets, and what will it cost us?" |
-| **Sudhir Karnik** | Principal cloud architect, your mentor | Trade-offs, explained with analogies | "It depends. Here's on what." |
-| **Ganesh Mirajkar** | Lead developer | The codebase he built in six weeks, and the team that now works in it | "Can we change this without breaking checkout?" |
+| **Sudhir Karnik** | Principal cloud architect, your mentor (guide) | Trade-offs (what you gain and what you lose), explained with analogies | "It depends. Here's on what." |
+| **Ganesh Mirajkar** | Lead developer | The code he built in six weeks, and the team that now works on it | "Can we change this without breaking checkout?" |
 | **Pournima Lele** | Junior developer | Understanding why, not just what | "Why not just add a bigger server?" |
-| **Rajendra Vaidya** | Operations and on-call engineer | Sleep. Every outage reaches his phone at 3 a.m. | "How will I know it's broken, and how do I fix it?" |
+| **Rajendra Vaidya** | Operations and on-call engineer | Sleep. Every outage rings his phone at 3 a.m. | "How will I know it's broken, and how do I fix it?" |
 | **Milind Dabholkar** | Product manager | Ticket drops, deadlines and new features | "Can we have it before the next drop?" |
-| **Rupali Gadre** | Mobile app developer | Fast, small responses for phones on patchy signal | "Why is the app downloading 200 KB to show a price?" |
+| **Rupali Gadre** | Mobile app developer | Fast, small responses for phones with a weak, unsteady signal | "Why is the app downloading 200 KB to show a price?" |
 | **You** | A developer who has just joined MelaPass | Learning to design systems, not just write code | Whatever Pournima didn't ask first |
 
-> **Watch out!** Ganesh is not the villain of this story. The first version of almost every successful product is a monolith, and it should be. The design let one leak take down checkout; judge a design by the moment it was made in.
+> **Watch out!** Ganesh is not the bad person in this story. The first version of almost every successful product is a monolith, and it should be. His design let one leak stop checkout. But judge a design by the time when it was made.
 
 ## Meet MelaPass
 
-**What it sells.** MelaPass sells tickets for festivals, concerts, cricket matches and theatre in the UK. Its biggest events are **Diwali on the Common**, the **Monsoon Beats** concert tour, the **Riverside T20** cricket final and the **Holi Colour Run**. Prices are in pounds (£).
+**What it sells.** MelaPass sells tickets in the UK for festivals, concerts, cricket matches and theatre. Its biggest events are **Diwali on the Common**, the **Monsoon Beats** concert tour, the **Riverside T20** cricket final and the **Holi Colour Run**. Prices are in pounds (£).
 
 **Who uses it.** Three kinds of people, with three very different needs:
 
 | Who | Uses | What they need |
 |---|---|---|
-| **Fans** | The website and the mobile app | Find an event, pick a seat, pay, get a ticket. Fast, even when everybody else is doing the same thing |
-| **Venues** | Handheld scanners at the gate | Check a ticket's QR code in under a second, even on a weak signal, and never let the same ticket in twice |
-| **Organisers** | A web portal | Set up events and seat maps, watch sales live, get paid on time |
+| **Fans** | The website and the mobile app | Find an event, pick a seat, pay, get a ticket. It must be fast, even when everybody else is doing the same |
+| **Venues** (event places) | Handheld scanners at the gate | Check a ticket's QR code in under a second, even on a weak signal. Never let the same ticket in twice |
+| **Organisers** | A web portal (website for staff) | Set up events and seat maps, watch sales live, get paid on time |
 
-Behind the scenes, MelaPass talks to **the card payment partner**, which takes the money, and to one **old venue box-office system** that a few venues still use to sell tickets on the door.
+In the background, MelaPass talks to two other systems:
 
-**The ticket-drop problem.** Most of the time, MelaPass is a quiet shop. Then a popular event goes on sale at 10:00, and for ten minutes it's the busiest shop in the country.
+- **the card payment partner**, which takes the money;
+- one **old venue box-office system**, which a few venues still use to sell tickets at the door.
+
+**The ticket-drop problem.** Most of the time, MelaPass is a quiet shop. Then a popular event goes on sale at 10:00. For ten minutes, it is the busiest shop in the country.
 
 ```text
 Fans arriving per minute (illustrative)
@@ -102,18 +134,18 @@ Drop day 10:00 |############################ 40000
 Drop day 10:10 |####                         6000
 ```
 
-The chart shows why ticketing is such a good teacher. On a normal afternoon, MelaPass needs almost nothing. At 10:00 on drop day, it needs a hundred times more for a few minutes, and every request is fighting over the same few thousand seats. That shape creates four problems that drive this whole track:
+The chart shows why ticketing teaches so much. On a normal afternoon, MelaPass needs almost nothing. At 10:00 on drop day, it needs a hundred times more for a few minutes. Every request is also competing for the same few thousand seats. This creates four problems, and they drive the whole track:
 
-1. **Spiky load.** You can't keep 100 times the servers running all year just for ten minutes. The platform has to grow fast and shrink again.
+1. **Spiky load** (sudden, short, very high traffic). You cannot run 100 times the servers all year just for ten minutes. The platform must grow fast and then shrink again.
 2. **Hot reads.** Tens of thousands of people refresh the same event page. Most of them are only reading.
-3. **Contested writes.** Two fans must never get the same seat. Every booking has to be exactly right.
-4. **Slow partners.** The card payment partner and the venue systems have their own limits. When they slow down, MelaPass must not fall over with them.
+3. **Contested writes** (many people trying to change the same data). Two fans must never get the same seat. Every booking must be exactly right.
+4. **Slow partners.** The card payment partner and the venue systems have their own limits. When they slow down, MelaPass must not fail with them.
 
 > **Interview tip:** "design a ticketing system" is really a question about these four problems. Name them in your first minute.
 
 ## The growth timeline
 
-Each pattern arrives on the day a problem forces it, and not before. Here is the whole journey, from Ganesh's first six weeks to a second region in year two.
+Each pattern appears only when a problem forces it, and not before. Here is the whole journey. It goes from Ganesh's first six weeks to a second region in year two.
 
 ```mermaid
 timeline
@@ -130,54 +162,54 @@ timeline
   Year two : Strangler fig retires the monolith : Virtual waiting room : A second stamp in West Europe
 ```
 
-The same journey as a table, with the chapter that tells each part of it:
+Here is the same journey as a table, with the chapter for each part:
 
 | When | What happens | Chapter |
 |---|---|---|
-| Month 0–2 | Ganesh builds the MVP as a layered monolith: ASP.NET Core on **Azure App Service**, one **Azure SQL Database**. Six weeks to launch. | [Ch 1 · Monolithic and layered](#arch-monolith-layered) |
-| Month 9 | 12 developers in one codebase. A memory leak in ticket-PDF generation takes checkout down during a drop. One-line changes need a full redeploy. | [Ch 1](#arch-monolith-layered) → [Ch 2](#arch-microservices) |
-| Month 10–14 | Split into services on **Azure Container Apps**: `catalogue-api`, `booking-api`, `payments-api`, `tickets-worker`, `notify-worker`. Each service owns its data. AKS is noted as an option for later, not used. | [Ch 2 · Microservices](#arch-microservices) |
-| Month 12 | One `OrderPlaced` event fans out to tickets, email, loyalty points and analytics through a **Service Bus** topic. The seat ledger becomes event-sourced. | [Ch 3 · Event-driven, pub/sub and event sourcing](#arch-event-driven) |
-| Month 13 | Spiky and scheduled jobs move to **Azure Functions** (Flex Consumption): ticket PDFs, refund batches, nightly payouts to venues. **Durable Functions** runs the refund workflow. | [Ch 4 · Serverless](#arch-serverless) |
-| Month 15 | The event page gets 50,000 views a minute during a drop. Reads are split from writes: CQRS with a read model in **Cosmos DB** and **Azure Managed Redis**. | [Ch 5 · CQRS](#arch-cqrs) |
-| Month 16 | Web, mobile and venue scanners all need different shapes of data. **Azure API Management** becomes the front door, with a mobile BFF and a web BFF. | [Ch 6 · API gateway and BFF](#arch-gateway-bff) |
-| Month 18 | The card payment partner slows down during the Riverside T20 final drop, and threads pile up. Retry, timeout, circuit breaker and bulkhead go in. **Dapr** sidecars on Container Apps; an ambassador for the old venue box-office system. | [Ch 7 · Cloud resilience patterns](#arch-resilience) |
-| Month 19–20 | Booking becomes a saga (hold seat → take payment → issue ticket, with compensations). Transactional outbox. Cache-aside. Claim check for large seat-map files. | [Ch 8 · Saga, outbox, cache-aside and claim check](#arch-data-workflow-patterns) |
-| Year two | The last monolith pieces are retired with the strangler fig. A virtual waiting room uses queue-based load levelling with competing consumers. A second **deployment stamp** opens in West Europe for EU fans. | [Ch 9 · Strangler fig, load levelling and stamps](#arch-change-scale-patterns) |
-| Year three | An AI help assistant for fans and AI-written event descriptions for organisers arrive, behind an **API Management** AI gateway, an orchestration service, grounding and safety layers. | [Ch 10 · AI integration reference architecture](#arch-ai-integration) |
+| Month 0–2 | Ganesh builds the MVP (first small working product) as a layered monolith: ASP.NET Core on **Azure App Service**, one **Azure SQL Database**. Six weeks to launch. | [Ch 1 · Monolithic and layered](#arch-monolith-layered) |
+| Month 9 | 12 developers work in one codebase. During a drop, a memory leak in the ticket-PDF code takes checkout down. A one-line change needs the whole app deployed again. | [Ch 1](#arch-monolith-layered) → [Ch 2](#arch-microservices) |
+| Month 10–14 | The app is split into services on **Azure Container Apps**: `catalogue-api`, `booking-api`, `payments-api`, `tickets-worker`, `notify-worker`. Each service owns its data. AKS is noted as a later option, but not used. | [Ch 2 · Microservices](#arch-microservices) |
+| Month 12 | One `OrderPlaced` event goes to tickets, email, loyalty points and analytics through a **Service Bus** topic. The seat ledger (seat record book) becomes event-sourced. | [Ch 3 · Event-driven, pub/sub and event sourcing](#arch-event-driven) |
+| Month 13 | Jobs that are sudden or run on a timetable move to **Azure Functions** (Flex Consumption): ticket PDFs, refund batches, nightly payments to venues. **Durable Functions** runs the refund workflow (series of steps). | [Ch 4 · Serverless](#arch-serverless) |
+| Month 15 | The event page gets 50,000 views a minute during a drop. Reads are separated from writes: CQRS with a read model in **Cosmos DB** and **Azure Managed Redis**. | [Ch 5 · CQRS](#arch-cqrs) |
+| Month 16 | Web, mobile and venue scanners all need data in different shapes. **Azure API Management** becomes the front door, with a mobile BFF and a web BFF. | [Ch 6 · API gateway and BFF](#arch-gateway-bff) |
+| Month 18 | The card payment partner slows down during the Riverside T20 final drop, and waiting threads build up. Retry, timeout, circuit breaker and bulkhead are added. **Dapr** sidecars run on Container Apps, and an ambassador handles the old venue box-office system. | [Ch 7 · Cloud resilience patterns](#arch-resilience) |
+| Month 19–20 | Booking becomes a saga (hold seat → take payment → issue ticket, with undo steps). Transactional outbox. Cache-aside. Claim check for large seat-map files. | [Ch 8 · Saga, outbox, cache-aside and claim check](#arch-data-workflow-patterns) |
+| Year two | The last parts of the monolith are removed with the strangler fig. A virtual waiting room uses queue-based load levelling with competing consumers. A second **deployment stamp** opens in West Europe for EU fans. | [Ch 9 · Strangler fig, load levelling and stamps](#arch-change-scale-patterns) |
+| Year three | An AI help assistant for fans and AI-written event descriptions for organisers arrive. They sit behind an **API Management** AI gateway, an orchestration (coordinating) service, grounding and safety layers. | [Ch 10 · AI integration reference architecture](#arch-ai-integration) |
 
-> **In plain English:** architecture is a series of small bets, each made when you have enough evidence. It is not one big drawing made on day one. In month 0 to 2, a monolith was the cheapest way to find out whether anyone wanted the product.
+> **In plain English:** architecture is a series of small decisions. You make each one when you have enough evidence. It is not one big drawing made on day one. In months 0 to 2, a monolith was the cheapest way to find out if anyone wanted the product.
 
 ## The pattern map
 
-The whole track on one table. Each pattern has one **everyday analogy**, and its chapter uses the same one. The third column is the MelaPass pain the pattern removes.
+This table shows the whole track. Each pattern has one **everyday analogy**, and its chapter uses the same one. The third column is the MelaPass problem that the pattern removes.
 
 | Pattern | Everyday analogy | The problem it solves at MelaPass | Chapter |
 |---|---|---|---|
-| **Monolith and layered (N-tier)** | A busy curry house: one building where front of house, kitchen and store room are the layers | Launch in six weeks with a tiny team, one app and one database | [Ch 1](#arch-monolith-layered) |
-| **Microservices** | A food court of independent stalls | One leaky feature took checkout down, and 12 developers queued to deploy one app | [Ch 2](#arch-microservices) |
-| **Event-driven architecture (EDA)** | A waiter pinning the order on the kitchen rail instead of walking it to every station | Checkout still called loyalty and analytics directly, so when the loyalty database slowed during a drop, checkout slowed with it | [Ch 3](#arch-event-driven) |
-| **Publish/subscribe (pub/sub)** | A magazine subscription | One `OrderPlaced` event must reach four teams without checkout knowing who they are | [Ch 3](#arch-event-driven) |
-| **Event sourcing** | A bank passbook | "Who held seat F12, and when?" had no answer, because the seat table only kept the latest state | [Ch 3](#arch-event-driven) |
-| **Serverless** | Motion-sensor lights that are on only while someone is there | Ticket PDFs, refund batches and nightly payouts ran on servers that sat idle most of the day | [Ch 4](#arch-serverless) |
-| **CQRS** | A curry house's order window vs its specials board | 50,000 event-page views a minute slowed down the database that bookings needed | [Ch 5](#arch-cqrs) |
-| **API gateway** | The main gate of a festival ground | Every client called every service directly, and each service did its own keys and limits | [Ch 6](#arch-gateway-bff) |
-| **Backend for frontend (BFF)** | A personal assistant for each director | The phone app downloaded big web-shaped responses on patchy signal | [Ch 6](#arch-gateway-bff) |
-| **Retry** | Redialling a busy phone line after a short wait | A tiny network blip failed a payment that would have worked a second later | [Ch 7](#arch-resilience) |
-| **Timeout** | Cancelling a taxi that is 20 minutes late for a 5-minute promise | Calls to a slow payment partner waited forever and held threads hostage | [Ch 7](#arch-resilience) |
-| **Circuit breaker** | The fuse box in your house | Keeping on calling a partner that was clearly down made everything worse for everybody | [Ch 7](#arch-resilience) |
-| **Bulkhead** | Watertight compartments in a ship | Slow payments used up every thread, so even the event page stopped loading | [Ch 7](#arch-resilience) |
-| **Sidecar** | A motorcycle sidecar carrying the tools | Every service had copied the same retry, messaging and secrets code, slightly differently | [Ch 7](#arch-resilience) |
-| **Ambassador** | An ambassador abroad who handles the language and paperwork for you | The old venue box-office system needed special, fragile handling from several services | [Ch 7](#arch-resilience) |
-| **Saga** | Booking a holiday with flight, hotel and car, and cancelling the others if one fails | Hold seat, take payment, issue ticket: three services, no single transaction, and no clean undo | [Ch 8](#arch-data-workflow-patterns) |
-| **Transactional outbox** | A village post office's outgoing tray that the van empties | A booking saved but its `OrderPlaced` event got lost, so a fan paid and got no ticket | [Ch 8](#arch-data-workflow-patterns) |
-| **Cache-aside** | A chef's pots of the most-used sauces, kept by the stove | Venue and seat details were read from the database thousands of times a minute, unchanged | [Ch 8](#arch-data-workflow-patterns) |
-| **Claim check** | A cloakroom ticket | Seat-map files were too big to send through the message broker | [Ch 8](#arch-data-workflow-patterns) |
-| **Strangler fig** | Renovating a house one room at a time while living in it | The last pieces of the monolith had to go without a risky "big bang" rewrite | [Ch 9](#arch-change-scale-patterns) |
-| **Queue-based load levelling with competing consumers** | A bakery's take-a-number ticket machine | 40,000 fans in one minute is more than booking can safely handle at once | [Ch 9](#arch-change-scale-patterns) |
-| **Deployment stamps** | A coffee chain opening an identical shop in a new town | EU fans were far from UK South, and one deployment was one big blast radius | [Ch 9](#arch-change-scale-patterns) |
+| **Monolith and layered (N-tier)** | A busy curry house: one building where the dining area, kitchen and store room are the layers | Launch in six weeks with a very small team, one app and one database | [Ch 1](#arch-monolith-layered) |
+| **Microservices** | A food court with independent stalls | One leaking feature took checkout down, and 12 developers waited in line to deploy one app | [Ch 2](#arch-microservices) |
+| **Event-driven architecture (EDA)** | A waiter pins the order on the kitchen rail instead of walking it to every cook | Checkout still called loyalty and analytics directly. So when the loyalty database slowed during a drop, checkout slowed too | [Ch 3](#arch-event-driven) |
+| **Publish/subscribe (pub/sub)** | A magazine subscription | One `OrderPlaced` event must reach four teams, and checkout must not need to know who they are | [Ch 3](#arch-event-driven) |
+| **Event sourcing** | A bank passbook | Nobody could answer "Who held seat F12, and when?", because the seat table only kept the latest state | [Ch 3](#arch-event-driven) |
+| **Serverless** | Motion-sensor lights that are on only while someone is there | Ticket PDFs, refund batches and nightly venue payments ran on servers that did nothing most of the day | [Ch 4](#arch-serverless) |
+| **CQRS** | A curry house's order window and its separate specials board | 50,000 event-page views a minute slowed the database that bookings needed | [Ch 5](#arch-cqrs) |
+| **API gateway** | The main gate of a festival ground | Every client called every service directly, and each service managed its own keys and limits | [Ch 6](#arch-gateway-bff) |
+| **Backend for frontend (BFF)** | A personal assistant for each director | The phone app downloaded big responses made for the web, on a weak signal | [Ch 6](#arch-gateway-bff) |
+| **Retry** | Calling a busy phone number again after a short wait | A very short network problem failed a payment that would have worked a second later | [Ch 7](#arch-resilience) |
+| **Timeout** | Cancelling a taxi that is 20 minutes late when it promised 5 minutes | Calls to a slow payment partner waited for ever and kept threads busy | [Ch 7](#arch-resilience) |
+| **Circuit breaker** | The fuse box in your house | We kept calling a partner that was clearly down, and this made things worse for everybody | [Ch 7](#arch-resilience) |
+| **Bulkhead** | Watertight rooms in a ship | Slow payments used all the threads, so even the event page stopped loading | [Ch 7](#arch-resilience) |
+| **Sidecar** | A motorcycle sidecar that carries the tools | Every service had copied the same retry, messaging and secrets code, each a little differently | [Ch 7](#arch-resilience) |
+| **Ambassador** | A helper in a foreign country who handles the language and paperwork for you | The old venue box-office system needed special, easily broken code in several services | [Ch 7](#arch-resilience) |
+| **Saga** | Booking a holiday with flight, hotel and car, and cancelling the others if one fails | Hold seat, take payment, issue ticket: three services, no single transaction, and no simple undo | [Ch 8](#arch-data-workflow-patterns) |
+| **Transactional outbox** | The outgoing mail tray at a village post office, which the van empties | A booking was saved but its `OrderPlaced` event was lost, so a fan paid and got no ticket | [Ch 8](#arch-data-workflow-patterns) |
+| **Cache-aside** | A chef keeps pots of the most-used sauces next to the stove | Venue and seat details were read from the database thousands of times a minute, though they had not changed | [Ch 8](#arch-data-workflow-patterns) |
+| **Claim check** | A cloakroom ticket | Seat-map files were too big to send through the message broker (message delivery service) | [Ch 8](#arch-data-workflow-patterns) |
+| **Strangler fig** | Repairing a house one room at a time while you live in it | The last parts of the monolith had to go, without a risky "rewrite everything at once" | [Ch 9](#arch-change-scale-patterns) |
+| **Queue-based load levelling with competing consumers** | A take-a-number ticket machine at a bakery | 40,000 fans in one minute is more than booking can safely handle at once | [Ch 9](#arch-change-scale-patterns) |
+| **Deployment stamps** | A coffee chain opens an identical shop in a new town | EU fans were far from UK South, and with one deployment, one failure could hit everyone | [Ch 9](#arch-change-scale-patterns) |
 
-The same 22 patterns, grouped by the question each family answers:
+Here are the same 22 patterns, grouped by the question each group answers:
 
 ```mermaid
 mindmap
@@ -211,13 +243,18 @@ mindmap
       Deployment stamps
 ```
 
-> **Interview tip:** four pairs that sound alike come up again and again: event-driven vs pub/sub (a style vs one way to deliver), retry vs circuit breaker (try again vs stop trying), sidecar vs ambassador (a general helper vs a helper for outgoing calls) and CQRS vs event sourcing (split reads from writes vs store history as events).
+> **Interview tip:** four pairs that sound alike come up again and again:
+>
+> - event-driven and pub/sub (a style, and one way to deliver);
+> - retry and circuit breaker (try again, and stop trying);
+> - sidecar and ambassador (a general helper, and a helper for outgoing calls);
+> - CQRS and event sourcing (split reads from writes, and store history as events).
 
-> **Watch out!** A pattern map is not a shopping list. MelaPass earns each of the 22 over a year and a bit. A start-up that adopts them all on day one spends its money on plumbing instead of selling tickets.
+> **Watch out!** A pattern map is not a shopping list. MelaPass needs each of the 22 only after a year and a bit. A start-up that uses them all on day one spends its money on technical setup instead of selling tickets.
 
 ## The final architecture at a glance
 
-Here is where the story ends: the MelaPass platform in year two. Don't worry if half the boxes mean nothing yet. By the end of the track, you'll know which chapter put each one there.
+This is where the story ends: the MelaPass platform in year two. Do not worry if half the boxes mean nothing to you yet. By the end of the track, you will know which chapter added each one.
 
 ```text
   Fans: web + app                 Venue scanners
@@ -260,19 +297,32 @@ Here is where the story ends: the MelaPass platform in year two. Don't worry if 
        tickets-worker  notify-worker  Azure Functions
 ```
 
-Walking through it, one fan buying one ticket during a drop:
+Here is what happens when one fan buys one ticket during a drop:
 
-1. **The edge.** The request reaches **Azure Front Door**, the global entry point, which sends UK fans to the UK South stamp and EU fans to the West Europe stamp. Scanners come in the same way.
-2. **The front door.** **API Management** checks the caller's key, applies rate limits and routes the request.
-3. **The personal assistants.** Web traffic goes to `web-bff` and app traffic to `mobile-bff`, each shaping responses for its own screen. Scanners go straight to the API they need.
-4. **Reads.** The event page comes from the CQRS read model: **Azure Managed Redis** in front of a **Cosmos DB** view, so page views never touch the booking database.
-5. **Writes.** During a drop, fans first join the `waiting-room` queue, and a few `waiting-room-worker` replicas admit them at a steady pace. Once admitted, `booking-api` holds the seat with a `SeatHeld` event in the `seat-events` ledger and saves the order as pending in **Azure SQL Database**. Once payment succeeds (step 6), it confirms the order and saves an outbox row in the same transaction.
-6. **The risky call.** `payments-api` calls the card payment partner with a timeout, a retry, a circuit breaker and its own bulkhead (the .NET standard resilience handler, so retries have one owner).
-7. **The fan-out.** The outbox publishes `OrderPlaced` to the `orders` topic on **Service Bus**. Tickets, email, loyalty and analytics each receive their own copy. **Azure Functions** draw the ticket PDF, and **Durable Functions** run any refund.
+1. **The edge** (first point of entry). The request reaches **Azure Front Door**, the global entry point. It sends UK fans to the UK South stamp and EU fans to the West Europe stamp. Scanners come in the same way.
+2. **The front door.** **API Management** checks the caller's key, applies rate limits and sends the request to the right place.
+3. **The personal assistants.** Web traffic goes to `web-bff` and app traffic goes to `mobile-bff`. Each one shapes responses for its own screen. Scanners go straight to the API they need.
+4. **Reads.** The event page comes from the CQRS read model: **Azure Managed Redis** in front of a **Cosmos DB** view. So page views never touch the booking database.
+5. **Writes.** During a drop, this happens in order:
+   - Fans first join the `waiting-room` queue.
+   - A few `waiting-room-worker` replicas (copies) let them in at a steady speed.
+   - Then `booking-api` holds the seat with a `SeatHeld` event in the `seat-events` ledger.
+   - It saves the order as pending in **Azure SQL Database**.
+   - When payment succeeds (step 6), it confirms the order and saves an outbox row in the same transaction.
+6. **The risky call.** `payments-api` calls the card payment partner with a timeout, a retry, a circuit breaker and its own bulkhead. It uses the .NET standard resilience handler, so only one place controls retries.
+7. **The fan-out** (one message going to many). The outbox publishes `OrderPlaced` to the `orders` topic on **Service Bus**. Tickets, email, loyalty and analytics each get their own copy. **Azure Functions** make the ticket PDF, and **Durable Functions** run any refund.
 
-If the card partner goes down at step 6, the breaker trips and the fan gets a fast "busy", the bulkhead keeps the rest of booking working, the seat stays held for ten minutes, the saga releases it if payment never comes, and the event page at step 4 keeps loading. That sentence uses five patterns. By the end of this track, it will sound obvious.
+Now suppose the card partner goes down at step 6:
 
-The same platform, drawn with the exact Azure product names and resource names used in every chapter:
+- the breaker trips (switches off), and the fan quickly gets a "busy" message;
+- the bulkhead keeps the rest of booking working;
+- the seat stays held for ten minutes;
+- the saga releases the seat if payment never comes;
+- the event page at step 4 keeps loading.
+
+That uses five patterns. By the end of this track, it will sound obvious.
+
+Here is the same platform, drawn with the exact Azure product names and resource names used in every chapter:
 
 ```mermaid
 flowchart TB
@@ -308,38 +358,58 @@ flowchart TB
   func -->|"PDFs and seat maps"| st
 ```
 
-The UK South stamp lives in `rg-melapass-prod-uks`. Left off the drawing to keep it readable: **Key Vault** (`kv-melapass-prod-uks`), **Application Insights** (`appi-melapass-prod-uks`), **Log Analytics** (`log-melapass-prod-uks`) and **Event Hubs** for clickstream (`evhns-melapass-prod-uks`). The West Europe stamp is an identical copy.
+The UK South stamp is in `rg-melapass-prod-uks`. To keep the drawing easy to read, these are not shown:
 
-> **In plain English:** fans come in through one door, reads and writes take different roads, slow partners are fenced off, and the slow jobs happen after the fan has already got their answer.
+- **Key Vault** (`kv-melapass-prod-uks`);
+- **Application Insights** (`appi-melapass-prod-uks`);
+- **Log Analytics** (`log-melapass-prod-uks`);
+- **Event Hubs** for clickstream (record of clicks) (`evhns-melapass-prod-uks`).
+
+The West Europe stamp is an identical copy.
+
+> **In plain English:** all fans come in through one door. Reads and writes take different paths. Slow partners are kept separate. Slow jobs run after the fan already has an answer.
 
 ## How every chapter works
 
-Every pattern in this track is taught with the same five parts, in the same order, so you always know where you are.
+Every pattern in this track is taught in the same five parts, in the same order. So you always know where you are.
 
 | Part | What it gives you, in one line |
 |---|---|
-| **The Simple Concept** | The pattern in plain English, opened with an everyday analogy, then a small table that maps each part of the analogy to a part of the software. |
-| **How It Works (The Flow)** | A numbered, step-by-step walk of one request through MelaPass, with a plain-text ASCII diagram and what happens when a step fails. |
-| **The Microsoft / Azure Stack** | Every component mapped to an Azure service (with why, and the alternative), a Mermaid reference architecture and a short, commented build snippet. |
+| **The Simple Concept** | The pattern in plain English. It starts with an everyday analogy, then a small table that matches each part of the analogy to a part of the software. |
+| **How It Works (The Flow)** | One request through MelaPass, step by step with numbers. It has a plain-text ASCII diagram and shows what happens when a step fails. |
+| **The Microsoft / Azure Stack** | Each part matched to an Azure service (with why, and the other choice), a Mermaid reference architecture and a short code example with comments. |
 | **Real-World Use Case** | One MelaPass feature built this way, told as a short story with illustrative numbers, plus one common industry example. |
-| **Trade-offs (Pros & Cons)** | A pros and cons table, "Use it when" and "Avoid it when" lists covering cost, complexity, latency, skills and operations, and a one-line rule of thumb. |
+| **Trade-offs (Pros & Cons)** | A table of good and bad points, and "Use it when" and "Avoid it when" lists. They cover cost, complexity, latency (delay), skills and operations. It ends with a one-line simple rule. |
 
-In a chapter about **one** pattern (Chapters 1, 2, 4 and 5), those five parts are the chapter's main headings. In a chapter about **several** patterns (Chapters 3, 6, 7, 8 and 9), each pattern gets its own heading and its five parts sit under it, labelled with the pattern's name, such as "Retry: The Simple Concept".
+Some chapters are about **one** pattern (Chapters 1, 2, 4 and 5). There, the five parts are the main headings of the chapter.
 
-Around the five parts, every chapter opens with **In short** and **The MelaPass moment** (the story beat that forces the pattern), and closes with **Common mistakes**, **Key takeaways**, five **Check yourself** questions with hidden answers, **Where to go deeper** and **Sources**.
+Other chapters are about **several** patterns (Chapters 3, 6, 7, 8 and 9). There, each pattern has its own heading. Its five parts sit under it and carry the pattern's name, such as "Retry: The Simple Concept".
 
-Look out for the callouts: **Aha!** (the idea clicks), **In plain English** (a hard idea in one line), **Watch out!** (a common trap), **Try this yourself** (a small exercise), **Interview tip**, **War story** and 🔗 **Deep dive** (a link to a deeper track).
+Every chapter also has these:
+
+- at the start: **In short** and **The MelaPass moment** (the event in the story that forces the pattern);
+- at the end: **Common mistakes**, **Key takeaways**, five **Check yourself** questions with hidden answers, **Where to go deeper** and **Sources**.
+
+Look out for these boxes:
+
+- **Aha!** (the idea becomes clear)
+- **In plain English** (a hard idea in one line)
+- **Watch out!** (a common mistake)
+- **Try this yourself** (a small exercise)
+- **Interview tip**
+- **War story** (a real-life problem story)
+- 🔗 **Deep dive** (a link to a more detailed track)
 
 ## Choose your reading path
 
-Read in order if you can; the story builds. If you can't, pick the row that sounds like you.
+Read in order if you can, because the story builds step by step. If you cannot, pick the row that sounds like you.
 
 | You are | Read in this order | Why |
 |---|---|---|
-| **A complete beginner** to system design | This page → 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → the [decision matrix](#arch-decision-matrix) | The story builds on itself. Every chapter assumes only the ones before it |
-| **Building on Azure now** and need an answer this week | This page → the [decision matrix](#arch-decision-matrix) → the chapter for your problem → its "Microsoft / Azure Stack" part | The matrix points you at the right pattern; the Azure part gives you the services and a starter snippet |
-| **Preparing for interviews** | This page → 2 → 3 → 5 → 7 → 8 → 9 → the [decision matrix](#arch-decision-matrix) | These are the patterns interviewers ask about most. Practise each chapter's "Check yourself" out loud |
-| **Already know the basics** and want the Azure view | Skim this page's pattern map → 4 → 6 → 7 → 9 → then the deeper tracks below | Serverless, gateways, resilience and stamps are where the Azure detail matters most |
+| **A complete beginner** to system design | This page → 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → the [decision matrix](#arch-decision-matrix) | The story builds on itself. Each chapter only needs the ones before it |
+| **Building on Azure now** and need an answer this week | This page → the [decision matrix](#arch-decision-matrix) → the chapter for your problem → its "Microsoft / Azure Stack" part | The matrix shows you the right pattern. The Azure part gives you the services and some starting code |
+| **Preparing for interviews** | This page → 2 → 3 → 5 → 7 → 8 → 9 → the [decision matrix](#arch-decision-matrix) | Interviewers ask about these patterns most. Say each chapter's "Check yourself" answers out loud |
+| **Already know the basics** and want the Azure view | Look quickly at this page's pattern map → 4 → 6 → 7 → 9 → then the other tracks below | Azure details matter most for serverless, gateways, resilience (surviving failures) and stamps |
 
 Not sure which row is you? Ask yourself what you need this month:
 
@@ -358,71 +428,71 @@ flowchart TB
 
 ## What you need before you start
 
-- **You can build a web API.** If you've written a small API that talks to a database, you're ready. Code samples use C# on .NET 10, the current long-term support release, and they're short and commented.
+- **You can build a web API.** If you have written a small API that talks to a database, you are ready. Code examples use C# on .NET 10, the current long-term support release. They are short and have comments.
 - **A basic idea of HTTP and SQL.** Requests, responses, status codes, tables and a `SELECT`.
-- **No distributed-systems experience.** Every term is explained the first time it appears, and in the glossary below.
-- **An Azure subscription, if you want to try things.** Most services here are cheap at low volume, but some charge for capacity even when idle, so delete each resource group when you're done.
+- **No distributed-systems experience** (systems spread across many machines). Every term is explained the first time it appears, and in the glossary below.
+- **An Azure subscription, if you want to try things.** Most services here are cheap at low use. But some charge you even when they are doing nothing. So delete each resource group when you are done.
 
 ## Glossary
 
-Thirty words you'll meet in this track, each linked to the chapter that teaches it.
+Here are thirty words you will meet in this track. Each one links to the chapter that teaches it.
 
 | Term | One-line meaning | Taught in |
 |---|---|---|
-| **Layer** | A slice of code with one job, such as screens, business rules or data access, inside one app | [Ch 1](#arch-monolith-layered) |
+| **Layer** | A part of the code with one job, such as screens, business rules or data access, inside one app | [Ch 1](#arch-monolith-layered) |
 | **Tier** | A layer that runs on its own machine or service, such as the web app on App Service and the database on Azure SQL | [Ch 1](#arch-monolith-layered) |
 | **Coupling** | How much one part breaks when another part changes. Low is good | [Ch 1](#arch-monolith-layered) |
 | **Cohesion** | How well the code inside one part belongs together. High is good | [Ch 1](#arch-monolith-layered) |
 | **Scale up** | Give one machine more CPU and memory: a bigger server | [Ch 1](#arch-monolith-layered) |
-| **Scale out** | Run more copies of the same app side by side: more servers | [Ch 2](#arch-microservices) |
+| **Scale out** | Run more copies of the same app next to each other: more servers | [Ch 2](#arch-microservices) |
 | **Stateless** | A service that keeps nothing in its own memory between requests, so any copy can answer any request | [Ch 2](#arch-microservices) |
-| **Blast radius** | How much else goes down when one thing fails | [Ch 2](#arch-microservices) |
-| **Latency** | How long one request takes, start to finish | [Ch 2](#arch-microservices) |
-| **Throughput** | How many requests the system finishes per second or minute | [Ch 2](#arch-microservices) |
-| **Managed identity** | An identity Azure gives your app, so it can reach other services with no password in the code | [Ch 2](#arch-microservices) |
-| **Event** | A message saying something already happened, such as `OrderPlaced`. Named in the past tense | [Ch 3](#arch-event-driven) |
+| **Blast radius** | How much else stops working when one thing fails | [Ch 2](#arch-microservices) |
+| **Latency** | How long one request takes, from start to finish | [Ch 2](#arch-microservices) |
+| **Throughput** | How many requests the system finishes each second or minute | [Ch 2](#arch-microservices) |
+| **Managed identity** | An identity that Azure gives your app, so it can reach other services with no password in the code | [Ch 2](#arch-microservices) |
+| **Event** | A message saying something already happened, such as `OrderPlaced`. The name is in the past tense | [Ch 3](#arch-event-driven) |
 | **Command** | A message asking for something to happen, such as "issue this ticket". It can be refused | [Ch 3](#arch-event-driven) |
-| **Message broker** | The post office between services: it accepts messages and delivers them later, even if the receiver was busy. Service Bus is one | [Ch 3](#arch-event-driven) |
-| **Queue** | A line of messages where each message is handled by exactly one receiver | [Ch 3](#arch-event-driven) |
-| **Topic** | A channel where each message is copied to every subscriber | [Ch 3](#arch-event-driven) |
+| **Message broker** | The post office between services. It accepts messages and delivers them later, even if the receiver was busy. Service Bus is one | [Ch 3](#arch-event-driven) |
+| **Queue** | A line of messages where exactly one receiver handles each message | [Ch 3](#arch-event-driven) |
+| **Topic** | A channel that copies each message to every subscriber | [Ch 3](#arch-event-driven) |
 | **Subscription** | One subscriber's own copy of a topic's messages, such as the `email` subscription on `orders` | [Ch 3](#arch-event-driven) |
-| **Eventual consistency** | Copies of data agree a little later, not instantly. Like a bank transfer that shows on your app a minute after it left the other account | [Ch 3](#arch-event-driven) |
-| **Cold start** | The short delay when a serverless platform starts a fresh copy of your code for the first request | [Ch 4](#arch-serverless) |
-| **Read model** | A copy of data shaped for one screen, kept fast to read and updated from the writes | [Ch 5](#arch-cqrs) |
-| **Partition** | One slice of a big data set or message stream, so the work can be spread across machines | [Ch 5](#arch-cqrs) |
-| **Rate limit** | A cap on how many requests a caller may make in a period, to protect the system | [Ch 6](#arch-gateway-bff) |
-| **Transient fault** | A brief failure that fixes itself, like a dropped connection, so trying again a moment later usually works | [Ch 7](#arch-resilience) |
-| **Exponential backoff** | Waiting longer after each failed retry, with a little randomness, so callers don't all retry at once | [Ch 7](#arch-resilience) |
-| **Idempotent** | Doing the same thing twice has the same effect as doing it once. Pressing a lift button five times still calls one lift | [Ch 7](#arch-resilience) |
-| **Compensating action** | The undo step for something already done, such as refunding a payment when the ticket can't be issued | [Ch 8](#arch-data-workflow-patterns) |
+| **Eventual consistency** | Copies of data match a little later, not at once. For example, a bank transfer shows on your app a minute after it left the other account | [Ch 3](#arch-event-driven) |
+| **Cold start** | The short delay when a serverless platform starts a new copy of your code for the first request | [Ch 4](#arch-serverless) |
+| **Read model** | A copy of data made for one screen. It is fast to read and is updated from the writes | [Ch 5](#arch-cqrs) |
+| **Partition** | One part of a big set of data or messages, so that many machines can share the work | [Ch 5](#arch-cqrs) |
+| **Rate limit** | A maximum number of requests a caller may make in a period of time, to protect the system | [Ch 6](#arch-gateway-bff) |
+| **Transient fault** | A short failure that fixes itself, like a dropped connection. Trying again a moment later usually works | [Ch 7](#arch-resilience) |
+| **Exponential backoff** | Waiting longer after each failed retry, with a little randomness, so callers do not all retry at once | [Ch 7](#arch-resilience) |
+| **Idempotent** | Doing something twice has the same result as doing it once. Pressing a lift button five times still calls one lift | [Ch 7](#arch-resilience) |
+| **Compensating action** | The undo step for something already done, such as refunding a payment when the ticket cannot be issued | [Ch 8](#arch-data-workflow-patterns) |
 | **Dead-letter queue** | Where a message goes after it has failed too many times, so a person can look at it | [Ch 8](#arch-data-workflow-patterns) |
-| **Back-pressure** | A busy part telling callers to slow down, instead of silently drowning | [Ch 9](#arch-change-scale-patterns) |
-| **Competing consumers** | Several copies of a worker pulling from the same queue, each taking the next message | [Ch 9](#arch-change-scale-patterns) |
+| **Back-pressure** | A busy part tells callers to slow down, instead of failing without saying anything | [Ch 9](#arch-change-scale-patterns) |
+| **Competing consumers** | Several copies of a worker read from the same queue, and each takes the next message | [Ch 9](#arch-change-scale-patterns) |
 | **Deployment stamp** | One complete, identical copy of the platform, serving one region or group of customers | [Ch 9](#arch-change-scale-patterns) |
 
 ## How this track connects to the rest of the Lab
 
-This track is the friendly front door. For more depth, the sibling tracks below pick each topic up.
+This track is the easy first step. For more detail, use the other tracks below.
 
 | Track | Start here | What it adds | Go there when |
 |---|---|---|---|
-| **Design Patterns** | [The NexusCommerce story and cross-link map](#dp-story) | The strict, boundary-focused version of most patterns here, from hexagonal code to sagas and stamps, with a [pattern selection matrix](#dp-selection-matrix/h-the-selection-matrix) | You know what a pattern is and want its exact rules and edge cases |
-| **Services** | [The SwiftBite story](#services-story) | The full monolith-to-microservices journey, including the [modular monolith middle path](#services-breaking-monolith/h-the-middle-path-the-modular-monolith) | You're about to split a real monolith |
-| **Messaging** | [The QuickCart story](#messaging-story) | Brokers in depth: delivery guarantees, ordering, the outbox and [choosing a broker](#messaging-choosing/h-the-five-questions-in-order) | Events and queues are now central to your design |
-| **Azure Services Field Guide** | [The HorizonCloud story and Azure service map](#azs-story) | Production configuration for each Azure service, and a chooser for [Container Apps or AKS](#azs-chooser/h-containers-container-apps-or-aks) | You've picked a pattern and need to configure the services well |
-| **Observability and SRE** | [The PulsePay story and cross-link map](#sre-story) | Logs, traces, SLOs, alerts and incident response | Your distributed system works and you need to know when it doesn't |
-| **System Design** | [The PulseStream story](#sd-story) | Scaling fundamentals and interview-style designs, including [scaling up vs out](#sd-scaling/h-vertical-vs-horizontal-scaling-a-bigger-truck-or-more-trucks) and a [flash-sale checkout](#sd-case-flash-sale) close to a ticket drop | You're preparing for a system-design interview |
-| **Kubernetes and AKS** | [The CloudCart story and cross-link map](#k8s-story) | Running containers on AKS, the option MelaPass notes for later | You outgrow Container Apps |
-| **Security and Identity** | [The VaultPay story and cross-link map](#sec-story) | Identity, secrets and zero-trust networking | You're securing the platform these patterns build |
-| **Databases in Depth** | [The ShopScale story and cross-link map](#db-story) | Indexing, partitioning, replication and Cosmos DB modelling | Your read model or event store needs tuning |
+| **Design Patterns** | [The NexusCommerce story and cross-link map](#dp-story) | A strict version of most patterns here, focused on boundaries between parts. It goes from hexagonal code to sagas and stamps, with a [pattern selection matrix](#dp-selection-matrix/h-the-selection-matrix) | You know what a pattern is and want its exact rules and unusual cases |
+| **Services** | [The SwiftBite story](#services-story) | The full journey from monolith to microservices, including the [modular monolith middle path](#services-breaking-monolith/h-the-middle-path-the-modular-monolith) | You are about to split a real monolith |
+| **Messaging** | [The QuickCart story](#messaging-story) | Brokers in detail: delivery guarantees, ordering, the outbox and [choosing a broker](#messaging-choosing/h-the-five-questions-in-order) | Events and queues are now central to your design |
+| **Azure Services Field Guide** | [The HorizonCloud story and Azure service map](#azs-story) | Production settings for each Azure service, and help to choose [Container Apps or AKS](#azs-chooser/h-containers-container-apps-or-aks) | You have picked a pattern and need to set up the services well |
+| **Observability and SRE** | [The PulsePay story and cross-link map](#sre-story) | Logs, traces, SLOs (service targets), alerts and handling incidents | Your distributed system works and you need to know when it does not |
+| **System Design** | [The PulseStream story](#sd-story) | Scaling basics and interview-style designs, including [scaling up vs out](#sd-scaling/h-vertical-vs-horizontal-scaling-a-bigger-truck-or-more-trucks) and a [flash-sale checkout](#sd-case-flash-sale) that is close to a ticket drop | You are preparing for a system-design interview |
+| **Kubernetes and AKS** | [The CloudCart story and cross-link map](#k8s-story) | Running containers on AKS, the option MelaPass keeps for later | Container Apps is no longer enough for you |
+| **Security and Identity** | [The VaultPay story and cross-link map](#sec-story) | Identity, secrets and zero-trust (trust nothing by default) networking | You are securing the platform that these patterns build |
+| **Databases in Depth** | [The ShopScale story and cross-link map](#db-story) | Indexing, partitioning, replication (copying data) and Cosmos DB data design | Your read model or event store needs tuning |
 
-> 🔗 **Deep dive:** for the same journey told as a strict pattern catalogue, read [the cross-link map in the Design Patterns track](#dp-story/h-the-cross-link-map); for the people-and-process side of splitting a monolith, read [Breaking the monolith](#services-breaking-monolith).
+> 🔗 **Deep dive:** the Design Patterns track tells the same journey as a strict list of patterns. Read [the cross-link map in the Design Patterns track](#dp-story/h-the-cross-link-map). For the people and process side of splitting a monolith, read [Breaking the monolith](#services-breaking-monolith).
 
 ## A promise before you begin
 
-This track rarely says "always" or "never". Sudhir's "it depends, and here's on what" isn't a dodge; it's the job. Every pattern makes one thing better and something else worse, and the skill is knowing which trade you're making.
+This track rarely says "always" or "never". Sudhir says "it depends, and here's on what". He is not avoiding the question. That is the job. Every pattern makes one thing better and something else worse. The skill is knowing what you gain and what you lose.
 
-Back to the whiteboard: one box that says "the monolith", and 40,000 fans who'll be back for the next drop. Let's start where Ganesh started, with one kitchen that does everything.
+Go back to the whiteboard. There is one box that says "the monolith". There are 40,000 fans who will come back for the next drop. Let us start where Ganesh started, with one kitchen that does everything.
 
 **Next:** [Chapter 1 · Monolithic and layered (N-tier) architecture](#arch-monolith-layered)
 
