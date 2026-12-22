@@ -31,15 +31,6 @@ Every chapter does three things:
 
 This page is your map.
 
-**You will learn:**
-
-- why ticket drops make MelaPass a very good way to teach architecture;
-- who the people in the story are and what each one cares about;
-- the order in which the patterns appear, and why that order matters;
-- one everyday analogy for each of the 22 patterns in the track;
-- what the finished year-two platform looks like on Azure;
-- how every chapter is set out, and which path through the track suits you.
-
 > **Related tracks:** [Design Patterns: The NexusCommerce story and cross-link map](#dp-story); [Services: The SwiftBite story](#services-story); [Azure Services Field Guide: The HorizonCloud story and Azure service map](#azs-story).
 
 ## Words you need

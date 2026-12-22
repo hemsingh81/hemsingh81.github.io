@@ -29,16 +29,6 @@ Services talk over the network. Sometimes one makes a direct HTTP call and waits
 
 Between month 10 and month 14, MelaPass split its monolith (one big app) into five services on **Azure Container Apps**: `catalogue-api`, `booking-api`, `payments-api`, `tickets-worker` and `notify-worker`. This fixed the month-9 problems. It also brought new problems. The rest of this track helps you solve them.
 
-**You will learn:**
-
-- What a microservice is, in simple words, and how it differs from a module (one part of the code) in a monolith.
-- How to draw **service boundaries** around business jobs, not technical layers.
-- When services should call each other **synchronously** (wait for an answer) and when **asynchronously** (send a message and continue).
-- Why each service must **own its data**, and what that costs you.
-- How **independent deploys** work on Azure Container Apps, with revisions (saved versions) and traffic splitting.
-- Why MelaPass chose Container Apps now and kept **AKS** as an option for later.
-- The words used with services: **scale out**, **stateless**, **blast radius**, **latency**, **throughput** and **managed identity**.
-
 > 🔗 **Deep dive:** This chapter is the beginner's tour. For the full journey from monolith to microservices, with domain-driven design and event storming, see [Services Ch 2 · Breaking the monolith](#services-breaking-monolith).
 
 ## Words you need

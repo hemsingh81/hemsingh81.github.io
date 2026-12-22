@@ -33,15 +33,6 @@ By the end:
 - Adding a new listener will need no change to the booking code.
 - The seat ledger (record book) will remember every hold, release and sale that ever happened.
 
-**You will learn:**
-
-- The difference between a **message**, a **command** and an **event**, and why the words matter.
-- What **producers**, **consumers** and **brokers** are, in simple words.
-- When to use **Azure Service Bus**, **Azure Event Grid** or **Azure Event Hubs**. They are explained as registered post, a doorbell and a conveyor belt.
-- How one `OrderPlaced` event goes to tickets, email, loyalty points and analytics through the Service Bus topic `orders`.
-- How to store the seat ledger as `SeatHeld`, `SeatReleased` and `SeatSold` events in the Cosmos DB container `seat-events`. Also how replay, snapshots and the change feed work.
-- What **eventual consistency** and **idempotent consumers** mean, with everyday examples, and why you cannot build with events without them.
-
 ## Words you need
 
 | Word | Simple meaning |

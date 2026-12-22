@@ -28,15 +28,6 @@ Most apps read much more than they write. A ticket drop is the moment a popular 
 
 You can start small: two separate sets of code over one database. Later, you can move the reads to their own store. The price is that the read side can be a second or two behind the truth. So your design must accept slightly old (stale) reads.
 
-**You will learn:**
-
-- what a command and a query are, using a restaurant you already know;
-- **simple CQRS** (one database, two models) and **full CQRS** (separate stores), and when to move from one to the other;
-- how MelaPass keeps a read model up to date from events, using the **Cosmos DB change feed** or **Service Bus**. The model lives in **Azure Cosmos DB** (container `event-page-view`) and **Azure Managed Redis**;
-- what a **stale read** is, in simple words, and why it does not break bookings;
-- a short projector (updater code) in C# on .NET 10 that turns seat events into a ready page;
-- when CQRS is too much, and the beginner mistakes to avoid.
-
 ## Words you need
 
 | Word | Simple meaning |

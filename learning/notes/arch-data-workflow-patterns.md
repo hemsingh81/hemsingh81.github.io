@@ -28,14 +28,6 @@ By month 19, MelaPass is a set of small services on Azure Container Apps that ta
 
 None of them is new or clever, and that is the point. These habits make the difference between a demo and a system that sells 40,000 tickets in a minute.
 
-**You will learn:**
-
-- What a saga is, and why systems with many services need "undo" steps instead of one big transaction. Also when to orchestrate with Durable Functions or choreograph with Service Bus events.
-- Why "save to the database, then publish a message" loses messages. How the transactional outbox fixes it with one SQL transaction and a relay.
-- How cache-aside works with Azure Managed Redis, how to choose TTLs, how to delete old entries, and how to stop a cache stampede.
-- How the claim check pattern moves large files through Blob Storage, so the message carries only a reference. Also why the Service Bus size limits matter.
-- How to say "use it when" and "avoid it when" for each of the four, in plain words.
-
 ## Words you need
 
 | Word | Simple meaning |

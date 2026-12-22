@@ -31,15 +31,6 @@ Calling a large language model (LLM, an AI that reads and writes text) takes fiv
 
 MelaPass builds all of it early in year three, for two features: an "Ask MelaPass" help assistant for fans and a "write it for me" button for organisers.
 
-**You will learn:**
-
-- why a working AI prototype (test version) is usually two weeks from a bad news story, and which seven parts fix this;
-- what an AI gateway does that a normal API gateway does not, using the current API Management AI gateway policies;
-- why prompts, tools and search belong in a server service, never in the frontend (app or website);
-- how to add layers of Prompt Shields, Content Safety, output checks in code and human review;
-- how to handle a 40-second AI writing job with a queue and async request-reply, using patterns you already know from Chapters 8 and 9;
-- which parts you need at each stage, from a weekend prototype to a controlled, very busy platform.
-
 > 🔗 **Deep dive:** this chapter shows the big design. The site has whole tracks on the parts: the [RAG track](#rag-story) for search, the [LLMOps track](#llmops-story) for testing and running, the [Azure AI Playbook](#azure-big-picture) for building AI features on Azure from zero, and [OWASP Top 10 for LLMs](#sec-owasp-llm) for security. Each section below gives a short summary and a link, and does not repeat them.
 
 ## Words you need

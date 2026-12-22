@@ -30,17 +30,6 @@ Two more patterns are **sidecar** and **ambassador**. They move this extra conne
 
 In this chapter, MelaPass has a bad morning in month 18. After that, it adds all six patterns. It uses `Microsoft.Extensions.Http.Resilience` on .NET 10, Dapr on Azure Container Apps, and a small proxy (a go-between program) in front of an old venue system.
 
-**You will learn:**
-
-- why one slow partner can block a whole checkout, even when your own code is fine;
-- how timeout, retry and circuit breaker sit inside each other, and why the order matters;
-- how liveness and readiness health checks are different, and what "graceful degradation" (working with fewer features) means for a fan;
-- how to retry safely with exponential backoff (longer waits each time), jitter (random extra wait) and idempotency keys (labels that stop double actions);
-- how a circuit breaker moves between closed, open and half-open;
-- how bulkheads keep refunds, seat holds and the event page working while payments have problems;
-- what Dapr sidecars on Azure Container Apps give you for free, and what they cost;
-- how an ambassador lets a weak old system join a modern platform without changing its code.
-
 ## Words you need
 
 | Word | Simple meaning |

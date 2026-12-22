@@ -37,15 +37,6 @@ At MelaPass:
 
 The big danger is that the gateway slowly collects business rules until it becomes a new monolith (one big system where everything is mixed).
 
-**You will learn:**
-
-- what an API gateway does, using the main gate of a festival ground;
-- routing, auth offload, rate limiting, caching and versioning in Azure API Management;
-- the API Management v2 tiers, and how a gateway differs from a load balancer, Front Door and Application Gateway;
-- what a BFF is, why Rupali's phone needs one, and why the venue scanners get a partner API instead;
-- a mobile BFF in C# on .NET 10 that combines three calls into one small response;
-- the "gateway becomes a monolith" trap, and how to avoid it.
-
 ## Words you need
 
 | Word | Simple meaning |

@@ -24,14 +24,6 @@ You have followed MelaPass from one App Service and one database to a platform i
 
 The ratings here are **opinions based on experience**, not measurements. They compare the patterns with each other. They come from the "Trade-offs (Pros & Cons)" section of each chapter. Your own numbers will depend on your size, your team and your traffic. Use the matrix (comparison table) to choose two or three patterns. Then read those chapters.
 
-**You will learn:**
-
-- how all 22 patterns compare on scalability, complexity, cost, latency and team size;
-- the best Azure tools for each one, and when to use or avoid it;
-- how to go from a problem you have to the pattern that fixes it;
-- which patterns belong together and which ones work against each other;
-- the anti-patterns (common bad designs) that beginners fall into, and how to fix them.
-
 > **In plain English:** a decision matrix does not make the decision for you. It stops you comparing two very different things, and it reminds you what each choice will cost.
 
 ## Words you need

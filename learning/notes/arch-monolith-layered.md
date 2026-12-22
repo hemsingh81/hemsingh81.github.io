@@ -31,16 +31,6 @@ Inside that one app he kept the code tidy with **layers**:
 
 This chapter shows how that works, why it was smart, and the exact month it started to cause problems.
 
-**You will learn:**
-
-- What a monolith is, in plain words, and why "monolith" is not an insult.
-- How a layered (N-tier) app works, step by step, from a fan's tap to a row in Azure SQL.
-- The difference between **logical layers** (how you organise code) and **physical tiers** (where code runs).
-- Two words every architect uses: **coupling** and **cohesion**, and what **scaling up** can and cannot fix.
-- How to build the first version on Azure: App Service, Azure SQL Database, Blob Storage, Key Vault and Application Insights.
-- How a single-tier monolith, a layered N-tier app and a **modular monolith** compare.
-- The warning signs that told MelaPass, in month 9, that one app was no longer enough.
-
 > 🔗 **Deep dive:** This chapter is the easy first step. For a strict version of layering that focuses on boundaries, see [Design Patterns Ch 1 · Layered (N-tier) architecture](#dp-layered-hexagonal-clean/h-pattern-layered-n-tier-architecture). For a full monolith build with a different story, see [Services Ch 1 · The humble monolith](#services-monolith).
 
 ## Words you need

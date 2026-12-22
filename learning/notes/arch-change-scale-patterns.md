@@ -28,14 +28,6 @@ The patterns in this chapter are about **change** and **scale** (handling more l
 
 All three have the same idea: grow without a sudden breaking point.
 
-**You will learn:**
-
-- How to safely retire a monolith (one big old application), one route (URL path) at a time. Azure API Management is the switch. You also learn how to know when it is really safe to turn the old system off.
-- How a virtual waiting room works with a Service Bus queue, competing consumers and KEDA scaling on Container Apps. You also learn why the **maximum** number of consumers is the real protection.
-- How to be honest with fans about fairness and waiting times.
-- What a deployment stamp is, how it is different from just adding more servers, and what data residency means in plain words.
-- When each pattern is worth its cost, and when it is not.
-
 ## Words you need
 
 | Word | Simple meaning |

@@ -31,15 +31,6 @@ This chapter follows MelaPass in **month 13**. Three difficult jobs move to **Az
 
 The refunds become a **Durable Functions** workflow (a series of steps). It survives crashes and waits patiently for the card payment partner. You will also see when serverless is the wrong tool. And you will meet two other serverless options: **Azure Container Apps** that can reduce to zero copies, and **Azure Logic Apps**.
 
-**You will learn:**
-
-- What serverless means in simple words, and what it does not mean.
-- How **triggers** (what starts a function) and **bindings** (ready-made ways to read and write data) work.
-- What **scale to zero** (no copies running) and **cold starts** (slow first run) are, and how to live with them.
-- Why you should start new function apps on the **Flex Consumption** plan, and what happened to Linux Consumption.
-- How **Durable Functions** runs a long process with many steps, like a refund, without losing its place.
-- When to choose Azure Functions, Container Apps or Logic Apps for a serverless job, and when not to use serverless at all.
-
 ## Words you need
 
 | Word | Simple meaning |
