@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: A release breaks mobile checkout while 1,912 tests pass. So Kriti rebuilds PulseStream's testing around the testing trophy. It uses Vitest, React Testing Library, user-event and MSW for integration tests, Playwright for stable end-to-end runs, and accessibility, visual and contract checks in CI.
 ---
 
+Tests can all pass while real users cannot pay. This chapter shows how to write tests that fail when the product breaks. You'll learn which kinds of test are worth your time.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why a test should check behaviour and not internal details.
+- Use the testing trophy to decide where to spend effort.
+- Write component tests that act like a user.
+- Fake only the network with MSW.
+- Keep end-to-end tests stable with clear rules.
+
 ## In short
 
 A set of tests exists to fail **when the product breaks, and only then**. PulseStream's 1,912 tests all passed while checkout on phones did not work at all. But they failed whenever someone renamed a `div`.
@@ -37,6 +49,8 @@ This chapter rebuilds testing around the **testing trophy** (a shape that shows 
 | Portal | A way to place elements elsewhere in the page |
 
 ## The crisis
+
+This section shows a release with all checks passing while checkout on a phone fails. It is the question behind the whole chapter.
 
 **Year 3, eleven weeks after the global launch. A Thursday.**
 
@@ -89,6 +103,13 @@ The decision: Kriti owns the testing plan and the E2E platform. Tejas's team own
 > **Aha!** A test that cannot fail when the user is harmed is worse than no test. It costs time **and** makes you feel safe when you are not.
 
 ## How it works in plain English
+
+This section starts with why we test. Then it covers the tools, how to query like a user and how to handle slow or unstable tests.
+
+**Think of it like this:** a fire alarm. It should ring when there is a fire, and stay quiet when you only move a chair. A good test works the same way.
+
+> [!IMPORTANT]
+> Test what the user sees and does. A test tied to class names or inner functions breaks when you tidy code.
 
 ### 1. What a test is for: confidence per minute
 
@@ -549,6 +570,8 @@ A better test renders it with MSW, clicks the button by role and name (`"Like"`)
 
 ## Trade-offs and anti-patterns
 
+This section helps you decide where tests run and what to fake. It also compares old and new tools.
+
 ### Where tests run
 
 | Option | Why | When to use | When NOT to use | Pros | Cons |
@@ -600,6 +623,11 @@ Fake the **network** (MSW for `/api/drops`) and **time**. For `Date.now()`, use 
 > - Anything that needs a real browser, real routing, a real server or a real layout gets Playwright, for important paths only.
 
 ## The production code
+
+This section shows the new test setup for PulseStream Web. It includes the test that would have caught the payment bug.
+
+> [!TIP]
+> Give each test its own new data cache and store. Then one test cannot change the result of another.
 
 This is the new setup for PulseStream Web (Next.js 16.4.x, React 19.3). PulseBoard has the same `src/test` folder with its own handlers.
 
@@ -1366,6 +1394,8 @@ Fix each action to its current major version. A nightly workflow runs the same t
 
 ## War stories
 
+These stories show tests that looked healthy but did not protect users. Each one ends with a better rule.
+
 > **Production war story: the tests that tested their fakes.** This is common in large React codebases. A team fakes every child component and hook "for isolation". Coverage reaches 90%. Each test checks that a fake received certain props. Then someone changes how two real components talk. Every test passes, because no test renders them together. The fix: delete the fakes, render the real tree and fake only the network.
 
 Here are the two styles side by side, showing where each one fakes things:
@@ -1392,6 +1422,8 @@ flowchart LR
 > **Production war story: the time zone that broke Tuesdays.** A PulseBoard test checked "Drop starts tomorrow". It passed in Pune. In CI it failed every night after 18:30 UTC (midnight in Pune). The CI computers use UTC, and the date had already changed in IST. The fix: set a fixed time zone (Playwright's `timezoneId`, and `TZ` for Vitest), and pass fake "now" values to date logic instead of reading the clock.
 
 ## Interview corner
+
+These questions ask how you think about risk. Say what you would test and why.
 
 **Q: Why does the testing trophy prefer integration tests?**
 They render real component trees with real state, routing and data libraries, and fake only the network. So they catch connection bugs, where most UI bugs are, and stay fast. Unit tests miss these connections. E2E tests are slower and more flaky, so keep them for important paths. More in [Tier 2](#react-interview-tier2).
@@ -1467,6 +1499,11 @@ Use an integration test at a phone width (with the fake `matchMedia`) for the be
 5. **Server Actions are functions.** Test their logic directly and their flows end to end.
 6. **Playwright without flaky results:** role locators, auto-waiting, separate accounts, data for each test, traces, and a quarantine policy that never covers important paths.
 7. **Snapshots are rarely worth it.** Contract checks and axe are.
+
+## Next steps
+
+- [Chapter 15 · Frontend security](#react-security)
+- [Chapter 16 · Deploying React and Next.js to Azure](#react-azure-deploy)
 
 ## Sources
 

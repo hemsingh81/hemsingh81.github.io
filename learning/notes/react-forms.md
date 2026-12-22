@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: The 40-field Drop-creation form lags on every keystroke and its client and server validation disagree. Controlled vs uncontrolled inputs, React 19 form Actions, React Hook Form v7 with field arrays, one Zod 4 schema shared with the server, ProblemDetails mapped back to fields, and accessible errors fix it.
 ---
 
+Forms look simple, but long forms can become slow, confusing and easy to break. This chapter shows who should hold the typed text and where the rules should live. It also shows how to make errors clear for everyone.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Choose between controlled and uncontrolled inputs.
+- Use React 19 form Actions for small forms.
+- Build large forms with React Hook Form and one Zod schema.
+- Show server errors next to the right fields.
+- Make form errors usable with a keyboard and a screen reader.
+
 ## In short
 
 A form is like a small database that the user edits by hand. Two decisions matter most:
@@ -33,6 +45,8 @@ This chapter moves PulseBoard's Drop form to **React Hook Form v7** with **one Z
 | Instant | An exact moment in time, with its time zone known |
 
 ## The crisis
+
+This section shows a very long form that must work before an important deadline. It gives the chapter a real problem to solve.
 
 **Year 2, late autumn.** Anushka Rathore is preparing the **Festive Capsule**, her biggest Drop yet: 4 sizes in 3 colours (12 variants, or versions), three price levels, a waitlist and a schedule. PulseBoard's form for creating a Drop has grown to **40 fields**.
 
@@ -73,6 +87,13 @@ The server knew exactly what was wrong, field by field. The screen threw that aw
 > **Aha!** None of this is a React bug. React did exactly what the code asked: render from the top on every key press. Forms go wrong through **ownership**: who owns the value, who owns the rules, who owns the clock.
 
 ## How it works in plain English
+
+This section starts with who holds each value. Then it covers Actions, React Hook Form, validation, server errors and harder cases.
+
+**Think of it like this:** a paper form at an office. You fill it in, and a clerk checks it. The clerk has the final say, just as the server does.
+
+> [!IMPORTANT]
+> Checks in the browser help the user. The server must still check everything.
 
 ### 1. Controlled vs uncontrolled: who owns the value?
 
@@ -603,6 +624,8 @@ Browsers show their own general "leave site?" message. After saving, call `reset
 
 ## Trade-offs and anti-patterns
 
+This section compares the ways to build a form. It helps you pick one for the size of your form.
+
 | Concept | Why | Use when | Don't use when | Pros | Cons |
 |---|---|---|---|---|---|
 | **Controlled inputs** | React owns every key press | Masks, counters, live search, values calculated elsewhere | Every field of a 40-field form | Easy to understand; the value is always in state | A render per key press; cost grows with form size |
@@ -645,6 +668,11 @@ Browsers show their own general "leave site?" message. After saving, call `reset
 > - Send exact moments and small money units, never clock time text or decimals.
 
 ## The production code
+
+This section shows the Drop editor and a small form that uses Actions. Notice how one schema describes the data for both sides.
+
+> [!TIP]
+> Turn off the submit button while a form is sending. It helps to stop double requests.
 
 PulseBoard's Drop editor (cut down to the fields that teach something; the real one has 40) and a small Actions form. The tools are React 19.3, React Hook Form v7, `@hookform/resolvers` with `zodResolver`, Zod 4 and Vite. Components are plain typed functions with named exports. There is no `React.FC`, `forwardRef` or `defaultProps`.
 
@@ -1290,6 +1318,8 @@ In PulseStream Web on Next.js ([Chapter 12](#react-server-components)), `inviteA
 
 ## War stories
 
+These stories show small form bugs with large effects. Each one has a clear fix.
+
 > **Production war story: the Drop with zero stock.** Before the rewrite, a stock field used `z.coerce.number().min(0)`. A creator cleared it to type again, got distracted and pressed Create. `Number("")` is `0`, so the Drop went live with nothing to sell: "Sold out" from the first second. The fix: `valueAsNumber` (empty becomes `NaN`), `z.number({ error: "Enter the stock" })`, and a server rule of at least 1.
 
 > **Production war story: two Drops from one click.** On a slow connection, a creator double-clicked **Create Drop**. The button was not disabled while sending, and the request had no idempotency key. So two identical Drops went live and split the audience in half. Now the button is disabled while `isSubmitting`. The request carries an `Idempotency-Key`, so the API returns the first result for a repeat ([retries and idempotency](#sd-resilience)).
@@ -1297,6 +1327,8 @@ In PulseStream Web on Next.js ([Chapter 12](#react-server-components)), `inviteA
 > **Production war story: the form that forgot.** The first React 19 Actions form returned "email already invited", and the email field became empty. React resets uncontrolled fields after an action, whatever the state says. Users typed again, got the same error and gave up. Returning the sent values and using them as `defaultValue` fixed it. This is a common topic in public discussions of React 19's form reset.
 
 ## Interview corner
+
+These questions test both speed and accessibility. Answer them in your own words first.
 
 **Q: Controlled or uncontrolled inputs: when would you use each?**
 Use controlled when the screen reacts to every key press (masks, counters, live search). Use uncontrolled when you need the value only on blur (leaving the field) or submit. React Hook Form keeps big forms uncontrolled, and components subscribe to what they read. More in [Tier 1](#react-interview-tier1).
@@ -1364,6 +1396,11 @@ The exact moment, `"…T14:00:00.000Z"`, which is 19:30 IST. A clock time with n
 5. **The server has the final say.** Put ProblemDetails errors on fields; keep "now", database and permission rules there.
 6. **Send exact moments and small money units**, never clock time text or decimals.
 7. **Accessible errors:** labels, `aria-invalid`, `aria-describedby`, an error summary that takes focus, and no buttons disabled until correct.
+
+## Next steps
+
+- [Chapter 11 · Performance and concurrent rendering](#react-performance)
+- [Chapter 13 · Accessibility, design systems and i18n](#react-a11y-design-system)
 
 ## Sources
 

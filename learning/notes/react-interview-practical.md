@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: Ten live-coding exercises in React 19 and TypeScript, six debugging cases from production and three frontend system design rounds. Each has a short answer, a full solution, what great candidates add and likely follow-up questions.
 ---
 
+Many interviews ask you to build, fix or design something while someone watches. This page gives you practice tasks for all three. It also shows how to talk about your choices as you work.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Plan a live-coding round and say your choices out loud.
+- Solve common React tasks with safe patterns.
+- Find the root cause of a bug with a clear method.
+- Lead a frontend system design discussion from needs to trade-offs.
+
 ## In short
 
 The other parts of the React interview bank test what you *know*. This one tests what you can *build, fix and design* with a time limit:
@@ -18,6 +29,11 @@ Each one gives a short answer first, then more depth, then the follow-ups that i
 > **Aha!** In a live round, nobody expects perfect code. They expect you to **say out loud** your good decisions, in this order: the state shape first, then the normal path, then races (answers arriving in the wrong order), errors and accessibility.
 
 ## How frontend interview loops run
+
+This section shows the usual rounds, how long they take and what interviewers look for. It also lists warning signs to avoid.
+
+> [!TIP]
+> Before you write code, ask what you may use. For example, ask if a data library is allowed.
 
 Interview processes differ between companies, but most senior frontend processes look like this:
 
@@ -56,6 +72,10 @@ flowchart LR
 ---
 
 ## Live-coding drills
+
+These ten tasks are small parts of a real app. Try each one yourself first, then compare with the solution.
+
+**Think of it like this:** practising scales on a piano. Short, repeated drills make the common moves easy when it counts.
 
 ### Drill 1 · Debounced search with race-free fetching
 
@@ -1142,6 +1162,8 @@ export function Checkout({ checkoutId, lines, holdExpiresAt }: CheckoutProps) {
 
 ## Debugging scenarios
 
+These six cases start with a symptom, as real bugs do. Follow the same steps each time, from symptom to a guard that stops it coming back.
+
 Use the same method every time, and say it out loud: **symptom → guess → evidence → root cause → fix → guard** (a test or a lint rule, so it cannot come back).
 
 ### Scenario 1 · The effect that never stops
@@ -1353,6 +1375,11 @@ export async function updateDropPrice(raw: unknown) {
 ---
 
 ## Frontend system design rounds
+
+These rounds ask you to design the browser side of a product. Start with users and needs, and only then talk about tools.
+
+> [!IMPORTANT]
+> Keep the backend as a box with an API, unless the interviewer asks for more.
 
 ### The framework
 
@@ -1589,6 +1616,38 @@ flowchart TB
 5. **Debug with a method:** symptom, guess, evidence, root cause, fix, guard. Object identity, dependencies and keys explain most "strange" React bugs.
 6. **Server Functions are public endpoints.** Check the user, check permission and check input inside every one, and keep RSC packages patched.
 7. **Frontend system design is about the browser side:** rendering, who owns state, real devices, accessibility, security and observability.
+
+## Check your knowledge
+
+**1. In a live-coding round, what should you say out loud first?**
+
+<details><summary>Show answer</summary>
+
+Start with the types and the shape of the state. Then cover the normal path, and after that races, errors and accessibility.
+
+</details>
+
+**2. How do you stop an old search result from appearing?**
+
+<details><summary>Show answer</summary>
+
+Cancel the previous request in the effect cleanup. Also show a result only if its search matches the current one.
+
+</details>
+
+**3. A chart calls the same API without stopping. What is a likely cause?**
+
+<details><summary>Show answer</summary>
+
+An object or array made during render is in the effect's dependencies, and the effect sets state. Each render then starts the effect again.
+
+</details>
+
+## Next steps
+
+- [Interview bank · Tier 3, principal and architect](#react-interview-tier3)
+- [Chapter 5 · Mastering useEffect, and when you don't need it](#react-effects)
+- [Chapter 14 · Testing strategy](#react-testing)
 
 ## Sources
 

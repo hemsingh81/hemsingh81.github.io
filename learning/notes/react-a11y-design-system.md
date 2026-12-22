@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: PulseStream goes global in Spanish, Japanese and Hindi and fails its accessibility audit. The team learns semantic HTML and ARIA, focus and live regions, headless libraries, design tokens with Tailwind v4, one shared Button, and i18n with ICU messages and the Intl APIs.
 ---
 
+Some people use a keyboard only, a screen reader or a different language. If your app ignores them, they cannot use it. This chapter shows how to build one shared set of parts that works for more people.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Use built-in HTML first and add ARIA only when needed.
+- Manage focus and announce important changes.
+- Build one design system with tokens and variants.
+- Translate text and format dates and prices correctly.
+- Test accessibility with tools and with people.
+
 ## In short
 
 Three topics are really one project:
@@ -40,6 +52,8 @@ This chapter:
 | WCAG | The main web accessibility rules |
 
 ## The crisis
+
+This section describes a short deadline for a global launch and an accessibility check. Both problems have to be solved together.
 
 **Year 3, two weeks after PulseStream Web moved to Next.js** ([Chapter 12](#react-server-components)).
 
@@ -83,6 +97,13 @@ Seven weeks is 35 working days. On Monday morning, that sounds like a lot.
 > **Aha!** Most accessibility bugs in React apps are not React bugs. They are HTML bugs. Someone rebuilt a `button`, `select` or `dialog` from `div`s. They forgot the 30 behaviours that the browser gives the real element for free.
 
 ## How it works in plain English
+
+This section starts with who needs accessibility and what a screen reader sees. Then it covers keyboard use, design tokens, themes, languages and testing.
+
+**Think of it like this:** a public building with a ramp, clear signs and lifts. These help many people, and they work best when planned from the start.
+
+> [!IMPORTANT]
+> ARIA tells assistive tools what something is. It does not make it work with a keyboard.
 
 ### 1. Why accessibility matters: people, business and law
 
@@ -693,6 +714,8 @@ The `one` part, because Hindi's CLDR `one` category covers both 0 and 1. Kunal s
 
 ## Trade-offs and anti-patterns
 
+This section compares built-in elements, custom widgets and ready-made libraries. It also lists common mistakes.
+
 ### Native element vs custom widget vs headless library
 
 | Option | Why | When to use | When NOT to use | Pros | Cons |
@@ -749,6 +772,11 @@ Choose React Aria. It knows the locale, works with the keyboard and handles time
 </details>
 
 ## The production code
+
+This section shows the shared package that came out of the work. Follow how one colour travels from a token to a button.
+
+> [!TIP]
+> Do not build a sentence by joining translated pieces. Word order differs between languages, so translate whole messages.
 
 This is the part of the monorepo that came out of the seven weeks: React 19.3, Next.js 16.4.x (latest patch), Tailwind CSS v4 and strict TypeScript. We use simple functions with typed props. No `React.FC`, which adds nothing that typed props do not already give.
 
@@ -1561,6 +1589,8 @@ describe("Combobox", () => {
 
 ## War stories
 
+These stories show accessibility problems that tools and teams missed. Each one has a plain fix.
+
 > **Production war story: the overlay that fixed nothing.** This happens in many companies. A company adds a one-line accessibility overlay and announces that it now follows the rules. Complaints keep coming, because an overlay cannot add keyboard support to a `div` dropdown. The fix is always the same plain work: semantic HTML, labels and focus, tested with real screen readers and similar tools.
 
 > **Production war story: the viewer count that would not stop talking.** During a Drop practice run, an engineer meant well. They put the live viewer count inside `aria-live="assertive"` "so blind viewers know it is popular". A screen reader tester heard "twelve thousand four hundred and one … four hundred and nine …" every second. The tester never reached the Buy button. The fix: counters are never live. Limits ("Only 10 left") are polite. "Sold out" is urgent, and said once.
@@ -1568,6 +1598,8 @@ describe("Combobox", () => {
 > **Production war story: Enter means "convert", not "choose".** PulseBoard's first hand-built co-host search selected the highlighted option on Enter. Japanese creators press Enter to confirm a change from kana to kanji (two Japanese writing systems). So every search picked a random suggestion at once. Spanish and Hindi testers never saw this. The fix was one line (`if (event.nativeEvent.isComposing) return;`). Then the team moved to React Aria, which had handled this all along.
 
 ## Interview corner
+
+These questions connect design, code and people. Answer with a short example.
 
 **Q: What is the first rule of ARIA, and what does it mean in a React codebase?**
 If a built-in element has the meaning and behaviour you need, use it. ARIA changes what screen readers say. It never changes how the element behaves. So `role="button"` still needs focus and key handling. In React, use `button` for actions, `a` for links, and headless libraries for complex controls. More in [Tier 1](#react-interview-tier1).
@@ -1647,6 +1679,11 @@ The silent price change and the invisible focus ring. Both need a person, or a s
 5. **Tokens control everything:** semantic CSS variables through Tailwind v4 `@theme`, one Button, variants not true/false props.
 6. **ICU messages and `Intl`**, never joined pieces. The currency comes from the data and the format from the viewer.
 7. **Test in layers:** role queries, axe, and real screen readers used by people.
+
+## Next steps
+
+- [Chapter 14 · Testing strategy](#react-testing)
+- [Chapter 17 · Architecture at scale and migrations](#react-architecture)
 
 ## Sources
 

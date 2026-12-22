@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: Legacy to modern React in one table, every core React 19.3 API in one line, seven decision trees, the rules of React, folder blueprints, checklists and the commands you'll actually use.
 ---
 
+This page helps you find an answer fast while you write or review React code. Use it to look things up, then follow the chapter links when you want to understand why.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Swap an old React pattern for the current one.
+- Find the right hook or API for a job.
+- Use the decision trees to choose state, routing, rendering and hosting.
+- Check your work against the performance, security and accessibility lists.
+
 ## In short
 
 Keep this page open in a second tab. It puts the whole React track into tables, one-line notes, decision trees and checklists. Each item links to the chapter that explains it fully.
@@ -207,6 +218,8 @@ import "server-only";                    // build error if a Client Component im
 
 ## Decision trees
 
+Each diagram asks a few questions and ends with a choice. Start at the top and follow your answers.
+
 ### Where should this state live?
 
 ```mermaid
@@ -339,6 +352,11 @@ Chapter: [16](#react-azure-deploy). Front Door (classic) stops on 31 March 2027.
 
 ## The rules of hooks and the rules of React
 
+React can only work correctly if your code follows these rules. Read them once, and let the lint tool help you keep them.
+
+> [!IMPORTANT]
+> Call hooks only at the top level of a component or custom hook. Do not call them inside conditions or loops.
+
 ### The Rules of Hooks
 
 1. **Call hooks only at the top level** of a component or custom hook. Not inside conditions, loops, nested functions, event handlers or `try`/`catch` blocks, and not after an early `return`. React knows each hook by its **call order**. If you skip one, every later hook reads the wrong slot.
@@ -409,6 +427,8 @@ flowchart TB
 32. **Plan for chunk-load errors after a deploy** (the browser asks for an old code file). Keep old files for a while and reload politely when loading fails. ([Ch 16](#react-azure-deploy))
 
 ## Folder structure blueprint
+
+These three layouts show where files can go, for a small app, a Next.js app and many teams.
 
 Organise folders by **feature**, not by file type. Each feature shows a small public API through its `index.ts`. Lint rules stop other features from using its inside files ([Chapter 17](#react-architecture)).
 
@@ -499,6 +519,8 @@ pulsestream-frontend/
 
 ## Performance checklist
 
+Work down this list when a screen feels slow.
+
 - **Measure first.** Profile a **production** build with the React DevTools Profiler and Chrome's Performance Tracks. Check INP and LCP from real users in Application Insights. ([Ch 11](#react-performance), [Ch 16](#react-azure-deploy))
 - **Know why it rendered.** Did state change, did the parent render, or did context change? Fix the cause before you use `memo`.
 - **Move state down** to the component that uses it. **Move content up** by passing `children`.
@@ -516,6 +538,8 @@ pulsestream-frontend/
 
 ## Security checklist
 
+Check this list before you release code that handles user data.
+
 - **Let JSX escape text** (show it as text, not code). Never build HTML strings from user input. ([Ch 15](#react-security))
 - **Clean** any HTML that you must render with DOMPurify. It is better to render Markdown to React elements.
 - **Check URLs** before you put them in `href` or `src`. Allow only `https:` and known hosts, never `javascript:`.
@@ -532,6 +556,8 @@ pulsestream-frontend/
 
 ## Accessibility checklist
 
+Use this list to check that people can use your screen in different ways.
+
 - **Use semantic (meaningful) HTML first:** `button`, `a`, `label`, `nav`, `main`, headings in order. ([Ch 13](#react-a11y-design-system))
 - **Every input has a label**; use `useId` to connect labels, hints and errors.
 - **Keyboard works everywhere:** Tab order, Enter and Space on controls, Escape closes overlays, arrow keys in menus and listboxes.
@@ -546,6 +572,8 @@ pulsestream-frontend/
 - **Run automatic checks** with axe-core and `@axe-core/playwright` in CI. Also test key flows by hand with a screen reader. ([Ch 14](#react-testing))
 
 ## Commands you'll actually use
+
+These are the everyday terminal commands, grouped by task.
 
 ### Create and run
 
@@ -632,6 +660,12 @@ timeline
 ```
 
 **Around React:** Next.js 16.4.x, Vite 8.4, Vitest 5.1, React Router 8.5.x, TanStack Query v5, TanStack Router v1, TanStack Virtual v3, Zod 4.6, React Hook Form v7 (v8 in beta), Zustand v5, Redux Toolkit 2.x, Tailwind CSS v4 and MSW v2. The React Foundation (part of the Linux Foundation) has managed React since 24 February 2026.
+
+## Next steps
+
+- [The PulseStream frontend story](#react-story)
+- [Chapter 1 · Thinking in React and how React really works](#react-how-it-works)
+- [Interview bank · Tier 1, core React, JSX and hooks](#react-interview-tier1)
 
 ## Sources
 

@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: How PulseStream replaced eleven copy-pasted, subtly different bits of debounce, localStorage and IntersectionObserver logic with a small, tested hooks library — the rules of hooks and why they exist, hook API design, useSyncExternalStore-based storage and media queries, retiring useFetch, hooks with the React Compiler, and testing with renderHook.
 ---
 
+When the same logic is copied into many components, each copy gets its own bugs. A custom hook lets you write that logic once and reuse it. This chapter shows how to design hooks that are safe and easy to use.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what a custom hook shares and what it does not share.
+- Follow the rules of hooks and say why they exist.
+- Design the inputs and outputs of a hook.
+- Build hooks for storage, media queries, events and scrolling.
+- Test a hook with `renderHook`.
+
 ## In short
 
 A custom hook is a function whose name starts with `use` and that calls other hooks. It lets components **share logic that uses state**. Examples are a debounce (waiting) timer, a storage subscription or an observer. The components do not share the **state** itself. Every component that calls the hook gets its own copy.
@@ -38,6 +50,8 @@ It also explains:
 | Sentinel | An invisible element that shows when you reach the end |
 
 ## The crisis
+
+This section shows what goes wrong before a big launch when code is copied in a hurry. It is the reason the team builds a small hooks library.
 
 **Month 8. Monday.**
 
@@ -90,6 +104,13 @@ It was meant to be "debounced". Someone wrote `const search = debounce(runSearch
 > **Aha!** Copy and paste does not copy code. It copies the code **at one moment**, with its bugs. Then every copy changes on its own. A custom hook lets you keep one copy of the *logic*, while every component keeps its own *state*.
 
 ## How it works in plain English
+
+This section explains the idea of a custom hook and the rules behind it. Then it walks through useful hooks one at a time and ends with testing.
+
+**Think of it like this:** a recipe card. Two cooks can follow the same card, but each one has their own pot of food. Two components can use the same hook, but each gets its own state.
+
+> [!IMPORTANT]
+> A custom hook shares logic, not state. To share one value between components, use Context or a store.
 
 ### 1. A custom hook shares logic, not state
 
@@ -696,6 +717,8 @@ If the formatter needs the user's language from Context, then a hook like `useVi
 
 ## Trade-offs and anti-patterns
 
+A hook is not always the best way to share code. This section compares the options and lists common mistakes.
+
 ### Ways to share logic, compared
 
 | Approach | Why | When to use | When NOT to use | Pros | Cons |
@@ -784,6 +807,11 @@ flowchart TB
 </details>
 
 ## The production code
+
+This section shows the finished hooks, with their tests. Read the one you need, then look at how it cleans up.
+
+> [!TIP]
+> Make a hook only when it hides state logic that you would otherwise copy. A plain function is fine for the rest.
 
 TypeScript in strict mode, for PulseStream Web's Vite + React 19.3 SPA. General hooks live in `src/hooks/`. Feature hooks live next to their feature. Components are functions with named exports, typed props and default parameter values (no `React.FC`; [Chapter 2](#react-components) explains why). The React Compiler is not on yet (that is [Chapter 11](#react-performance)), so these hooks memoise their returned functions by hand.
 
@@ -1786,6 +1814,8 @@ describe("useLocalStorage", () => {
 
 ## War stories
 
+These stories show how a shared hook can spread one bug to many places. They also show how to prevent it.
+
 > **Production war story:** *The address draft that broke checkout.* Copy number 8 in the crisis table saved the checkout address draft to `localStorage` on every key press. For one group of viewers, storage was already almost full (another feature had saved 4 MB of feed data there). `setItem` threw `QuotaExceededError` inside an effect. The error reached the checkout's error boundary, and the Buy button disappeared in the middle of a Drop. The shared `useLocalStorage` now catches write failures, keeps the value in memory for that tab and logs a warning. The feed cache was moved out of `localStorage`.
 
 > **Production war story:** *The hook that returned a new object on every render (a common public pattern).* A team's `useFilters()` hook returned `{ filters, setFilter }`, built new on each call. Users of it wrote `useEffect(() => { fetchResults(filters) }, [filters])`. That ran after every render. When the fetch set state, it looped, just like Mihir's stats strip in [Chapter 5](#react-effects). For this reason, many hook libraries document whether their return values stay the same. The fix is to return stable parts (saved objects, stable functions) or simple values, and to say so in the docs.
@@ -1793,6 +1823,8 @@ describe("useLocalStorage", () => {
 > **Production war story:** *The desktop that thought it was a phone.* An early `useIsDesktop` hook used `useState(false)` plus an effect that read `matchMedia`. Every desktop page load first showed the mobile bottom chat panel, then changed to the side panel a moment later. Users saw a flash and the layout jumped. Also, the mobile path started playing a muted preview before the change. The team rebuilt it on `useSyncExternalStore`. Now the hook returns the right value on the first browser render. The layout itself moved to CSS media queries.
 
 ## Interview corner
+
+These questions check that you understand how hooks behave. Answer in your own words first.
 
 **Q: What is a custom hook? If two components call the same hook, do they share state?**
 A function whose name starts with `use` and that calls other hooks. It shares **logic that uses state**. Each call gets its own state. Nothing is shared unless the hook reads from a shared source (Context, a store, `localStorage`). More in [Tier 1](#react-interview-tier1).
@@ -1870,6 +1902,11 @@ So the effect runs again when the element appears later or is replaced. Reading 
 7. **Store watched elements in state with callback refs.** Always disconnect observers and remove listeners.
 8. **The React Compiler removes most manual memoisation, not the rules.** It improves clean hooks.
 9. **Test hooks with `renderHook`**: behaviour, cleanup and unusual cases (broken JSON, other tabs), not internal details.
+
+## Next steps
+
+- [Chapter 7 · Prop drilling, Context and client state](#react-context-state)
+- [Chapter 14 · Testing strategy](#react-testing)
 
 ## Sources
 

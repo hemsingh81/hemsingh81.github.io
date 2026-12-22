@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: Why one giant AppContext re-rendered 1,400 components every second and PulseBoard drilled props through ten layers, and how to fix both with composition, split and memoised contexts, use(Context), Zustand v5 selectors and Redux Toolkit 2.x, plus a decision tree for where every kind of state belongs.
 ---
 
+Many React apps slow down because too much is kept in one "global" place. This chapter shows where each kind of state belongs. You'll see when Context is enough and when a store is a better choice.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Sort state into kinds and give each kind a home.
+- Use composition to avoid passing props through many layers.
+- Explain why a Context change renders every reader again.
+- Split and memoise contexts to cut extra renders.
+- Choose between Context, Zustand and Redux Toolkit.
+
 ## In short
 
 State (data that can change) comes in kinds, and each kind has a natural place. Most "global state" disasters are the right data in the wrong place.
@@ -34,6 +46,8 @@ This chapter fixes PulseStream's giant `AppContext`. It also fixes PulseBoard's 
 | Server cache | A browser copy of data that the server owns |
 
 ## The crisis
+
+This section shows how one early shortcut, a single large context, grew into a problem. The chapter then takes it apart step by step.
 
 **Year 2, spring. 6 million users.**
 
@@ -111,6 +125,13 @@ The pull request (code change) touched 11 files, eight of them only to pass `cur
 > **Aha!** The bug is not Context and not props. The bug is putting **fast-changing** state where it tells **everyone**, and putting **widely needed** state where it reaches **no one** without help.
 
 ## How it works in plain English
+
+This section starts by sorting state into kinds. Then it works from the simplest tool to the larger ones.
+
+**Think of it like this:** where you keep things at home. Keys go by the door and pans go in the kitchen. One big box for everything makes each item hard to reach.
+
+> [!IMPORTANT]
+> Context passes a value down the tree. It does not let a component watch only one part of that value.
 
 ### 1. The five kinds of state, and where each one lives
 
@@ -591,6 +612,8 @@ React's Context is the **"hand out the right object" half** of that, without the
 
 ## Trade-offs and anti-patterns
 
+Each tool has a price. This section puts Context and the store libraries side by side and helps you choose.
+
 ### Each tool on one page
 
 | Tool | Why | When to use | When NOT to use | Pros | Cons |
@@ -678,6 +701,11 @@ flowchart TB
 </details>
 
 ## The production code
+
+This section shows four fixes in code, from split contexts to a store for live counters. Each one solves a different kind of sharing.
+
+> [!CAUTION]
+> On a server, do not keep user data in a store at module level. Different requests can then share it.
 
 TypeScript + TSX for React 19.3 in Vite (both apps are Vite SPAs in year 2). Components are plain functions with typed props, never `React.FC`. It adds nothing that a typed parameter does not. In the past it added a hidden `children` prop, and it makes generic components awkward.
 
@@ -1323,6 +1351,8 @@ It throws "`<Tabs.Tab>` must be rendered inside `<Tabs.Root>`." during render, a
 
 ## War stories
 
+These stories show what goes wrong when shared state is kept in the wrong place. Each one ends with the fix.
+
 > **Production war story: the store that served the wrong user.** A well-known pattern: a team moves a single-page app to a server rendering framework and keeps its module-level store. On the server, that store is shared by all requests. So one request's signed-in user is still in the store while another request builds a different visitor's HTML. The page briefly shows someone else's name or basket. The fix: a store per request passed with Context, and no user data at module level on a server.
 
 > **Production war story: the white screen after a "harmless" rename.** In month 14, PulseStream renamed a saved Zustand field from `muted` to `mutedStreamIds` without raising `version`. Returning viewers loaded the old shape. `mutedStreamIds.includes` threw on `undefined`. There was no Error Boundary above the player, so they got a blank page. CI (the automatic tests) never saw it. The fix: `version: 2` with a `migrate` that checks data, Error Boundaries around each area, and a Playwright test that fills `localStorage` with every old shape.
@@ -1330,6 +1360,8 @@ It throws "`<Tabs.Tab>` must be rendered inside `<Tabs.Root>`." during render, a
 > **Production war story: 9,000 actions a minute.** PulseBoard's search box once sent a Redux action on every key press, and a listener saved each one to the server. Text being typed is **local** state: use `useState`, a debounce (wait until typing stops), and one `searchApplied` action. The applied search later moved to the URL ([Chapter 9](#react-routing)).
 
 ## Interview corner
+
+These questions focus on renders and tool choice. Explain your reason, not only the tool name.
 
 **Q: A component is wrapped in `memo` but still re-renders when a context changes. Why?**
 `memo` only skips renders caused by a parent passing equal props. A context change goes straight to every component that read it. Split the context, memoise its value, or move fast data to a store with selectors. More in [Tier 2](#react-interview-tier2).
@@ -1391,6 +1423,11 @@ Probably neither at first: local state or one small context. If it must be share
 5. **Split contexts by how often they change**, and give `dispatch` its own context.
 6. **Shared state that changes very often needs a store with selectors.** Zustand v5 makes this tiny. Never keep one at module level on a server.
 7. **Redux Toolkit is structure you choose on purpose:** shared rules, history, listeners, DevTools.
+
+## Next steps
+
+- [Chapter 8 · Server state with TanStack Query](#react-server-state)
+- [Chapter 9 · Routing and the URL as state](#react-routing)
 
 ## Sources
 

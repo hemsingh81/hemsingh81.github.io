@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: Eighteen core React questions, from declarative UI and what JSX compiles to, through keys, effects, refs and Context, to Error Boundaries, Strict Mode and React 19 basics. Each has a short answer, a PulseStream answer, red flags and likely follow-up questions.
 ---
 
+These 18 questions cover the basics of React, JSX and hooks, which interviews often start with. Good answers here build trust for the harder questions.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain declarative UI, JSX, components, props and state in plain words.
+- Say why keys matter and what goes wrong with index keys.
+- Describe how effects, refs and Context work and when to use each.
+- Name the important changes in React 19.
+- Answer with a short sentence first, then go deeper.
+
 ## In short
 
 This is part 1 of the React interview bank: **Q1–Q18, core React, JSX and hooks**. Every React interview starts with these questions. They often decide how the rest of the hour goes.
@@ -79,6 +91,8 @@ For quick syntax checks, keep the [Modern React cheat sheet](#react-cheatsheet) 
 ## The React mental model
 
 ### Q1. What is React, and what does "declarative UI" actually mean?
+
+> **The idea:** Think of the screen as a result of your data. You say what it should show, and React makes the page match.
 
 **Short answer:** React is a JavaScript library for building user interfaces from components. You describe how the screen should look for the current data. React works out which DOM changes are needed. "Declarative" means you write "with this state, the screen looks like this". You do not write "find this element, change its text, add that class, remove that row".
 
@@ -172,6 +186,8 @@ flowchart LR
 
 ### Q2. What is JSX, and what does it compile to?
 
+> **The idea:** JSX is a short way to write function calls. Each call only describes a piece of the screen, so nothing is drawn yet.
+
 **Short answer:** JSX is a syntax for creating React elements. A compiler (TypeScript, Babel, SWC or esbuild) turns `<Badge tone="drop">Live</Badge>` into a function call. With the automatic runtime from React 17, that call is `jsx(Badge, { tone: "drop", children: "Live" })`, imported from `react/jsx-runtime`. It returns a simple object that describes the UI. JSX is not HTML, the browser never sees it, and creating an element does not draw anything.
 
 **Full answer:**
@@ -254,6 +270,8 @@ On the server, putting data into a script tag also needs correct escaping. Pulse
 ---
 
 ### Q3. What are components and props? Why are props read-only, and what is `children`?
+
+> **The idea:** A component is a function, and props are what you pass into it. The parent owns that data, so the child may read it but not change it.
 
 **Short answer:** A component is a function that takes props and returns React elements. Props are the inputs that a parent passes down. They are read-only because rendering must be pure: the same props and state must give the same output, and the parent owns that data. `children` is just a prop that holds what you put between the tags. It is React's main tool for composition (building big parts from small ones).
 
@@ -342,6 +360,8 @@ The parent's list was reordered without React knowing. The next render compared 
 
 ### Q4. What's the difference between state and props?
 
+> **The idea:** The key question is who owns a value. Props come from the parent. State belongs to the component itself.
+
 **Short answer:** Props are inputs from the parent: the component reads them but does not own them. State is the component's own memory. You change it only through its setter, and every change asks for a new render. The same value can be state in a parent and a prop in its child. If you can calculate a value from props or other state, it is neither: calculate it during render.
 
 **Full answer:**
@@ -408,6 +428,8 @@ Avoid a `useEffect` that copies the prop into state. It renders once with the ol
 ## State, lists, inputs and events
 
 ### Q5. How does `useState` work, and what is batching?
+
+> **The idea:** Setting state is a request for a new render, not an instant change. React collects the requests from one event and handles them together.
 
 **Short answer:** `useState(initial)` returns the current value and a setter. Calling the setter does not change the variable you already have. It puts an update in a queue and asks React to render again. On the next render, `useState` returns the new value. React **batches** (groups) all updates from one event into one re-render. Since React 18 (with `createRoot`) it batches everywhere: also in timeouts, promises and native event handlers.
 
@@ -494,6 +516,8 @@ Two more details that interviewers like:
 
 ### Q6. Why does React need keys in lists, and why do index keys break?
 
+> **The idea:** A key is a name for a list item. If the name is only its position, the name moves to another item when the list changes.
+
 **Short answer:** Keys tell React which item is which between renders. React can then match old children with new ones, and keep each item's state and DOM element with the right data. With `key={index}`, deleting or inserting an item moves every index after it. So React pairs the wrong component with the wrong data. State, focus and typed input end up on the wrong row.
 
 **Full answer:**
@@ -561,6 +585,8 @@ Index keys are acceptable only for lists that never reorder, filter, insert or d
 ---
 
 ### Q7. What's the difference between controlled and uncontrolled inputs?
+
+> **The idea:** Someone must hold the current text of an input. In a controlled input React holds it, and in an uncontrolled input the page holds it.
 
 **Short answer:** In a **controlled** input, React state holds the true value. You pass `value` and update the state in `onChange`, so every key press goes through React. In an **uncontrolled** input, the DOM holds the value. You give a `defaultValue` and read the value when you need it, with a ref or `FormData` on submit. Controlled gives live checks and formatting. Uncontrolled is simpler and cheaper for large forms. React 19 form Actions make uncontrolled forms a good choice again.
 
@@ -680,6 +706,8 @@ A few facts to know by heart:
 
 ### Q8. How do events work in React? What is a synthetic event?
 
+> **The idea:** You write handlers on elements, but React listens in one central place. Your handler gets a wrapper that behaves the same in every browser.
+
 **Short answer:** You attach handlers with camelCase props such as `onClick` and `onChange`. React does not add a listener to every element. Since React 17 it adds one listener for each event type on the **root container**, and calls your handlers as the event moves through the React tree. Handlers receive a `SyntheticEvent`: a wrapper that works the same in all browsers, with the usual API (`preventDefault`, `stopPropagation`, `target`). The real browser event is in `e.nativeEvent`.
 
 **Full answer:**
@@ -773,6 +801,8 @@ If `onClose` is a new function on every render, this adds the listener again eve
 ---
 
 ### Q9. How do you render conditionally and render lists? What are the traps?
+
+> **The idea:** JSX has no special if or loop of its own. You use normal JavaScript, so you must watch for values that show by accident.
 
 **Short answer:** JSX is JavaScript, so you use JavaScript: early `return`s, ternaries, `&&`, `switch` on a status, and `array.map()` for lists, with a key on the outermost element. The traps:
 
@@ -879,6 +909,8 @@ For PulseStream's chat, `Activity` was the best choice.
 
 ### Q10. What are the Rules of Hooks, and why do they exist?
 
+> **The idea:** React has no names for your hooks. It only counts them, so they must be called in the same order every time.
+
 **Short answer:** Call hooks only at the **top level** of a function component or a custom hook. Never call them inside conditions, loops, nested functions or after an early return. Never call them from normal functions or class components. React identifies each hook by its **call order** in the component, not by a name. So the order must be the same on every render. The one exception is `use`, which you may call inside a condition.
 
 **Full answer:**
@@ -946,6 +978,8 @@ useEffect(() => {
 ---
 
 ### Q11. What does `useEffect` do, why does cleanup matter, and why does it run twice in development?
+
+> **The idea:** An effect starts something outside React, and its cleanup stops it. Development runs it twice to check that stopping really works.
 
 **Short answer:** `useEffect` keeps a component in step with something outside React (a WebSocket, a timer, a subscription, a third-party widget). It runs after React has committed the render. You return a **cleanup** function that undoes the setup. React runs it before the effect runs again with new dependencies, and when the component unmounts. In development, **Strict Mode** runs setup, cleanup and setup again on mount, to prove that your cleanup works. Production runs setup once.
 
@@ -1038,6 +1072,8 @@ There is also one extra cleanup-and-setup cycle for effects on mount. Your event
 
 ### Q12. `useRef` vs `useState`: when do you use each?
 
+> **The idea:** Both remember a value between renders. The difference is whether a change should update the screen.
+
 **Short answer:** Both keep a value between renders. Changing **state** causes a re-render, and you read it as a fixed copy for that render. Changing `.current` on a **ref** does not re-render, and you always read the newest value. Use state for anything the screen shows. Use refs for DOM elements and for values that the screen does not depend on: timer IDs, the ClipKit video player object, an `AbortController`, a WebSocket.
 
 **Full answer:**
@@ -1124,6 +1160,8 @@ Watch out: an inline callback is a new function on every render. So React runs t
 
 ### Q13. What does "lifting state up" mean, and when do you stop?
 
+> **The idea:** Two parts that show the same data should not keep two copies. Keep one copy in the parent they share.
+
 **Short answer:** When two components need the same changing data, move the state to their **closest common parent**. Pass it down as props, with callbacks to change it. Then there is one true value, not two copies that can differ. Stop moving it up when the common parent is so high that you pass props through many layers, or a huge tree re-renders on every change. Then use composition, Context or a store.
 
 **Full answer:**
@@ -1191,6 +1229,8 @@ Notice that the child gets a callback with **meaning**, `onChange(next)`, not th
 ---
 
 ### Q14. What is Context, and when should you use it?
+
+> **The idea:** Context is a way to deliver a value to deep components without passing it by hand. It delivers the value, but it does not manage it.
 
 **Short answer:** Context lets a parent give a value to any component below it, without passing props through every level. You create it with `createContext` and provide it (React 19 lets you write `<ThemeContext value={theme}>` directly). You read it with `useContext` or `use`. It is ideal for values that many components need and that rarely change: theme, language, the signed-in user, a feature-flag client. It only carries values; it does not manage state. Every component that reads it re-renders when the value changes.
 
@@ -1263,6 +1303,8 @@ flowchart TB
 ---
 
 ### Q15. Composition vs inheritance: why does React prefer composition?
+
+> **The idea:** In React you build big things by putting small things inside each other. You don't build them by extending a parent class.
 
 **Short answer:** React components reuse UI by **containing** other components (through `children`, slot props and compound components). They reuse logic through **custom hooks**, not by extending base classes. Composition keeps components flat, clear and easy to type. Inheritance hides behaviour in parent classes and ties everything to one class tree. In modern React you almost never write `class ProductCard extends BaseCard`.
 
@@ -1357,6 +1399,8 @@ export const Drop = { Root, Media, Timer, BuyButton };
 
 ### Q16. What are fragments and portals, and when do you need them?
 
+> **The idea:** A fragment groups elements without an extra wrapper. A portal shows elements in another place on the page, while React still treats them as children.
+
 **Short answer:** A **fragment** groups children without adding a DOM element: `<>...</>`, or `<Fragment key={id}>` inside a `map`. A **portal** draws children into a different DOM element (often `document.body`) but keeps them in the same place in the **React** tree. So context, state and event bubbling still follow the React tree. Use portals for pop-up windows, toasts (small messages) and popovers that must get out of `overflow: hidden` or a stacking context.
 
 **Full answer:**
@@ -1447,6 +1491,8 @@ Context from `DropPage` still reaches the PayFlex form. Clicks inside the pop-up
 ## Errors, React 19 and the modern baseline
 
 ### Q17. What is an Error Boundary, and what doesn't it catch?
+
+> **The idea:** An Error Boundary is a safety net around part of the screen. It catches errors from rendering, but not from every kind of code.
 
 **Short answer:** An Error Boundary is a component that catches errors thrown while its children render (and in their lifecycle methods and effects). It shows a fallback, so React does not remove the whole app. It must be a **class component** with `static getDerivedStateFromError` (to show the fallback) and/or `componentDidCatch` (to log). It does not catch errors in event handlers, in asynchronous code such as `setTimeout` or a promise callback, or in the boundary itself.
 
@@ -1541,6 +1587,8 @@ flowchart TB
 ---
 
 ### Q18. What does React 19 change that every React developer should know?
+
+> **The idea:** React 19 removes much hand-written code, mainly around forms, refs and context. Know what became simpler and what was removed.
 
 **Short answer:** Four changes affect daily code:
 
@@ -1703,6 +1751,20 @@ Then start using Actions and `use` slowly, feature by feature, with tests. The f
 | Error Boundaries catch click-handler errors? | No |
 | `forwardRef` in React 19? | Not needed: `ref` is a regular prop |
 | `defaultProps` on function components in 19? | Removed: use parameter defaults |
+
+## Summary
+
+- Describe the screen for your data, and let React change the page.
+- Props come from the parent and are read-only. State is the component's own memory.
+- Give list items stable keys from your data, not their position.
+- Use effects for systems outside React, and always clean up.
+- Keep one copy of shared data, and use Context only to deliver values.
+- Give the one-sentence answer first, then the detail.
+
+## Next steps
+
+- [Interview bank · Tier 2, closures, rendering, state and data](#react-interview-tier2)
+- [Modern React cheat sheet](#react-cheatsheet)
 
 ## Sources
 

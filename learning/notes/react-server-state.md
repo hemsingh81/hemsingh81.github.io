@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: Why PulseBoard's launch fired 23 waterfall requests, fetched one endpoint six times, showed stale numbers and slow likes, and how TanStack Query v5 fixes it with query keys, staleTime and gcTime, deduplication, invalidation, optimistic updates, pagination, infinite scroll, prefetching, Suspense and a typed fetch wrapper with correlation IDs.
 ---
 
+Most data on a screen comes from a server, and it can change without your app knowing. This chapter shows how to fetch, cache and update that data with TanStack Query. You'll get faster screens with less hand-written code.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why API data is a cache and not your own state.
+- Design query keys and set how long data counts as fresh.
+- Update the screen safely after a change, including optimistic updates.
+- Find and remove request waterfalls.
+- Send every request through one fetch wrapper with typed errors.
+
 ## In short
 
 Data from your API is not **your** state. It is a **saved copy of someone else's** data, and it gets old (stale). If you fetch it with `useEffect` and `useState`, you build a cache by hand, badly, in every component.
@@ -36,6 +48,8 @@ Every request also carries a **correlation ID** (a tracking number) through a ty
 | Idempotent | Safe to repeat with the same result |
 
 ## The crisis
+
+This section shows a creator dashboard that loads slowly, in jumps. It sets the goal for the rest of the chapter.
 
 **Year 2, autumn. 9 million users.** PulseBoard, the creator analytics dashboard, opens to the top 500 creators.
 
@@ -107,6 +121,13 @@ The targets are one request for each piece of data and at most two waves. Also c
 > **Aha!** None of these bugs is in React. They are in the **gap between your screen and the server that holds the truth**. That gap needs a cache with rules. A component's `useState` is not one.
 
 ## How it works in plain English
+
+This section explains why hand-written fetching goes wrong. Then it builds up one shared cache, from reading data to changing it.
+
+**Think of it like this:** a printed timetable. It is a copy, so it can be out of date. You use it, but you check again when the time matters.
+
+> [!IMPORTANT]
+> Server data is a copy of someone else's data. Always decide when it is too old.
 
 ### 1. Why `useEffect` plus `useState` fetching is an anti-pattern
 
@@ -585,6 +606,8 @@ Show the correlation ID in error messages ("Reference 4bf92f35"), so support can
 
 ## Trade-offs and anti-patterns
 
+This section compares ways to fetch and update data. It also lists mistakes that cause old or repeated data.
+
 ### Data-fetching approaches
 
 | Approach | Why | When to use | When NOT to use | Pros | Cons |
@@ -657,6 +680,11 @@ In the [Angular track](#ng-story), `HttpClient` interceptors do the job of the f
 > - Use optimistic updates only for idempotent, low-risk writes.
 
 ## The production code
+
+This section builds the data layer of PulseBoard step by step. It starts with errors and one fetch client, and ends with full screens.
+
+> [!CAUTION]
+> When you render on a server, create a new query cache for each request. A shared cache can show one user's data to another.
 
 TypeScript + TSX, React 19.3, TanStack Query v5, Zod 4, in PulseBoard's Vite app. Components are typed functions, never `React.FC`: it adds nothing that a typed parameter does not, and it makes generic components awkward.
 
@@ -1443,6 +1471,8 @@ The 7-day chart, labelled as 28 days. The range is not in the key, so both range
 
 ## War stories
 
+These stories show cache settings that hurt a real system or confused users. Each one ends with the fix.
+
 > **Production war story: the focus storm.** Just after launch, PulseBoard's `staleTime` was still 0, and creators kept a dozen tabs open. Each time they came back to the browser, every query in every tab fetched again. Analytics load jumped every lunchtime. A `staleTime` for each query, matching how often the data changes, made those focus fetches do nothing.
 
 > **Production war story: the shared server cache.** A well-known pattern when teams start server rendering: one module-level `QueryClient` on the server, reused for every request. A `['me']` query fetched for one user ends up in another user's HTML. The fix: a new `QueryClient` for each request, and never user data in a shared cache.
@@ -1450,6 +1480,8 @@ The 7-day chart, labelled as 28 days. The range is not in the key, so both range
 > **Production war story: the like that came back.** Before the "last answer wins" check, fast taps like Kunal's sometimes left the heart filled, although the last tap was "unlike". The first answer arrived after the second tap and wrote over it. The `isMutating` check fixed it. The server was never wrong, only the screen, because PUT and DELETE are idempotent.
 
 ## Interview corner
+
+These questions check that you can explain caching in simple words. Try them before reading the answers.
 
 **Q: What's the difference between `staleTime` and `gcTime`?**
 `staleTime` is how long data counts as fresh: no new fetch on mount, focus or reconnect. `gcTime` is how long **unused** data stays in memory after its last observer is removed. Stale data is still shown at once, then updated in the background. More in [Tier 2](#react-interview-tier2).
@@ -1522,6 +1554,11 @@ The `isMutating` check in `onSuccess`: while another mutation for that post is r
 5. **After a write, use `setQueryData` with the answer or invalidate the smallest prefix.**
 6. **Optimistic screens need cancel, snapshot, undo and last-answer-wins**, and idempotent APIs.
 7. **One fetch wrapper** adds `traceparent`, sign-in and typed `ApiError`s, so every failure has a reference.
+
+## Next steps
+
+- [Chapter 9 · Routing and the URL as state](#react-routing)
+- [Chapter 10 · Forms and validation](#react-forms)
 
 ## Sources
 

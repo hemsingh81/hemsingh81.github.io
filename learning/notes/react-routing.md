@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: PulseBoard's Back button wipes filters, shared links lose them, protected pages flash private numbers and route data loads in waterfalls. Client-side routing, React Router v8 data mode, TanStack Router, loaders, validated search params and route-level code splitting fix all four.
 ---
 
+A router decides which screen to show for each web address. If you use it well, users can refresh, go back and share links without losing their view. This chapter shows how to build routes that keep state in the URL.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain how a router connects the address bar to screens.
+- Keep filters and other view choices in the URL.
+- Load page data early and in parallel with loaders.
+- Protect private pages before they are drawn.
+- Choose between React Router, TanStack Router and Next.js.
+
 ## In short
 
 A router is the code that turns web addresses into screens. It is a small state machine, and its state is the **URL** (the web address). Get that right and four bugs go away:
@@ -35,6 +47,8 @@ This chapter builds PulseBoard's router in **React Router v8 data mode**. It bui
 | Validate | Check that a value is correct before using it |
 
 ## The crisis
+
+This section shows a support problem that keeps growing: users lose their filters. The cause is where the app keeps that information.
 
 **Year 2. PulseBoard has been live for three weeks.** [Chapter 8](#react-server-state) fixed its data fetching, and Anushka Rathore's dashboard is fast now. But support requests still keep growing.
 
@@ -82,6 +96,13 @@ It takes **2.4 seconds** before a number appears.
 > **Aha!** Many tutorials contain Mihir's pattern. It just runs at the wrong *time*. A check inside a component runs after drawing. A check in a loader runs before. It is the same check at a different moment, with a completely different result.
 
 ## How it works in plain English
+
+This section explains what a router does and how the browser helps. Then it covers data loading, safety, speed and accessibility.
+
+**Think of it like this:** a postal address. Anyone who has the address can find the same house. A URL should lead to the same view.
+
+> [!IMPORTANT]
+> Users can change a URL by hand. Check every value from it and use a safe default.
 
 ### 1. What a router really is: a state machine over the URL
 
@@ -604,6 +625,8 @@ The Next.js App Router has a built-in route announcer. In other setups you add o
 
 ## Trade-offs and anti-patterns
 
+This section says when each routing tool helps and when it does not. It ends with advice on how to choose.
+
 | Concept | Why | Use when | Don't use when | Pros | Cons |
 |---|---|---|---|---|---|
 | **Loaders** | Start every fetch as soon as the URL is known | Data you can work out from the URL | Data only the component knows (chart zoom), optional widgets far down the page | No waterfalls, no empty flash; one place for sign-in checks, 404s, redirects | Old page stays for a while, so you design waiting states; two caches with Query |
@@ -655,6 +678,11 @@ The comparison goes in the URL, `?compare=v_42,v_77`: two short IDs that a manag
 </details>
 
 ## The production code
+
+This section builds PulseBoard's router with sign-in checks. It also shows the same filters in a second router, so you can compare.
+
+> [!WARNING]
+> Never redirect to an address from the URL without checking it. Attackers can use it to send users to a fake site.
 
 PulseBoard's router in React Router v8 **data mode**, with TanStack Query and Zod 4. Components are plain typed functions with named exports. There is no `React.FC`: it adds nothing now that React 18 removed its hidden `children`, and plain functions work better with generics. Router code is **shape only — check the React Router v8 docs** for exact names.
 
@@ -1295,6 +1323,8 @@ In `main.tsx`, create the router with `createRouter({ routeTree, context: { quer
 
 ## War stories
 
+These stories show routing mistakes that reached real users. Each one explains the cause and the repair.
+
 > **Production war story: the login link that sent people elsewhere.** A well-known public pattern: a sign-in page redirects to `?next=` without checking it. Attackers email a link to the *real* domain, so it passes every "check the address" training. Its `next` points to a fake copy that asks for the password "again". PulseBoard's first sign-in flow passed `next` straight to the BFF's `returnUrl`. A security review caught it first. The fix: `safeNextPath` in the browser and the same check in the BFF. OWASP's short guide on unchecked redirects describes exactly this.
 
 > **Production war story: the slider that crashed Safari.** A date range slider wrote `?from=…&to=…` with `replace` on every `input` event, dozens of times a second. Chrome silently slowed it down. Some iPads reached the browser's limit on history updates and threw a `SecurityError`, and the error boundary replaced the chart. The fix: keep the value in local state while dragging, and write the URL once on release. Writing history is an expensive action.
@@ -1302,6 +1332,8 @@ In `main.tsx`, create the router with `createRouter({ routeTree, context: { quer
 > **Production war story: Back after a release.** A release deleted the old code files (with hashed names). Tabs opened earlier then showed "Failed to fetch dynamically imported module" on their next lazy route, and the boundary showed technical error text. Now it detects missing code errors and offers **Reload**, which loses nothing because the filters are in the URL. The team also keeps old files for a while after each release ([Chapter 16](#react-azure-deploy)).
 
 ## Interview corner
+
+These questions are about real design choices. Say what you would do and why.
 
 **Q: Filters disappear when the user presses Back. Why, and where should they live?**
 Back creates the page again, so component state is gone. A global store does not follow the history entry. Put filters in search values, check them with defaults, write them in one standard way, and use replace for small changes. More in [Tier 2](#react-interview-tier2).
@@ -1378,6 +1410,11 @@ TanStack Router is a strong choice for typed search values. React Router data mo
 6. **Guards decide before drawing; the API makes the real decision.** Clear caches on sign-out.
 7. **Choose the mode, then the router:** data mode for existing SPAs, TanStack Router for typed search values, Next.js for server rendering.
 8. **Make page changes heard:** title, focus, announcement.
+
+## Next steps
+
+- [Chapter 10 · Forms and validation](#react-forms)
+- [Chapter 15 · Frontend security](#react-security)
 
 ## Sources
 

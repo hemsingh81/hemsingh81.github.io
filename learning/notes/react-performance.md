@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: Anushka's Mega Drop freezes live chat and the product grid on budget phones. You learn to measure first with the Profiler and Performance Tracks, understand why components re-render, use memo and the React Compiler wisely, keep typing fast with useTransition and useDeferredValue, and add virtualisation, code splitting, Activity and Web Workers.
 ---
 
+A slow screen makes people tap twice, give up or leave. The good news is that you can measure the cause before you change any code. This chapter shows how to find slow parts in React and fix them in a sensible order.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Measure with the Profiler, the Performance panel and field data.
+- Name the three reasons a component renders again.
+- Explain when `memo`, `useMemo` and `useCallback` help.
+- Keep typing fast with transitions, deferred values and virtual lists.
+- Set a performance budget that the build can check.
+
 ## In short
 
 React performance work is mostly **measuring**. After that, you make a few simple fixes in the right order.
@@ -39,6 +51,8 @@ In this chapter, PulseStream's live chat has an INP (the delay between a tap or 
 | Bundle | The JavaScript files the browser downloads |
 
 ## The crisis
+
+This section describes a very large live sale where the page must keep working. The pressure is real, so the fixes must be measured.
 
 **The Mega Drop, year 3. Friday, 19:58.**
 
@@ -96,6 +110,13 @@ In the studio, Anushka shows pair #0001 to the camera. On a million phones, fire
 > **Aha!** The servers were fine. The problem was one thread on one phone. It did the work of 5,000 components for every key press. Frontend performance is a **main-thread budget**: while the phone is rendering, it cannot respond to a tap.
 
 ## How it works in plain English
+
+This section starts with measuring. Then it moves from free structural fixes to the compiler, concurrent rendering and loading less code.
+
+**Think of it like this:** a doctor tests before giving medicine. In the same way, profile first and then choose the fix.
+
+> [!IMPORTANT]
+> A transition lets React pause heavy work. It does not make that work smaller.
 
 ### 1. Measure first: three instruments
 
@@ -885,6 +906,8 @@ A **budget** is a set of speed limits as numbers. The build fails if you break t
 
 ## Trade-offs and anti-patterns
 
+Every speed technique has a cost. This section shows when each one is worth it.
+
 ### Each technique at a glance
 
 | Technique | Why | When to use | When NOT to use | Pros | Cons |
@@ -968,6 +991,11 @@ At 40 ms, `filterOrders` does not need a worker yet; memoise it. Profile again a
 </details>
 
 ## The production code
+
+This section shows the fixes in the order the team released them. They begin with measuring and end with limits checked in CI.
+
+> [!TIP]
+> Profile a production build before you spend much time on a fix. Development builds are slower in ways users never see.
 
 These are the fixes Tejas's team released before the next big Drop. At this point, PulseStream Web is still a **Vite 8 + React 19.3 SPA** (single-page application). It moves to Next.js in [Chapter 12](#react-server-components). PulseBoard is a Vite SPA too. TypeScript runs in `strict` mode with `noUncheckedIndexedAccess`.
 
@@ -1975,6 +2003,8 @@ export function useSalesBuckets(orders: readonly OrderEvent[], bucketMs: number)
 
 ## War stories
 
+These stories show that a speed change can also change behaviour. Test what users see, not only the numbers.
+
 > **Production war story:** **The video that kept playing sound.** Weeks after the team added `<Activity>` to the Drop page, users reported: "I can hear Anushka's video while I read the About tab." The ClipKit player ([Chapter 4](#react-refs)) was inside a hidden Activity. CSS `display: none` hid the `<video>` element, but nothing told it to pause. The player's effect only *created* the player and never cleaned up. Mihir added a cleanup that calls `player.pause()`. Hidden Activities clean up their effects, so the video now pauses when hidden and can continue when visible. Lesson: hiding is not stopping. Effects need a real cleanup.
 
 > **Production war story:** **The problem that existed only in development** (a well-known public pattern). Teams often profile in development and find a component that takes 40 ms. They spend a week improving it. Then they find that it took only 4 ms in production. Development builds have extra checks, and in Strict Mode they render components twice. Use development profiles to find which parts are *slower than others*. Confirm with a production build and field data before you spend much effort.
@@ -1982,6 +2012,8 @@ export function useSalesBuckets(orders: readonly OrderEvent[], bucketMs: number)
 > **Production war story:** **The chat that scrolled by itself.** The first virtual chat always called `scrollToIndex(last)` for new messages. Moderators scrolled up to find a rude message, and the screen pulled them to the bottom ten times a second. One moderator tapped the wrong row and reported the wrong user. The fix was the "paused while scrolled up" behaviour in the production code: stop adding rows, count the new messages, and let the viewer go back when ready. Lesson: a speed change also changes what users experience. Test it with the people who use the feature most.
 
 ## Interview corner
+
+These questions are popular for senior roles. Practise explaining the reason behind each tool.
 
 **Q: Why does a component re-render? Is "its props changed" one of the reasons?**
 There are three reasons: its own state changed, its parent re-rendered, or a context it reads changed. "Props changed" is not a separate reason. Props change only because the parent rendered. The child renders even with the same props, unless `memo` or the compiler lets React skip it. More in [Tier 2](#react-interview-tier2).
@@ -2067,6 +2099,11 @@ A worker. Transitions can only pause between components, not inside one long fun
 8. **Send less JavaScript:** split routes and large widgets, and preload when the user shows interest.
 9. **`<Activity>` keeps state and stops effects** for hidden tabs and pre-rendering. You must pause video and sound yourself.
 10. **Budgets keep the app fast.** Put numbers in CI and alerts, or it becomes slow again.
+
+## Next steps
+
+- [Chapter 12 · SSR, Server Components and React 19](#react-server-components)
+- [Chapter 16 · Deploying React and Next.js to Azure](#react-azure-deploy)
 
 ## Sources
 

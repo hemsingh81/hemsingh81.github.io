@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: Effects as synchronisation with systems outside React — the setup and cleanup lifecycle, dependency rules, races and AbortController, stale closures, useEffectEvent, Strict Mode's double run, useSyncExternalStore, and the long list of effects you should simply delete.
 ---
 
+`useEffect` is one of the most used and most misused parts of React. A wrong effect can show old results, reconnect a chat or flood your API. This chapter shows when you need an effect and how to write it safely.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain that an effect keeps an outside system matching your component.
+- Write a setup and a cleanup that belong together.
+- Fix bugs caused by dependencies, old values and slow responses.
+- Remove effects that you do not need.
+- Choose the right tool for reading data that lives outside React.
+
 ## In short
 
 An effect keeps a component **matching something outside React**. Examples: a socket (a live connection), a timer, a browser API, a widget from another company.
@@ -39,6 +51,8 @@ Then it deletes about half the effects in the code, because they were never need
 | Hydration | React makes server-built HTML interactive in the browser |
 
 ## The crisis
+
+This section shows a quiet evening that turns into an overload. Keep it in mind, because the chapter returns to the effects behind it.
 
 **Month 6. A Thursday evening.**
 
@@ -138,6 +152,13 @@ mindmap
 > **Aha!** Each of these bugs came from the wrong question. "When should this code run?" makes you think about mount and unmount, and causes bugs. Ask this instead: "What outside system must match which values?" Then you write a correct effect, or you delete it.
 
 ## How it works in plain English
+
+This section explains what an effect is for and how it starts and stops. Then it covers common bugs and the many cases where you don't need an effect.
+
+**Think of it like this:** a tap and a bucket. When you open the tap, you also plan to close it. An effect starts something, and its cleanup stops it.
+
+> [!IMPORTANT]
+> If you cannot name the outside system that your effect talks to, you probably don't need the effect.
 
 ### 1. An effect synchronises; it doesn't "happen after"
 
@@ -911,6 +932,8 @@ flowchart TB
 
 ## Trade-offs and anti-patterns
 
+This section compares the effect hooks and lists common mistakes. It also shows old and new ways side by side.
+
 ### The effect-family hooks compared
 
 | Tool | Why it exists | When to use | When NOT to use | Pros | Cons |
@@ -974,6 +997,11 @@ Frameworks based on signals (values that track who reads them) find dependencies
 > - use a library (TanStack Query, `useSyncExternalStore`) when one already solves your case.
 
 ## The production code
+
+This section fixes the chapter's four bugs one by one. Then it shows five ways to delete effects from real code.
+
+> [!TIP]
+> Do not hide a lint warning about dependencies. Change the code so that the value is no longer needed.
 
 All files are TypeScript in strict mode for a Vite + React 19.3 SPA. Components are functions with named exports, typed props and default values for parameters. There is no `React.FC`. It adds nothing that typed props do not give you. It also used to add a hidden `children` prop ([Chapter 2](#react-components) explains this).
 
@@ -1735,6 +1763,8 @@ The button may need to keep its own state (for example in a shared design packag
 
 ## War stories
 
+These stories show how a small effect mistake can hurt users or servers. Each has a simple fix.
+
 > **Production war story:** *The chat that forgot.* In month 4, before these fixes, live chat showed only **one message at a time**. Each new message replaced the last one. The socket handler was added once in an effect and did `setMessages([...messages, incoming])`. It remembered `messages` from the first render, which was an empty array. So every message produced `[incoming]`. On a developer laptop it looked fine, because test rooms were quiet. The fix was one line: `setMessages((previous) => [...previous, incoming])`. A functional update always gets the current state, so it cannot be old.
 
 > **Production war story:** *Thirty timers.* A "live viewers" badge on creator profiles asked the server every 5 seconds with `setInterval` in an effect, with no cleanup. React Router kept the badge's parent on screen between profiles. The effect depended on `creatorId`, so each profile visit added one more timer, and none was removed. A viewer who saw 30 profiles had 30 timers for 30 creators: six requests a second from one unused tab. Users complained about battery life before the API alerts fired. One `return () => clearInterval(id)` fixed it. Strict Mode would have shown two requests on the first page in development, if anyone had looked.
@@ -1742,6 +1772,8 @@ The button may need to keep its own state (for example in a shared design packag
 > **Production war story:** *The "run once" guard everywhere (a common public pattern).* React 18 made Strict Mode run effects twice in development. Many teams saw double requests and added `const ran = useRef(false); if (ran.current) return; ran.current = true;` to their effects. The double requests stopped, but real missing cleanups were now hidden. They caused problems later: when navigation reused components, when Fast Refresh mounted them again, and when hidden screens were kept alive. The React team has always advised: fix the cleanup, and for analytics, accept the double call in development.
 
 ## Interview corner
+
+Effects come up often in interviews. Practise short, clear answers here.
 
 **Q: What is `useEffect` for, in one sentence?**
 It keeps a component in step with an outside system (network, browser APIs, third-party widgets) while it is on screen. Setup starts the work and cleanup stops it. It is not a mount/unmount method and not for changing data shapes. More in [Tier 1](#react-interview-tier1).
@@ -1822,6 +1854,11 @@ Not a bug: Strict Mode ran setup, cleanup, setup, and your cancel worked. Produc
 6. **Stale closures** come from old snapshots. Fix them with functional updates, honest dependencies, or `useEffectEvent` (19.2) for reads that should not restart.
 7. **Strict Mode's double run is a free test**, only in development. Fix cleanups. Do not add guards.
 8. **Delete most effects.** Calculate during render, reset with `key` and store IDs. Put event logic and parent updates in handlers. Fetch with a library. Read stores with `useSyncExternalStore`.
+
+## Next steps
+
+- [Chapter 6 · Building reusable custom hooks](#react-custom-hooks)
+- [Chapter 8 · Server state with TanStack Query](#react-server-state)
 
 ## Sources
 

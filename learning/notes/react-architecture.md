@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: Seven frontend teams, an app stuck on Create React App and a React 19 upgrade to plan. Covers Conway's law, pnpm workspaces with Turborepo or Nx, feature-sliced boundaries, micro-frontends and when not to use them, and running CRA to Vite, classes to hooks, Pages to App Router, React 18 to 19 and React Compiler migrations as a planned programme, not all at once.
 ---
 
+When many teams share a frontend, the hardest problems are about people and ownership. This chapter shows how to organise the code so teams can work without blocking each other. It also shows how to move a live app in safe steps.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain how team structure affects code structure.
+- Set up a monorepo with a task graph.
+- Enforce boundaries between teams' code with tools.
+- Judge when micro-frontends are worth their cost.
+- Plan a migration in small steps that you can check.
+
 ## In short
 
 By year 4, PulseStream's hardest frontend problem is not React. It is **people**. There are seven teams, five repos and four live versions of the design system. PulseBoard's admin area is stuck on Create React App.
@@ -38,6 +50,8 @@ Then you will **migrate** (move) a live product in small safe steps: CRA to Vite
 | Rollback | Going back to the previous version |
 
 ## The crisis
+
+This section shows slow builds and releases that break because of other teams' changes. The numbers make the problem clear.
 
 **Year 4. Monday, 09:05.**
 
@@ -109,6 +123,13 @@ You write the plan on the whiteboard:
 > **Aha!** "We need micro-frontends" usually means "CI is slow and teams keep breaking each other". Those are problems of the build and of boundaries. You can fix them without the runtime costs.
 
 ## How it works in plain English
+
+This section covers how teams and code shape each other. Then it moves to monorepos, boundaries, micro-frontends and several kinds of migration.
+
+**Think of it like this:** repairing a busy road. You close one lane at a time, so people can still travel. A safe migration works the same way.
+
+> [!IMPORTANT]
+> A boundary rule only works if the build fails when someone breaks it.
 
 ### 1. Conway's law: your architecture copies your org chart
 
@@ -710,6 +731,8 @@ No. React 19 stopped throwing render errors again to `window.onerror`, which is 
 
 ## Trade-offs and anti-patterns
 
+Each structure brings benefits and costs. This section compares them so you can choose with care.
+
 ### Monorepo with a task graph
 
 | | |
@@ -780,6 +803,11 @@ Not a monorepo: it cannot hide folders from anyone who clones it. Publish compil
 </details>
 
 ## The production code
+
+This section shows the repository layout, the rules and the migration steps in code.
+
+> [!CAUTION]
+> List every input of a cached task, including environment values. If you miss one, the cache can return the wrong build.
 
 ### The monorepo skeleton
 
@@ -1375,6 +1403,8 @@ In Next.js 16, `reactCompiler: true` in `next.config.ts` turns it on everywhere 
 
 ## War stories
 
+These stories show how a shared setup can fail in surprising ways. They also show why small migration steps work.
+
 > **Production war story:** *The two Reacts.* (A well-known public pattern.) A team removes `react` from its federated remote's `shared` config to stop a build error. In production, hooks throw "Invalid hook call", and the shell's theme never reaches the remote. Fix: one copy of React and of context libraries, and a CI step that loads each remote inside the real shell.
 
 > **Production war story:** *The cache that sent staging to production.* In the second week on Turborepo, PulseBoard's production deploy calls the **staging** API. `VITE_API_BASE_URL` was not a listed input. So production got a cache hit on the hash of the staging build. Dhruv listed `VITE_*` and `NEXT_PUBLIC_*` in `turbo.json`, added a check after the build for the expected API address, and moved the real config to runtime ([Chapter 16](#react-azure-deploy)).
@@ -1411,6 +1441,8 @@ timeline
 ```
 
 ## Interview corner
+
+These questions are for lead and architect roles. State the trade-off in your answer.
 
 **Q: A team wants micro-frontends. How do you decide?**
 A: Ask which problem they want to solve. Slow CI and teams that break each other are monorepo problems (task graph, remote cache, boundaries, `CODEOWNERS`). Joining at runtime is only for a separate area of the screen with its own release pace and a very small contract, and always with one React. More in [Tier 3](#react-interview-tier3).
@@ -1492,6 +1524,11 @@ It warns about everything that 19 removes. So anything that breaks in the second
 5. **Micro-frontends help the organisation, but cost you at runtime.** Use them for really independent areas, with one React.
 6. **Migrate like a strangler fig**: count the work, ratchet, codemods, parts behind routes, and a public burn-down.
 7. **React 18 to 19 takes two steps**: 18.3 with zero warnings, then 19 with codemods and the new error-reporting hooks. For the compiler: lint first, turn it on step by step, and measure.
+
+## Next steps
+
+- [Interview bank · Tier 3, principal and architect](#react-interview-tier3)
+- [Chapter 16 · Deploying React and Next.js to Azure](#react-azure-deploy)
 
 ## Sources
 

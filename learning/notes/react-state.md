@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: Why tapping "+" three times added one hoodie, why push never reached the screen, and how nine booleans became one state machine — snapshots, batching, the update queue, immutability and Immer, where state lives, derived state, resetting with key, and useReducer with discriminated unions.
 ---
 
+State is the data that your component remembers. Many React bugs come from treating it like a normal variable. This chapter shows how state really behaves, so your counters, carts and forms stay correct.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why each render sees a fixed copy of state.
+- Use updater functions so that several updates all count.
+- Update objects and arrays without changing the old ones.
+- Decide where state should live and what you should calculate instead.
+- Use `useReducer` to describe a screen with a few clear situations.
+
 ## In short
 
 In a React component, you cannot keep changing normal variables over time. Every render gets a fixed **snapshot** (copy at one moment) of state. `setState` asks React for a *new* render with a *new* snapshot.
@@ -37,6 +49,8 @@ You also learn where state lives, what should never be state, and how to reset i
 | Idempotency key | An ID that stops a repeated request charging twice |
 
 ## The crisis
+
+This section shows what broke during PulseStream's biggest Drop so far. A simple "+" button did not count correctly. Keep that button in mind while you read.
 
 **Month 3. A Friday evening. About 10,000 users.**
 
@@ -96,6 +110,13 @@ Bug 3, checkout, had nine `useState` booleans (`isLoading`, `isSubmitting`, `isS
 > **Aha!** `qty` is not a box that holds the latest count. It is a **constant** for one render. The handler that ran at 20:00:41 was created in a render where `qty` was 1, and it will always see 1.
 
 ## How it works in plain English
+
+This section explains what state is and what happens when you set it. Then it shows how to shape state, where to put it and when to use a reducer.
+
+**Think of it like this:** a printed bus ticket. The details on it do not change after printing. If you need new details, you get a new ticket.
+
+> [!IMPORTANT]
+> Setting state does not change the variable in your current code. It asks React for a new render with a new value.
 
 ### 1. State is a snapshot: the photograph analogy
 
@@ -762,6 +783,8 @@ Signals and proxies (objects that watch for changes) update at once and run agai
 
 ## Trade-offs and anti-patterns
 
+This section sums up each idea, says when to use it and lists common mistakes. Use it when you have to choose.
+
 ### Concept by concept
 
 | Concept | Why | When to use | When NOT to use | Pros | Cons |
@@ -816,6 +839,11 @@ Ask these in order and stop at the first "yes":
 </details>
 
 ## The production code
+
+This section applies the ideas to the shop part of PulseStream Web. You see a fixed quantity button, a cart, totals that are calculated and a checkout with clear steps.
+
+> [!TIP]
+> Before you add new state, ask if you can calculate the value from data you already have.
 
 At this point, PulseStream Web is a **Vite + React 19.3 SPA** in strict TypeScript. It uses plain function components with typed props and no `React.FC` ([Chapter 2](#react-components) explains why).
 
@@ -1385,6 +1413,8 @@ export function CheckoutPage({ cart, onOrderPlaced }: CheckoutPageProps) {
 
 ## War stories
 
+These stories show state bugs that are easy to miss in testing. Each one comes with its cause and fix.
+
 > **Production war story: the ghost cart, part two.** In month 4, the team wrapped `CartBadge` in `memo`. A week later, the number froze again on one path. A new "quick add" button in the feed did `line.qty += 1`, then `setCart({ ...cart })`. The **cart** was a new object, so the header rendered again. But `lines` and the line itself were the same references, so the memoised badge skipped rendering. After the team added `adjustQty` and the `readonly` types, the compiler refused to build that change. Lesson: a **shallow** copy at the top does not make a **deep** change visible.
 
 > **Production war story: double submits (a pattern seen across the industry).** A classic checkout problem: the Pay button stays usable while a request is running, and the retry path creates a **new** payment attempt instead of using the old one. Users on slow networks tap twice, and some pay twice. The fix has several layers: a state machine that ignores repeat submits, a button that is turned off, and an idempotency key that the server enforces ([Retries and rate limits](#sd-resilience)). The UI protection makes the experience better. The server key is the real promise.
@@ -1392,6 +1422,8 @@ export function CheckoutPage({ cart, onOrderPlaced }: CheckoutPageProps) {
 > **Production war story: the profile that remembered the wrong person (a common pattern).** An "edit profile" form starts with `useState(props.user.name)`. An admin moves from one user to the next. The props change, but the component stays on screen, so the form shows the name of the **last** user. Someone clicks Save, and user B now has user A's name. The fix is `key={user.id}`.
 
 ## Interview corner
+
+These questions are common in interviews. Say your answer aloud first, then compare.
 
 **Q: Why does calling `setCount(count + 1)` three times in one handler add only one?**
 `count` is a snapshot and stays the same during that render. So all three calls ask to "replace with the same value". Use an updater, `setCount(c => c + 1)`, so each waiting update gets the result of the one before. More in [Tier 1](#react-interview-tier1).
@@ -1466,6 +1498,11 @@ The old price, because React reads the argument only when the component is first
 7. **`key` resets state on purpose.**
 8. **Booleans describe flags; unions describe situations.** Build life cycles with `useReducer` and an exhaustive `never` check.
 9. **Reducers are pure and easy to test.** Side effects stay in handlers.
+
+## Next steps
+
+- [Chapter 4 · Escaping React: refs and imperative interop](#react-refs)
+- [Chapter 7 · Prop drilling, Context and client state](#react-context-state)
 
 ## Sources
 

@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: Dhruv moves PulseStream Web off a preview hosting feature and stops deploys from breaking open tabs. Covers Vite and Next.js build output, Static Web Apps, App Service, Container Apps, Front Door, version skew, runtime config, GitHub Actions with OIDC, slots and revisions, real-user monitoring and feature flags.
 ---
 
+A build that passes on your machine can still fail real users after release. This chapter shows how to host React apps on Azure and release them safely. You'll also learn how to see what users really experience.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Describe what a Vite build and a Next.js build produce.
+- Choose an Azure hosting service for each kind of app.
+- Release without breaking tabs that are already open.
+- Build once and set the environment at run time.
+- Measure real user experience with Application Insights.
+
 ## In short
 
 A React app is not finished when the build passes. It is finished when real people load it on real phones. They keep it open all afternoon, and it must survive your next deploy.
@@ -15,14 +27,6 @@ In this chapter, Dhruv finds four problems:
 - Every deploy breaks tabs that are already open.
 - Environment variables are copied into the bundle at build time. One of them is a secret.
 - Nobody knows how fast the app feels to real users.
-
-You will learn:
-
-- what each build produces;
-- which Azure service hosts what: **Static Web Apps** for the Vite SPA (single-page app), **App Service** or **Container Apps** for Next.js, **Front Door** in front;
-- how to build once and deploy many times;
-- how to release without breaking open tabs;
-- how to see what users really experience.
 
 ## Words you need
 
@@ -44,6 +48,8 @@ You will learn:
 | Feature flag | A switch that turns a feature on or off without a deploy |
 
 ## The crisis
+
+This section starts with a deploy that fails because the app is too large. It opens up several other problems with how the app ships.
 
 **Year 4. Monday, 10:05.**
 
@@ -125,6 +131,13 @@ timeline
 > **Aha!** All four problems come from one mistake: thinking that a frontend deploy is only "copy some files". A frontend deploy is a **distributed system** (many parts on many machines). Thousands of browsers run different versions of your code. They talk to servers and caches that change while they are running.
 
 ## How it works in plain English
+
+This section explains what a build produces and where it can run. Then it covers caching, safe releases, monitoring, feature flags and cost.
+
+**Think of it like this:** sending a parcel and running a shop. Static files are like parcels that any courier can deliver. A server app is like a shop that must stay open.
+
+> [!IMPORTANT]
+> Values that start with `VITE_` or `NEXT_PUBLIC_` are public. Never put a secret in them.
 
 ### What a build actually produces
 
@@ -870,6 +883,8 @@ In the design review, ask "what does this cost per month with our traffic?". The
 
 ## Trade-offs and anti-patterns
 
+This section compares hosting choices, settings methods and ways to handle old tabs. It also lists common mistakes.
+
 ### Hosting options
 
 | | Static Web Apps (SPA) | SWA hybrid Next.js | App Service (Linux, Node) | Container Apps | Blob static website + Front Door |
@@ -928,6 +943,11 @@ In the design review, ask "what does this cost per month with our traffic?". The
 - Watch real users with Application Insights.
 
 ## The production code
+
+This section shows configuration, container and pipeline files. Files marked "shape only" show the structure, so check current docs for exact names.
+
+> [!TIP]
+> Practise a rollback before you need it. It should be one quick step.
 
 The code below is for Vite 8 (PulseBoard), Next.js 16.4.x (PulseStream Web, use the latest patch) and React 19.3. Infrastructure code marked "shape only" shows only the structure. Check property names and versions in the current docs.
 
@@ -1915,6 +1935,8 @@ customMetrics
 
 ## War stories
 
+These stories show how one setting or rule can cause real harm. Each one led to a safeguard.
+
 > **Production war story: the cache that showed strangers your account.** Ten years ago, during a busy holiday sale, a large online games store changed its cache settings to handle a flood of traffic. For a short time, pages that should never be cached, such as account pages, were cached. Other people received them and saw users' details. This happens again every few years somewhere: a CDN rule is made wider under pressure, and personal HTML becomes shared HTML. PulseStream's rule: Front Door caches **only** paths with hashed filenames. Next.js marks dynamic pages `private, no-store`. Gauri's Bicep cannot be merged with a cached `/*` route unless a second person reviews it.
 
 > **Production war story: the swap that took staging with it.** In year 4, the creator sign-up site ran on App Service. Its staging slot had `PULSE_API_BASE_URL` set to the staging API, and nobody had ticked "deployment slot setting". The swap moved the code *and* that setting into production. For 9 minutes, new creators signed up into the staging database. The rollback was a swap back and took seconds. Cleaning up 212 half-made creator accounts took two days. Since then, Dhruv's Bicep marks every environment setting as sticky. The basic test also checks that `/api/health` shows the expected environment before the swap counts as done.
@@ -1922,6 +1944,8 @@ customMetrics
 > **Production war story: the WAF that saw SQL everywhere.** On the first morning with the managed WAF rules in **Prevention** mode, checkout failed more often for a small group of viewers. All of them had typed a gift message with an apostrophe followed by a word like "or" ("it's or nothing!"). The SQL-injection rule (which looks for database attacks) thought it was an attack. The well-known lesson: run managed rules in **Detection** mode first. Read the logs for a week. Add small exceptions (here, the gift-message field on the checkout route). Only then switch to Prevention. Gauri now releases every WAF change in the same steps as code.
 
 ## Interview corner
+
+These questions ask you to design a release. Include how you would undo it.
 
 **Q: How do you avoid chunk-load errors after deploying a React SPA?**
 A:
@@ -2021,6 +2045,11 @@ Real-user monitoring: the browser SDK with Core Web Vitals, W3C correlation and 
 - **GitHub Actions with OIDC**, environments and approvals. No downtime with slots or revisions. Rollback in one command.
 - **Measure real users**: Application Insights in the browser with the React plugin, W3C correlation and Core Web Vitals tagged by release.
 - Check **feature flags** on the server, and think about what drives cost before the bill arrives.
+
+## Next steps
+
+- [Chapter 17 · Architecture at scale and migrations](#react-architecture)
+- [Chapter 15 · Frontend security](#react-security)
 
 ## Sources
 

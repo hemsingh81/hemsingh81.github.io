@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: The premise, cast, crisis map, reading paths and lab kit of a story-driven masterclass that takes PulseStream's web app and creator dashboard from a 1,800-line prototype to enterprise-grade React 19.3 on Azure.
 ---
 
+This page is the starting point for the React track. You'll meet PulseStream, its two apps and the people who build them. Then you can pick the reading path that fits you.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Describe the two PulseStream apps and how their needs differ.
+- Explain why the team stays with React, and when React is the wrong choice.
+- Find the chapter that covers a problem you have.
+- Choose a reading path and set up your tools.
+
 ## In short
 
 This section teaches **modern React**. That means React 19.3, written the way a principal (very senior) frontend architect writes it in December 2026.
@@ -45,6 +56,10 @@ A [cheat sheet](#react-cheatsheet) and four interview pages complete the set.
 | Trade-off | What you lose to gain something else |
 
 ## Launch week: the night the comments lied
+
+This section tells the story of the first live sale, when the comments panel showed wrong data. It gives you the reason for the whole course.
+
+**Think of it like this:** a scoreboard that someone updates by hand. If one update is counted twice or missed, the score stays wrong. A board that is redrawn from the real results does not have this problem.
 
 It is 11:46 p.m. on a Thursday in a small rented office in Pune. PulseStream is about to run its first live Drop.
 
@@ -150,6 +165,8 @@ Over four years, that panel grows into two products:
 
 ## The premise
 
+This section describes the product and its two apps. Keep the table in mind, because the two apps make very different choices.
+
 **PulseStream** is a social-commerce app.
 
 - **Creators** post short videos and run live shopping **Drops**: limited releases sold during a live stream.
@@ -203,6 +220,8 @@ Every feature hides a frontend problem, and every problem has a chapter:
 > **Aha!** "What is the right React architecture?" has no single answer, even inside one company. PulseStream Web and PulseBoard make **opposite** choices about rendering, caching and bundle size. A principal architect's job is to know **why**.
 
 ## Why React for PulseStream
+
+This section weighs the reasons for React against what you must choose yourself. It also says when another tool is better.
 
 On Monday, Ira repeats Ishaan's question: "Are we right to stay on React?" You promise an honest answer by Friday.
 
@@ -265,6 +284,8 @@ Ira reads it twice. "And if we are wrong?" "Then something specific will hurt," 
 
 ## Meet the cast
 
+These are the people you'll meet in the chapters. Each one cares about something different.
+
 Ira, Ishaan, Sid, Tanvi, Nikhil, Gauri, Anushka and Kunal are **the same people as in the [System Design track](#sd-story)**. They have the same roles. While you fix the frontend, they live the backend story in the same building.
 
 | Character | Role | When they join | What they care about |
@@ -297,6 +318,8 @@ All three are invented. Anyone else appears by role only, for example "an on-cal
 
 ## The growth timeline and crisis map
 
+This table links each stage of growth to a problem and a chapter. Use it to jump to what you need.
+
 | Stage | Scale | The crisis | Chapter |
 |---|---|---|---|
 | Launch week | \~2,000 viewers; 3 people on the frontend | Comments stop matching the server. After a rewrite with `key={index}`, deleting one comment moves Kunal's reply and a "liked" heart. Typing freezes for 300 ms | [Ch 1 · Thinking in React and how React really works](#react-how-it-works) |
@@ -322,6 +345,11 @@ All three are invented. Anyone else appears by role only, for example "an on-cal
 > **Aha!** The **team grows with the architecture**. Three people do not need a monorepo with strict boundaries. Seven teams cannot work without one.
 
 ## How the architecture evolves
+
+This section shows how the design changes over four years. Each change answers a real problem.
+
+> [!IMPORTANT]
+> No step in this story is added because it is fashionable. Each one solves a problem that has already happened.
 
 Every arrow is a crisis. No step comes from a conference talk.
 
@@ -412,6 +440,8 @@ Dhruv's pipelines serve all seven.
 
 ## What "modern React" means in December 2026
 
+This section lists the normal choices in current React. You can use it to see what has changed since older code.
+
 "Modern React" is not a version number. It is a set of normal choices. You can write 2017-style React in a 19.3 app, and many teams do.
 
 | Default or status | In plain English | Since | Chapter |
@@ -464,6 +494,8 @@ The safe path: first upgrade to React 18.3 and fix its warnings. Then run the of
 
 ## How every chapter works
 
+Each chapter follows the same pattern. Once you know it, you can find things faster.
+
 Chapters 1 to 17 all start with a problem and follow the same steps:
 
 1. **The crisis.** A real PulseStream incident, with times, numbers and dialogue.
@@ -489,6 +521,8 @@ Code marked **shape only** shows the structure. Check exact names in the docs fo
 Callouts (highlighted notes): **Aha!**, **Watch out!**, **Legacy vs modern:**, **Try this yourself:**, **Mini-challenge:** (the answer is in a fold) and **Production war story:**.
 
 ## Choose your reading path
+
+Pick the path that matches what you know today and how much time you have.
 
 ### Path 1: New to React
 
@@ -546,6 +580,11 @@ Read every **Trade-offs** section. Then study these in depth:
 Finish with [Tier 3](#react-interview-tier3) and the [design rounds](#react-interview-practical).
 
 ## Your lab kit
+
+These are the tools to install before you write code.
+
+> [!TIP]
+> Type the code yourself instead of only reading it. You'll remember much more.
 
 Everything here is free and runs on a laptop. You will not need Azure until [Chapter 16](#react-azure-deploy).
 
@@ -631,6 +670,8 @@ sequenceDiagram
 > **Try this yourself:** Open React DevTools' settings and turn on **Highlight updates when components render**. Type into any input and watch what flashes. Now imagine Ira's comments panel doing that for 2,000 viewers. That is your first performance investigation.
 
 ## The master table of contents
+
+This table lists every page, the crisis that starts it and what you'll learn there.
 
 | Page | The crisis that opens it | What you'll own |
 |---|---|---|
@@ -720,6 +761,45 @@ Almost everything else here is those four ideas under real traffic, with real te
 4. **No code that you cannot run.** Every production block is complete, typed and written for React 19.3.
 
 Ready? It is Monday morning in launch week. Ira has opened `App.tsx`. Kunal's reply has disappeared for the fortieth time, and the counter still says 212. Let's go to [Chapter 1](#react-how-it-works).
+
+## Check your knowledge
+
+**1. What are the two PulseStream apps, and who uses each one?**
+
+<details><summary>Show answer</summary>
+
+PulseStream Web is the public app for viewers. PulseBoard is the dashboard for creators, behind sign-in.
+
+</details>
+
+**2. Why did the comments panel show wrong data on launch night?**
+
+<details><summary>Show answer</summary>
+
+The code changed the page by hand and only ever added to it. Slow requests overlapped, so comments appeared twice and the counter drifted.
+
+</details>
+
+**3. Name one case where React is the wrong choice.**
+
+<details><summary>Show answer</summary>
+
+A content site that almost never changes. Astro or a static site generator sends much less JavaScript.
+
+</details>
+
+## Summary
+
+- The course follows PulseStream as it grows from one large file into two apps.
+- PulseStream Web must load fast on cheap phones. PulseBoard must show correct numbers behind sign-in.
+- React turns state into UI. You still choose routing, data, forms and more yourself.
+- Each chapter starts with a crisis, explains how React works and ends with TypeScript code.
+- The team changes one thing at a time, and only when something hurts.
+
+## Next steps
+
+- [Chapter 1 · Thinking in React and how React really works](#react-how-it-works)
+- [Modern React cheat sheet](#react-cheatsheet)
 
 ## Sources
 

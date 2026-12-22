@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: Video autoplay on scroll, focus on open, measuring a comment sheet and the end of forwardRef. Learn what a ref is, when the DOM node exists, ref as a prop and ref cleanups in React 19, useImperativeHandle, Fragment refs, useLayoutEffect with ResizeObserver, IntersectionObserver, portals and how to wrap imperative libraries safely.
 ---
 
+React updates the screen from your data, but some jobs need the real element or an outside library. Think of moving the cursor, playing a video or measuring a box. This chapter shows how to do these jobs safely with refs.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what a ref is and how it differs from state.
+- Choose the right moment to use a DOM element.
+- Give a parent a few commands without giving it the whole element.
+- Measure the screen and autoplay video without flicker.
+- Wrap an outside library so that it cleans up after itself.
+
 ## In short
 
 React draws the UI (user interface, what you see) from state. But React cannot draw some things:
@@ -45,6 +57,8 @@ This chapter covers:
 | Strict Mode | A development setting that runs some code twice to find bugs |
 
 ## The crisis
+
+This section describes the request that starts the chapter. Videos must play and pause as the viewer scrolls, using a player made by another company. It shows why normal React rendering is not enough here.
 
 **Month 5. A Tuesday. About 50,000 users.**
 
@@ -93,6 +107,13 @@ Avni Chaturvedi (product designer) records the screen in slow motion. For **one 
 > **You:** "No. We touch it the way React expects. We use **refs**, at the right time, and we always clean up. React gives us a safe way to reach the DOM. We just have to use it."
 
 ## How it works in plain English
+
+This section starts with the idea of a ref. Then it moves to real elements, measuring, focus, portals and outside libraries.
+
+**Think of it like this:** a note in your pocket. You can change it at any time, and nobody around you notices. A ref is like that note.
+
+> [!IMPORTANT]
+> Changing a ref does not update the screen. If the viewer must see a value, keep it in state.
 
 ### 1. A ref is a box React doesn't watch
 
@@ -741,6 +762,8 @@ Angular has changed its render hook APIs in recent versions, so check the docs f
 
 ## Trade-offs and anti-patterns
 
+A ref can solve a problem, or it can quietly break your app. This section compares the tools and lists the common mistakes.
+
 ### Tool by tool
 
 | Tool | Why | When to use | When NOT to use | Pros | Cons |
@@ -827,6 +850,11 @@ flowchart LR
 </details>
 
 ## The production code
+
+This section applies the ideas to video, chat, measuring, a modal and a chart. ClipKit and ChartKit are invented libraries, so focus on the pattern.
+
+> [!CAUTION]
+> When an effect creates something, such as a player, destroy it in the cleanup. If you don't, it stays in memory.
 
 PulseStream Web is still a **Vite + React 19.3 SPA** (single-page app). **ClipKit** and **ChartKit** are invented libraries. Their type files are included, so all the code compiles with strict TypeScript.
 
@@ -1368,6 +1396,8 @@ export function ChartKitChart({ type, series, summary, theme = "light", onPointC
 
 ## War stories
 
+These stories show what happens when code reaches around React. Each one ends with a way to fix or reduce the damage.
+
 > **Production war story: "Strict Mode creates two players".** It was month 5, the next week. Mihir's second version created ClipKit in an effect but had no cleanup. In development he saw two players on top of each other in one container. To "fix" it, he removed `<StrictMode>` from `main.tsx`. In production, every visit to a watch page then leaked one player. After an hour of watching, a viewer had 150 dead players with their audio data. Kunal's mid-range phone started to reload the tab. The fix for both: turn Strict Mode back on and add `player.destroy()` in cleanup. Lesson: the double mount was the **test**, not the bug.
 
 > **Production war story: translation extensions and React (a long-running public issue).** Browser translation tools and some extensions change text nodes in the page. React still holds the old nodes. So a later update can crash with "Failed to execute 'removeChild' on 'Node'". This is a well-known example of the rule in this chapter: **only React may change what React renders**. Teams reduce the damage in three ways:
@@ -1379,6 +1409,8 @@ export function ChartKitChart({ type, series, summary, theme = "light", onPointC
 > **Production war story: the modal that bought the wrong thing (a common pattern).** A "quick view" modal opens from inside a clickable product card. It renders through a portal. The DOM says the modal is in `body`. React says it is inside the card. The user clicks "Add to wishlist" in the modal. The event moves up the React tree to the card's `onClick`, which leaves the page in the middle of the action. Teams either render the modal outside the clickable element, or stop the event at the modal root. PulseStream's `Modal` does the second.
 
 ## Interview corner
+
+These questions test whether you know when to use a ref. Try to answer each one before you read the answer.
 
 **Q: What is the difference between `useRef` and `useState`?**
 Both keep a value between renders. Setting state asks for a re-render, and the next render gets a new snapshot (the values at that moment). Changing `ref.current` does neither. Use state for anything on screen. Use refs for timer IDs, DOM nodes and library objects. Do not read or write refs during render, except for lazy initialisation. More in [Tier 1](#react-interview-tier1).
@@ -1462,6 +1494,11 @@ No cleanup calls `destroy()`. Removing Strict Mode hides the problem. In product
 6. **Measure in `useLayoutEffect`** to stop flicker. Watch later changes with ResizeObserver. Try CSS first.
 7. **Portals move the DOM, not the React tree.** Context still works, and events bubble through the React tree.
 8. **Wrap command-based libraries with the same steps:** empty container, create in an effect, destroy in cleanup, one effect for each prop. Strict Mode's double mount is a free test for leaks.
+
+## Next steps
+
+- [Chapter 5 · Mastering useEffect, and when you don't need it](#react-effects)
+- [Chapter 6 · Building reusable custom hooks](#react-custom-hooks)
 
 ## Sources
 

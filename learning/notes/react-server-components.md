@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: Creator profiles must appear in search and show link previews. But the SPA sends 2.1 MB of JavaScript and an empty page. So PulseStream Web moves to the Next.js 16 App Router. Covers rendering strategies, hydration, streaming, React Server Components, Server Actions with useActionState and useOptimistic, use(), error and loading boundaries and Cache Components.
 ---
 
+An app that builds its whole page in the browser can feel slow, and link previews may show little. React can do much of this work on the server. This chapter shows what runs where, and when the change is worth it.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Compare the main ways to render a page.
+- Explain hydration and the usual reasons it fails.
+- Decide which components run on the server and which in the browser.
+- Protect Server Functions as public endpoints.
+- Judge when Server Components are not the right choice.
+
 ## In short
 
 A single-page app (SPA) sends an empty HTML page and a big bundle (a file of JavaScript). The phone then builds everything. This is very bad for search engines, link previews and cheap phones.
@@ -36,6 +48,8 @@ This chapter moves PulseStream Web to the **Next.js 16 App Router**. It also exp
 | SEO | Work to show up well in search engines |
 
 ## The crisis
+
+This section shows how a shared profile link exposed a weakness in the app. It explains why the team looks at server rendering.
 
 **Year 3, three weeks after the Mega Drop. Monday, 09:30.**
 
@@ -72,6 +86,13 @@ Nikhil Bose (SRE lead) shares data from real users. On creator profile pages, **
 > **Aha!** With a SPA, **every visitor's phone** must build the page. Some crawlers will not do it, and weak phones can hardly do it. Server rendering moves this work to **your** computers. It happens once, close to the data.
 
 ## How it works in plain English
+
+This section begins with ways to render a page. Then it covers hydration, streaming, Server Components, Server Functions, the Action hooks and Next.js.
+
+**Think of it like this:** a restaurant meal and a meal kit. A cooked meal arrives ready to eat. A kit arrives with parts that you must cook yourself.
+
+> [!IMPORTANT]
+> A Server Function can be called from outside your app. Check who the user is and what they send, every time.
 
 ### 1. Five ways to render a page
 
@@ -757,6 +778,8 @@ quadrantChart
 
 ## Trade-offs and anti-patterns
 
+Server rendering adds work as well as speed. This section shows when each idea helps and what goes wrong.
+
 ### Each concept at a glance
 
 | Concept | Why | When to use | When NOT to use | Pros | Cons |
@@ -817,6 +840,11 @@ This is a server frame with client islands, like the top-right square of the map
 </details>
 
 ## The production code
+
+This section shows PulseStream Web built with Next.js. It covers cached data, follow and add-to-bag actions, loading screens and more.
+
+> [!CAUTION]
+> Be careful when you cache a component. Keep personal data out of cached parts, so one user never sees another's.
 
 PulseStream Web runs on **Next.js 16.4.x** (use the latest patch) with **React 19.3** and TypeScript `strict`. All Next.js code below is **shape only — check the Next.js 16 docs for your version**. File rules and cache APIs have changed quickly between releases.
 
@@ -1964,6 +1992,8 @@ flowchart LR
 
 ## War stories
 
+These stories show caching, bundle and security mistakes. Each one ends with a rule the team follows.
+
 > **Production war story:** **The cached "Hello, Kunal".** In the first week, someone moved the viewer greeting into the cached creator header. They passed `viewerName` as an argument "so the cache works". It did work: the name was part of the cache key, so no data leaked. But the cache filled with one copy for each viewer and creator, and cache hits (answers served from the cache) fell very low.
 >
 > A second try read the name from a module-level variable. That *would* have shown one viewer's name to others, but code review caught it. The rule since then: **personal data is only in not-cached components inside Suspense**.
@@ -1973,6 +2003,8 @@ flowchart LR
 > **Production war story:** **React2Shell night.** When CVE-2025-55182 was published in December 2025, PulseStream Web had used Next.js for months. Parth found that the app's React server packages had an affected version. Dhruv Sinha's pipeline released a patched build within hours. Gauri added a temporary WAF rule at Front Door while the release spread. A week later, new warnings meant patching again. New problems in the same code meant the first patched versions were still not safe. The full story, and the plan it produced, is in [Chapter 15](#react-security).
 
 ## Interview corner
+
+These questions check that you know where code runs. Draw the server and the browser as you answer.
 
 **Q: What is the difference between SSR and React Server Components?**
 SSR makes HTML for the first load. It works for Client Components too, which then hydrate. RSC decides which components run only on the server and send no JavaScript. Their output is the RSC payload. It is used for the first HTML and for later page changes in the browser. Next.js uses both together. More in [Tier 3](#react-interview-tier3).
@@ -2051,6 +2083,11 @@ No. It is behind a login, live and almost all interactive. So a static SPA on St
 8. **`useActionState`, `useFormStatus`, `useOptimistic` and `use()`** remove most hand-written loading, error and undo code.
 9. **Cache Components make caching clear:** `"use cache"`, `cacheLife`, tags, `updateTag` to see your own change, `revalidateTag(tag, profile)` to serve old while refreshing, and `refresh()` for not-cached data.
 10. **Not everything should be a Server Component.** PulseBoard stays a SPA, and that is the right choice.
+
+## Next steps
+
+- [Chapter 13 · Accessibility, design systems and i18n](#react-a11y-design-system)
+- [Chapter 16 · Deploying React and Next.js to Azure](#react-azure-deploy)
 
 ## Sources
 

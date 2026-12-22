@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: How PulseStream went from 14 copies of Card, a 23-boolean ProductCard and a Drop timer that turned red on every page to typed, composable components — props, slots, compound components, render props vs hooks, polymorphic components, controlled APIs, and Tailwind CSS v4 vs CSS Modules vs CSS-in-JS.
 ---
 
+Almost everything you build in React is a component. A badly designed one grows flags and special cases until nobody dares to change it. This chapter shows you how to keep components small, clear and safe to style.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain how props carry data into a component.
+- Type props so that mistakes show up while you write code.
+- Replace many true/false flags with variants, slots and compound components.
+- Choose between controlled and uncontrolled component APIs.
+- Choose a styling method that does not leak into other parts of the app.
+
 ## In short
 
 A component is a function that turns props (inputs) into UI. Writing one is easy. The hard part is designing its **API** (the props it accepts) so it stays small while the product grows. This chapter replaces:
@@ -35,6 +47,8 @@ Then it fixes the other leak: **CSS** that spreads outside its component. You co
 | Token | A named design value, such as a colour |
 
 ## The crisis
+
+This section shows how a small app ended up with many cards that look almost the same. It also shows what happened to the CSS. These are the two problems that the chapter fixes.
 
 **Month 2. Monday, 10:00.**
 
@@ -104,6 +118,13 @@ The Drop page also uses the name `.timer`. In a single-page app, a page's CSS is
 > **Aha!** A true/false prop splits your component's code into two paths. Twenty-three of them give 8 million paths through one file, and you have tested maybe twenty. Every change in this chapter **removes paths that should never exist**.
 
 ## How it works in plain English
+
+This section builds up from one simple idea: a component is a function of its props. Then it shows ways to join components together. It ends with four ways to style them.
+
+**Think of it like this:** toy building blocks. Small blocks that fit together make many shapes. One large block with many switches is hard to change.
+
+> [!IMPORTANT]
+> Props are read-only. A component shows what it receives. It does not change it.
 
 ### 1. Components are functions of props
 
@@ -695,6 +716,8 @@ Only this one case. The next common name (`.badge`, `.price`, `.title`) in any p
 
 ## Trade-offs and anti-patterns
 
+There is more than one good way to design and style a component. This section compares the choices and helps you pick one.
+
 ### Component API patterns
 
 | Pattern | Why | When to use | When NOT to use | Pros | Cons |
@@ -773,6 +796,11 @@ The one thing you do not add is `showFooter`.
 </details>
 
 ## The production code
+
+This section turns the ideas into files for PulseStream Web. You see one set of design values, a typed button, a card built from slots and a Drop card built from parts.
+
+> [!CAUTION]
+> With Tailwind, write complete class names. A class name that you join together at run time may be missing in production.
 
 PulseStream Web, month 2: Vite + React 19.3, strict TypeScript and Tailwind CSS v4. It uses CSS Modules where real CSS is clearer.
 
@@ -1357,6 +1385,8 @@ And Ishaan's Mega Drop card, on Friday, is one use of the component, not a new c
 
 ## War stories
 
+These stories show how component and styling choices can fail for real users. Each one ends with a fix.
+
 > **Production war story: the clickable card that nobody could reach with Tab.** A common public pattern: a whole product card is made clickable with `<div onClick>`, or a polymorphic component is rendered `as="div"`. It works with a mouse. But keyboard users cannot reach it, and screen readers read it as plain text. So an accessibility audit (check) fails. The reliable fix is a real link around the title (stretched over the card with CSS if needed) and real buttons for actions. PulseStream's `ButtonElement` type exists so that the bad version cannot compile.
 
 > **Production war story: the classes that disappeared in production.** A PulseStream engineer built badge colours as `` `bg-${tone}-500` ``. Development looked fine, because other files happened to use the same classes. In production, `bg-warning-500` was never created (no file had that full string). The "Low stock" badge had no background colour. The fix: an object that maps each tone to a complete class name.
@@ -1364,6 +1394,8 @@ And Ishaan's Mega Drop card, on Friday, is one use of the component, not a new c
 > **Production war story: the override that only worked sometimes.** A team passed `className="px-2"` to the shared `Button`, whose base classes included `px-4`. Both were put on the element. The order in the stylesheet, not the order in the attribute, decided the winner. When class joins went through `cn()`, the caller's class won every time.
 
 ## Interview corner
+
+These questions check that you can explain your design choices. Answer each one yourself before you read on.
 
 **Q: Why avoid many boolean props on a component? What do you use instead?**
 Each boolean doubles the possible states, and many mixes are impossible or untested. Replace modes that cannot happen together with a discriminated union `variant`. Replace "show this?" flags with slots or `children`. Calculate data facts (sold out, on sale) from the data. More in [Tier 1](#react-interview-tier1).
@@ -1434,6 +1466,11 @@ The CSS of a page is added on the first visit and never removed. Viewers who had
 8. **Offer controlled and uncontrolled APIs on purpose**, with types that do not allow mixing.
 9. **Global CSS leaks in SPAs.** Keep styles local with CSS Modules or Tailwind. Keep global CSS for resets and tokens.
 10. **Tailwind v4 is CSS-first** (`@import "tailwindcss"`, `@theme`, `@tailwindcss/vite`). With Server Components, choose plain CSS over runtime CSS-in-JS.
+
+## Next steps
+
+- [Chapter 3 · State as a snapshot: useState and useReducer](#react-state)
+- [Chapter 13 · Accessibility, design systems and i18n](#react-a11y-design-system)
 
 ## Sources
 

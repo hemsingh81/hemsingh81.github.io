@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: Twenty-two middle-level React questions, from state snapshots and stale closures to effect races, re-renders, the React Compiler, Context speed, TanStack Query, transitions, hydration errors and testing. Each has a PulseStream answer, red flags and hard follow-up questions.
 ---
 
+This tier goes past the basics into closures, rendering, state and data. Interviewers use these questions to see if you understand why React behaves as it does.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain snapshots, stale closures and effect dependencies.
+- Find why a component renders again and choose the right fix.
+- Choose where state and server data should live.
+- Describe forms, hydration and testing with clear examples.
+- Talk about trade-offs, not only API names.
+
 ## In short
 
 This is part 2 of the React interview bank: **Q19–Q40**. Tier 1 asked "do you know the building blocks?" Tier 2 asks "can you **predict** what React will do at a bad moment?" For example:
@@ -36,6 +48,8 @@ Scoring and the six-step answer method are the same as in [Tier 1](#react-interv
 ## Snapshots and closures
 
 ### Q19. What does "state as a snapshot" mean?
+
+> **The idea:** Each render is like a photo of your data at one moment. Code made during that render keeps looking at that photo.
 
 **Short answer:** Each render is a function call with its own props and state, which stay the same for that render. Event handlers and effects created during that render see those values forever. Calling a setter does not change the variable you hold. It asks for a new render, and in that render `useState` returns the new value.
 
@@ -109,6 +123,8 @@ sequenceDiagram
 
 ### Q20. When and why do you use functional updates?
 
+> **The idea:** When the new value depends on the old one, don't use the value you are holding. Pass a function, and React gives it the newest value.
+
 **Short answer:** When the next state depends on the previous one, pass a function to the setter: `setQty((q) => q + 1)`. React puts the function in a queue and runs it during the next render with the newest value. So several updates in one batch add up correctly. You also no longer need the current value. So this removes many stale (old) closures and effect dependencies.
 
 **Full answer:**
@@ -168,6 +184,8 @@ useEffect(() => {
 ---
 
 ### Q21. What is a stale closure in React, and how do you fix it?
+
+> **The idea:** A function remembers the values that existed when it was made. If it lives for a long time, those values get old.
 
 **Short answer:** A function created during render remembers that render's props and state. If the function lives longer than the render (an interval, a socket listener, an effect with missing dependencies, a memoised callback), it keeps reading old values. To fix it:
 
@@ -254,6 +272,8 @@ Each of these keeps the dependency list honest. So the linter stays on and nothi
 
 ### Q22. Effect dependencies and object identity: why does my effect re-run or loop?
 
+> **The idea:** React checks whether a dependency is the very same item as before. A new object with the same content still counts as a change.
+
 **Short answer:** React compares each dependency with `Object.is`. Objects, arrays and functions created during render are **new on every render**. So an effect that depends on them runs again on every render. If that effect also sets state, the new render creates new objects again, and you have an endless loop. To fix it:
 
 - depend on simple values (strings, numbers);
@@ -326,6 +346,8 @@ useEffect(() => {
 ---
 
 ### Q23. How do race conditions happen when fetching in effects, and how do you prevent them?
+
+> **The idea:** Requests don't always come back in the order you sent them. You need a way to ignore the answer to an old question.
 
 **Short answer:** If an effect starts a request every time `query` changes, the answers can arrive in the wrong order. When the older, slower answer arrives last, it replaces the newer one. The screen then shows results for a search the user no longer has. Stop this in the cleanup, with an `ignore` flag or an `AbortController`. Even better, use a data library (TanStack Query, a router loader or a framework) that stores each answer by its inputs.
 
@@ -400,6 +422,8 @@ In production, PulseStream does not write this by hand. In [Chapter 8](#react-se
 ---
 
 ### Q24. What is `useEffectEvent`, and when should you use it?
+
+> **The idea:** Some values should restart an effect, and others are only read inside it. This hook lets you read them without restarting.
 
 **Short answer:** `useEffectEvent`, added in React 19.2, lets you move **non-reactive** logic (logic that should not run the effect again) out of an effect. The function it returns always sees the newest props and state. But it is not a dependency, so changes to the values it reads do not run the effect again. Use it when an effect must *react* to some values (the Drop ID) but only *read* others (the mute setting, the theme, the cart count for an analytics event).
 
@@ -489,6 +513,8 @@ It works, but it is extra code, easy to get a little wrong, and the linter canno
 
 ### Q25. "You might not need an effect": which effects should you delete?
 
+> **The idea:** An effect is for talking to something outside React. If you only calculate or react to a click, you can do it without one.
+
 **Short answer:** Effects are for keeping in step with **external systems**. If there is no external system, you probably do not need one. Instead:
 
 - calculate derived data during render;
@@ -553,6 +579,8 @@ The "before" version renders once with the old `visible` list, draws it, and the
 ## Rendering and performance
 
 ### Q26. Why do components re-render?
+
+> **The idea:** React calls a component again for a small number of reasons. Knowing which one happened tells you what to fix.
 
 **Short answer:** A component re-renders when:
 
@@ -635,6 +663,8 @@ The Mega Drop fix cut chat INP from about 700 ms to under 100 ms on a cheap phon
 ---
 
 ### Q27. `memo`, `useMemo`, `useCallback` and the React Compiler: when do they help?
+
+> **The idea:** These tools reuse an earlier result to save work. The compiler now does much of this for you.
 
 **Short answer:**
 
@@ -726,6 +756,8 @@ For PulseBoard on Vite 8, `@vitejs/plugin-react` v6 no longer uses Babel. So you
 
 ### Q28. `useTransition` vs `useDeferredValue`: what's the difference?
 
+> **The idea:** Some updates must feel instant and others can wait. One hook marks an update as able to wait, and the other delays a value.
+
 **Short answer:** Both mark work as **not urgent**. React then keeps urgent updates (typing, tapping) fast and can stop the slow render in the middle.
 
 - `useTransition` wraps a **state update that you own**: `startTransition(() => setCategory(c))`. It gives you `isPending`.
@@ -816,6 +848,8 @@ The Profiler tells you which. Long render times need memoisation. Long commits o
 
 ### Q29. What is list virtualisation, and when do you need it?
 
+> **The idea:** A long list does not need every row on the page. Draw only what the user can see.
+
 **Short answer:** Virtualisation (also called windowing) draws only the rows that you can see on screen, plus a few extra, inside a box sized for the full list. A chat with 5,000 messages then creates about 30 rows instead of 5,000. This lowers render, commit, memory and layout costs. You need it when the size of the DOM, not React, is the problem, usually from hundreds to thousands of rows. TanStack Virtual v3 is the common headless choice (logic only, you write the HTML).
 
 **Full answer:**
@@ -905,6 +939,8 @@ For chat, search inside the app was the right choice. PulseBoard tables already 
 ## Client state architecture
 
 ### Q30. `useReducer` vs `useState`: how do you choose?
+
+> **The idea:** Choose by how your values relate. When they change together or follow rules, put all the changes in one function.
 
 **Short answer:** Use `useState` for simple values that do not depend on each other. Use `useReducer` when several values change together, when the next state depends on the previous one in complex ways, or when you want a **state machine** (a fixed set of states with rules for moving between them). A pure `reducer(state, action)` over a discriminated-union state makes impossible states (loading *and* error at once) impossible to write. You can also test the logic without React.
 
@@ -1005,6 +1041,8 @@ expect(checkoutReducer({ status: "paid", orderId: "o1" }, { type: "failed", mess
 
 ### Q31. Why can Context hurt performance, and how do you split it?
 
+> **The idea:** Every reader of a context renders again when its value changes. So keep fast and slow values apart.
+
 **Short answer:** When a provider's `value` changes (by `Object.is`), every component that reads that context re-renders. `memo` on components in between does not stop this. One huge context that mixes slow-changing data (user, theme) with fast-changing data (a live viewer count) makes every reader pay for every change. So:
 
 - split contexts by how often they change and by topic;
@@ -1069,6 +1107,8 @@ Components that only *add* to the cart read `CartDispatchContext`. Its value nev
 ---
 
 ### Q32. Context vs Zustand vs Redux Toolkit: how do you choose?
+
+> **The idea:** These tools solve sharing at different sizes. First ask how often the data changes and how many parts need it.
 
 **Short answer:**
 
@@ -1152,6 +1192,8 @@ The socket handler calls `useViewerStore.getState().setCount(...)` directly, out
 
 ### Q33. What is `useSyncExternalStore`, and when do you need it?
 
+> **The idea:** Some data lives outside React and can change at any time. This hook makes sure the whole screen shows the same version of it.
+
 **Short answer:** It is the hook for subscribing to a store that React does not own (a store fed by a socket, `navigator.onLine`, `matchMedia`, `localStorage`, a third-party library) in a way that is safe with concurrent rendering. It prevents **tearing**, where different components show different versions of the same store in one render. You pass `subscribe`, `getSnapshot` and, for server rendering, `getServerSnapshot`.
 
 **Full answer:**
@@ -1216,6 +1258,8 @@ export function useOnlineStatus(): boolean {
 ## Server state, routing and forms
 
 ### Q34. Server state vs client state: why TanStack Query, and what do `staleTime` and `gcTime` mean?
+
+> **The idea:** Data from a server is a copy that gets old. You decide when to check it again and how long to keep it.
 
 **Short answer:** The browser owns client state: open panels, drafts, the theme. Server state is a **cached copy** of data that the backend owns. It gets old, and it needs reloading, removal of duplicate requests, invalidation (marking as old) after changes, and retries. TanStack Query v5 manages this cache by **query key**. `staleTime` is how long data counts as fresh, so there is no background reload (default 0). `gcTime` is how long an *unused* cache entry stays in memory before it is removed (default 5 minutes).
 
@@ -1329,6 +1373,8 @@ export function useLikeComment(dropId: string) {
 
 ### Q35. How does Suspense work for data, and what can suspend?
 
+> **The idea:** Suspense lets you show a placeholder while something is not ready. Only certain data sources can trigger it.
+
 **Short answer:** `<Suspense fallback={...}>` shows the fallback while something inside it is not ready. Only **sources that support Suspense** can suspend (make React wait): `lazy` components, `use(promise)` with a cached promise, libraries with Suspense APIs such as `useSuspenseQuery` in TanStack Query, and data in Server Components from a framework. Loading data in `useEffect` never suspends. Boundaries decide what loads together. Transitions keep existing content on screen instead of briefly showing the fallback.
 
 **Full answer:**
@@ -1424,6 +1470,8 @@ sequenceDiagram
 
 ### Q36. Why treat the URL as state, and how does routing fit in?
 
+> **The idea:** If users expect a view to survive Back, refresh or sharing, keep it in the address. Then the router holds that state.
+
 **Short answer:** Anything that a user expects to keep after Back, refresh or a shared link (filters, sort, tab, page number, selected item) belongs in the **URL**, not in `useState`. The router then holds the state. Components read search params and change them by navigating (push or replace). Route **loaders** load data before the page renders, which avoids waterfalls. The common choices are React Router v8 (Framework, Data and Declarative modes) and TanStack Router v1 (search params with types).
 
 **Full answer:**
@@ -1489,6 +1537,8 @@ TanStack Router goes further. A route declares `validateSearch` with a schema, a
 ---
 
 ### Q37. Forms: React Hook Form + Zod, or React 19 Actions?
+
+> **The idea:** One tool is for managing fields while the user types. The other is for sending the form, so you can use them together.
 
 **Short answer:** **React Hook Form v7** is a form library that runs in the browser. Its inputs are uncontrolled and registered by name, so typing does not re-render the whole form. **Zod 4** schemas (rules for the data) connect through `zodResolver` to give typed checks, lists of fields and instant messages.
 
@@ -1601,6 +1651,8 @@ export async function createDrop(input: unknown) {
 
 ### Q38. How do you design a good custom hook?
 
+> **The idea:** A custom hook is a way to reuse logic. A good one does one job and cleans up after itself.
+
 **Short answer:** A custom hook is a function whose name starts with `use` and that calls other hooks, to package reusable **logic with state**. Each call gets its own state: hooks share logic, not state. A good hook has one job, a small typed API, returned functions that stay the same, cleanup for everything it starts, safety during server rendering, and tests with `renderHook`.
 
 **Full answer:**
@@ -1702,6 +1754,8 @@ test("updates only after the delay", () => {
 
 ### Q39. What causes hydration errors, and how do you fix them?
 
+> **The idea:** The browser expects its first drawing to match the server's HTML. Anything that differs between the two causes an error.
+
 **Short answer:** Hydration is when React attaches event handlers and state to HTML that the server rendered. It expects the first render in the browser to produce exactly the same HTML. Mismatches come from different output on the server and the browser: dates and time zones, `Math.random()`, `typeof window` checks, local number and date formats, reading `localStorage` during render, wrong HTML nesting, and browser extensions that change the DOM. React reports a recoverable error and renders that part again in the browser, so you lose the benefit of SSR. To fix it, make the first render always give the same result, and move browser-only differences into effects or `useSyncExternalStore` with a server value.
 
 **Full answer:**
@@ -1772,6 +1826,8 @@ The better long-term fix for PulseStream was to know the viewer's time zone on t
 ---
 
 ### Q40. How do you test React components with React Testing Library and MSW?
+
+> **The idea:** Test what a user sees and does. Fake the network, and keep your own code real.
 
 **Short answer:** Test behaviour the way users meet it. Render the component, find elements by **role and accessible name** (the name a screen reader says), act with `user-event`, and check what is visible. Replace the **network** with fakes, not your own modules. MSW v2 catches requests with handlers such as `http.get(...)` that return `HttpResponse.json(...)`, so your components, hooks and TanStack Query really run. Do not test internal details or large snapshots.
 
@@ -1886,6 +1942,20 @@ CI is slower, so timing bugs that hide on a fast laptop appear there.
 | Two components call the same custom hook: shared state? | No, unless it reads a shared store |
 | `typeof window` in render? | It will cause a hydration mismatch sooner or later |
 | Preferred Testing Library query? | `getByRole` with an accessible name |
+
+## Summary
+
+- Each render has fixed values. Use functional updates when the next value depends on the last one.
+- Effects are for outside systems. Guard them against old answers, and delete the ones you don't need.
+- Find out why something renders before you memoise it.
+- Keep fast-changing shared state in a store with selectors, and server data in a cache.
+- Put shareable view choices in the URL.
+- Test behaviour and fake only the network.
+
+## Next steps
+
+- [Interview bank · Tier 3, principal and architect](#react-interview-tier3)
+- [Interview bank · Live coding, debugging and frontend system design](#react-interview-practical)
 
 ## Sources
 

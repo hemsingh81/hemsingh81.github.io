@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: How PulseStream survived a creator bio that ran code, an npm package that stole tokens and the real React2Shell security warning of December 2025. Covers JSX escaping, DOMPurify, URL checks, CSP with nonces, Trusted Types, token storage and the BFF, CSRF and Server Actions, RSC risks and supply-chain safety.
 ---
 
+React protects you from many script attacks, but not from all of them. One unsafe choice or one bad package can put your users at risk. This chapter shows where the risks are and how to reduce them.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what JSX escaping protects and what it does not.
+- Clean user HTML and check links before you use them.
+- Use CSP and Trusted Types to limit what can run.
+- Keep tokens away from page scripts with the BFF pattern.
+- Plan what to do when a serious framework warning arrives.
+
 ## In short
 
 By **default**, React protects you from most cross-site scripting (XSS: an attacker's code running in your page). The danger is in what you switch off or add yourself:
@@ -20,13 +32,6 @@ In this chapter, PulseStream is attacked three times in one month:
 - a creator bio that runs code;
 - a bad dependency (a package you use) that steals tokens;
 - the real **React2Shell** security warning (CVE-2025-55182, 3 December 2025).
-
-You will learn:
-
-- the browser threat model (who can attack and how);
-- sanitising (cleaning unsafe HTML);
-- CSP and Trusted Types (browser rules that limit what can run);
-- the BFF pattern, CSRF, safe Server Functions and supply-chain safety.
 
 You also get a practice plan for the next time a CVSS 10 (the worst score) warning arrives on a Wednesday morning.
 
@@ -52,6 +57,8 @@ You also get a practice plan for the next time a CVSS 10 (the worst score) warni
 > **Go deeper:** the [Security and Identity track](#sec-story) goes beyond the browser. See the [BFF and token-handler pattern](#sec-oauth-flows/h-the-bff-and-token-handler-pattern-tokens-never-reach-the-browser), the [OWASP web and API risks](#sec-owasp-web-api) (a well-known list of risks), and [SBOMs and supply-chain incident response](#sec-devsecops/h-sbom-the-ingredients-label).
 
 ## The crisis
+
+This section tells three attacks in one month, as three acts. Each act points to a different weak place.
 
 ### Act 1: the bio that ran code
 
@@ -217,6 +224,13 @@ By the end of this chapter, you can answer all three.
 > **Aha!** Each incident hit a different layer: **content** (stored XSS), **dependencies** (supply chain) and **the server** (an RSC security flaw). Frontend security is not one fix. It is a stack of layers. Each layer is built to expect that the one above it will fail.
 
 ## How it works in plain English
+
+This section starts with who can run code on your page. Then it covers each defence, from cleaning HTML to safe packages and headers.
+
+**Think of it like this:** a house with several locks. If one door is left open, another lock still protects you. Security needs several layers.
+
+> [!WARNING]
+> `dangerouslySetInnerHTML` can run an attacker's code. Never pass user HTML to it without cleaning it first.
 
 ### The browser threat model: who can run code on your page?
 
@@ -902,6 +916,8 @@ OWASP has very good guides: the XSS Prevention, CSRF Prevention, Content Securit
 
 ## Trade-offs and anti-patterns
 
+No single defence is enough. This section compares ways to handle rich text, CSP and tokens.
+
 ### Rich text strategies
 
 | | Plain text | Structured format (Markdown subset, editor JSON) | Sanitised HTML |
@@ -988,6 +1004,11 @@ Pasted HTML from another tool is the right case for sanitised HTML. Use DOMPurif
 - Treat every dependency update and framework warning as a change to production.
 
 ## The production code
+
+This section shows the defences as files you can follow. Some are marked "shape only", so check the library docs for those.
+
+> [!IMPORTANT]
+> Inside every Server Action, check the user, check the input and check permission for that object.
 
 All code targets React 19.3, TypeScript in strict mode and either Vite 8 (PulseBoard) or Next.js 16.4.x (PulseStream Web, use the latest patch). Library APIs marked "shape only" change between versions: check their docs.
 
@@ -1883,6 +1904,8 @@ jobs:
 
 ## War stories
 
+These stories show attacks that happen outside your own code as well as inside it. Each one ends with a lesson.
+
 > **Production war story: the worm that made friends.** One of the most famous XSS incidents happened on a large social network in the mid-2000s. A user found a way to put a script into his profile, although the site had filters. The filters blocked obvious things like `<script>` but missed unusual ways of writing it. Anyone who viewed the profile ran the script. It added the author as a friend and copied the attack into the *viewer's* profile. It spread to over a million profiles in about a day, and the site had to go offline to clean up. The lessons are the same as in PulseStream's Act 1: blocklist filters fail, stored XSS on profiles spreads like a worm, and the fix is an allow-list sanitiser plus several layers of defence.
 
 > **Production war story: the CDN that changed owners.** In 2024, the domain of a popular polyfill service (code that adds missing browser features) changed owners. The code it served began to send some visitors to harmful pages, on the many sites that loaded it with a simple script tag.
@@ -1895,6 +1918,8 @@ jobs:
 > **Production war story: the login link that led away.** Year 4, PulseStream. A phishing email reached thousands of viewers with a real link: `https://www.pulsestream.example/login?returnTo=https://pulsestream-verify.example`. After a real login, the app sent viewers to a fake "verify your payment method" page. The links passed every "check the domain before you click" training, because the domain *was* real. Parth's fix was `safeRedirectPath`, used in the BFF and in the SPA, plus 40 tests with harmful inputs (`//evil.example`, `/\evil.example`, `https:evil.example`, encoded forms). Kriti added them to the security regression tests (tests that stop old bugs coming back).
 
 ## Interview corner
+
+These questions are common for senior roles. Explain the threat first, then your defence.
 
 **Q: React escapes JSX, so how can a React app have XSS?**
 A: Escaping covers text and attribute values. XSS comes through things React does not treat as text: `dangerouslySetInnerHTML`, URLs in `href` and `src` (`javascript:` or `data:`), spreading untrusted objects as props, direct DOM access through refs, and hand-written script tags in server HTML. More on this in [Tier 2](#react-interview-tier2).
@@ -1981,6 +2006,11 @@ Both, at the same time. The WAF rule gives you hours while you patch, release an
 - Server Functions are public endpoints. Check the user, check input with Zod, check permission for each object, and pass only DTOs to Client Components. Use `server-only` so that leaks fail the build.
 - React2Shell (CVE-2025-55182, 3 December 2025) showed that your framework includes React's server code, that patching takes several rounds, and that a WAF rule is only temporary.
 - Supply-chain safety is part of frontend security: `npm ci`, reviewed lockfiles, cooldowns, provenance checks, SBOMs, few dependencies and no surprise install scripts.
+
+## Next steps
+
+- [Chapter 16 · Deploying React and Next.js to Azure](#react-azure-deploy)
+- [Chapter 12 · SSR, Server Components and React 19](#react-server-components)
 
 ## Sources
 

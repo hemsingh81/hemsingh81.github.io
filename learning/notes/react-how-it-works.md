@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: Why PulseStream's launch-week comments panel drifted, teleported Kunal's reply and froze for 300 ms, and what React really does underneath — declarative UI, JSX compilation, the virtual DOM myth, render vs commit, Fiber, reconciliation, keys, Strict Mode and concurrent rendering.
 ---
 
+React looks simple until a comment moves to the wrong row or typing freezes. This chapter shows you what React does after your data changes. Once you can picture that, you can find the cause of these bugs instead of guessing.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain how React turns state into changes on the screen.
+- Describe the difference between the render step and the commit step.
+- Choose good keys so that state stays with the right list item.
+- Find why a big update makes typing slow.
+- Use transitions to let urgent updates go first.
+
 ## In short
 
 React's whole idea fits in one line: **your UI (the screen) is a function of your state (your data)**. You describe the screen for the current data. React works out the changes to the DOM (the browser's tree of page elements).
@@ -38,6 +50,8 @@ If you understand these four ideas, most "strange React bugs" make sense.
 | Long task | Work that blocks the browser for too long |
 
 ## The crisis
+
+This section tells what went wrong on launch night and in the days after. It gives you three real bugs to keep in mind. The rest of the chapter explains each one.
 
 **Launch week. Thursday, 23:46.**
 
@@ -90,6 +104,13 @@ By midnight, no two screens in the room agree.
 > **Aha!** All three bugs have the same cause. We did not know what happens between "state changed" and "pixels changed". This whole chapter fills that gap.
 
 ## How it works in plain English
+
+This section follows one update from your code to the screen. It starts with the main idea: you describe the screen, and React changes the page. Then it looks inside at JSX, rendering, Fiber, keys and priorities.
+
+**Think of it like this:** you order food at a counter. You say what you want, not how to cook it. In React you say what the screen should show, and React does the steps.
+
+> [!IMPORTANT]
+> Rendering and changing the page are two different steps. A component can render again and still change nothing on screen.
 
 ### 1. Imperative vs declarative: the DOM as an output
 
@@ -793,6 +814,8 @@ React's model is the easiest to understand ("my function runs again"). By defaul
 
 ## Trade-offs and anti-patterns
 
+No tool is right for every job. This section says when to use each idea, when not to use it, and which mistakes people often make.
+
 ### Declarative rendering
 
 - **Why / when:** always, for UI that React owns. It removes whole groups of bugs where the screen and data differ.
@@ -856,6 +879,11 @@ React's model is the easiest to understand ("my function runs again"). By defaul
 **State is the source of truth. The DOM is an output. Give every list item a fixed identity. Put state as low as possible. When a render is big and can wait, say so with a transition. And measure before you optimise.**
 
 ## The production code
+
+This section shows the comments panel built badly, and then built well. Read the bad version first. Then look for how the good version keeps one source of truth.
+
+> [!TIP]
+> Code comments that say BAD or GOOD show you which version to copy.
 
 PulseStream Web is a Vite + React 19.3 SPA in strict TypeScript (`"jsx": "react-jsx"`). Here is the comments panel done badly, then done well.
 
@@ -1281,6 +1309,8 @@ Read it like this: "an `ol` whose children are descriptions of `CommentRow`s, ea
 
 ## War stories
 
+These short stories show the same ideas breaking in real apps. Each one has a symptom, a cause and a fix.
+
 > **Production war story: the translated page that crashed.** This is a well-known public pattern. Browser translation and some extensions rewrite text that React still holds. On the next update, React tries to remove an item that has moved. The app crashes with "Failed to execute 'removeChild' on 'Node'". It is the same imperative-vs-declarative problem as launch week, but someone else's code causes it. Teams put bare text next to elements inside a `span`, add error boundaries, and label these errors separately in monitoring.
 
 > **Production war story: the form builder that mixed up answers.** Another common pattern: a survey builder uses the index as the key for questions, with uncontrolled inputs (the DOM holds their text). Delete question 2 of 10. React keeps the inputs by position, so the typed text for questions 3 to 10 now sits under the wrong questions. The fix is the same as Kunal's: create an id **with** each question.
@@ -1288,6 +1318,8 @@ Read it like this: "an `ol` whose children are descriptions of `CommentRow`s, ea
 > **Production war story: the search box that lost focus.** On PulseStream's first creator search page, a code change moved a small `SearchInput` component *inside* the body of `SearchPage` "to keep it close". Every key press then created a new `SearchInput` function. React saw a new type, so it created the input again, and focus was lost after each letter. Tejas moved it to the top level of the file. React compares types by **reference** (is it the very same function).
 
 ## Interview corner
+
+These questions let you practise saying the ideas out loud. Try your own answer before you read the one given.
 
 **Q: What happens, step by step, when you call a state setter?**
 React schedules an update with a priority (a lane). Render: it calls the affected components, builds a work-in-progress fiber tree and matches elements with fibers by type and key. Commit: it applies DOM changes in one unbroken step, switches the current tree, runs layout effects, lets the browser draw, then runs passive effects. More in [Tier 1](#react-interview-tier1).
@@ -1358,6 +1390,12 @@ Inputs inside it lose focus and state each time the parent renders. Each render 
 8. **Keys are identity.** Use fixed ids from the data. A changed key on purpose resets state.
 9. **Strict Mode's double calls find bugs, in development only.**
 10. **You ask for concurrency one update at a time.** It lets work be interrupted, not made smaller.
+
+## Next steps
+
+- [Chapter 2 · Components, props, composition and styling](#react-components)
+- [Chapter 3 · State as a snapshot: useState and useReducer](#react-state)
+- [Interview bank · Tier 1, core React, JSX and hooks](#react-interview-tier1)
 
 ## Sources
 
