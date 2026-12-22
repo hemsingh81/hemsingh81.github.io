@@ -7,33 +7,54 @@ summary: How CloudCart survived its month-8 flash sale by understanding the HPA 
 
 ## In short
 
-Autoscaling on Kubernetes isn't one feature. It's **three feedback loops stacked on top of each other**, and each one is slower than the one above it:
+Autoscaling (adding or removing capacity automatically) on Kubernetes is not one feature. It is **three feedback loops, one on top of another**. A feedback loop measures, acts, then measures again. Each loop is slower than the one above it:
 
-1. **Pods get bigger or smaller.** The **Vertical Pod Autoscaler (VPA)** and **in-place pod resize** change how much CPU and memory each pod asks for.
-2. **Pods get more numerous.** The **Horizontal Pod Autoscaler (HPA)** changes the replica count from a metric such as CPU. **KEDA** feeds the HPA with event metrics, such as the depth of a Service Bus queue, and adds the trick the HPA can't do alone: scaling to **zero** and back.
-3. **Nodes get more numerous.** When new pods can't fit, the **cluster autoscaler** grows an existing node pool, or **Node Auto Provisioning (NAP)**, built on Karpenter, creates the right-sized VM on the fly.
+1. **Pods get bigger or smaller.** The **Vertical Pod Autoscaler (VPA)** and **in-place pod resize** (changing a running pod's size) change how much CPU and memory each pod asks for.
+2. **You get more pods.** The **Horizontal Pod Autoscaler (HPA)** changes the replica count (number of pod copies) using a metric such as CPU. **KEDA** gives the HPA event metrics, such as the depth of a Service Bus queue (how many messages wait). It also does something the HPA cannot do alone: scale to **zero** and back.
+3. **You get more nodes (machines).** New pods may not fit. Then the **cluster autoscaler** grows an existing node pool (group of similar machines). Or **Node Auto Provisioning (NAP)**, built on Karpenter, creates a VM of the right size at once.
 
-A pod loop reacts in seconds. A node loop reacts in minutes. Almost every autoscaling failure is someone forgetting that gap, so the platform needs **headroom**: warm spare capacity that real pods can claim instantly while new nodes boot behind them.
+A pod loop reacts in seconds. A node loop reacts in minutes. Almost every autoscaling failure happens because someone forgot this gap. So the platform needs **headroom**: spare capacity that is already running. Real pods can take it at once while new nodes start up.
 
-The anchors for this chapter:
+The key facts for this chapter:
 
-- The HPA formula is `desiredReplicas = ceil(currentReplicas × currentMetric ÷ targetMetric)`. It runs every 15 seconds by default, ignores changes inside a 10% tolerance, and its `behavior` block decides how fast it may grow and shrink.
-- **In-place pod resize** has been **GA since Kubernetes 1.35**. The AKS **VPA add-on** is **v1.7.1 on AKS 1.37**.
-- The AKS **KEDA add-on** is **2.20.2 on 1.37**. KEDA authenticates to Azure with **workload identity**. Pod identity support was removed back in KEDA 2.15.
-- **NAP** is Karpenter-based and went **GA on 2025-07-17**. It does **not** support Windows node pools or IPv6.
-- Scaling *down* is where outages hide. **PodDisruptionBudgets**, safe-to-evict annotations and graceful termination decide whether shrinking is boring or breaks things.
+- The HPA formula is `desiredReplicas = ceil(currentReplicas × currentMetric ÷ targetMetric)`. `ceil` means round up. It runs every 15 seconds by default. It ignores changes inside a 10% tolerance (margin). Its `behavior` block decides how fast it may grow and shrink.
+- **In-place pod resize** has been **GA (generally available) since Kubernetes 1.35**. The AKS **VPA add-on** is **v1.7.1 on AKS 1.37**.
+- The AKS **KEDA add-on** is **2.20.2 on 1.37**. KEDA signs in to Azure with **workload identity** (no stored password). Pod identity support was removed back in KEDA 2.15.
+- **NAP** is based on Karpenter and became **GA on 2025-07-17**. It does **not** support Windows node pools or IPv6.
+- Outages hide in scaling *down*. **PodDisruptionBudgets** (limits on how many pods may be removed at once), safe-to-evict annotations and graceful (clean) shutdown decide whether shrinking is uneventful or breaks things.
 
-> 🔗 **Deep dive:** the theory of horizontal versus vertical scaling, statelessness and the "scale out fast, scale in slowly" rule is in [Autoscaling: a thermostat for servers](#sd-scaling/h-autoscaling-a-thermostat-for-servers) in the System Design track. KEDA's basics (scalers, activation, the real ceilings set by partitions and databases) are in [KEDA: a thermostat that reads the queue](#messaging-dapr-keda/h-keda-a-thermostat-that-reads-the-queue) and sections 6–9 of [the Dapr and KEDA chapter](#messaging-dapr-keda). This chapter doesn't repeat them. It goes underneath: what the controllers actually compute, in what order, and how long each step takes on AKS.
+> 🔗 **Deep dive:** the System Design track covers the theory in [Autoscaling: a thermostat for servers](#sd-scaling/h-autoscaling-a-thermostat-for-servers): horizontal versus vertical scaling, statelessness and the "scale out fast, scale in slowly" rule. KEDA's basics are in [KEDA: a thermostat that reads the queue](#messaging-dapr-keda/h-keda-a-thermostat-that-reads-the-queue) and sections 6–9 of [the Dapr and KEDA chapter](#messaging-dapr-keda). Those basics are scalers, activation, and the real limits set by partitions and databases. This chapter does not repeat them. It goes deeper: what the controllers really calculate, in what order, and how long each step takes on AKS.
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Replica | One running copy of a pod |
+| Request | The CPU and memory a pod asks to have reserved |
+| Limit | The most CPU or memory a container may use |
+| Pending | A pod that has no node to run on yet |
+| Ready | A pod that has passed its health check and can take traffic |
+| Metric | A number that is measured, such as CPU use or queue length |
+| Controller | A program that keeps checking and fixing the cluster's state |
+| Utilisation | Use divided by the request, as a percentage |
+| Surge | A sudden large increase in traffic |
+| Evict | Remove a pod from a node on purpose |
+| Scale set | A group of identical Azure VMs that can grow or shrink |
+| Spot | Cheap spare Azure capacity that can be taken back at short notice |
+| Cold start | The wait while something starts from zero |
+| Backlog | Work that is waiting to be done |
 
 ## The cluster crisis
 
 ### Month 8, Friday 18:55: five minutes before the sale
 
-It's month 8. CloudCart has moved every service onto `aks-cloudcart-prod-uks`. The pen-test fixes from [Chapter 8](#k8s-security) are in. The basket service no longer gets `OOMKilled` at midnight. For the first time in a year, the platform team feels ahead of the work.
+It is month 8. CloudCart has moved every service onto `aks-cloudcart-prod-uks`. The pen-test fixes from [Chapter 8](#k8s-security) are in place. The basket service is no longer `OOMKilled` (stopped for using too much memory) at midnight. For the first time in a year, the platform team feels ahead of the work.
 
-Marketing has planned the **Big Basket Weekend**: a flash sale that opens at 19:00 with a push notification to 1.4 million app users. Last year's sale ran on VMs and fell over within ten minutes. This year everyone has been told: "It's Kubernetes now. It autoscales."
+Marketing has planned the **Big Basket Weekend**: a flash sale (a short, sudden sale) that opens at 19:00. A push notification goes to 1.4 million app users. Last year's sale ran on VMs and failed within ten minutes. This year everyone has heard: "It's Kubernetes now. It autoscales."
 
-**Sarita Paranjape**, the platform team lead, isn't so sure. She asked last week what "autoscales" means in numbers, and nobody could say. At 18:55 she's standing behind Indira's desk with a cold coffee, watching a countdown on the marketing team's shared screen tick towards 19:00. "Everyone keeps saying it autoscales," she says, to nobody in particular. "Nobody's told me how fast." Nobody answers, because nobody knows. Here's what is actually configured:
+**Sarita Paranjape**, the platform team lead, is not so sure. Last week she asked what "autoscales" means in numbers, and nobody could say. At 18:55 she stands behind Indira's desk with a cold coffee. She watches a countdown to 19:00 on the marketing team's shared screen.
+
+"Everyone keeps saying it autoscales," she says, to nobody in particular. "Nobody's told me how fast." Nobody answers, because nobody knows. Here is what is really set up:
 
 | Service | Namespace | Scaling setup | Replicas at 18:55 |
 |---|---|---|---|
@@ -46,21 +67,21 @@ The `apps` node pool has the cluster autoscaler on, with a minimum of 6 and a ma
 
 ### 19:00: the notification lands
 
-At 19:00:00 the push goes out. Within 90 seconds, requests to `catalog-api` climb from about 300 a second to about 4,000 a second. (All figures in this story are illustrative.)
+At 19:00:00 the push goes out. Within 90 seconds, requests to `catalog-api` go from about 300 a second to about 4,000 a second. (All numbers in this story are illustrative.)
 
-**Indira Bhagat**, the SRE and on-call lead, is watching the dashboards with you. Here's what you see, minute by minute:
+**Indira Bhagat**, the SRE and on-call lead, watches the dashboards with you. This is what you see, minute by minute:
 
-- **19:00:30.** CPU on the four `catalog-api` pods hits 100%. The HPA hasn't moved yet. It reads metrics from metrics-server, which itself scrapes the kubelets on an interval, so the HPA is looking at a picture that is already tens of seconds old.
-- **19:01:00.** The HPA computes a new replica count and raises `catalog-api` from 4 to 6. With CPU pinned at 100% of the request, that's the most the formula can ask for: ceil(4 × 100 ÷ 70) = 6. Two new pods are created.
-- **19:01:10.** Both new pods go `Pending`. The nodes are full. Not full of real work: full of *requests*. Every pod asks for 1 vCPU and 2 GiB, because someone copied the values from the VM sizing in month 1. Real use is about a third of that.
-- **19:01:20.** The cluster autoscaler notices the `Pending` pods and asks the Virtual Machine Scale Set behind the `apps` pool for more nodes.
-- **19:02:00.** The one new pod that did fit is `Running` but not `Ready`. .NET is JIT-compiling, warming its connection pools and loading the product cache. Its readiness probe won't pass for another 40 seconds.
-- **19:03:30.** Checkout timeouts begin. `checkout-api` calls `basket-api`, which is also starved.
-- **19:04:50.** The first new nodes join the cluster. Images start pulling. The `catalog-api` image is 410 MB even after the month-1 diet.
-- **19:06:00.** New pods start passing readiness. The HPA, now seeing six-minute-old pain, keeps doubling.
-- **19:09:00.** The front end stabilises. Most of the people who tapped the notification have gone.
+- **19:00:30.** CPU on the four `catalog-api` pods reaches 100%. The HPA has not moved yet. It reads metrics from metrics-server, which collects them from the kubelets (the agent on each node) every so often. So the HPA sees a picture that is already tens of seconds old.
+- **19:01:00.** The HPA calculates a new replica count and raises `catalog-api` from 4 to 6. CPU is stuck at 100% of the request, so this is the most the formula can ask for: ceil(4 × 100 ÷ 70) = 6. Two new pods are created.
+- **19:01:10.** Both new pods go `Pending`. The nodes are full. They are not full of real work. They are full of *requests*. Every pod asks for 1 vCPU and 2 GiB, because someone copied the VM sizes in month 1. Real use is about a third of that.
+- **19:01:20.** The cluster autoscaler sees the `Pending` pods. It asks the Virtual Machine Scale Set behind the `apps` pool for more nodes.
+- **19:02:00.** The one new pod that did fit is `Running` but not `Ready`. .NET is still compiling code as it runs (JIT), opening its database connections and loading the product cache. Its readiness probe (health check) will not pass for another 40 seconds.
+- **19:03:30.** Checkout timeouts begin. `checkout-api` calls `basket-api`, which also has too little capacity.
+- **19:04:50.** The first new nodes join the cluster. They start downloading images. The `catalog-api` image is 410 MB, even after it was made smaller in month 1.
+- **19:06:00.** New pods start passing readiness. The HPA now sees pain that is six minutes old, and keeps doubling.
+- **19:09:00.** The front end becomes stable. Most of the people who tapped the notification have gone.
 
-Meanwhile, in the back office, the `orders` queue in Service Bus is filling up. Every successful checkout drops a message there for `order-worker` to process (stock reservation, payment capture, warehouse picking). Ten fixed replicas, each waiting on slow payment calls, drain about 25 messages a second. At 19:12 the queue holds 30,000 messages and growing. Customers get "order received" e-mails, then nothing for **47 minutes**.
+Meanwhile, behind the scenes, the `orders` queue in Service Bus is filling up. Every successful checkout puts a message there for `order-worker` to process (stock reservation, payment capture, warehouse picking). Ten fixed replicas, each waiting on slow payment calls, clear about 25 messages a second. At 19:12 the queue holds 30,000 messages and is still growing. Customers get "order received" e-mails, then nothing for **47 minutes**.
 
 ```mermaid
 timeline
@@ -82,11 +103,11 @@ timeline
 
 ### Monday: the review
 
-On Monday, **Mahesh Ranganathan**, the CTO, asks for a blameless review. The numbers aren't pretty. Conversion during the first ten minutes was a fraction of a normal evening's, and the support team handled hundreds of "where's my order?" contacts. Finance's illustrative estimate of lost gross margin is around **£120,000**.
+On Monday, **Mahesh Ranganathan**, the CTO, asks for a blameless review (the aim is to learn, not to blame). The numbers are bad. In the first ten minutes, far fewer visitors bought something than on a normal evening. The support team answered hundreds of "where's my order?" messages. Finance's illustrative estimate of lost gross margin (profit before other costs) is around **£120,000**.
 
-Indira lays out the timeline. Then you ask the question that reframes the review: **"Which of these delays could any setting have removed?"**
+Indira shows the timeline. Then you ask the question that changes the review: **"Which of these delays could any setting have removed?"**
 
-The team splits the nine minutes into buckets:
+The team splits the nine minutes into parts:
 
 ```mermaid
 pie showData
@@ -101,25 +122,25 @@ pie showData
 
 The findings, in plain words:
 
-1. **The HPA wasn't broken. It did exactly what it was told.** It was told to react to CPU, which is a *lagging* signal, and to grow cautiously.
-2. **The pods asked for three times what they used.** Inflated requests meant fewer pods per node, so the cluster ran out of room long before it ran out of CPU. Nobody had looked at real usage since month 1.
-3. **The node loop is minutes, not seconds.** No setting makes a VM boot in ten seconds. The only fix for the node gap is to have capacity *before* you need it.
-4. **The order workers didn't scale at all.** And CPU would have been the wrong signal for them anyway: a worker waiting on a payment API uses almost no CPU while the queue behind it grows. The right signal was the **queue depth**.
-5. **Nobody owned "how fast can we scale?" as a number.** There was no target such as "absorb a 10× surge in under 60 seconds", and no load test against it.
+1. **The HPA was not broken. It did exactly what it was told.** It was told to react to CPU, which is a *lagging* (late) signal, and to grow carefully.
+2. **The pods asked for three times what they used.** Because requests were too big, fewer pods fitted on each node. So the cluster ran out of room long before it ran out of CPU. Nobody had looked at real use since month 1.
+3. **The node loop takes minutes, not seconds.** No setting makes a VM start in ten seconds. The only fix for the node gap is to have capacity *before* you need it.
+4. **The order workers did not scale at all.** And CPU would have been the wrong signal for them anyway. A worker that waits on a payment API uses almost no CPU while the queue behind it grows. The right signal was the **queue depth**.
+5. **Nobody owned "how fast can we scale?" as a number.** There was no target such as "handle a 10× surge in under 60 seconds", and no load test to check it.
 
-Nobody did anything wrong. The defaults did what defaults do, and "it autoscales" had never been turned into numbers.
+Nobody did anything wrong. The default settings did what default settings do. And nobody had ever turned "it autoscales" into numbers.
 
 Sarita takes the actions. By the next sale, in month 9, the platform will have:
 
-- **right-sized requests** using VPA recommendations, and in-place resize for the few services that need vertical headroom;
-- **tuned HPA behaviour**, with scale-up that can quadruple in one step;
-- **KEDA** scaling `order-worker` from **0 to 500 pods** on the `orders` queue depth, authenticated with **workload identity**;
-- **Node Auto Provisioning** creating right-sized nodes, plus **pause-pod overprovisioning** so the first wave of pods never waits for a VM;
-- **PodDisruptionBudgets** and graceful termination, so scaling *down* after the sale doesn't drop orders;
-- a **Spot** pool for interruptible batch work, so the extra capacity costs less;
-- a **load test** that replays the 19:00 surge every month.
+- **requests of the right size**, using VPA advice, plus in-place resize for the few services that need bigger pods;
+- **tuned HPA behaviour**, where one scale-up step can multiply pods by four;
+- **KEDA** scaling `order-worker` from **0 to 500 pods** on the `orders` queue depth, signed in with **workload identity**;
+- **Node Auto Provisioning** creating nodes of the right size, plus **pause-pod overprovisioning** (placeholder pods that hold spare room), so the first new pods never wait for a VM;
+- **PodDisruptionBudgets** and graceful shutdown, so scaling *down* after the sale does not lose orders;
+- a **Spot** pool for batch work that can be interrupted, so the extra capacity costs less;
+- a **load test** that repeats the 19:00 surge every month.
 
-The rest of this chapter is how each of those works, from the inside.
+The rest of this chapter explains how each of these works inside.
 
 ## Under the hood
 
@@ -127,11 +148,11 @@ The rest of this chapter is how each of those works, from the inside.
 
 Think of a supermarket on a busy Saturday.
 
-- **Vertical scaling** is giving a cashier a faster till. Same person, more capacity. Quick to do, but there's a limit to how fast one till goes.
-- **Horizontal pod scaling** is opening more tills that already exist. A manager watching the queues calls staff from the back room. That takes a minute.
-- **Node scaling** is building more checkout lanes. You call the builders. That takes much longer, and if you wait until the queue is out of the door, you've already lost the customers.
+- **Vertical scaling** is giving a cashier a faster till. Same person, more capacity. It is quick, but one till can only go so fast.
+- **Horizontal pod scaling** is opening more tills that already exist. A manager watches the queues and calls staff from the back room. That takes a minute.
+- **Node scaling** is building more checkout lanes. You call the builders. That takes much longer. If you wait until the queue reaches the street, you have already lost the customers.
 
-A good manager does two things: keeps a couple of staff in the back room *before* the rush, and watches the queue at the door rather than the sweat on the cashiers' faces. Those are **overprovisioning** and **event-driven scaling**, and they're the two ideas CloudCart was missing.
+A good manager does two things. They keep a couple of staff in the back room *before* the rush. And they watch the queue at the door, not how tired the cashiers look. These are **overprovisioning** (keeping spare capacity) and **event-driven scaling** (scaling on waiting work). CloudCart was missing both ideas.
 
 ```mermaid
 flowchart LR
@@ -160,46 +181,55 @@ flowchart LR
   AKS -->|"Pending pods"| NAP
 ```
 
-*Signals feed the pod loop. The pod loop creates pods. Pods that don't fit become `Pending`, and only `Pending` pods wake the node loop. Nothing in the node loop looks at CPU.*
+*Signals feed the pod loop. The pod loop creates pods. Pods that do not fit become `Pending`, and only `Pending` pods start the node loop. Nothing in the node loop looks at CPU.*
 
-That last point matters more than any other in this chapter. **The cluster autoscaler and NAP never look at utilisation to scale up.** They react to one thing: a pod the scheduler couldn't place. So if your HPA is slow, your nodes are slower still, because they can't even start until the HPA has created pods that don't fit.
+That last point is the most important one in this chapter. **To scale up, the cluster autoscaler and NAP never look at how busy the machines are.** They react to one thing only: a pod that the scheduler (the part that picks a node for each pod) could not place. So if your HPA is slow, your nodes are even slower. They cannot start until the HPA has created pods that do not fit.
 
-**In plain English:** three separate robots adjust the cluster. One resizes pods, one adds pods, one adds machines. Each waits for the one before it, and the machine robot is by far the slowest.
+**In plain English:** three separate automatic systems change the cluster. One changes pod size, one adds pods, one adds machines. Each waits for the one before it, and the machine one is by far the slowest.
 
-Where the supermarket analogy breaks: a manager can see the queue and phone the builders at the same moment. Kubernetes can't. The node loop only wakes when the pod loop has already created pods with nowhere to go.
+The supermarket example is not exact: a manager can see the queue and phone the builders at the same moment. Kubernetes cannot. The node loop starts only after the pod loop has created pods that have nowhere to go.
 
 #### Worked example: the month-8 clock, loop by loop
 
-Using the review's illustrative buckets: the pod loop spent about 105 seconds noticing and deciding (45 seconds of metrics lag, 60 of HPA step limits). The node loop then spent about 285 seconds getting capacity ready (210 booting and joining, 75 pulling images). The app needed another 50 seconds to become ready. Seconds of thinking, then minutes of waiting: the shape of almost every autoscaling incident.
+This uses the review's illustrative numbers.
 
-> **Boundary check:** the node loop only answers one question, "is there room for this pod?". It can't help a pod that is `Pending` for any reason other than missing capacity, and it never removes the need for the pod loop to act first.
+- The pod loop spent about 105 seconds noticing and deciding (45 seconds of metrics delay, 60 of HPA step limits).
+- The node loop then spent about 285 seconds getting capacity ready (210 starting and joining, 75 downloading images).
+- The app needed another 50 seconds to become ready.
 
-**Edge cases and exceptions:**
+Seconds of thinking, then minutes of waiting. Almost every autoscaling incident looks like this.
 
-- **Pending for the wrong reason.** A pod that needs a label no pool has, a taint nobody tolerates, or a disk in a zone the pool can't reach doesn't trigger scale-up. The cluster autoscaler records a `NotTriggerScaleUp` event; read it before you raise a pool's maximum.
-- **Quota is a silent ceiling.** If the subscription's regional vCPU quota for a VM family is used up, the scale set request fails and pods stay `Pending`, however well tuned the autoscalers are.
+> **Boundary check:** the node loop answers only one question: "is there room for this pod?". It cannot help a pod that is `Pending` for any reason other than missing capacity. And the pod loop must always act first.
 
-> **Mini-challenge:** during a test, 30 new `basket-api` pods are `Pending`, the `apps` pool is at 12 of its 30 nodes, and the cluster autoscaler does nothing. What two things do you check first?
+**Special cases and exceptions:**
+
+- **Pending for the wrong reason.** A scale-up does not happen if the pod needs a label that no pool has, has a taint (a "keep away" mark on a node) it cannot accept, or needs a disk in a zone the pool cannot reach. The cluster autoscaler records a `NotTriggerScaleUp` event. Read it before you raise a pool's maximum.
+- **Quota is a hidden limit.** Your subscription may have used its whole regional vCPU quota (allowed amount) for a VM family. Then the scale set request fails and pods stay `Pending`, however well the autoscalers are tuned.
+
+> **Mini-challenge:** during a test, 30 new `basket-api` pods are `Pending`. The `apps` pool is at 12 of its 30 nodes, and the cluster autoscaler does nothing. Which two things do you check first?
 
 <details><summary>Answer</summary>
 
-The pods' `FailedScheduling` reason and the autoscaler's `NotTriggerScaleUp` events. If the reason is a node selector, toleration or zone the pool can't satisfy, adding nodes wouldn't help, so the autoscaler correctly does nothing. If it says capacity, check the regional vCPU quota for the pool's VM family, because a quota failure looks like an autoscaler that ignores you.
+Check the pods' `FailedScheduling` reason and the autoscaler's `NotTriggerScaleUp` events.
+
+- The reason may be a node selector, toleration or zone that the pool cannot meet. Then more nodes would not help, so the autoscaler is right to do nothing.
+- The reason may be capacity. Then check the regional vCPU quota for the pool's VM family. A quota failure looks like an autoscaler that is ignoring you.
 
 </details>
 
 ### The HPA: a controller with a formula
 
-The HPA isn't a separate service. It's a control loop inside **kube-controller-manager**, on the AKS-managed control plane ([Chapter 2](#k8s-control-plane) covers what lives there). Every **15 seconds** by default, it wakes up and, for each `HorizontalPodAutoscaler` object:
+The HPA is not a separate service. It is a control loop inside **kube-controller-manager**, on the control plane that AKS manages ([Chapter 2](#k8s-control-plane) explains what runs there). Every **15 seconds** by default, it wakes up. For each `HorizontalPodAutoscaler` object, it does this:
 
-1. Reads the scale target (usually a Deployment) through the `/scale` subresource to learn the current replica count and the pod selector.
+1. Reads the target it scales (usually a Deployment) through the `/scale` subresource. This gives the current replica count and the pod selector (which pods belong).
 2. Asks the **metrics APIs** for the current values. There are three:
-   - `metrics.k8s.io` (resource metrics: CPU and memory), served by **metrics-server**, which AKS runs for you;
-   - `custom.metrics.k8s.io` (per-object metrics from inside the cluster), served by an adapter such as the Prometheus adapter;
-   - `external.metrics.k8s.io` (metrics from outside the cluster, such as a queue length), served by an adapter such as **KEDA's metrics server**.
-3. Computes a desired replica count for each metric.
+   - `metrics.k8s.io` (resource metrics: CPU and memory). **metrics-server** provides it, and AKS runs that for you;
+   - `custom.metrics.k8s.io` (metrics about objects inside the cluster). An adapter such as the Prometheus adapter provides it;
+   - `external.metrics.k8s.io` (metrics from outside the cluster, such as a queue length). An adapter such as **KEDA's metrics server** provides it.
+3. Calculates a wanted replica count for each metric.
 4. Takes the **largest** of those counts.
 5. Applies the **behaviour** rules (stabilisation windows and rate policies).
-6. Writes the new count to the Deployment's `/scale` subresource. The Deployment controller then creates or deletes pods as it always does.
+6. Writes the new count to the Deployment's `/scale` subresource. The Deployment controller then creates or deletes pods as usual.
 
 ```mermaid
 sequenceDiagram
@@ -224,21 +254,21 @@ sequenceDiagram
   S->>A: bind pods to nodes, or leave them Pending
 ```
 
-**In plain English:** the HPA is a loop that checks a number every 15 seconds and sets the replica count so that the number lands near your target.
+**In plain English:** the HPA is a loop that checks a number every 15 seconds. It sets the replica count so that the number ends up near your target.
 
-**The everyday analogy:** a restaurant manager who counts covers per waiter. If each waiter has 14 tables and the target is 7, she calls in twice as many waiters. She never asks how big the tables are, only how many each waiter has. Where the analogy breaks: the HPA judges "busy" against what each pod *asked for*, not against how much work it can actually do.
+**An everyday example:** a restaurant manager counts tables per waiter. If each waiter has 14 tables and the target is 7, she calls in twice as many waiters. She never asks how big the tables are, only how many each waiter has. The example is not exact: the HPA judges "busy" against what each pod *asked for*, not against how much work it can really do.
 
-> **Boundary check:** the HPA sets a replica count and nothing else. It can't make a pod start faster, find nodes, or tell you the target is wrong. It also works on an **average**, so one overloaded pod among twenty idle ones never triggers anything.
+> **Boundary check:** the HPA sets a replica count and nothing else. It cannot make a pod start faster, find nodes, or tell you that the target is wrong. It also works on an **average**. So one overloaded pod among twenty idle ones never causes anything to happen.
 
-**Edge cases and exceptions:**
+**Special cases and exceptions:**
 
-- **No request, no utilisation.** If any container in the pod has no CPU request, a CPU-utilisation HPA can't compute a percentage and reports `FailedGetResourceMetric`. It doesn't scale at all.
-- **Git versus the HPA.** If the Deployment in Git sets `replicas`, every reconcile by Flux or `kubectl apply` resets the count, and the HPA has to win it back. Leave `replicas` out of manifests for autoscaled workloads.
+- **No request, no utilisation.** If any container in the pod has no CPU request, a CPU HPA cannot calculate a percentage. It reports `FailedGetResourceMetric` and does not scale at all.
+- **Git versus the HPA.** The Deployment in Git may set `replicas`. Then every sync by Flux or `kubectl apply` resets the count, and the HPA has to raise it again. Leave `replicas` out of manifests (YAML files) for autoscaled apps.
 - **`ScalingLimited` is a clue.** `kubectl describe hpa` shows conditions. `ScalingLimited: True` means the formula wanted more than `maxReplicas` or the behaviour policies allowed.
 
 #### The formula
 
-The core of the HPA is one line:
+The heart of the HPA is one line:
 
 ```text
 desiredReplicas = ceil( currentReplicas
@@ -246,48 +276,54 @@ desiredReplicas = ceil( currentReplicas
                         / desiredMetricValue )
 ```
 
-For CPU at a target of 70% **utilisation**, "utilisation" means *usage divided by the pod's CPU request*, averaged over the ready pods. At 19:00:30, `catalog-api` had 4 pods, each requesting 1 vCPU (1000m) and each pinned at about 1000m of use:
+Take CPU with a target of 70% **utilisation**. "Utilisation" means *use divided by the pod's CPU request*, averaged over the ready pods. At 19:00:30, `catalog-api` had 4 pods. Each requested 1 vCPU (1000m), and each was stuck at about 1000m of use:
 
 ```text
 current utilisation = 1000m / 1000m = 100%
 desired = ceil( 4 * 100 / 70 ) = ceil( 5.71 ) = 6
 ```
 
-Notice the formula can never ask for more than `currentReplicas × (max observable utilisation ÷ target)`. CPU can't go far above 100% of the request if there's a limit, and the **container is throttled** at its limit ([Chapter 3](#k8s-pod-lifecycle) explains CFS throttling). So a CPU-based HPA under a 10× surge only sees "a bit over target", and grows by a factor of about 1.4 per round. It can never see how big the surge really is. That's the deepest reason CPU is a poor signal for spikes: **it saturates**.
+The formula can never ask for more than `currentReplicas × (max observable utilisation ÷ target)`. That is, the highest utilisation it can see limits it.
 
-Queue depth doesn't saturate. If the `orders` queue holds 30,000 messages and the target is 50 per replica, the formula asks for 600 replicas straight away (and `maxReplicas` caps it). That's why event-driven signals react to spikes so much better.
+- If there is a limit, CPU cannot go far above 100% of the request. The **container is throttled** (slowed down) at its limit ([Chapter 3](#k8s-pod-lifecycle) explains CFS throttling).
+- So in a 10× surge, a CPU HPA only sees "a bit over target". It grows by a factor of about 1.4 each round.
+- It can never see how big the surge really is.
 
-> **Aha!** The HPA divides by the **request**, not the limit and not the node size. Halve the CPU request and the same load shows double the utilisation. Inflated requests make the HPA *lazy* and the node pool *full* at the same time. That's two of CloudCart's five findings coming from one wrong number.
+This is the main reason why CPU is a poor signal for sudden surges: **it saturates** (it reaches its top and cannot show more).
+
+Queue depth does not saturate. Say the `orders` queue holds 30,000 messages and the target is 50 per replica. The formula asks for 600 replicas at once (and `maxReplicas` limits it). That is why event signals react to surges much better.
+
+> **Aha!** The HPA divides by the **request**, not by the limit and not by the node size. Halve the CPU request, and the same load shows double the utilisation. Requests that are too big make the HPA *lazy* and the node pool *full* at the same time. So one wrong number caused two of CloudCart's five findings.
 
 #### The rules around the formula
 
-The formula is simple. The rules around it are where the behaviour hides:
+The formula is simple. The surprising behaviour comes from the rules around it:
 
-- **Tolerance.** If the ratio `current ÷ desired` is within **0.1** (10%) of 1.0, the HPA does nothing. This stops it flapping between 9 and 10 replicas forever. Newer Kubernetes versions let you set the tolerance per HPA; check the current docs for its status on your version.
-- **Not-ready pods.** Pods that aren't yet ready, or that started recently, are treated cautiously. For a scale-up, the HPA assumes not-ready pods are using **0%** of their target, which damps the decision. A pod that is slow to become ready therefore *slows the HPA down*, which is one more reason start-up time matters.
-- **Missing metrics.** If some pods have no metrics yet, the HPA assumes they're at **0%** when considering a scale-up and **100%** when considering a scale-down. In other words, missing data always argues for doing *less*.
-- **Multiple metrics.** Each metric produces its own desired count, and the HPA takes the **maximum**. Add a requests-per-second metric next to CPU and the faster signal wins on the way up.
-- **Min and max.** The result is clamped to `minReplicas` and `maxReplicas`. With KEDA, `minReplicas` can effectively be 0 (more on that below).
+- **Tolerance.** If the ratio `current ÷ desired` is within **0.1** (10%) of 1.0, the HPA does nothing. This stops it from jumping between 9 and 10 replicas for ever. Newer Kubernetes versions let you set the tolerance for each HPA. Check the current docs for its status on your version.
+- **Not-ready pods.** The HPA is careful with pods that are not ready yet, or that started recently. In a scale-up, it assumes not-ready pods use **0%** of their target, which makes the step smaller. So a pod that is slow to become ready also *slows the HPA down*. This is one more reason why start-up time matters.
+- **Missing metrics.** Some pods may have no metrics yet. The HPA assumes they are at **0%** when it thinks about a scale-up, and **100%** when it thinks about a scale-down. So missing data always pushes it to do *less*.
+- **Multiple metrics.** Each metric gives its own wanted count, and the HPA takes the **maximum**. Add a requests-per-second metric next to CPU, and the faster signal wins on the way up.
+- **Min and max.** The result is kept between `minReplicas` and `maxReplicas`. With KEDA, `minReplicas` can in effect be 0 (more on that below).
 
 #### Behaviour: stabilisation windows and policies
 
-The `behavior` field (in `autoscaling/v2`) is where you say *how fast* the HPA may change things. It has two halves, `scaleUp` and `scaleDown`, and each has two parts.
+The `behavior` field (in `autoscaling/v2`) is where you say *how fast* the HPA may change things. It has two parts for direction, `scaleUp` and `scaleDown`. Each has two settings.
 
-**The stabilisation window** is a memory. The HPA keeps the desired counts it computed over the window and acts on the most conservative one:
+**The stabilisation window** is a memory. The HPA keeps the wanted counts it calculated during the window, and acts on the safest one:
 
-- for **scale-down**, it uses the **highest** recommendation in the window, so a brief dip in traffic doesn't remove pods you'll need again in a minute;
-- for **scale-up**, it uses the **lowest** recommendation in the window, so a brief spike doesn't add pods you'll throw away.
+- for **scale-down**, it uses the **highest** count in the window. So a short drop in traffic does not remove pods you will need again in a minute;
+- for **scale-up**, it uses the **lowest** count in the window. So a short spike does not add pods that you will soon throw away.
 
-The defaults are **300 seconds for scale-down** and **0 seconds for scale-up**. So out of the box the HPA scales up as soon as the formula says so, and waits five minutes of consistently lower demand before scaling down.
+The defaults are **300 seconds for scale-down** and **0 seconds for scale-up**. So without any settings, the HPA scales up as soon as the formula says so. It waits for five minutes of steadily lower demand before it scales down.
 
-**Policies** cap the *rate* of change. Each policy says "at most this many pods, or this percentage, per period". If you list several, `selectPolicy` decides which wins: `Max` (the default, the most permissive), `Min` (the most cautious), or `Disabled` (never scale in this direction).
+**Policies** limit the *speed* of change. Each policy says "at most this many pods, or this percentage, in this period". If you list several, `selectPolicy` decides which one wins: `Max` (the default, allows the most), `Min` (the most careful), or `Disabled` (never scale in this direction).
 
 The defaults are, roughly:
 
 - scale-up: the larger of **100%** or **4 pods** every **15 seconds**;
 - scale-down: up to **100%** every **15 seconds**, but only after the 300-second window.
 
-Check the Kubernetes HPA docs for your version's exact defaults. CloudCart's own HPAs were worse than the defaults: someone had added a scale-up policy of "2 pods per 60 seconds" in month 3 to calm a flapping service, and copied it into every chart.
+Check the Kubernetes HPA docs for the exact defaults in your version. CloudCart's own HPAs were worse than the defaults. In month 3, someone added a scale-up policy of "2 pods per 60 seconds" to calm a service that kept jumping up and down. Then it was copied into every chart (Helm install package).
 
 ```mermaid
 stateDiagram-v2
@@ -305,13 +341,19 @@ stateDiagram-v2
   Scaled --> Steady: PATCH scale subresource
 ```
 
-*One HPA sync. The window decides **whether** to act. The policies decide **how much**.*
+*One HPA check. The window decides **whether** to act. The policies decide **how much**.*
 
-For the month-9 sale, CloudCart's front-end HPAs get the opposite shape: no scale-up window, a policy that may **quadruple** the replica count every 15 seconds (or add 10 pods, whichever is more), and a 10-minute scale-down window that then shrinks by at most 10% a minute. The full production HPA, with its second metric, is in the YAML section.
+For the month 9 sale, CloudCart's front-end HPAs are set the opposite way:
+
+- no scale-up window;
+- a policy that may **quadruple** (multiply by four) the replica count every 15 seconds, or add 10 pods, whichever is more;
+- a 10-minute scale-down window, and then at most 10% removed per minute.
+
+The full production HPA, with its second metric, is in the YAML section.
 
 #### Worked example: one minute under two policies
 
-Illustrative. `catalog-api` starts at 6 replicas, and the formula wants 60 at every sync:
+This example is illustrative. `catalog-api` starts at 6 replicas, and the formula wants 60 at every check:
 
 | After | Month-3 policy, 2 pods per 60 s | Month-9 policy, 300 per cent or 10 pods per 15 s |
 |---|---|---|
@@ -319,43 +361,52 @@ Illustrative. `catalog-api` starts at 6 replicas, and the formula wants 60 at ev
 | 30 s | 8 | 60 |
 | 75 s | 10 | 60 |
 
-The old policy needs about 27 minutes to reach 60 pods. The new one gets there in 30 seconds, if the nodes have room. The policy wasn't a safety feature; it was a speed limit nobody remembered setting.
+The old policy needs about 27 minutes to reach 60 pods. The new one gets there in 30 seconds, if the nodes have room. The old policy did not protect anything. It was a speed limit that nobody remembered setting.
 
-> **Boundary check:** an aggressive `scaleUp` policy only helps if the signal is honest. With a noisy metric, it multiplies the noise into pods you pay for and then remove ten minutes later.
+> **Boundary check:** a fast `scaleUp` policy only helps if the signal is correct. With a noisy (jumpy) metric, it turns the noise into pods that you pay for and then remove ten minutes later.
 
-> **Watch out!** A long scale-down window costs money every single day, not just on sale days. Ten minutes is a deliberate trade for CloudCart's spiky evening traffic. For a steady internal API, the default five minutes is fine. Don't copy behaviour blocks between services without asking what each one's traffic looks like.
+> **Watch out!** A long scale-down window costs money every day, not only on sale days. CloudCart chooses ten minutes on purpose, because its evening traffic jumps up and down. For a steady internal API, the default five minutes is fine. Do not copy behaviour blocks between services without asking what each one's traffic looks like.
 
-> **Mini-challenge:** `basket-api` runs 10 pods, each requesting 500m CPU and using 600m on average. The HPA targets 60% utilisation. How many replicas does the formula ask for, and does tolerance stop it?
+> **Mini-challenge:** `basket-api` runs 10 pods. Each requests 500m CPU and uses 600m on average. The HPA target is 60% utilisation. How many replicas does the formula ask for, and does tolerance stop it?
 
 <details><summary>Answer</summary>
 
-Utilisation is 600 ÷ 500 = 120%. The ratio to the 60% target is 2.0, far outside the 10% tolerance. Desired = ceil(10 × 120 ÷ 60) = 20 replicas. Under the default scale-up policy (the larger of 100% or 4 pods per 15 seconds) it can go straight to 20 in one step, because doubling is allowed.
+- Utilisation is 600 ÷ 500 = 120%.
+- The ratio to the 60% target is 2.0, far outside the 10% tolerance.
+- Desired = ceil(10 × 120 ÷ 60) = 20 replicas.
+
+The default scale-up policy is the larger of 100% or 4 pods per 15 seconds. Doubling is allowed, so it can go straight to 20 in one step.
 
 </details>
 
 ### VPA: right-sizing the requests
 
-The HPA changes *how many* pods. The **Vertical Pod Autoscaler** changes *how big* each pod's requests are. CloudCart's root problem (requests three times too large) is a VPA problem, not an HPA problem.
+The HPA changes *how many* pods there are. The **Vertical Pod Autoscaler** changes *how big* each pod's requests are. CloudCart's main problem (requests three times too big) is a VPA problem, not an HPA problem.
 
-The VPA has three components, and it helps to know which does what:
+The VPA has three parts, and it helps to know what each one does:
 
-- The **recommender** watches actual CPU and memory usage over days, builds a histogram per container, and writes a **recommendation** into the VPA object's status: a `lowerBound`, a `target`, an `upperBound` and an `uncappedTarget`. Memory recommendations also account for `OOMKilled` events, bumping the target after a kill.
-- The **updater** compares running pods with the recommendation. If a pod is far enough outside the bounds, it **evicts** it (respecting PodDisruptionBudgets) so it can come back with new requests. Newer VPA versions can try an in-place resize instead (below).
-- The **admission controller** is a mutating webhook. When any pod managed by a VPA is created, it rewrites the requests (and, proportionally, the limits) to the current target.
+- The **recommender** watches real CPU and memory use over days. It builds a histogram (a chart of how often each value happens) for each container. It writes a **recommendation** into the VPA object's status: a `lowerBound`, a `target`, an `upperBound` and an `uncappedTarget`. Memory advice also counts `OOMKilled` events, and raises the target after a kill.
+- The **updater** compares running pods with the recommendation. If a pod is far outside the bounds (limits), it **evicts** (removes) it, while respecting PodDisruptionBudgets. The pod then comes back with new requests. Newer VPA versions can try an in-place resize instead (below).
+- The **admission controller** is a mutating webhook (it may change new objects). When a pod managed by a VPA is created, it changes the requests to the current target. It changes the limits in the same proportion.
 
-**In plain English:** the VPA watches what your containers really use, and tells you (or sets) what they should ask for.
+**In plain English:** the VPA watches what your containers really use. Then it tells you, or sets, what they should ask for.
 
-**The everyday analogy:** a tailor who measures you every day for a fortnight before suggesting a suit size. `Off` mode hands you the measurements. `Recreate` mode makes you change suits in the middle of the day. Where the analogy breaks: the tailor only knows the days he saw. If the fortnight had no flash sale, the suit won't fit on sale night.
+**An everyday example:** a tailor measures you every day for two weeks before suggesting a suit size.
 
-The VPA's **update modes** decide how far it's allowed to go:
+- `Off` mode gives you the measurements.
+- `Recreate` mode makes you change suits in the middle of the day.
+
+The example is not exact: the tailor only knows the days he saw. If those two weeks had no flash sale, the suit will not fit on sale night.
+
+The VPA's **update modes** decide how far it may go:
 
 | Mode | What it does | When CloudCart uses it |
 |---|---|---|
-| `Off` | Recommendations only. Nothing is changed. | Every service, as a permanent right-sizing report. |
+| `Off` | Advice only. Nothing is changed. | Every service, as a permanent report on the right size. |
 | `Initial` | Sets requests when a pod is created. Never touches running pods. | Batch jobs and workers that restart often anyway. |
-| `Recreate` | Sets requests at creation and evicts running pods that drift too far. | Rarely: evictions on a busy service are disruptive. |
-| `Auto` | Today behaves like `Recreate` (check your VPA version's docs). | Not used. The name promises more than it does. |
-| `InPlaceOrRecreate` | Tries an in-place resize first, evicts only if that's impossible. | Being trialled on `search-indexer`. Newer mode: check the add-on version's docs for its status. |
+| `Recreate` | Sets requests at creation, and evicts running pods that are too far off. | Rarely: evicting pods on a busy service causes disruption. |
+| `Auto` | Today it behaves like `Recreate` (check your VPA version's docs). | Not used. The name promises more than it does. |
+| `InPlaceOrRecreate` | Tries an in-place resize first. Evicts only if that is not possible. | Being tried on `search-indexer`. It is a newer mode: check the add-on version's docs for its status. |
 
 ```mermaid
 stateDiagram-v2
@@ -373,53 +424,62 @@ stateDiagram-v2
   Evict --> AdmitNew: PDB allows, controller recreates pod
 ```
 
-On AKS, you don't install the VPA yourself. The **VPA add-on** runs the three components for you, and its version follows the cluster version: **v1.6 on AKS 1.36 and v1.7.1 on AKS 1.37**. Enable it with `az aks update --enable-vpa`. The exact date the add-on went GA isn't something to quote in an interview; check the current docs if you need it.
+On AKS, you do not install the VPA yourself. The **VPA add-on** runs the three parts for you. Its version follows the cluster version: **v1.6 on AKS 1.36 and v1.7.1 on AKS 1.37**. Turn it on with `az aks update --enable-vpa`. Do not quote the exact date the add-on became GA in an interview. Check the current docs if you need it.
 
-**Never let the HPA and VPA fight over the same resource.** If the HPA scales on CPU utilisation and the VPA raises the CPU request, utilisation drops, so the HPA removes pods, so per-pod load rises, so the VPA raises requests again. The two loops chase each other. The safe combinations are:
+**Never let the HPA and VPA fight over the same resource.** Say the HPA scales on CPU utilisation and the VPA raises the CPU request. Then this happens:
 
-- HPA on CPU, VPA in `Off` mode (recommendations only), which is CloudCart's default;
-- HPA on an external or custom metric (requests per second, queue depth), VPA managing CPU and memory;
+1. Utilisation drops.
+2. So the HPA removes pods.
+3. So the load on each pod rises.
+4. So the VPA raises requests again.
+
+The two loops chase each other. The safe combinations are:
+
+- HPA on CPU, VPA in `Off` mode (advice only). This is CloudCart's default;
+- HPA on an external or custom metric (requests per second, queue depth), and VPA managing CPU and memory;
 - VPA controlling **memory only** (`controlledResources: ["memory"]`) while the HPA scales on CPU.
 
-CloudCart ran every service with a VPA in `Off` mode for two weeks before the month-9 sale. `catalog-api`'s target came back at about 350m CPU and 700 MiB of memory, against requests of 1000m and 2 GiB. Lowering the requests nearly tripled the number of pods per node, and made the HPA's utilisation numbers honest.
+Before the month 9 sale, CloudCart ran every service with a VPA in `Off` mode for two weeks. For `catalog-api`, the target came back at about 350m CPU and 700 MiB of memory. The requests were 1000m and 2 GiB. Lowering the requests nearly tripled the number of pods on each node. It also made the HPA's utilisation numbers correct.
 
-> **Boundary check:** VPA recommendations come from history, weighted towards recent days. They describe ordinary weeks, not the next flash sale, and they can't size anything that has never run under real load.
+> **Boundary check:** VPA advice comes from past data, with more weight on recent days. It describes normal weeks, not the next flash sale. It cannot size anything that has never run under real load.
 
-**Edge cases and exceptions:**
+**Special cases and exceptions:**
 
-- **Small Deployments may never be updated.** By default the updater won't evict pods of a workload with fewer than two replicas, so a single-replica service in `Recreate` mode can sit on old requests indefinitely. Check your add-on's settings.
-- **Runtimes size heaps at start.** The .NET GC reads the memory limit when the process starts. Requests changed at admission are fine; a live change, without a container restart, isn't seen.
-- **Limits move with requests.** The VPA keeps the limit-to-request ratio, so a container with a 4:1 ratio gets a much larger limit when its request grows. Set `maxAllowed`, as the `catalog-api` VPA below does.
+- **Small Deployments may never be updated.** By default the updater does not evict pods if there are fewer than two replicas. So a service with one replica in `Recreate` mode can keep old requests for ever. Check your add-on's settings.
+- **Runtimes set their memory size at start.** The .NET garbage collector (GC, which frees unused memory) reads the memory limit when the process starts. Requests changed at admission are fine. A live change, with no container restart, is not noticed.
+- **Limits move with requests.** The VPA keeps the same ratio between limit and request. So a container with a 4:1 ratio gets a much larger limit when its request grows. Set `maxAllowed`, as the `catalog-api` VPA below does.
 
-> **Mini-challenge:** a team turns on the VPA in `Auto` mode for CPU and memory on `basket-api`, which also has an HPA on CPU at 60 per cent. Over a busy afternoon the pod count swings between 8 and 30 and the requests keep changing. What's happening, and what's the smallest fix?
+> **Mini-challenge:** a team turns on the VPA in `Auto` mode for CPU and memory on `basket-api`. That service also has an HPA on CPU at 60 per cent. On a busy afternoon the pod count moves between 8 and 30, and the requests keep changing. What is happening, and what is the smallest fix?
 
 <details><summary>Answer</summary>
 
-The two loops are fighting over CPU. The VPA raises the CPU request, so utilisation drops and the HPA removes pods; per-pod load rises, so the VPA raises requests again, and round it goes. The smallest fix is `controlledResources: ["memory"]` on the VPA, so it manages memory only and leaves CPU to the HPA, or the VPA in `Off` mode for CPU recommendations only.
+The two loops are fighting over CPU. The VPA raises the CPU request, so utilisation drops and the HPA removes pods. Each pod then gets more load, so the VPA raises requests again, and so on.
+
+The smallest fix is `controlledResources: ["memory"]` on the VPA. Then it manages only memory and leaves CPU to the HPA. Another fix is `Off` mode, so the VPA only gives CPU advice.
 
 </details>
 
-> **Interview tip:** when asked "HPA or VPA?", the strong answer is "both, for different jobs": VPA in recommendation mode to keep requests honest, the HPA to follow load, and never both on the same metric. Then mention that request accuracy is what makes the *node* autoscaler efficient too, because the scheduler packs by requests.
+> **Interview tip:** when asked "HPA or VPA?", the strong answer is "both, for different jobs". Use VPA advice mode to keep requests correct. Use the HPA to follow load. Never use both on the same metric. Then say that correct requests also make the *node* autoscaler efficient, because the scheduler fills nodes by requests.
 
 ### In-place pod resize: changing a pod without killing it
 
-Until recently, changing a pod's CPU or memory meant deleting the pod and creating a new one. The `resources` field was immutable. That made vertical scaling disruptive, which is why the VPA's `Recreate` mode was rarely used on busy services.
+Until recently, to change a pod's CPU or memory you had to delete the pod and create a new one. The `resources` field was immutable (could not be changed). That made vertical scaling disruptive. So the VPA's `Recreate` mode was rarely used on busy services.
 
-**In plain English:** you can now give a running container more or less CPU and memory without restarting it, as long as the node has room.
+**In plain English:** you can now give a running container more or less CPU and memory without restarting it, if the node has room.
 
-**The everyday analogy:** letting out a waistband rather than buying new trousers. Quick and painless, but only if there's spare fabric in the seam. Where the analogy breaks: for memory, many runtimes only measure themselves once, at start-up, so they don't notice the extra room until they restart.
+**An everyday example:** making your trousers' waist a bit wider instead of buying new ones. It is quick and easy, but only if there is spare cloth. The example is not exact: for memory, many runtimes measure themselves only once, at start-up. So they do not notice the extra room until they restart.
 
-**In-place pod resize** removes that restriction. It went **GA in Kubernetes 1.35**. (Resizing at the *pod* level, using pod-level resources, is Beta in 1.36.) You now change a running container's requests and limits through the pod's `resize` subresource, and the kubelet adjusts the container's **cgroup** directly. The process keeps running; nothing restarts unless you ask it to.
+**In-place pod resize** removes that limit. It became **GA in Kubernetes 1.35**. (Resizing at the *pod* level, using pod-level resources, is Beta in 1.36.) You now change a running container's requests and limits through the pod's `resize` subresource. The kubelet changes the container's **cgroup** (the Linux control that limits CPU and memory) directly. The process keeps running. Nothing restarts unless you ask for it.
 
-What actually happens on the node:
+This is what really happens on the node:
 
-1. You (or the VPA) PATCH the pod's `resize` subresource with new requests and limits.
-2. The API server validates the change. The pod's **QoS class can't change** by a resize: a `Guaranteed` pod must stay with requests equal to limits.
-3. The kubelet checks whether the node has room for the new requests. If yes, the resize is admitted. If not, the pod gets a `PodResizePending` condition, with a reason such as `Infeasible` (it can never fit on this node) or `Deferred` (it might fit later).
-4. The kubelet asks the container runtime (containerd) to update the container's cgroup: `cpu.max` and `cpu.weight` for CPU, `memory.max` for memory, under cgroup v2. While it's working, the pod shows `PodResizeInProgress`.
-5. The pod's status records the **allocated** and **actual** resources, so you can see when the change has really taken effect.
+1. You (or the VPA) PATCH (send a change to) the pod's `resize` subresource with new requests and limits.
+2. The API server checks the change. A resize **cannot change the pod's QoS class** (quality of service level). A `Guaranteed` pod must keep requests equal to limits.
+3. The kubelet checks whether the node has room for the new requests. If yes, the resize is accepted. If not, the pod gets a `PodResizePending` condition, with a reason such as `Infeasible` (it can never fit on this node) or `Deferred` (it might fit later).
+4. The kubelet asks the container runtime (containerd) to update the container's cgroup. Under cgroup v2, that is `cpu.max` and `cpu.weight` for CPU, and `memory.max` for memory. While it works, the pod shows `PodResizeInProgress`.
+5. The pod's status records the **allocated** and **actual** resources. So you can see when the change has really taken effect.
 
-Each container chooses what happens on a resize with a `resizePolicy`:
+With a `resizePolicy`, each container chooses what happens on a resize:
 
 ```yaml
 resizePolicy:
@@ -429,25 +489,39 @@ resizePolicy:
     restartPolicy: RestartContainer # restart the container so the runtime re-reads its memory budget
 ```
 
-Why would you ever restart on a memory change? Because many runtimes size themselves *at start-up*. The .NET garbage collector and the JVM read the container's memory limit when the process starts and set their heap limits from it. Raise the cgroup limit live and the process happily ignores the new memory. For those runtimes, `RestartContainer` on memory is the honest choice. A restart of one container in place is still far cheaper than rescheduling the pod: no new IP, no image pull, no new node. Shrinking memory below what the process currently uses is also risky, so be careful with memory decreases; check the current docs for how your version handles them.
+Why would you restart on a memory change? Many runtimes set their own size *at start-up*. The .NET garbage collector and the JVM (Java's runtime) read the memory limit when the process starts. They set their heap (main memory area) limits from it.
 
-> **Watch out!** In-place resize changes *requests*, which the scheduler uses for packing. A resize that grows a pod can make the node over-committed in the scheduler's eyes, and the kubelet will refuse it (`Deferred` or `Infeasible`) rather than evict a neighbour. In-place resize gives you *vertical* headroom only where the node already has spare room. It doesn't replace horizontal scaling.
+- If you raise the cgroup limit while it runs, the process does not notice the new memory.
+- For those runtimes, `RestartContainer` on memory is the right choice.
+- Restarting one container in place is still much cheaper than moving the pod: no new IP, no image download, no new node.
 
-CloudCart uses in-place resize in one place so far:
+Making memory smaller than what the process uses now is also risky. So be careful when you reduce memory. Check the current docs for how your version handles it.
 
-- `search-indexer` (a StatefulSet from [Chapter 7](#k8s-stateful-storage)) can't scale horizontally during a reindex, so the VPA in `InPlaceOrRecreate` mode gives it more CPU during the nightly rebuild without losing its warm cache.
+> **Watch out!** In-place resize changes *requests*, and the scheduler uses requests to fill nodes. A resize that grows a pod may ask for more than the node has left. Then the kubelet refuses it (`Deferred` or `Infeasible`). It does not evict another pod to make room. So in-place resize lets a pod grow only where the node already has spare room. It does not replace horizontal scaling.
+
+So far CloudCart uses in-place resize in one place:
+
+- `search-indexer` (a StatefulSet from [Chapter 7](#k8s-stateful-storage)) cannot add more copies while it rebuilds the search index. So the VPA in `InPlaceOrRecreate` mode gives it more CPU during the nightly rebuild. It does not lose its warm cache (data already loaded in memory).
 
 #### Worked example: the 02:00 reindex
 
-Illustrative. At 02:00 the nightly reindex starts and `search-indexer`'s CPU use jumps from 400m to 1.8 cores against a 1-core request. The VPA's target rises, and the updater asks for an in-place resize to 2 cores. The node has 1.5 spare cores, so the kubelet admits the resize: `cpu.max` and `cpu.weight` change, and the 6 GiB warm cache stays in memory. The reindex finishes in 50 minutes instead of 90. Had the node been full, the pod would have shown `PodResizePending` with reason `Deferred`, and the VPA would have fallen back to eviction.
+This example is illustrative.
 
-> **Boundary check:** in-place resize can only use spare room on the pod's current node. It never moves the pod, never changes its QoS class, and isn't a substitute for horizontal scaling when one node isn't enough.
+- At 02:00 the nightly reindex starts. `search-indexer`'s CPU use jumps from 400m to 1.8 cores, but its request is 1 core.
+- The VPA's target rises, and the updater asks for an in-place resize to 2 cores.
+- The node has 1.5 spare cores, so the kubelet accepts the resize.
+- `cpu.max` and `cpu.weight` change, and the 6 GiB warm cache stays in memory.
+- The reindex finishes in 50 minutes instead of 90.
 
-> **Mini-challenge:** someone resizes a running `catalog-api` pod's memory limit from 1 GiB to 2 GiB with `resizePolicy` memory `NotRequired`. A day later it's `OOMKilled` at about 1 GiB of managed heap. Why?
+If the node had been full, the pod would have shown `PodResizePending` with reason `Deferred`. Then the VPA would have gone back to eviction.
+
+> **Boundary check:** in-place resize can only use spare room on the pod's current node. It never moves the pod and never changes its QoS class. When one node is not enough, it cannot replace horizontal scaling.
+
+> **Mini-challenge:** someone resizes a running `catalog-api` pod's memory limit from 1 GiB to 2 GiB, with `resizePolicy` memory `NotRequired`. A day later it is `OOMKilled` at about 1 GiB of managed heap (memory that .NET manages). Why?
 
 <details><summary>Answer</summary>
 
-The cgroup limit changed, but the .NET GC sized its heap limit from the 1 GiB it saw at start-up, so the app behaves as if nothing changed and the extra room goes unused. For .NET and JVM workloads, use `RestartContainer` for memory so the runtime re-reads its budget, or set the heap limit explicitly.
+The cgroup limit changed. But the .NET GC set its heap limit from the 1 GiB it saw at start-up. So the app behaves as if nothing changed, and the extra room is not used. For .NET and JVM apps, use `RestartContainer` for memory, so the runtime reads the limit again. Or set the heap limit yourself.
 
 </details>
 
@@ -460,22 +534,31 @@ kubectl -n catalog patch pod catalog-api-7c9f8d-abcde --subresource resize --typ
 kubectl -n catalog get pod catalog-api-7c9f8d-abcde -o jsonpath='{.status.conditions}{"\n"}{.status.containerStatuses[0].resources}{"\n"}'
 ```
 
-> **Try this yourself:** on a 1.35+ test cluster, run a pod with `resizePolicy` CPU `NotRequired`, then patch its CPU limit down to `100m` while it runs a CPU-bound loop. Exec in and `cat /sys/fs/cgroup/cpu.max`. You'll see the quota change live, and `kubectl top pod` drop, with the container's restart count still at zero.
+> **Try this yourself:** on a test cluster with version 1.35 or later, run a pod with `resizePolicy` CPU `NotRequired`. While it runs a loop that uses lots of CPU, lower its CPU limit to `100m`. Exec into it (open a shell) and run `cat /sys/fs/cgroup/cpu.max`. You will see the limit change while it runs, and `kubectl top pod` will drop. The container's restart count stays at zero.
 
 ### KEDA: 0 to 500 order workers on queue depth
 
-A one-paragraph recap, because the basics live elsewhere: **KEDA** (Kubernetes Event-Driven Autoscaling) watches an event source through a **scaler** (Service Bus, Kafka, Event Hubs, Prometheus, cron and dozens more) and turns its reading into a metric the HPA understands. It also handles the one move the HPA can't make: from **zero** replicas to one, and back. The full story, including activation thresholds and why your database is the real ceiling, is in [KEDA: a thermostat that reads the queue](#messaging-dapr-keda/h-keda-a-thermostat-that-reads-the-queue) and [The real ceilings](#messaging-dapr-keda/h-the-real-ceilings-partitions-sessions-brokers-and-databases).
+A short reminder, because the basics are covered elsewhere. **KEDA** (Kubernetes Event-Driven Autoscaling) watches an event source through a **scaler** (a connector for Service Bus, Kafka, Event Hubs, Prometheus, cron and many more). It turns the reading into a metric that the HPA understands. It also makes the one move the HPA cannot: from **zero** replicas to one, and back. The full story, including activation thresholds and why your database is the real limit, is in [KEDA: a thermostat that reads the queue](#messaging-dapr-keda/h-keda-a-thermostat-that-reads-the-queue) and [The real ceilings](#messaging-dapr-keda/h-the-real-ceilings-partitions-sessions-brokers-and-databases).
 
-What matters here is the mechanism on AKS. KEDA is two deployments in `kube-system` when you use the add-on:
+What matters here is how it works on AKS. With the add-on, KEDA is two deployments in `kube-system`:
 
-- the **operator** watches `ScaledObject` and `ScaledJob` resources. For each `ScaledObject` it creates and owns an ordinary HPA, and it polls the scaler every `pollingInterval` to decide **activation**: should this workload exist at all?
-- the **metrics API server** registers itself as the provider of `external.metrics.k8s.io`. When the HPA asks "what is the value of the `orders` metric?", the API server proxies the call to KEDA, which asks Service Bus.
+- the **operator** (a controller for one tool) watches `ScaledObject` and `ScaledJob` resources. For each `ScaledObject` it creates and owns a normal HPA. It checks the scaler every `pollingInterval` to decide **activation**: should this app run at all?
+- the **metrics API server** registers itself as the provider of `external.metrics.k8s.io`. When the HPA asks "what is the value of the `orders` metric?", the API server passes the call to KEDA, which asks Service Bus.
 
-So KEDA splits the job in two. **0 ↔ 1** is KEDA's decision: if the queue has more than `activationMessageCount` messages, the operator scales the Deployment from 0 to 1 (or to `minReplicaCount`). **1 ↔ N** is the HPA's decision, made with the same formula as before, where the metric is "messages per replica" and the target is your `messageCount`.
+So KEDA splits the job in two:
 
-**In plain English:** KEDA reads a number from outside the cluster, such as a queue's length, and hands it to the HPA. It also wakes a workload up from nothing and puts it back to sleep.
+- **0 ↔ 1** is KEDA's decision. If the queue has more than `activationMessageCount` messages, the operator scales the Deployment from 0 to 1 (or to `minReplicaCount`).
+- **1 ↔ N** is the HPA's decision. It uses the same formula as before. The metric is "messages per replica" and the target is your `messageCount`.
 
-**The everyday analogy:** a night porter at a hotel. When the lobby is empty, the night staff stay home. The porter rings them when the first guest arrives (activation). From then on the duty manager decides how many staff to call in, based on how long the queue is (the HPA). Where the analogy breaks: the porter only checks the lobby every few seconds (`pollingInterval`), so the first guest always waits a little.
+**In plain English:** KEDA reads a number from outside the cluster, such as the length of a queue, and gives it to the HPA. It also starts an app from nothing and puts it back to sleep.
+
+**An everyday example:** a night porter at a hotel.
+
+- When the lobby is empty, the night staff stay at home.
+- The porter phones them when the first guest arrives (activation).
+- After that, the duty manager decides how many staff to call, from the length of the queue (the HPA).
+
+The example is not exact: the porter only looks at the lobby every few seconds (`pollingInterval`). So the first guest always waits a little.
 
 ```mermaid
 flowchart LR
@@ -504,7 +587,12 @@ flowchart LR
 
 #### Authenticating with workload identity
 
-The operator needs to read the queue's message count. CloudCart doesn't store a connection string for that. KEDA uses **workload identity**: the `keda-operator` service account gets a projected token from the cluster's OIDC issuer, and Entra exchanges it for an Azure token through a **federated identity credential** on a user-assigned managed identity. The mechanism is explained fully in [Workload identity federation](#sec-managed-identity/h-workload-identity-federation-trust-a-token-from-somewhere-else) and [AKS: Workload ID for a pod](#sec-managed-identity/h-7-aks-workload-id-for-a-pod); here's the KEDA-specific shape.
+The operator needs to read the number of messages in the queue. CloudCart does not store a connection string (address with password) for that. KEDA uses **workload identity**:
+
+- the `keda-operator` service account gets a projected token from the cluster's OIDC issuer (the system that signs tokens);
+- Entra swaps it for an Azure token through a **federated identity credential** (a trust rule) on a user-assigned managed identity.
+
+The full explanation is in [Workload identity federation](#sec-managed-identity/h-workload-identity-federation-trust-a-token-from-somewhere-else) and [AKS: Workload ID for a pod](#sec-managed-identity/h-7-aks-workload-id-for-a-pod). Here is what is special for KEDA.
 
 ```mermaid
 sequenceDiagram
@@ -532,97 +620,110 @@ sequenceDiagram
   H->>D: scale 1 to 240, within scaleUp policies
 ```
 
-Three details catch people out:
+Three details often surprise people:
 
-1. **The subject is KEDA's service account, not your app's.** With the add-on, the federated credential's subject is `system:serviceaccount:kube-system:keda-operator`. Your `order-worker` pods have their *own* identity for receiving messages. Two identities, two jobs: KEDA's can only *read counts*; the worker's can *receive and complete*.
-2. **The operator must pick up the identity.** After you create the federated credential, restart the KEDA operator so its pods are re-admitted with the workload identity environment injected.
-3. **The role KEDA needs is broader than you'd like.** Reading a queue's runtime properties requires a management-level right in Service Bus, so KEDA's docs list a Data Owner-style role. Scope the role assignment to the **one queue**, not the namespace, and check the KEDA Service Bus scaler docs for the current requirement. The Service Bus security model is in [Security: zero passwords, smallest scopes](#messaging-service-bus/h-12-security-zero-passwords-smallest-scopes).
+1. **The subject is KEDA's service account, not your app's.** With the add-on, the federated credential's subject is `system:serviceaccount:kube-system:keda-operator`. Your `order-worker` pods have their *own* identity for receiving messages. Two identities, two jobs: KEDA's can only *read counts*. The worker's can *receive and complete* messages.
+2. **The operator must pick up the identity.** After you create the federated credential, restart the KEDA operator. Then its pods are admitted again, and the workload identity settings are added to them.
+3. **The role KEDA needs is wider than you would like.** To read a queue's runtime properties, you need a management-level right in Service Bus. So KEDA's docs list a role like Data Owner. Give the role on the **one queue** only, not the whole namespace. Check the KEDA Service Bus scaler docs for the current requirement. The Service Bus security model is in [Security: zero passwords, smallest scopes](#messaging-service-bus/h-12-security-zero-passwords-smallest-scopes).
 
-> **Boundary check:** KEDA decides *how many* consumers run. It can't make one consumer faster, it doesn't see messages that the queue doesn't count, and scaling from zero always costs the poll interval plus a pod start. A worker fleet at zero is a choice to make the first message wait.
+> **Boundary check:** KEDA decides *how many* consumers (programs that take messages) run. It cannot make one consumer faster. It does not see messages that the queue does not count. Scaling from zero always costs the poll interval plus the pod start time. If your workers are at zero, you choose to make the first message wait.
 
-**Edge cases and exceptions:**
+**Special cases and exceptions:**
 
-- **Activation and target are different numbers.** `activationMessageCount: "5"` decides whether the workload exists at all; `messageCount: "50"` decides how many replicas. Three messages left in the queue overnight will sit there until a fourth and fifth arrive.
-- **Dead-lettered messages don't count.** The scaler reads active messages. A dead-letter queue full of failed orders won't wake anything, so alert on dead-letter depth separately.
-- **Sessions cap useful replicas.** On a session-enabled queue, each session is processed by one receiver at a time. With 40 active sessions, replica 41 and above sit idle however long the queue is.
-- **A broken scaler is silent by default.** If KEDA can't read the queue, the workload stays where it is, possibly at zero. KEDA's `fallback` setting can hold a safe replica count while the scaler fails (check the docs for which metric types support it), and the war story below shows why you alert on scaler errors.
+- **Activation and target are different numbers.** `activationMessageCount: "5"` decides whether the app runs at all. `messageCount: "50"` decides how many replicas. Three messages left in the queue overnight will wait until a fourth and a fifth arrive.
+- **Dead-lettered messages do not count.** The dead-letter queue holds messages that could not be processed. The scaler reads only active messages. A dead-letter queue full of failed orders will not start anything, so raise a separate alert on its size.
+- **Sessions limit useful replicas.** On a queue with sessions, one receiver at a time handles each session. With 40 active sessions, replica 41 and above do nothing, however long the queue is.
+- **A broken scaler says nothing by default.** If KEDA cannot read the queue, the app stays as it is, possibly at zero. KEDA's `fallback` setting can keep a safe replica count while the scaler fails (check the docs for which metric types support it). The war story below shows why you should alert on scaler errors.
 
-> **Mini-challenge:** at 02:00 the `orders` queue holds 3 messages, nothing has been processed for an hour, and `order-worker` is at 0 replicas. KEDA's logs are clean. Is anything broken?
+> **Mini-challenge:** at 02:00 the `orders` queue holds 3 messages. Nothing has been processed for an hour, and `order-worker` has 0 replicas. KEDA's logs show no errors. Is anything broken?
 
 <details><summary>Answer</summary>
 
-No. Three is below the `activationMessageCount` of 5, so KEDA correctly keeps the workload at zero. If three-message stragglers matter (an order waiting an hour is a real customer), lower the activation threshold to 0, so any message wakes a worker, or keep `minReplicaCount: 1` overnight.
+No. Three is below the `activationMessageCount` of 5, so KEDA rightly keeps the app at zero. But an order that waits an hour is a real customer. If that matters, there are two options:
+
+- lower the activation threshold to 0, so any message starts a worker;
+- or keep `minReplicaCount: 1` overnight.
 
 </details>
 
 #### Sizing "500"
 
-The `maxReplicaCount` of 500 isn't a guess. CloudCart sized it from the slowest thing downstream:
+The `maxReplicaCount` of 500 is not a guess. CloudCart based it on the slowest thing downstream (the systems that the workers call):
 
-- after tuning (a prefetch of 20 and 8 concurrent calls), each `order-worker` replica handles about 40 messages a second in a load test (illustrative);
-- the payment provider's sandbox and contract allow a burst of about 20,000 calls a second;
-- the orders database accepts about 3,000 concurrent connections, and each worker's pool is capped at 5.
+- after tuning (a prefetch of 20, meaning messages fetched early, and 8 calls at the same time), each `order-worker` replica handles about 40 messages a second in a load test (illustrative);
+- the payment provider's test system and contract allow a short peak of about 20,000 calls a second;
+- the orders database accepts about 3,000 connections at once, and each worker may open at most 5.
 
-500 × 5 = 2,500 database connections, inside the limit with headroom. (Why pool size times pod count is the number that matters is covered in [the Databases track's PostgreSQL scaling chapter](#db-postgres-scale).) 500 × 40 = 20,000 messages a second, matching the payment ceiling. A higher `maxReplicaCount` would only move the bottleneck into the database, which is exactly the meltdown described in [The 1,000-pod database meltdown](#messaging-dapr-keda/h-the-1-000-pod-database-meltdown).
+- 500 × 5 = 2,500 database connections. This is inside the limit, with room to spare. ([The Databases track's PostgreSQL scaling chapter](#db-postgres-scale) explains why pool size times pod count is the number that matters.)
+- 500 × 40 = 20,000 messages a second, which equals the payment limit.
 
-500 pods also need 500 IP addresses. On flat Azure CNI that would have been another 2 a.m. subnet exhaustion; on **CNI Overlay with Cilium** ([Chapter 4](#k8s-networking)), pod IPs come from the overlay range, so the VNet doesn't notice.
+A higher `maxReplicaCount` would only move the problem into the database. That is exactly the failure described in [The 1,000-pod database meltdown](#messaging-dapr-keda/h-the-1-000-pod-database-meltdown).
 
-> **Boundary check:** `maxReplicaCount` is a promise about the *downstream*, and it goes stale. When the payment contract, the connection pool size or the database tier changes, the number must be re-derived, or the cap quietly protects nothing.
+500 pods also need 500 IP addresses. With flat Azure CNI (each pod takes an address from the VNet), that could have used up the subnet at 2 a.m. again. With **CNI Overlay with Cilium** ([Chapter 4](#k8s-networking)), pod IPs come from a separate overlay range, so the VNet does not notice.
 
-> **Mini-challenge:** the payment provider tells CloudCart that the burst allowance drops from 20,000 to 12,000 calls a second next month. Each worker still does about 40 messages a second. What should `maxReplicaCount` become, and what else changes?
+> **Boundary check:** `maxReplicaCount` is a promise about the *downstream* systems, and it can become out of date. When the payment contract, the connection pool size or the database tier changes, calculate the number again. If not, the limit protects nothing, and nobody notices.
+
+> **Mini-challenge:** the payment provider tells CloudCart that next month the allowed peak drops from 20,000 to 12,000 calls a second. Each worker still does about 40 messages a second. What should `maxReplicaCount` be, and what else changes?
 
 <details><summary>Answer</summary>
 
-12,000 ÷ 40 = 300 replicas. Lower the cap to 300; above it, extra workers would only collect throttling errors from the provider and push messages towards the dead-letter queue. The database connections fall to 300 × 5 = 1,500, so there's more room there, and the queue takes longer to drain at peak, which the business has to accept or negotiate away.
+12,000 ÷ 40 = 300 replicas. Lower the limit to 300. Above that, extra workers would only get throttling errors (too many requests) from the provider and push messages towards the dead-letter queue.
+
+The database connections fall to 300 × 5 = 1,500, so there is more room there. But the queue takes longer to empty at peak. The business must accept that, or negotiate with the provider.
 
 </details>
 
 ### KEDA versus the HPA
 
-KEDA doesn't replace the HPA. It **drives** it. The practical question is "do I write an HPA, or a ScaledObject that creates one?"
+KEDA does not replace the HPA. It **drives** it. The real question is "do I write an HPA, or a ScaledObject that creates one?"
 
-**In plain English:** if the signal lives inside the pods (CPU, requests per second), a plain HPA is enough. If it lives outside (a queue, a topic, a schedule), or you need zero, use KEDA.
+**In plain English:** if the signal is inside the pods (CPU, requests per second), a plain HPA is enough. If it is outside (a queue, a topic, a timetable), or you need zero pods, use KEDA.
 
 | Question | Plain HPA | KEDA ScaledObject |
 |---|---|---|
-| Scale to zero? | No (`minReplicas` ≥ 1 without an alpha feature gate) | Yes: KEDA owns 0 ↔ 1 |
+| Scale to zero? | No (`minReplicas` ≥ 1 without an alpha feature gate, an early test switch) | Yes: KEDA owns 0 ↔ 1 |
 | Signal | CPU, memory, or a custom/external metric if *you* install an adapter | 70+ built-in scalers, including Service Bus, Kafka, Event Hubs, Prometheus, cron |
 | Azure auth | Whatever your adapter does | `TriggerAuthentication` with `azure-workload` |
-| Who owns the HPA object? | You | KEDA. Don't edit `keda-hpa-*` by hand; set `advanced.horizontalPodAutoscalerConfig` |
+| Who owns the HPA object? | You | KEDA. Do not edit `keda-hpa-*` by hand. Set `advanced.horizontalPodAutoscalerConfig` |
 | Behaviour block | `spec.behavior` | `advanced.horizontalPodAutoscalerConfig.behavior` (same fields) |
 | Run-to-completion work | Not applicable | `ScaledJob`: one Job per message batch |
 | Extra moving parts | None | Operator plus metrics API server (the add-on manages them) |
 
-CloudCart's rule: **request-driven** services (`catalog-api`, `basket-api`, `checkout-api`) use a plain HPA on CPU plus a requests-per-second metric; **event-driven** consumers (`order-worker`) use KEDA. A service never has both a plain HPA and a ScaledObject targeting it; they'd fight over the replica count.
+CloudCart's rule:
 
-> **Watch out!** Only one external-metrics provider can be registered in a cluster. If someone installs the Prometheus adapter as an `external.metrics.k8s.io` provider next to KEDA, one silently replaces the other and half your autoscalers stop seeing metrics. Use KEDA's Prometheus scaler instead.
+- services driven by requests (`catalog-api`, `basket-api`, `checkout-api`) use a plain HPA on CPU plus a requests-per-second metric;
+- consumers driven by events (`order-worker`) use KEDA.
+
+A service never has both a plain HPA and a ScaledObject pointed at it. They would fight over the replica count.
+
+> **Watch out!** A cluster can have only one provider of external metrics. If someone installs the Prometheus adapter as an `external.metrics.k8s.io` provider next to KEDA, one replaces the other with no warning. Then half your autoscalers stop seeing metrics. Use KEDA's Prometheus scaler instead.
 
 ### Nodes: the cluster autoscaler versus Node Auto Provisioning
 
-When the HPA asks for 500 workers and the scheduler can place 60, the other 440 pods sit in `Pending` with a `FailedScheduling` event. Now the node loop wakes up. AKS gives you two choices for it.
+The HPA asks for 500 workers, but the scheduler can place only 60. The other 440 pods wait in `Pending` with a `FailedScheduling` event. Now the node loop starts. AKS gives you two choices for it.
 
-**In plain English:** when pods have nowhere to run, something must buy machines. The cluster autoscaler buys more of the machines you already chose. NAP chooses the machines for you.
+**In plain English:** when pods have nowhere to run, something must get more machines. The cluster autoscaler gets more of the machine types you already chose. NAP chooses the machines for you.
 
-**The everyday analogy:** the cluster autoscaler is a bus company that can only add more of the same 50-seat bus. NAP is a minicab office that looks at the group waiting and sends a people carrier, two saloons or a coach. Where the analogy breaks: neither vehicle arrives faster. NAP's advantage is fewer empty seats, not a shorter wait.
+**An everyday example:** the cluster autoscaler is a bus company that can only add more of the same 50-seat bus. NAP is a taxi office that looks at the waiting group and sends a van, two small cars or a coach. The example is not exact: neither vehicle arrives faster. NAP's benefit is fewer empty seats, not a shorter wait.
 
 #### The cluster autoscaler
 
-The **cluster autoscaler** (CA) works on **node pools you define**. Each AKS node pool is a Virtual Machine Scale Set with one VM size. The CA:
+The **cluster autoscaler** (CA) works on **node pools that you define**. Each AKS node pool is a Virtual Machine Scale Set with one VM size. The CA does this:
 
-1. scans every `scan-interval` (10 seconds by default on AKS) for unschedulable pods;
-2. for each pool with autoscaling on, **simulates** "if I added a node of this pool's size, would these pods fit?";
-3. picks a pool using the **expander** strategy (`random`, `least-waste`, `most-pods` or `priority`);
-4. raises that scale set's capacity, up to the pool's `max-count`;
-5. for scale-down, looks for nodes whose requested utilisation stays below `scale-down-utilization-threshold` (0.5 by default) for `scale-down-unneeded-time` (10 minutes), checks every pod on them can move, then drains and removes them.
+1. looks for pods that cannot be scheduled, every `scan-interval` (10 seconds by default on AKS);
+2. for each pool with autoscaling on, **tests in its head**: "if I added a node of this pool's size, would these pods fit?";
+3. picks a pool using the **expander** strategy, the rule for choosing (`random`, `least-waste`, `most-pods` or `priority`);
+4. increases that scale set's size, up to the pool's `max-count`;
+5. for scale-down, looks for nodes where the requested share stays below `scale-down-utilization-threshold` (0.5 by default) for `scale-down-unneeded-time` (10 minutes). It checks that every pod on them can move. Then it drains (empties) and removes them.
 
-These profile values are AKS defaults at the time of writing; check `az aks show --query autoScalerProfile` on your cluster. Its limits are structural: it can only add the VM size each pool already has. If a pod needs 64 GiB and every pool has 16 GiB nodes, the CA can't help. Teams end up creating many pools "just in case", each with its own minimum, which costs money.
+These profile values are the AKS defaults at the time of writing. Check `az aks show --query autoScalerProfile` on your cluster. The CA has a built-in limit: it can only add the VM size that each pool already has. If a pod needs 64 GiB and every pool has 16 GiB nodes, the CA cannot help. Teams then create many pools "just in case". Each has its own minimum size, which costs money.
 
 #### Node Auto Provisioning
 
-**NAP** is AKS's managed deployment of **Karpenter**. It went **GA on 2025-07-17**. Instead of growing pools you defined, it looks at the *pending pods themselves* (their requests, node selectors, affinities, tolerations and topology spreads), then chooses a VM size from a set you allow, and creates that VM directly. You describe the allowed shapes with two resources:
+**NAP** is **Karpenter**, installed and managed by AKS. It became **GA on 2025-07-17**. It does not grow pools that you defined. Instead, it looks at the *waiting pods themselves*: their requests, node selectors, affinities, tolerations and topology spreads (rules about where a pod may run). Then it chooses a VM size from a set you allow, and creates that VM directly. You describe what is allowed with two resources:
 
-- a **`NodePool`** (the Karpenter API) with requirements (VM families, capacity type spot or on-demand, architecture, zones), limits on total CPU and memory, and **disruption** settings for consolidation;
-- an **`AKSNodeClass`** with Azure-specific settings such as the OS image family and OS disk size.
+- a **`NodePool`** (from the Karpenter API) with requirements (VM families, spot or on-demand, processor type, zones), limits on total CPU and memory, and **disruption** settings for consolidation (packing pods onto fewer nodes);
+- an **`AKSNodeClass`** with Azure settings such as the operating system image family and the OS disk size.
 
 ```mermaid
 sequenceDiagram
@@ -646,33 +747,42 @@ sequenceDiagram
   S->>P: bind pods to new nodes
 ```
 
-The trade-off in one table:
+The differences in one table:
 
 | | Cluster autoscaler | Node Auto Provisioning |
 |---|---|---|
-| Unit of scaling | A node in a pool you defined | A VM chosen per batch of pending pods |
+| Unit of scaling | A node in a pool you defined | A VM chosen for each group of waiting pods |
 | VM size choice | Fixed per pool | Picked from allowed families |
 | Consolidation | Removes underused nodes | Also **replaces** nodes with cheaper or fewer ones |
 | Spot | Separate Spot pools | Spot and on-demand in one `NodePool` requirement |
 | Windows node pools | Yes | **No** |
 | IPv6 | Yes | **No** |
-| Config surface | Pool count, min, max, cluster profile | `NodePool` and `AKSNodeClass` CRDs |
+| Config surface | Pool count, min, max, cluster profile | `NodePool` and `AKSNodeClass` CRDs (custom object types) |
 
-Neither makes a VM boot faster. NAP's speed advantage is in *choosing well*: fewer, better-shaped nodes, and no "the right pool was at its max" failures. CloudCart's choice: keep the `system` pool (fixed size, CA off) and the Windows-free `apps` and `batch` workloads move to NAP. Don't have NAP and the CA managing the same capacity; check the current docs for which combinations of manual pools, CA pools and NAP are supported on one cluster. NAP also expects the modern network stack; CloudCart's move to CNI Overlay with Cilium in [Chapter 4](#k8s-networking) is what made it possible.
+Neither one makes a VM start faster. NAP is better at *choosing well*: fewer nodes of a better shape, and no "the right pool was at its maximum" failures.
 
-> **Boundary check:** both node autoscalers scale on *requests*, and both are bounded by quota, zones and VM availability in the region. Neither makes a VM boot faster, and neither will add a node for a pod whose constraints no allowed VM could meet.
+CloudCart's choice:
 
-**Edge cases and exceptions:**
+- keep the `system` pool (fixed size, CA off);
+- move the `apps` and `batch` apps, which do not use Windows, to NAP.
 
-- **Zonal disks pin pods.** A pod whose Azure Disk lives in zone 1 can only run in zone 1. If zone 1 is short of capacity, the autoscaler must add a zone 1 node specifically, and may not be able to. [Chapter 7](#k8s-stateful-storage) tells that story.
-- **DaemonSets eat every new node first.** Each new node arrives with the log shipper, the Cilium agent and other DaemonSets already claiming part of it. Small VM sizes lose a larger share to them; NAP accounts for this when it picks a size, and so should you when you choose pool sizes.
-- **Max pods per node.** A node can be "empty" by CPU and still full by pod count if its max-pods setting is low. Check it before you blame the autoscaler.
+Do not let NAP and the CA manage the same capacity. Check the current docs for which mixes of manual pools, CA pools and NAP are supported on one cluster. NAP also needs the modern network setup. CloudCart's move to CNI Overlay with Cilium in [Chapter 4](#k8s-networking) made it possible.
 
-> **Mini-challenge:** the data team's new `basket-forecaster` pod requests 48 GiB of memory. The `apps` pool uses 32 GiB VMs and has the cluster autoscaler on. What happens, and what changes with NAP?
+> **Boundary check:** both node autoscalers scale on *requests*. Both are limited by quota, zones and which VMs are available in the region. Neither makes a VM start faster. Neither adds a node for a pod whose rules no allowed VM can meet.
+
+**Special cases and exceptions:**
+
+- **Zonal disks hold pods in place.** A pod whose Azure Disk is in zone 1 (one data centre area) can only run in zone 1. If zone 1 is short of capacity, the autoscaler must add a zone 1 node, and it may not be able to. [Chapter 7](#k8s-stateful-storage) tells that story.
+- **DaemonSets take part of every new node first.** A new node arrives with the log shipper, the Cilium agent and other DaemonSets already using part of it. Small VM sizes lose a bigger share to them. NAP counts this when it picks a size, and so should you when you choose pool sizes.
+- **Max pods per node.** A node can look "empty" by CPU but be full by pod count, if its max-pods setting is low. Check it before you blame the autoscaler.
+
+> **Mini-challenge:** the data team's new `basket-forecaster` pod asks for 48 GiB of memory. The `apps` pool uses 32 GiB VMs and has the cluster autoscaler on. What happens, and what changes with NAP?
 
 <details><summary>Answer</summary>
 
-With the cluster autoscaler, the pod stays `Pending` forever: its simulation shows that no node of the `apps` pool's size could ever fit it, so it never scales up, and logs that it couldn't help. You'd have to create a new pool with bigger VMs. With NAP, if the `NodePool` allows a family with VMs larger than 48 GiB (CloudCart's allows D and E), it creates one sized for the pod, within the pool's CPU and memory limits.
+With the cluster autoscaler, the pod stays `Pending` for ever. Its test shows that no node of the `apps` pool's size could ever fit the pod. So it never scales up, and it logs that it cannot help. You would have to create a new pool with bigger VMs.
+
+With NAP, the `NodePool` must allow a family with VMs larger than 48 GiB (CloudCart's allows D and E). Then NAP creates a VM sized for the pod, within the pool's CPU and memory limits.
 
 </details>
 
@@ -695,14 +805,14 @@ quadrantChart
 
 ### Overprovisioning: keeping staff in the back room
 
-The node gap can't be closed by tuning. It can only be **hidden**: run placeholder pods that hold space on real nodes, at a priority so low that any real pod evicts them instantly.
+Tuning cannot remove the node gap. You can only **hide** it. Run placeholder pods that hold space on real nodes. Give them such a low priority that any real pod pushes them out at once.
 
-**In plain English:** you pay for a few empty seats so the first wave of real pods can sit down at once, while more seats are built behind them.
+**In plain English:** you pay for a few empty seats. Then the first real pods can sit down at once, while more seats are built behind them.
 
-1. Create a `PriorityClass` with a **negative** value, say `-1`.
-2. Run a Deployment of **pause** containers (they do nothing but sleep) at that priority, each requesting about what one real pod needs.
-3. When real pods arrive and don't fit, the scheduler **preempts** the pause pods. Real pods start in seconds on warm nodes.
-4. The evicted pause pods are now `Pending` themselves, which wakes the CA or NAP to add nodes **behind** the real work.
+1. Create a `PriorityClass` (a level of importance for pods) with a **negative** value, say `-1`.
+2. Run a Deployment of **pause** containers (they only sleep) at that priority. Each asks for about what one real pod needs.
+3. When real pods arrive and do not fit, the scheduler **preempts** (pushes out) the pause pods. Real pods start in seconds on nodes that are already running.
+4. The removed pause pods are now `Pending`. This starts the CA or NAP, which adds nodes **behind** the real work.
 
 ```mermaid
 flowchart TB
@@ -715,29 +825,42 @@ flowchart TB
   B -->|"Yes"| D
 ```
 
-Two cautions. The CA ignores pods below its `expendable-pods-priority-cutoff` (default `-10`) when deciding to scale up, so keep the placeholder priority **above** that cutoff, or the pause pods won't trigger new nodes. And headroom costs money all day. CloudCart runs about 15% headroom on sale days (scaled up by a scheduled job at 18:00) and 5% otherwise. The arithmetic is simple: if one node costs, illustratively, £150 a month, three spare nodes are £450 a month to avoid a repeat of a £120,000 evening.
+There are two things to be careful about.
+
+- The CA ignores pods below its `expendable-pods-priority-cutoff` (default `-10`) when it decides to scale up. So keep the placeholder priority **above** that line. If not, the pause pods will not cause new nodes.
+- Spare capacity costs money all day. CloudCart keeps about 15% spare on sale days (a scheduled job raises it at 18:00) and 5% on other days.
+
+The maths is simple. Say one node costs £150 a month (illustrative). Then three spare nodes cost £450 a month. That money helps to avoid another £120,000 evening.
 
 #### Worked example: sizing the sale-night headroom
 
-Illustrative. The month-9 load test showed the front end needs about 40 extra `catalog-api`, `basket-api` and `checkout-api` pods in the first two minutes, at roughly 0.4 vCPU and 0.8 GiB each after VPA right-sizing: about 16 vCPU and 32 GiB. Each pause pod holds 1 vCPU and 2 GiB, so the 18:00 job raises `headroom` from 6 to 20 replicas, a little above 16 for margin. When the push lands, 40 real pods preempt the pause pods and start on warm nodes, and the 20 evicted pause pods ask NAP for capacity for the next wave.
+This example is illustrative.
 
-> **Boundary check:** headroom absorbs the first wave only. A surge bigger than the headroom waits for nodes like before, just later. Size it from a measured surge, and pair it with a scheduled pre-scale for known events.
+- The month 9 load test showed this: in the first two minutes, the front end needs about 40 extra `catalog-api`, `basket-api` and `checkout-api` pods.
+- After VPA sizing, each needs roughly 0.4 vCPU and 0.8 GiB. That is about 16 vCPU and 32 GiB.
+- Each pause pod holds 1 vCPU and 2 GiB. So the 18:00 job raises `headroom` from 6 to 20 replicas, a little above 16 for safety.
 
-**Edge cases and exceptions:**
+When the push arrives, 40 real pods push out the pause pods and start on running nodes. The 20 removed pause pods ask NAP for capacity for the next wave.
 
-- **`preemptionPolicy: Never` on the pause pods.** Without it, a pause pod could itself preempt other low-priority work when it reschedules. The YAML below sets it.
-- **The lowest priority goes first.** The scheduler preempts the lowest-priority pods it can, which is why pause pods must be the lowest priority in the cluster. A batch job at priority -5 would lose its place before the pause pods at -1 did, which is the opposite of what you want.
+> **Boundary check:** headroom takes the first wave only. A surge bigger than the headroom waits for nodes as before, just later. Base its size on a surge you have measured. For events you know about, also scale up ahead of time on a schedule.
+
+**Special cases and exceptions:**
+
+- **`preemptionPolicy: Never` on the pause pods.** Without it, a pause pod could push out other low-priority work when it is scheduled again. The YAML below sets it.
+- **The lowest priority goes first.** The scheduler pushes out the lowest-priority pods it can. So pause pods must have the lowest priority in the cluster. A batch job at priority -5 would be removed before the pause pods at -1, which is the opposite of what you want.
 
 ### Scaling down safely
 
-Scale-up loses you sales when it's slow. Scale-down loses you **orders** when it's careless. Think of closing tills at the end of a Saturday: you close them one at a time, and never while a customer is mid-transaction. After the sale, the CA or NAP will remove nodes, and every pod on them is **evicted**. Evictions go through the Eviction API, which checks PodDisruptionBudgets; then the pod gets the normal termination sequence: `preStop`, `SIGTERM`, `terminationGracePeriodSeconds`, `SIGKILL` (covered in [Chapter 3](#k8s-pod-lifecycle)).
+Slow scale-up loses you sales. Careless scale-down loses you **orders**. Think of closing tills at the end of a Saturday. You close them one at a time, and never while a customer is paying.
 
-The controls, in order of importance:
+After the sale, the CA or NAP will remove nodes, and every pod on them is **evicted**. Evictions go through the Eviction API, which checks PodDisruptionBudgets. Then the pod gets the normal shutdown steps: `preStop`, `SIGTERM` (the polite "please stop" signal), `terminationGracePeriodSeconds`, `SIGKILL` (the forced stop). [Chapter 3](#k8s-pod-lifecycle) covers these.
 
-- **PodDisruptionBudgets.** A PDB says "at most N of these pods may be voluntarily disrupted at once". The autoscalers respect it and drain slowly. Use `maxUnavailable` (for example `10%`) on scalable services; `minAvailable: 100%` blocks every drain and upgrade forever. Set `unhealthyPodEvictionPolicy: AlwaysAllow` so a crash-looping pod can't block a drain.
-- **Graceful termination in the app.** `order-worker` must stop receiving, finish or abandon its in-flight messages (Service Bus redelivers abandoned ones after the lock expires), then exit. The .NET pattern is in [Graceful scale-in in .NET](#messaging-dapr-keda/h-11-graceful-scale-in-in-net). Its grace period (120 seconds) is longer than its slowest message.
-- **Opt-outs, used sparingly.** `cluster-autoscaler.kubernetes.io/safe-to-evict: "false"` stops the CA removing a node while that pod runs. The NAP equivalent is `karpenter.sh/do-not-disrupt: "true"`. Use them for a 40-minute reindex, never for a whole service, or nodes will never shrink.
-- **Scale-in pace.** The HPA's slow `scaleDown` policy plus KEDA's `cooldownPeriod` mean pods leave gradually, not in one wave.
+The controls, most important first:
+
+- **PodDisruptionBudgets.** A PDB says "at most N of these pods may be removed on purpose at once". The autoscalers obey it and drain slowly. Use `maxUnavailable` (for example `10%`) on services that scale. `minAvailable: 100%` blocks every drain and upgrade for ever. Set `unhealthyPodEvictionPolicy: AlwaysAllow`, so a pod that keeps crashing cannot block a drain.
+- **Graceful shutdown in the app.** `order-worker` must stop taking new messages, then finish or give back the messages it is working on, then exit. Service Bus delivers given-back messages again after the lock (its temporary hold) ends. The .NET pattern is in [Graceful scale-in in .NET](#messaging-dapr-keda/h-11-graceful-scale-in-in-net). Its grace period (120 seconds) is longer than its slowest message.
+- **Opt-outs, used rarely.** `cluster-autoscaler.kubernetes.io/safe-to-evict: "false"` stops the CA from removing a node while that pod runs. The NAP version is `karpenter.sh/do-not-disrupt: "true"`. Use them for a 40-minute reindex, never for a whole service, or the number of nodes will never go down.
+- **Speed of scale-in.** The HPA's slow `scaleDown` policy and KEDA's `cooldownPeriod` mean that pods leave slowly, not all at once.
 
 ```mermaid
 stateDiagram-v2
@@ -752,59 +875,92 @@ stateDiagram-v2
   Removed --> [*]
 ```
 
-> **War story:** during a scale-down rehearsal, CloudCart found the `catalog` namespace had a PDB with `minAvailable: 4` and an HPA with `minReplicas: 4`. At the minimum, the PDB allowed **zero** disruptions, so every node hosting a catalog pod was undrainable. Node pools never shrank and an AKS upgrade hung. The fix was `maxUnavailable: 1` instead. Always check a PDB against the HPA's minimum.
+> **War story:** during a practice scale-down, CloudCart found a problem in the `catalog` namespace. A PDB had `minAvailable: 4`, and the HPA had `minReplicas: 4`. At the minimum, the PDB allowed **zero** removals. So no node with a catalog pod could be drained. Node pools never got smaller, and an AKS upgrade got stuck. The fix was `maxUnavailable: 1` instead. Always check a PDB against the HPA's minimum.
 
 #### Worked example: 300 workers going home
 
-Illustrative. The queue drains at 20:10. KEDA's metric drops, but the HPA's 300-second window holds the count until 20:15. Then the `scaleDown` policy removes at most 20 per cent a minute: 300, 240, 192, 154 and so on. Each removed worker gets `SIGTERM`, stops receiving, finishes the message in hand within its 120-second grace period, and exits. Underused nodes then pass the autoscaler's 10-minute unneeded time, and the PDB lets it drain them a few pods at a time. By about 21:00 the fleet is small again and no order was processed twice or lost.
+This example is illustrative.
 
-> **Boundary check:** PDBs only govern *voluntary* disruptions that go through the Eviction API. A node crash, a kernel panic or a Spot eviction ignores them completely. Your app's at-least-once handling is what protects orders then.
+- The queue is empty at 20:10. KEDA's metric drops, but the HPA's 300-second window keeps the count until 20:15.
+- Then the `scaleDown` policy removes at most 20 per cent a minute: 300, 240, 192, 154 and so on.
+- Each removed worker gets `SIGTERM`, stops taking messages, finishes its current one within its 120-second grace period, and exits.
+- Nodes with little work pass the autoscaler's 10-minute unneeded time. The PDB lets it drain them a few pods at a time.
 
-> **Mini-challenge:** `order-worker` processes some messages in up to 90 seconds. Someone lowers `terminationGracePeriodSeconds` to 30 "to make scale-down faster". What happens to a 90-second message when its pod is removed?
+By about 21:00 there are few workers again. No order was processed twice or lost.
+
+> **Boundary check:** PDBs control only *voluntary* removals (planned ones) that go through the Eviction API. A node crash, an operating system crash or a Spot eviction ignores them completely. Then your app protects orders by handling messages at-least-once (a message may arrive twice, but is not lost).
+
+> **Mini-challenge:** `order-worker` takes up to 90 seconds for some messages. Someone lowers `terminationGracePeriodSeconds` to 30 "to make scale-down faster". What happens to a 90-second message when its pod is removed?
 
 <details><summary>Answer</summary>
 
-The worker gets `SIGTERM`, then `SIGKILL` 30 seconds later, mid-message. The message isn't completed, so its lock expires and Service Bus redelivers it to another worker, with its delivery count increased. Nothing is lost, but the work is done twice, so any side effect (a payment capture, a warehouse pick) must be idempotent, and repeated kills can push a message towards the dead-letter queue. Keep the grace period longer than the slowest message.
+The worker gets `SIGTERM`, then `SIGKILL` 30 seconds later, in the middle of the message.
+
+- The message is not marked as done. So its lock ends, and Service Bus gives it to another worker, with its delivery count increased.
+- Nothing is lost, but the work is done twice. So any side effect (a payment capture, a warehouse pick) must be idempotent (safe to repeat).
+- If this keeps happening, a message can end up in the dead-letter queue.
+
+Keep the grace period longer than the slowest message.
 
 </details>
 
 ### Spot node pools
 
-**Spot VMs** use Azure's spare capacity at a deep discount, with one catch: Azure can **evict** them with about **30 seconds'** notice when it needs the capacity back (delivered as a Scheduled Event). On AKS:
+**Spot VMs** use Azure's spare capacity at a big discount. The catch: Azure can **evict** them with about **30 seconds'** warning when it needs the capacity back. The warning arrives as a Scheduled Event. On AKS:
 
-**In plain English:** Spot is cheap capacity you're allowed to use until Azure wants it back, at short notice.
+**In plain English:** Spot is cheap capacity that you may use until Azure wants it back, with little warning.
 
-**The everyday analogy:** a standby airline ticket. Much cheaper, and you usually fly, but on the busiest days you're the one left at the gate. Where the analogy breaks: on a standby ticket you're bumped before you board. On Spot you can be bumped mid-flight.
+**An everyday example:** a standby plane ticket. It is much cheaper, and you usually fly. On the busiest days, you are the one left behind. The example is not exact: with a standby ticket you lose your seat before you get on. With Spot you can lose it in the middle of the flight.
 
-- a Spot pool is a user pool created with `--priority Spot`. It can't be the system pool;
-- AKS adds the taint `kubernetes.azure.com/scalesetpriority=spot:NoSchedule` and a matching label, so only pods that **tolerate** it land there;
-- `--eviction-policy Delete` removes evicted VMs, and `--spot-max-price -1` means "pay up to the on-demand price, never evict me for price";
-- with NAP, you instead allow `karpenter.sh/capacity-type: spot` in a `NodePool`'s requirements. NAP Spot nodes don't necessarily carry the `scalesetpriority` taint above, so if you want only tolerant pods there, add the taint to the `NodePool` yourself and select on `karpenter.sh/capacity-type` (check the current docs).
+- a Spot pool is a user pool created with `--priority Spot`. It cannot be the system pool;
+- AKS adds the taint `kubernetes.azure.com/scalesetpriority=spot:NoSchedule` and a matching label. So only pods that **tolerate** (accept) the taint run there;
+- `--eviction-policy Delete` removes evicted VMs. `--spot-max-price -1` means "pay up to the normal price, and never evict me because of price";
+- with NAP, you instead allow `karpenter.sh/capacity-type: spot` in a `NodePool`'s requirements. NAP Spot nodes do not always have the `scalesetpriority` taint above. If you want only tolerant pods there, add the taint to the `NodePool` yourself and select on `karpenter.sh/capacity-type` (check the current docs).
 
-What belongs on Spot at CloudCart: the nightly `batch` jobs (recommendations, report exports), and **part** of `order-worker`, because a worker killed mid-message just lets the lock expire and another worker retries it. What doesn't: `checkout-api`, anything with a PDB that must hold, and stateful sets. The worker splits across both: a `preferredDuringScheduling` affinity favours Spot, the toleration permits it, and a topology spread keeps on-demand replicas alive if Spot capacity vanishes in a whole region at once (which happens precisely on busy evenings).
+What goes on Spot at CloudCart:
 
-> **Aha!** Spot evictions and busy evenings are correlated. When everyone in UK South needs capacity at 19:00 on a Friday, that's when Spot capacity is reclaimed. Never put the capacity you need **for** the spike on Spot alone. Use Spot to make the *baseline* cheaper.
+- the nightly `batch` jobs (recommendations, report exports);
+- **part** of `order-worker`. If a worker is stopped in the middle of a message, the lock ends and another worker tries again.
+
+What does not go on Spot: `checkout-api`, anything with a PDB that must be kept, and StatefulSets (apps that keep data).
+
+The worker is split across both kinds of node:
+
+- a `preferredDuringScheduling` affinity (a soft preference) favours Spot;
+- the toleration allows it;
+- a topology spread keeps some replicas on normal (on-demand) nodes. This matters if Spot capacity disappears in a whole region at once, which happens exactly on busy evenings.
+
+> **Aha!** Spot evictions and busy evenings happen together. When everyone in UK South needs capacity at 19:00 on a Friday, that is when Azure takes Spot capacity back. Never put the capacity you need **for** the surge only on Spot. Use Spot to make the *normal* load cheaper.
 
 #### Worked example: a Spot node leaves mid-sale
 
-Illustrative. At 19:20, Azure reclaims two Spot nodes running 30 `order-worker` pods. The notice is about 30 seconds, shorter than the workers' 120-second grace period, so some workers are cut off mid-message. Their locks expire and the messages go back on the queue. KEDA sees the backlog rise, the HPA asks for replacements, and the topology spread plus on-demand capacity absorbs them. Customers see a confirmation e-mail a minute later than usual; nobody sees a lost order.
+This example is illustrative. At 19:20, Azure takes back two Spot nodes that run 30 `order-worker` pods.
 
-**Edge cases and exceptions:**
+- The warning is about 30 seconds. This is shorter than the workers' 120-second grace period, so some workers are stopped in the middle of a message.
+- Their locks end and the messages go back to the queue.
+- KEDA sees the backlog grow, and the HPA asks for new pods.
+- The topology spread and the normal nodes take them.
 
-- **Grace periods don't survive eviction.** Plan for the notice, not for `terminationGracePeriodSeconds`. Anything that can't be cut off and retried doesn't belong on Spot.
-- **"Preferred" isn't "required".** The worker's affinity *prefers* Spot. When no Spot capacity exists, it lands on on-demand nodes, which is the point. A `required` Spot affinity would leave pods `Pending` exactly when Spot vanishes.
+Customers get their confirmation e-mail a minute later than usual. Nobody sees a lost order.
 
-> **Mini-challenge:** finance asks to move `checkout-api` to Spot "since order-worker copes fine". What do you say?
+**Special cases and exceptions:**
+
+- **Grace periods do not protect against eviction.** Plan for the warning time, not for `terminationGracePeriodSeconds`. Work that cannot be stopped and tried again does not belong on Spot.
+- **"Preferred" is not "required".** The worker's affinity *prefers* Spot. When there is no Spot capacity, it runs on normal nodes, which is the aim. A `required` Spot affinity would leave pods `Pending` exactly when Spot disappears.
+
+> **Mini-challenge:** finance asks to move `checkout-api` to Spot, "since order-worker copes fine". What do you say?
 
 <details><summary>Answer</summary>
 
-No. `checkout-api` serves a customer waiting on a request: an eviction cuts live HTTP requests, and the evictions cluster at the busiest moments, which is exactly when checkout matters most. `order-worker` copes because a cut-off message is simply retried later. Offer finance savings from Spot on batch jobs and the worker baseline instead.
+No. A customer is waiting on each `checkout-api` request. An eviction cuts live HTTP requests. Evictions happen mostly at the busiest moments, which is when checkout matters most.
+
+`order-worker` copes because a stopped message is simply tried again later. Offer finance savings from Spot on batch jobs and on the workers' normal load instead.
 
 </details>
 
 ### A full spike, from metric to pod to node
 
-Here's the month-9 sale with everything in place, as a timeline of the first two minutes.
+Here is the month 9 sale with everything in place, shown as the first two minutes.
 
 ```mermaid
 gantt
@@ -828,48 +984,52 @@ gantt
 
 In words:
 
-1. **T+0–10 s.** Traffic rises. metrics-server and the Prometheus adapter pick it up within one scrape.
-2. **T+10 s.** The HPA's next sync sees requests per second at 3× target. The RPS metric wins over CPU (the HPA takes the max), and the 300% policy lets it quadruple.
-3. **T+15 s.** The scheduler places most new pods by preempting pause pods. No VM is needed yet.
-4. **T+20 s.** KEDA's 5-second poll sees the `orders` queue above the activation threshold and scales `order-worker` from 0 to 1. On the next HPA sync, the queue metric asks for hundreds of replicas.
-5. **T+25 s.** Preempted pause pods and the overflow of workers are `Pending`. NAP batches them and creates right-sized VMs.
-6. **T+25–45 s.** Front-end pods finish start-up (smaller requests, a pre-pulled image, start-up probes tuned in [Chapter 3](#k8s-pod-lifecycle)) and pass readiness.
-7. **T+55–95 s.** New nodes join. Remaining workers and the displaced pause pods land on them. Headroom is back for the next wave.
+1. **T+0–10 s.** Traffic rises. metrics-server and the Prometheus adapter see it at their next data collection (scrape).
+2. **T+10 s.** At its next check, the HPA sees requests per second at 3× the target. The RPS metric wins over CPU (the HPA takes the max), and the 300% policy lets it multiply by four.
+3. **T+15 s.** The scheduler places most new pods by pushing out pause pods. No new VM is needed yet.
+4. **T+20 s.** KEDA's 5-second check sees the `orders` queue above the activation threshold, and scales `order-worker` from 0 to 1. At the next HPA check, the queue metric asks for hundreds of replicas.
+5. **T+25 s.** The removed pause pods and the extra workers are `Pending`. NAP groups them and creates VMs of the right size.
+6. **T+25–45 s.** Front-end pods finish starting and pass readiness. This is quick because of smaller requests, an image already downloaded, and start-up probes tuned in [Chapter 3](#k8s-pod-lifecycle).
+7. **T+55–95 s.** New nodes join. The other workers and the pushed-out pause pods run on them. Headroom is back for the next wave.
 
-The front end never waited for a VM. The queue peaked at 9,000 messages and drained in under four minutes. Nothing about this was faster hardware. It was ordering: the pod loop acted on a leading signal, warm space absorbed the first wave, and the node loop worked behind it.
+The front end never waited for a VM. The queue reached 9,000 messages at most and was empty in under four minutes. None of this came from faster hardware. It came from the order of events:
 
-> **Boundary check:** this timeline holds for a surge the size the headroom and load test were built for. Double the surge and the front end waits for nodes again; that's why the monthly load test replays the worst known surge, not an average one.
+- the pod loop acted on an early signal;
+- spare space took the first wave;
+- the node loop worked behind it.
 
-> **Interview tip:** when asked to "walk through what happens when traffic spikes on AKS", narrate it in this order: signal, metric pipeline, HPA sync and behaviour, scheduler, preemption or `Pending`, node autoscaler, VM boot, image pull, readiness. Put a rough number on each step. Most candidates skip the scheduler and the readiness steps; those are where the minutes hide.
+> **Boundary check:** this timeline is true for a surge of the size that the headroom and load test were built for. Double the surge, and the front end waits for nodes again. That is why the monthly load test repeats the worst known surge, not an average one.
+
+> **Interview tip:** you may be asked to "walk through what happens when traffic spikes on AKS". Tell it in this order: signal, metric pipeline, HPA check and behaviour, scheduler, preemption or `Pending`, node autoscaler, VM start, image download, readiness. Put a rough number on each step. Most candidates skip the scheduler and readiness steps. That is where the minutes hide.
 
 ## Boundaries, trade-offs and anti-patterns
 
 ### When to use it
 
-- **HPA** for any stateless, request-driven service with honest requests. Add a leading metric (requests per second, in-flight requests) beside CPU.
-- **KEDA** for consumers of queues, topics and streams, for scale-to-zero workers, and for cron-shaped load ("scale up at 18:00 on sale days").
-- **VPA in `Off` mode** on everything, as a standing right-sizing report. `Initial` for batch and workers.
-- **In-place resize** for workloads that can't scale out quickly (stateful, cache-heavy, single-leader) and need vertical headroom without losing state.
-- **NAP** for Linux workloads with varied shapes, Spot mixes, or teams who keep asking for "one more pool".
-- **Overprovisioning** wherever a minute of latency costs more than a few idle VMs.
+- **HPA** for any stateless (keeps no data of its own) service driven by requests, with correct requests set. Add an early metric (requests per second, requests in progress) beside CPU.
+- **KEDA** for consumers of queues, topics and streams, for workers that scale to zero, and for load by timetable ("scale up at 18:00 on sale days").
+- **VPA in `Off` mode** on everything, as a permanent report on the right size. `Initial` for batch jobs and workers.
+- **In-place resize** for apps that cannot add copies quickly (they keep state, depend on a big cache, or have a single leader) and need bigger pods without losing state.
+- **NAP** for Linux apps of different sizes, mixes with Spot, or teams who keep asking for "one more pool".
+- **Overprovisioning** wherever a minute of delay costs more than a few idle VMs.
 
 ### When NOT to use it
 
-- Don't autoscale what the **downstream can't absorb**. Scaling workers past the database's connection limit turns a slow queue into an outage.
-- Don't put the HPA and VPA on the **same** resource metric.
-- Don't scale to zero a service that must answer **synchronous** requests with a tight latency target; the cold start is the user's wait.
-- Don't use NAP for **Windows** pools or **IPv6** clusters. It doesn't support them.
-- Don't rely on autoscaling for a **known** event. If marketing has the date, pre-scale on a schedule and let autoscaling handle the error bars.
+- Do not autoscale past what the **downstream systems can take**. If you add workers past the database's connection limit, a slow queue becomes an outage.
+- Do not use the HPA and VPA on the **same** resource metric.
+- Do not scale to zero a service that must answer **synchronous** requests (the caller waits) quickly. The user waits through the cold start.
+- Do not use NAP for **Windows** pools or **IPv6** clusters. It does not support them.
+- Do not depend on autoscaling for a **known** event. If marketing has the date, scale up ahead on a schedule, and let autoscaling handle what you guessed wrong.
 
 ### Hard boundaries and costs
 
-- **The node gap is physics.** VM creation, boot, node registration and image pull take minutes. Only headroom hides it.
-- **CPU saturates.** A CPU-based HPA can't see how big a surge is; growth per round is capped by throttling.
-- **Scheduler packing uses requests.** Wrong requests waste nodes, however clever the node autoscaler.
-- **Max replicas are a capacity promise.** 500 pods need IPs, quota (regional vCPU quota per VM family), image pulls from `crcloudcart`, and downstream connections. Check your subscription's vCPU quota before a sale; NAP can't create VMs your quota forbids.
+- **The node gap cannot be removed.** Creating a VM, starting it, joining the cluster and downloading images take minutes. Only headroom hides it.
+- **CPU saturates.** A CPU HPA cannot see how big a surge is. Throttling limits how much it grows each round.
+- **The scheduler fills nodes by requests.** Wrong requests waste nodes, however clever the node autoscaler is.
+- **Max replicas are a promise about capacity.** 500 pods need IP addresses, quota (regional vCPU quota for each VM family), image downloads from `crcloudcart`, and connections downstream. Check your subscription's vCPU quota before a sale. NAP cannot create VMs that your quota forbids.
 - **One external-metrics provider per cluster.**
-- **Spot capacity can vanish exactly when you're busiest.**
-- **Cost is real both ways.** Headroom, long scale-down windows and high minimums all cost money every day. Put a £ figure on each and agree it with finance.
+- **Spot capacity can disappear exactly when you are busiest.**
+- **Cost is real both ways.** Headroom, long scale-down windows and high minimums all cost money every day. Put a £ amount on each, and agree it with finance.
 
 ```mermaid
 mindmap
@@ -895,24 +1055,34 @@ mindmap
 
 ## AKS vs Azure Container Apps lens
 
-**Azure Container Apps** runs KEDA for you as a built-in feature. A scale rule on a container app *is* a KEDA scaler, with `minReplicas` and `maxReplicas` on the app, scale to zero by default for consumption workloads, and managed identity for Azure scalers. There are no nodes to think about in the Consumption profile, and dedicated workload profiles scale their own capacity. The ACA side is covered in [KEDA on Azure Container Apps](#messaging-dapr-keda/h-8-keda-on-azure-container-apps) and [Container Apps: KEDA scale rules and a warm minimum](#sd-scaling/h-container-apps-keda-scale-rules-and-a-warm-minimum).
+**Azure Container Apps** (ACA) has KEDA built in and runs it for you.
+
+- A scale rule on a container app *is* a KEDA scaler.
+- `minReplicas` and `maxReplicas` are set on the app.
+- Consumption workloads scale to zero by default.
+- Azure scalers can use a managed identity.
+- In the Consumption profile there are no nodes to think about. Dedicated workload profiles scale their own capacity.
+
+The ACA side is covered in [KEDA on Azure Container Apps](#messaging-dapr-keda/h-8-keda-on-azure-container-apps) and [Container Apps: KEDA scale rules and a warm minimum](#sd-scaling/h-container-apps-keda-scale-rules-and-a-warm-minimum).
 
 | Concern | AKS | Azure Container Apps |
 |---|---|---|
-| Pod-level scaling | HPA, KEDA, VPA, in-place resize, all tunable | KEDA-based scale rules; replica-level only; no VPA |
-| Behaviour tuning | Full `behavior` block | Fewer knobs; check the docs for what's exposed |
+| Pod-level scaling | HPA, KEDA, VPA, in-place resize, all can be tuned | scale rules based on KEDA. Changes the replica count only. No VPA |
+| Behaviour tuning | Full `behavior` block | Fewer settings. Check the docs for what is available |
 | Node scaling | CA or NAP, your headroom strategy | The platform's job |
-| Overprovisioning | Pause pods, your design | A warm `minReplicas` is the main lever |
+| Overprovisioning | Pause pods, your design | A `minReplicas` kept running is the main tool |
 | Spot | Spot pools or NAP Spot | Not a concept you manage |
 | Failure modes you own | All of them | Fewer, and less control when they happen |
 
-The honest summary: ACA removes the node loop from your worries and gives you KEDA without installing anything. In plain English: on ACA you still choose the scale signal and the replica range; Microsoft owns the machines underneath. You lose fine control over behaviour, vertical sizing, headroom and Spot. For CloudCart's flash-sale front end, that control was worth having. For the loyalty squad's small event consumers, it isn't, which is part of [Chapter 11](#k8s-aks-vs-aca)'s argument.
+To sum up: with ACA you no longer worry about the node loop, and you get KEDA without installing anything. In plain English: on ACA you still choose the scale signal and the replica range. Microsoft owns the machines underneath. You lose detailed control over behaviour, pod size, headroom and Spot.
 
-> **Mini-challenge:** the loyalty squad's `rewards-worker` on ACA scales from 0 on a Service Bus subscription. They ask whether they need pause pods for the next flash sale. What's the ACA equivalent?
+For CloudCart's flash sale front end, that control was worth having. For the loyalty squad's small event consumers, it is not. That is part of [Chapter 11](#k8s-aks-vs-aca)'s argument.
+
+> **Mini-challenge:** the loyalty squad's `rewards-worker` on ACA scales from 0 on a Service Bus subscription. They ask if they need pause pods for the next flash sale. What does the same job on ACA?
 
 <details><summary>Answer</summary>
 
-There are no nodes to keep warm, so pause pods don't apply. The equivalent lever is a minimum replica count above zero during the sale window (raised by the pipeline before the event and lowered after), so the first messages don't wait for a cold start. Capacity behind the replicas is the platform's job.
+There are no nodes to keep ready, so pause pods do not apply. The matching tool is a minimum replica count above zero during the sale. The pipeline raises it before the event and lowers it after. Then the first messages do not wait for a cold start. The machines behind the replicas are the platform's job.
 
 </details>
 
@@ -1226,38 +1396,52 @@ kubectl get vpa -A -o custom-columns=NAME:.metadata.name,TARGET:.status.recommen
 
 ### Production checklist
 
-- [ ] Every container's requests come from VPA recommendations reviewed in the last quarter.
-- [ ] Every HPA has an explicit `behavior` block, chosen for that service's traffic shape.
-- [ ] Request-driven services scale on a leading metric as well as CPU.
-- [ ] Event consumers use KEDA with workload identity; KEDA's role is scoped to the queue.
-- [ ] `maxReplicaCount` is derived from the downstream ceiling, written next to the YAML.
+- [ ] Every container's requests come from VPA advice reviewed in the last three months.
+- [ ] Every HPA has a clear `behavior` block, chosen for that service's kind of traffic.
+- [ ] Services driven by requests scale on an early metric as well as CPU.
+- [ ] Event consumers use KEDA with workload identity. KEDA's role is limited to the queue.
+- [ ] `maxReplicaCount` is calculated from the downstream limit, and written next to the YAML.
 - [ ] No workload has both an HPA and a ScaledObject, or HPA and VPA on the same resource.
-- [ ] Headroom pause pods sized and scheduled; priority above the CA cutoff.
+- [ ] Headroom pause pods sized and scheduled. Their priority is above the CA cutoff.
 - [ ] PDBs use `maxUnavailable` and were checked against HPA minimums.
-- [ ] Graceful termination tested: no lost messages when 50% of workers are removed.
+- [ ] Graceful shutdown tested: no lost messages when 50% of workers are removed.
 - [ ] Spot only for interruptible work, with an on-demand fallback.
-- [ ] Regional vCPU quota covers `maxReplicas` worth of nodes.
-- [ ] A monthly load test replays the worst known surge and records time-to-ready.
+- [ ] Regional vCPU quota is enough for the nodes that `maxReplicas` pods need.
+- [ ] A monthly load test repeats the worst known surge, and records the time until pods are ready.
 
 ## War stories
 
-> **War story:** *The HPA that scaled on the wrong pods.* A team added a sidecar with a huge CPU request to every pod. The HPA computed utilisation across the whole pod, so the idle sidecar diluted the app's busy container and the HPA never scaled. The fix was a `ContainerResource` metric targeting only the app container, plus an honest sidecar request.
+> **War story:** *The HPA that scaled on the wrong pods.* A team added a sidecar (helper container) with a very large CPU request to every pod. The HPA calculated utilisation over the whole pod. So the idle sidecar lowered the result of the busy app container, and the HPA never scaled. The fix was a `ContainerResource` metric that looks only at the app container, plus a correct request for the sidecar.
 
-> **War story:** *Scale to zero, scale to nothing.* An overnight KEDA worker scaled to zero as designed, but its federated credential had been deleted in a tidy-up. KEDA couldn't read the queue, logged errors nobody watched, and never activated. Messages aged out to the dead-letter queue by morning. Alert on KEDA scaler errors and on queue age, not only on pod health.
+> **War story:** *Scale to zero, scale to nothing.* A KEDA worker that ran overnight scaled to zero as designed. But someone had deleted its federated credential while tidying up. KEDA could not read the queue. It logged errors that nobody watched, and never started the worker. By morning, messages had expired and moved to the dead-letter queue. Alert on KEDA scaler errors and on the age of messages in the queue, not only on pod health.
 
-> **War story:** *Consolidation at lunchtime.* Node consolidation was enabled with no disruption budget. At 12:30 it decided three half-empty nodes could become one and moved 40 pods at once, during peak lunch orders. A `nodes: "10%"` budget and a schedule that blocks consolidation during trading hours fixed it.
+> **War story:** *Consolidation at lunchtime.* Node consolidation was turned on with no disruption budget. At 12:30 it decided that three half-empty nodes could become one. It moved 40 pods at once, in the middle of the busy lunch orders. The fix was a `nodes: "10%"` budget and a schedule that blocks consolidation during trading hours.
 
 ## Interview corner
 
-**Q1. Why did a CPU-based HPA react so slowly to a 10× spike?** Three compounding reasons: the metrics pipeline is tens of seconds behind; CPU saturates at the throttle limit, so the formula only sees "a bit over target" and grows about 1.4× per round; and new pods count as 0% until ready. Add a leading metric, loosen `scaleUp` policies, and fix start-up time. More in [Tier 2](#k8s-interview-tier2).
+**Q1. Why did a CPU-based HPA react so slowly to a 10× spike?** Three reasons that add up:
 
-**Q2. How does KEDA scale from zero, and who scales from one to N?** The KEDA operator polls the scaler and activates the Deployment from 0 when the activation threshold is crossed. From there, an HPA that KEDA created scales 1 to N using KEDA's external metric. KEDA authenticates with workload identity through a federated credential on the `keda-operator` service account.
+- the metrics arrive tens of seconds late;
+- CPU stops rising at the throttle limit, so the formula only sees "a bit over target" and grows about 1.4× each round;
+- new pods count as 0% until they are ready.
 
-**Q3. Cluster autoscaler or NAP?** The CA grows node pools you predefined; NAP (Karpenter-based, GA 2025-07-17) chooses VM sizes per batch of pending pods and consolidates aggressively. NAP for Linux workloads with varied shapes; the CA where you need Windows or IPv6, which NAP doesn't support. Neither removes the node gap; headroom does.
+Add an early metric, make the `scaleUp` policies less strict, and fix start-up time. More in [Tier 2](#k8s-interview-tier2).
 
-**Q4. After a sale, scale-down drops orders. What do you check?** PDBs (`maxUnavailable`, unhealthy-pod policy), termination grace versus the slowest message, the app's `SIGTERM` handling, the HPA's `scaleDown` policy and KEDA's `cooldownPeriod`, and whether Spot evictions overlapped. See [Tier 3](#k8s-interview-tier3).
+**Q2. How does KEDA scale from zero, and who scales from one to N?** The KEDA operator checks the scaler. When the activation threshold is passed, it starts the Deployment from 0. From there, an HPA that KEDA created scales from 1 to N, using KEDA's external metric. KEDA signs in with workload identity, through a federated credential on the `keda-operator` service account.
 
-**Q5. When would you use in-place resize?** For workloads that can't scale out quickly, such as a stateful indexer or a single-leader process, to add CPU live without losing state. It's GA since 1.35, it can't change QoS class, and the kubelet refuses a resize that doesn't fit the node.
+**Q3. Cluster autoscaler or NAP?** The CA grows node pools that you defined before. NAP (based on Karpenter, GA 2025-07-17) chooses VM sizes for each group of waiting pods, and packs them tightly. Use NAP for Linux apps of different sizes. Use the CA where you need Windows or IPv6, which NAP does not support. Neither removes the node gap. Headroom does.
+
+**Q4. After a sale, scale-down drops orders. What do you check?**
+
+- PDBs (`maxUnavailable`, the unhealthy pod policy);
+- the termination grace period compared with the slowest message;
+- how the app handles `SIGTERM`;
+- the HPA's `scaleDown` policy and KEDA's `cooldownPeriod`;
+- whether Spot evictions happened at the same time.
+
+See [Tier 3](#k8s-interview-tier3).
+
+**Q5. When would you use in-place resize?** For apps that cannot add copies quickly, such as an indexer that keeps state or a process with a single leader. It adds CPU while the app runs, without losing state. It is GA since 1.35. It cannot change the QoS class, and the kubelet refuses a resize that does not fit on the node.
 
 ## Check your understanding
 
@@ -1265,7 +1449,7 @@ kubectl get vpa -A -o custom-columns=NAME:.metadata.name,TARGET:.status.recommen
 
 <details><summary>Answer</summary>
 
-ceil(5 × 140 ÷ 70) = 10 replicas, subject to the behaviour policies and `maxReplicas`.
+ceil(5 × 140 ÷ 70) = 10 replicas, limited by the behaviour policies and `maxReplicas`.
 
 </details>
 
@@ -1273,7 +1457,7 @@ ceil(5 × 140 ÷ 70) = 10 replicas, subject to the behaviour policies and `maxRe
 
 <details><summary>Answer</summary>
 
-It doesn't look at utilisation to scale up. It only reacts to pods the scheduler couldn't place. High CPU has to become new pods (through the HPA) and those pods have to be `Pending` before any node is added.
+It does not look at utilisation to scale up. It only reacts to pods that the scheduler could not place. High CPU must first become new pods (through the HPA). Those pods must be `Pending` before any node is added.
 
 </details>
 
@@ -1281,7 +1465,7 @@ It doesn't look at utilisation to scale up. It only reacts to pods the scheduler
 
 <details><summary>Answer</summary>
 
-The KEDA operator activates it from 0 to 1 when the queue passes the activation threshold. The HPA that KEDA created scales it from 1 to N, using KEDA's external metric.
+The KEDA operator starts it from 0 to 1 when the queue passes the activation threshold. The HPA that KEDA created scales it from 1 to N, using KEDA's external metric.
 
 </details>
 
@@ -1289,15 +1473,15 @@ The KEDA operator activates it from 0 to 1 when the queue passes the activation 
 
 <details><summary>Answer</summary>
 
-The PDB allows zero disruptions at the minimum, so nodes hosting those pods can't be drained and the upgrade stalls. Use `maxUnavailable` instead.
+The PDB allows zero removals at the minimum. So the nodes with those pods cannot be drained, and the upgrade stops. Use `maxUnavailable` instead.
 
 </details>
 
-**5. You need 15 minutes of vertical headroom for a single-leader process during a nightly job. In-place resize or a bigger HPA maximum?**
+**5. A process with a single leader needs more CPU for 15 minutes during a nightly job. In-place resize, or a bigger HPA maximum?**
 
 <details><summary>Answer</summary>
 
-In-place resize. A single-leader process can't use more replicas, and an in-place resize adds CPU without losing its state, provided the node has room.
+In-place resize. A process with a single leader cannot use more replicas. An in-place resize adds CPU and it keeps its state, if the node has room.
 
 </details>
 
@@ -1305,20 +1489,20 @@ In-place resize. A single-leader process can't use more replicas, and an in-plac
 
 <details><summary>Answer</summary>
 
-Not alone. Pre-scale replicas and headroom on a schedule before 19:00, and let autoscaling handle the error bars. Autoscaling is for surprises; a date in the calendar isn't one.
+Not only on autoscaling. Before 19:00, raise replicas and headroom on a schedule, and let autoscaling handle what you guessed wrong. Autoscaling is for surprises. A date in the calendar is not a surprise.
 
 </details>
 
 ## Key takeaways
 
 1. Autoscaling is **three loops at three speeds**: pod size, pod count, node count. Design for the gap between them.
-2. The HPA divides by **requests**. Honest requests from VPA recommendations fix both the HPA and node packing.
-3. **CPU saturates; queues don't.** Use a leading or event signal for spikes, and KEDA for consumers.
-4. **Behaviour blocks are policy.** Scale up fast, scale down slowly, and choose per service.
-5. **Nodes take minutes.** Only headroom, pre-scaling or a scheduled warm-up hides that.
-6. **NAP picks better nodes; it doesn't boot them faster.** No Windows, no IPv6.
-7. **Scale-down is where data loss hides.** PDBs, graceful termination and sensible opt-outs.
-8. **Size `maxReplicas` from the downstream ceiling**, never from optimism.
+2. The HPA divides by **requests**. Correct requests from VPA advice fix both the HPA and how pods fill nodes.
+3. **CPU saturates, queues do not.** Use an early signal or an event signal for spikes, and KEDA for consumers.
+4. **Behaviour blocks are policy.** Scale up fast, scale down slowly, and choose for each service.
+5. **Nodes take minutes.** Only headroom, scaling ahead or a scheduled warm-up hides that.
+6. **NAP picks better nodes. It does not start them faster.** No Windows, no IPv6.
+7. **Data loss hides in scale-down.** Use PDBs, graceful shutdown and careful opt-outs.
+8. **Set `maxReplicas` from the downstream limit**, never from hope.
 
 ## Sources
 
