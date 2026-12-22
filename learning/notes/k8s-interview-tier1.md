@@ -2,12 +2,12 @@
 title: Interview bank · Tier 1, containers, pods, services, probes and resources
 track: Kubernetes and AKS
 date: 2026-12-02
-summary: Sixteen foundation Kubernetes questions, from what a container really is, namespaces, cgroups and image layers to pods, workload controllers, Service types, probes, requests, limits, QoS, ConfigMaps, Secrets, labels, namespaces, kubectl debugging, the pod status decoder and the control plane, each with a CloudCart answer and 3 a.m. follow-ups.
+summary: Sixteen basic Kubernetes questions. They cover what a container really is, namespaces, cgroups, image layers, pods, workload controllers, Service types, probes, requests, limits, QoS, ConfigMaps, Secrets, labels, namespaces, kubectl debugging, the pod status decoder and the control plane, each with a CloudCart answer and 3 a.m. follow-ups.
 ---
 
 ## In short
 
-This is part 1 of the Kubernetes and AKS interview bank: **Q1–Q16, the foundations**. Every platform interview starts here, and plenty of them end here. A staff interviewer will happily spend fifteen minutes on "what's the difference between a request and a limit?" because the answer tells them whether you have ever been paged for an `OOMKilled` pod, or only read about one.
+This is part 1 of the Kubernetes and AKS interview questions: **Q1–Q16, the foundations**. Every platform interview starts here. Many end here too. A staff-level interviewer may spend fifteen minutes on "what's the difference between a request and a limit?" The answer shows whether you have been paged for an `OOMKilled` pod, or only read about one.
 
 The questions cover:
 
@@ -16,11 +16,11 @@ The questions cover:
 - **traffic**: the Service types, labels and selectors, and Kubernetes namespaces;
 - **health and resources**: the three probes, requests vs limits, and QoS classes;
 - **config**: ConfigMap vs Secret;
-- **operations**: kubectl debugging, the pod status decoder, the control plane components, and what really happens after `kubectl apply`.
+- **operations**: kubectl debugging, the pod status decoder, the control plane parts, and what really happens after `kubectl apply`.
 
-Every full answer is anchored in **CloudCart**, the UK and EU grocery marketplace whose 30 .NET and Node.js services moved off overloaded VMs onto `aks-cloudcart-prod-uks`. If you haven't met the team, read [the CloudCart story](#k8s-story) first.
+Every full answer uses **CloudCart**. It is a grocery marketplace in the UK and EU. Its 30 .NET and Node.js services moved from overloaded VMs onto `aks-cloudcart-prod-uks`. If you do not know the team yet, read [the CloudCart story](#k8s-story) first.
 
-> **Aha!** Tier 1 questions are not easy questions. They're *floor* questions. "A container is a lightweight VM" is a fine sentence for a recruiter. For a platform interviewer, it's the sentence that ends the interview, because everything you'll say later about security, limits and noisy neighbours depends on knowing that a container is **a normal Linux process with a restricted view of the machine**.
+> **Aha!** Tier 1 questions are not easy questions. They are *minimum level* questions. "A container is a lightweight VM" is fine for a recruiter. For a platform interviewer, that sentence ends the interview. Everything you say later about security, limits and noisy neighbours needs one fact: a container is **a normal Linux process with a limited view of the machine**.
 
 ## How to use this tier
 
@@ -28,15 +28,15 @@ Every full answer is anchored in **CloudCart**, the UK and EU grocery marketplac
 
 | What they score | What it sounds like when you get it right |
 |---|---|
-| **Mechanism** | You say what Linux or the kubelet actually does: the cgroup file written, the iptables rule added, the signal sent. |
-| **Failure thinking** | You volunteer how it breaks at 3 a.m. before they ask. |
-| **Proportionality** | You know which defaults are fine and which ones bite. |
+| **Mechanism** (how it works) | You say what Linux or the kubelet really does: the cgroup file written, the iptables rule added, the signal sent. |
+| **Failure thinking** | You say how it breaks at 3 a.m. before they ask. |
+| **Proportionality** (judgement) | You know which default settings are fine and which cause problems. |
 | **Platform fluency** | You can name the AKS setting, the `kubectl` command and the field in the YAML. |
-| **Honesty** | You say "check the current docs" for numbers that move between versions, instead of guessing. |
+| **Honesty** | You say "check the current docs" for numbers that change between versions. You do not guess. |
 
 ### The answer framework
 
-Use the same five beats for almost every question:
+Use the same five steps for almost every question:
 
 ```mermaid
 flowchart TB
@@ -54,7 +54,7 @@ flowchart TB
 |---|---|---|
 | **Tier 1 (this page)** | Q1–Q16 | Containers, pods, Services, probes, resources and the control plane |
 | [Tier 2](#k8s-interview-tier2) | Q17–Q38 | CNI, Gateway API, Workload ID, Key Vault CSI, policies, KEDA, NAP and GitOps |
-| [Tier 3](#k8s-interview-tier3) | Q39–Q56 | Forensics, zero-downtime upgrades, multi-cluster DR and AKS vs ACA |
+| [Tier 3](#k8s-interview-tier3) | Q39–Q56 | Investigations, upgrades with no downtime, multi-cluster disaster recovery and AKS vs ACA |
 
 ```mermaid
 quadrantChart
@@ -77,7 +77,7 @@ quadrantChart
 
 Keep the [AKS and kubectl cheat sheet](#k8s-cheatsheet) open while you practise.
 
-> **Try this yourself:** cover the full answer, read only the question and say your answer out loud with a timer. Aim for 30 seconds on the short version and 3 minutes on the full one. Then answer the follow-ups before you read them. The follow-ups are the real interview.
+> **Try this yourself:** hide the full answer. Read only the question and say your answer aloud with a timer. Aim for 30 seconds for the short version and 3 minutes for the full one. Then answer the follow-ups before you read them. The follow-ups are the real interview.
 
 ---
 
@@ -85,11 +85,11 @@ Keep the [AKS and kubectl cheat sheet](#k8s-cheatsheet) open while you practise.
 
 ### Q1. What is the difference between a container and a virtual machine?
 
-**Short answer:** A virtual machine virtualises **hardware**: a hypervisor gives each VM its own virtual CPU, memory and disk, and each VM boots **its own kernel**. A container virtualises **the operating system view**: it's an ordinary Linux process on the host, sharing the host's kernel, which the kernel fences in with **namespaces** (what it can see) and **cgroups** (what it can use). So containers start in milliseconds and pack densely, but the isolation boundary is the shared kernel, which is weaker than a hypervisor.
+**Short answer:** A virtual machine copies **hardware** in software. A hypervisor (the program that runs VMs) gives each VM its own virtual CPU, memory and disk. Each VM starts **its own kernel** (the core of the operating system). A container gives a separate **view of the operating system**. It is a normal Linux process on the host, and it shares the host's kernel. The kernel limits it with **namespaces** (what it can see) and **cgroups** (what it can use). So containers start in milliseconds and you can pack many on one machine. But the wall between them is the shared kernel, which is weaker than a hypervisor.
 
 **Full answer:**
 
-The analogy: a VM is a **detached house**. It has its own foundations, plumbing and front door. A container is a **flat in a block**. It has its own front door and its own meter, but it shares the building's foundations and pipes with every other flat. A fire in one house rarely spreads. A burst pipe in the block can flood several flats.
+Compare them to homes. A VM is a **separate house**. It has its own foundations, water pipes and front door. A container is a **flat in a block**. It has its own front door and meter, but shares the building's foundations and pipes with other flats. A fire in one house rarely spreads. A burst pipe in the block can flood several flats.
 
 ```mermaid
 flowchart TB
@@ -114,22 +114,22 @@ flowchart TB
 |---|---|---|
 | What's virtualised | Hardware | The OS view: process tree, network, mounts, hostname |
 | Kernel | One per VM | Shared with the host |
-| Start time | Tens of seconds to minutes | Milliseconds to seconds, mostly image pull |
+| Start time | Tens of seconds to minutes | Milliseconds to seconds, mostly image download |
 | Density | Tens per host | Hundreds per host |
 | Isolation boundary | Hypervisor | Kernel features: namespaces, cgroups, seccomp, capabilities, LSMs |
 | Typical escape | Rare hypervisor bugs | Kernel bugs, privileged containers, mounted host paths, root without user namespaces |
-| Patching | Patch every guest OS | Patch the host kernel once, rebuild images for userland |
+| Patching | Patch every guest OS | Patch the host kernel once, rebuild images for the other software |
 
-**CloudCart's week-1 crisis:** the team treated containers like VMs. Images carried SSH servers and a full SDK, at 1.2 GB each. Then a developer's shell inside `order-worker` turned out to be running as **UID 0**, and Shekhar posted "possible container breakout" in the platform channel. It wasn't a breakout. It was **root in the container**, which, without user namespaces, is UID 0 on the host kernel, fenced only by namespaces, dropped capabilities and seccomp. Not a breach, but one kernel bug or one `privileged: true` away from one. The fix was a non-root chiseled image and a `securityContext` (see Q3 and [Chapter 1](#k8s-containers)).
+**CloudCart's week-1 crisis:** the team used containers like VMs. Images had SSH servers and a full SDK (developer tools), at 1.2 GB each. Then someone found that a developer's shell inside `order-worker` ran as **UID 0** (the root user). Shekhar posted "possible container breakout" in the platform channel. It was not a breakout (an escape to the host). It was **root in the container**. Without user namespaces, that is UID 0 on the host kernel too. Only namespaces, removed capabilities (special rights) and seccomp (a filter on system calls) hold it back. This was not a breach. But one kernel bug or one `privileged: true` could make it one. The fix was a non-root chiseled (very small) image and a `securityContext` (see Q3 and [Chapter 1](#k8s-containers)).
 
-On AKS, every node is itself an Azure VM. So you get **both** layers: a hypervisor between CloudCart's nodes and other Azure customers, and a shared kernel between CloudCart's own pods on a node.
+On AKS, every node is itself an Azure VM. So you get **both** layers. A hypervisor separates CloudCart's nodes from other Azure customers. A shared kernel is what CloudCart's own pods have on one node.
 
-> 🔗 **Deep dive:** the gentle version, with the shipping-container analogy, is in [Services: Containers 101](#services-compute/h-containers-101-the-shipping-container-of-software) and [Services Q15](#services-interview-junior/h-q15-containers-vs-virtual-machines-what-s-the-difference). This page goes one level lower.
+> 🔗 **Deep dive:** the gentle version, with the shipping container comparison, is in [Services: Containers 101](#services-compute/h-containers-101-the-shipping-container-of-software) and [Services Q15](#services-interview-junior/h-q15-containers-vs-virtual-machines-what-s-the-difference). This page goes one level deeper.
 
 **What great candidates add:**
-- When the shared kernel isn't enough (untrusted code, multi-tenant build agents), you add a **sandbox**: gVisor, or Kata Containers, which runs each pod in a lightweight VM. AKS offers a Kata-based **Pod Sandboxing** option; check the current docs for its status and supported node OS.
-- Windows containers also share a kernel, the **Windows** one. A Windows container can't run on a Linux node, which is why AKS needs separate Windows node pools.
-- Containers don't make "works on my machine" vanish completely: the **kernel version** and cgroup version still come from the node. A Node.js app that reads cgroup v1 files breaks on a cgroup v2 node.
+- Sometimes the shared kernel is not enough (untrusted code, build agents used by several teams). Then you add a **sandbox** (an extra safety wall): gVisor, or Kata Containers, which runs each pod in a small VM. AKS offers **Pod Sandboxing** based on Kata. Check the current docs for its status and supported node OS.
+- Windows containers also share a kernel, the **Windows** kernel. A Windows container cannot run on a Linux node. So AKS needs separate Windows node pools.
+- Containers do not fully end "works on my machine". The **kernel version** and cgroup version still come from the node. A Node.js app that reads cgroup v1 files breaks on a cgroup v2 node.
 
 **Red flags:**
 - "A container is a lightweight VM."
@@ -138,21 +138,31 @@ On AKS, every node is itself an Azure VM. So you get **both** layers: a hypervis
 
 **Interviewer follow-up:** *It's 3 a.m. and a security scanner reports "container breakout on node 4". What do you check first?*
 
-**Answer:** Whether it's a real escape or "root in the container". I'd run `kubectl get pod <pod> -o jsonpath='{.spec.containers[*].securityContext}'` and `kubectl get pod <pod> -o yaml` to look for `privileged: true`, `hostPID`, `hostNetwork`, `hostPath` mounts and added capabilities such as `SYS_ADMIN`. Any of those turns "root in a container" into "root on the node". Then I'd check Defender for Containers runtime alerts for real escape signals: processes in the host PID namespace, writes to host paths. If it's just UID 0 with default capabilities, it's a P2 hygiene finding, not a breach. If it's privileged with a host mount, I'd cordon the node, keep it for forensics rather than deleting it, and rotate whatever that node's identity could reach.
+**Answer:** First: is it a real escape, or just "root in the container"? I would run `kubectl get pod <pod> -o jsonpath='{.spec.containers[*].securityContext}'` and `kubectl get pod <pod> -o yaml`. I look for `privileged: true`, `hostPID`, `hostNetwork`, `hostPath` mounts and added capabilities such as `SYS_ADMIN`. Any of these turns "root in a container" into "root on the node".
+
+Then I check Defender for Containers runtime alerts for real signs of escape: processes in the host PID namespace, or writes to host paths. If it is only UID 0 with default capabilities, it is a P2 (lower priority) clean-up item, not a breach. If it is privileged with a host mount, I cordon the node (stop new pods going there). I keep it for investigation and do not delete it. I also change any secrets that the node's identity could reach.
 
 **Interviewer follow-up:** *Why does a container start in a second when a VM takes a minute?*
 
-**Answer:** Because nothing boots. Starting a container is `clone()` with new namespace flags, writing some cgroup files, mounting an overlay filesystem and `exec()`-ing the entry point. The kernel is already running. The slow part on AKS is almost always the **image pull**, which is why CloudCart's 1.2 GB images made scale-out take minutes during week 1, and why image size is a scaling concern, not just a storage one.
+**Answer:** Because nothing has to boot. To start a container, Linux calls `clone()` with new namespace flags, writes some cgroup files, mounts an overlay (layered) filesystem and runs the start command with `exec()`. The kernel is already running. On AKS the slow part is almost always the **image pull** (download). That is why CloudCart's 1.2 GB images made scale-out take minutes in week 1. So image size affects scaling, not only storage.
 
 ---
 
 ### Q2. Which Linux features make a container? Explain namespaces and cgroups.
 
-**Short answer:** **Namespaces** control what a process can **see**. Each namespace type gives the process its own private copy of one global resource: PID (process tree), network (interfaces, IPs, routes, ports), mount (filesystem tree), UTS (hostname), IPC, user (UID mapping), cgroup and time. **Control groups (cgroups)**, now cgroup v2 on current AKS node images, control what a process can **use**: CPU weight and quota, memory maximum, PIDs and I/O. Add **capabilities**, **seccomp** and an LSM such as AppArmor or SELinux to limit what it can **do**, and an overlay filesystem for its root, and you have a container.
+**Short answer:** **Namespaces** control what a process can **see**. Each namespace type gives the process its own copy of one shared resource:
+
+- PID (process list);
+- network (interfaces, IPs, routes, ports);
+- mount (file tree);
+- UTS (hostname);
+- IPC (process messaging), user (user ID mapping), cgroup and time.
+
+**Control groups (cgroups)** control what a process can **use**: CPU share and quota, maximum memory, number of processes and disk I/O. Current AKS node images use cgroup v2. Then **capabilities**, **seccomp** and a security module (LSM) such as AppArmor or SELinux limit what it can **do**. Add a layered filesystem for its root folder, and you have a container.
 
 **Full answer:**
 
-The analogy: namespaces are **blinkers** on a horse. The horse is still on the same road, but it only sees its own lane. cgroups are the **reins**: they limit how fast it can go and how much it can eat.
+Compare namespaces to **blinkers** on a horse. The horse is on the same road, but it sees only its own lane. cgroups are the **reins**. They limit how fast it can go and how much it can eat.
 
 ```mermaid
 mindmap
@@ -180,19 +190,19 @@ mindmap
       Overlay upper dir writable
 ```
 
-How Kubernetes maps onto them, for one `basket-api` pod:
+Here is how Kubernetes uses them, for one `basket-api` pod:
 
 | Kubernetes concept | Linux mechanism |
 |---|---|
-| A pod's IP address | A **network namespace** shared by every container in the pod, with a veth pair to the node |
+| A pod's IP address | A **network namespace** shared by every container in the pod, with a veth pair (a virtual network cable) to the node |
 | `localhost` between sidecar and app | The same network namespace |
-| `resources.requests.cpu: 250m` | `cpu.weight` on the container's cgroup: its share when the CPU is contended |
-| `resources.limits.cpu: 500m` | `cpu.max` = `50000 100000`: 50 ms of CPU time per 100 ms period, then throttled |
-| `resources.limits.memory: 512Mi` | `memory.max` = 536870912: over that, the kernel's OOM killer kills a process in the cgroup |
-| `runAsNonRoot`, `capabilities.drop: [ALL]` | The UID the process runs as, and its capability set |
-| `seccompProfile: RuntimeDefault` | A seccomp filter that blocks rarely needed syscalls |
+| `resources.requests.cpu: 250m` | `cpu.weight` on the container's cgroup: its share when the CPU is busy |
+| `resources.limits.cpu: 500m` | `cpu.max` = `50000 100000`: 50 ms of CPU time in each 100 ms period, then throttled (slowed down) |
+| `resources.limits.memory: 512Mi` | `memory.max` = 536870912: above that, the kernel's OOM (out of memory) killer kills a process in the cgroup |
+| `runAsNonRoot`, `capabilities.drop: [ALL]` | The user ID the process runs as, and its set of capabilities |
+| `seccompProfile: RuntimeDefault` | A seccomp filter that blocks system calls that are rarely needed |
 
-You can see it for yourself on a node:
+You can see this yourself on a node:
 
 ```bash
 # Open a debug shell on an AKS node (creates a privileged pod; remove it afterwards)
@@ -207,37 +217,43 @@ cat /proc/$(pgrep -f basket-api | head -1)/cgroup
 cat /sys/fs/cgroup/kubepods.slice/kubepods-burstable.slice/*/cpu.max 2>/dev/null | head
 ```
 
-> **Watch out!** The cgroup path layout above is the systemd driver's shape and varies by node image and QoS class. Treat paths as shape only, and check the current docs for your node image.
+> **Watch out!** The cgroup folder path above is the shape used by the systemd driver. It changes with the node image and QoS class. Treat the paths as a shape only, and check the current docs for your node image.
 
-**CloudCart's week-1 confusion:** an engineer ran `top` inside a container and saw only two processes, then ran it on the node and saw 400. "So the container is a separate machine." No: it's the **PID namespace** hiding the other 398. The same engineer was surprised that `free -m` inside the container showed the node's full 64 GB. `free` reads `/proc/meminfo`, which isn't namespaced. The real limit is in `memory.max`. That's exactly why older runtimes, and older .NET and JVM versions, sized their heaps from the wrong number.
+**CloudCart's week-1 confusion:** an engineer ran `top` inside a container and saw only two processes. Then he ran it on the node and saw 400. "So the container is a separate machine." No. The **PID namespace** hides the other 398. The same engineer was surprised that `free -m` inside the container showed the node's full 64 GB. `free` reads `/proc/meminfo`, and that file is not separated by namespaces. The real limit is in `memory.max`. This is why older runtimes, and older .NET and JVM versions, chose their memory size from the wrong number.
 
 **What great candidates add:**
-- **cgroup v2** is a single unified hierarchy with better memory accounting and pressure stall information (PSI). Current AKS node images use cgroup v2; old runtimes and agents that only read cgroup v1 files break on it.
-- **User namespaces** for pods (`hostUsers: false`) map container root to an unprivileged host UID, which defuses most "root in the container" risk. Check the current docs for its status on your AKS version and node OS.
-- Namespaces are **not** a security boundary on their own. The kernel is shared, so a kernel bug is reachable from every container. That's why seccomp, dropped capabilities and patched node images matter.
+- **cgroup v2** is one single tree. It counts memory better and reports pressure stall information (PSI: time spent waiting for resources). Current AKS node images use cgroup v2. Old runtimes and agents that only read cgroup v1 files break on it.
+- **User namespaces** for pods (`hostUsers: false`) map root in the container to a normal user on the host. This removes most of the "root in the container" risk. Check the current docs for its status on your AKS version and node OS.
+- Namespaces alone are **not** a security wall. The kernel is shared, so every container can reach a kernel bug. That is why seccomp, removed capabilities and patched node images matter.
 
 **Red flags:**
-- Can't name more than "network and PID".
-- Thinks memory limits are enforced by Kubernetes rather than by the kernel.
-- "The container can't see other processes, so it can't affect them." (It can starve them if it has no limits.)
+- Cannot name more than "network and PID".
+- Thinks Kubernetes, not the kernel, enforces memory limits.
+- "The container can't see other processes, so it can't affect them." (Without limits it can take all their resources.)
 
 **Interviewer follow-up:** *A .NET pod has a 512 MiB memory limit, but `free -m` inside it shows 64 GB. Who's lying, and does it matter?*
 
-**Answer:** Nobody's lying: `free` reads `/proc/meminfo`, which shows the node, while the kernel enforces `memory.max` on the cgroup. It matters when a runtime sizes itself from the wrong number. Modern .NET reads the cgroup limit and sets the GC heap hard limit to a percentage of it, which you can tune with `DOTNET_GCHeapHardLimitPercent`. If a runtime or a native library ignores the cgroup and allocates against 64 GB, the kernel kills it at 512 MiB with exit code 137. That 512 MiB wall is the same one Bhaskar's basket service hit at midnight in Q10.
+**Answer:** Nobody is lying. `free` reads `/proc/meminfo`, which shows the node. The kernel enforces `memory.max` on the cgroup. It matters when a runtime sizes itself from the wrong number. Modern .NET reads the cgroup limit. It sets the hard limit of the GC heap (managed memory) to a percentage of it. You can tune this with `DOTNET_GCHeapHardLimitPercent`. A runtime or native library may ignore the cgroup and use memory as if it had 64 GB. Then the kernel kills it at 512 MiB with exit code 137. That is the same 512 MiB limit that Bhaskar's basket service hit at midnight in Q10.
 
 **Interviewer follow-up:** *Two containers in the same pod both bind port 8080. What happens?*
 
-**Answer:** The second one fails with "address already in use", because containers in a pod share **one network namespace**: one IP, one port space. That's also why a sidecar can reach the app on `localhost:8080`. Containers in **different** pods can both use 8080 freely, because each pod has its own network namespace and IP.
+**Answer:** The second one fails with "address already in use". Containers in a pod share **one network namespace**: one IP and one set of ports. That is also why a sidecar (helper container) can reach the app on `localhost:8080`. Containers in **different** pods can both use 8080, because each pod has its own network namespace and IP.
 
 ---
 
 ### Q3. How do image layers work, and why was CloudCart's .NET image 1.2 GB?
 
-**Short answer:** An OCI image is a **manifest** that lists **layers**, each a compressed tar of filesystem changes, identified by its SHA-256 **digest**, plus a config (entry point, env, user). Each `RUN`, `COPY` and `ADD` instruction creates a new layer. At runtime containerd stacks the layers read-only with **overlayfs** and adds a thin writable layer per container. Layers are content-addressed, so nodes cache and share them. CloudCart's image was huge because it shipped the **SDK** instead of the runtime, did `apt-get install` without cleanup, and copied the whole repo before restoring packages, so every change invalidated every layer.
+**Short answer:** An OCI image (the standard container image format) is a **manifest** (a list) plus a config (start command, settings, user). The manifest lists **layers**. Each layer is a compressed file of filesystem changes, named by its SHA-256 **digest** (a content hash). Each `RUN`, `COPY` and `ADD` instruction creates a new layer. When the container runs, containerd stacks the read-only layers with **overlayfs** and adds a thin writable layer. Layers are named by their content, so nodes can cache and share them.
+
+CloudCart's image was huge for three reasons:
+
+- it shipped the **SDK** (build tools) instead of the runtime;
+- it ran `apt-get install` without cleaning up;
+- it copied the whole code repository before restoring packages, so every change rebuilt every layer.
 
 **Full answer:**
 
-The analogy: an image is a stack of **acetate sheets** on an overhead projector. Each sheet adds or covers something. You see the combined picture. Two images that share their bottom sheets only need one copy of those sheets on the node.
+An image is like a stack of clear **plastic sheets** on a projector. Each sheet adds or covers something. You see the combined picture. Two images with the same bottom sheets need only one copy of them on the node.
 
 ```mermaid
 flowchart TB
@@ -252,7 +268,7 @@ flowchart TB
   UP["Writable upper layer<br/>one per container, lost on restart"] --> OV
 ```
 
-**Why the order of layers matters:** a layer's cache is valid only if every layer below it is unchanged. CloudCart's original Dockerfile:
+**Why layer order matters:** a cached layer can be reused only if every layer below it is unchanged. CloudCart's first Dockerfile:
 
 ```dockerfile
 # Week 1: 1.2 GB, hundreds of CVEs, slow to build and slow to pull
@@ -264,7 +280,7 @@ RUN dotnet restore && dotnet publish -c Release -o /app
 ENTRYPOINT ["dotnet", "/app/Basket.Api.dll"]   # runs as root
 ```
 
-The fixed one, a multi-stage build onto a chiseled runtime:
+The fixed one. It builds in several stages and ends on a chiseled runtime:
 
 ```dockerfile
 # Build stage: SDK, never shipped
@@ -289,30 +305,30 @@ ENTRYPOINT ["dotnet", "Basket.Api.dll"]
 | Size | 1.18 GB | About 91 MB (illustrative; measure your own) |
 | Shell and package manager | Yes | No |
 | User | root | Non-root |
-| CVE count | Hundreds | A handful, mostly in the runtime, patched by rebuilding |
+| CVE count (known security flaws) | Hundreds | A few, mostly in the runtime, fixed by rebuilding |
 | Rebuild after a code change | Every layer | Only the last two |
 
-**Tags vs digests:** a tag (`basket-api:1.4.2`) is a movable pointer. A digest (`basket-api@sha256:4bd…`) is the content itself. CloudCart deploys by digest in production, so "what's running" is exact, and signs images so admission can verify them (see [Security: signing and verifying images](#sec-devsecops/h-signing-and-verifying-images)).
+**Tags vs digests:** a tag (`basket-api:1.4.2`) is a name that can be moved to another image. A digest (`basket-api@sha256:4bd…`) is the content itself. In production, CloudCart deploys by digest, so "what is running" is exact. It also signs images, so the cluster can check them before running them (see [Security: signing and verifying images](#sec-devsecops/h-signing-and-verifying-images)).
 
-**Why size is a scaling problem:** when the cluster autoscaler adds a node at 7 p.m. on a sale day, that node has an **empty cache**. Every new pod waits for its layers. At 1.2 GB that took minutes. Smaller images, shared base layers across services and, where available, ACR artifact streaming (check the current docs for status) cut that.
+**Why size is a scaling problem:** at 7 p.m. on a sale day the cluster autoscaler adds a node. That node has an **empty cache**. Every new pod waits for its layers to download. At 1.2 GB this took minutes. Three things reduce it: smaller images, base layers shared across services, and ACR artifact streaming where available (check the current docs for status).
 
 **What great candidates add:**
-- Deleting a file in a later layer **doesn't** shrink the image; the bytes are still in the earlier layer. Clean up in the same `RUN` that created the mess, or use multi-stage builds.
-- `imagePullPolicy: IfNotPresent` with an immutable digest is safe and fast. `Always` with a `latest` tag is slow and non-reproducible.
-- A chiseled image has **no shell**, so `kubectl exec -- sh` fails. You debug with an ephemeral container (Q13). That's a feature, not a bug.
+- Deleting a file in a later layer **does not** make the image smaller. The data is still in the earlier layer. Clean up in the same `RUN` that made the files, or use multi-stage builds.
+- `imagePullPolicy: IfNotPresent` with a digest that never changes is safe and fast. `Always` with a `latest` tag is slow and you cannot repeat the result.
+- A chiseled image has **no shell** (command line), so `kubectl exec -- sh` fails. You debug with an ephemeral (temporary) container (Q13). This is good, not a bug.
 
 **Red flags:**
 - "We use `latest` so we always get the newest."
-- "Layers are just a Docker thing" (they're the OCI image spec, used by containerd on AKS).
-- Running `apt-get upgrade` in the Dockerfile as the patching strategy.
+- "Layers are just a Docker thing." (They are part of the OCI image standard, used by containerd on AKS.)
+- Running `apt-get upgrade` in the Dockerfile as the way to patch.
 
 **Interviewer follow-up:** *At 3 a.m. a deployment rolls out a hotfix, but half the pods still run the old code. The tag is `basket-api:hotfix`. What happened?*
 
-**Answer:** A mutable tag. Nodes that already had `basket-api:hotfix` cached, with `imagePullPolicy: IfNotPresent`, used their old copy; nodes without it pulled the new one. I'd confirm with `kubectl get pods -o jsonpath='{range .items[*]}{.spec.nodeName}{"\t"}{.status.containerStatuses[0].imageID}{"\n"}{end}'`, which shows the **digest** each pod really runs. Fix now: redeploy by digest. Fix forever: immutable tags in ACR (tag locking) and a pipeline that writes digests into the manifests.
+**Answer:** The tag was moved to a new image. Some nodes already had `basket-api:hotfix` cached. With `imagePullPolicy: IfNotPresent` they used the old copy. Other nodes downloaded the new one. I would confirm with `kubectl get pods -o jsonpath='{range .items[*]}{.spec.nodeName}{"\t"}{.status.containerStatuses[0].imageID}{"\n"}{end}'`. It shows the **digest** that each pod really runs. Fix now: deploy again by digest. Fix for good: tags that cannot change in ACR (tag locking), and a pipeline that writes digests into the manifests.
 
 **Interviewer follow-up:** *Scale-out takes four minutes on new nodes but five seconds on warm ones. What do you change?*
 
-**Answer:** Shrink and share. Multi-stage plus chiseled bases, a common base image across services so new nodes pull one shared base layer once, fewer and smaller layers, and ACR in the same region with a private endpoint. I'd also keep a small warm buffer of nodes (an overprovisioning deployment of low-priority placeholder pods) for sale days, so a new pod lands on a node that already exists. The deeper scaling answers are in Tier 2, Q31–Q33.
+**Answer:** Make images smaller and share layers. Use multi-stage builds and chiseled base images. Use one common base image across services, so a new node downloads the shared layer only once. Use fewer and smaller layers. Put ACR in the same region with a private endpoint. For sale days I would also keep a few spare nodes warm. Low-priority placeholder pods hold the space, so a new pod lands on a node that already exists. Tier 2, Q31–Q33 has the deeper scaling answers.
 
 ---
 
@@ -320,11 +336,11 @@ ENTRYPOINT ["dotnet", "Basket.Api.dll"]
 
 ### Q4. Pod vs container: why does Kubernetes schedule pods, not containers?
 
-**Short answer:** A **pod** is the smallest thing Kubernetes schedules: one or more containers that **always land on the same node** and **share a network namespace** (one IP, one port space, `localhost` between them) and can share **volumes**. Kubernetes schedules pods because some processes only make sense together: an app and its proxy sidecar, an app and its log shipper. Most pods hold one app container. Extra containers are **init containers** (run to completion first) or **sidecars**, which have been a native, ordered feature since Kubernetes 1.33.
+**Short answer:** A **pod** is the smallest thing Kubernetes schedules (places on a node). It is one or more containers that **always run on the same node**. They **share a network namespace** (one IP, one set of ports, `localhost` between them) and can share **volumes** (folders). Kubernetes schedules pods because some programs only make sense together, such as an app and its proxy sidecar, or an app and its log sender. Most pods have one app container. Extra containers are **init containers** (they run and finish first) or **sidecars**, which are a built-in, ordered feature since Kubernetes 1.33.
 
 **Full answer:**
 
-The analogy: a container is a **person**; a pod is a **hotel room**. People who share a room share the door number (IP), the bathroom (volumes) and can talk without the phone (`localhost`). The hotel assigns rooms, not people.
+Think of a container as a **person** and a pod as a **hotel room**. People in one room share the room number (IP) and the bathroom (volumes). They can talk without a phone (`localhost`). The hotel gives out rooms, not people.
 
 ```mermaid
 flowchart LR
@@ -343,7 +359,7 @@ flowchart LR
   S --- V
 ```
 
-Under the hood, the kubelet asks containerd to create a **sandbox**: a tiny `pause` process that owns the pod's network namespace. The CNI plugin gives that namespace its IP. Every app container then **joins** the sandbox's namespaces. If the app container crashes and restarts, the IP survives because the sandbox didn't die.
+Inside, the kubelet (the node agent) asks containerd to create a **sandbox**. This is a tiny `pause` process that owns the pod's network namespace. The CNI plugin (network plugin) gives that namespace its IP. Every app container then **joins** the sandbox. If the app container crashes and restarts, the IP stays, because the sandbox is still alive.
 
 **Startup order with native sidecars:**
 
@@ -360,16 +376,22 @@ spec:
       image: crcloudcart.azurecr.io/basket-api@sha256:...
 ```
 
-Before native sidecars, a sidecar was just another container in `containers`, with no ordering. The app could start before its proxy was ready, and on shutdown the proxy could die first and drop the app's last requests. Jobs never finished because the sidecar never exited. Native sidecars fix all three: they start before the app, keep running, and stop after it.
+Before native sidecars, a sidecar was just another container in `containers`, with no order. This caused three problems:
 
-**When to put two containers in one pod:** only when they **must** share a lifecycle, a network namespace or a filesystem, and scale **together**. `basket-api` and `catalog-api` in one pod is wrong: they scale differently, deploy separately and fail separately.
+- the app could start before its proxy was ready;
+- on shutdown, the proxy could stop first and lose the app's last requests;
+- Jobs never finished, because the sidecar never stopped.
 
-> 🔗 **Deep dive:** the sidecar and ambassador patterns themselves are in [Design Patterns: Sidecar](#dp-sidecar-ambassador/h-pattern-sidecar). Pod lifecycle in depth is [Chapter 3](#k8s-pod-lifecycle).
+Native sidecars fix all three. They start before the app, keep running, and stop after it.
+
+**When to put two containers in one pod:** only when they **must** start and stop together, share a network or files, and scale **together**. Putting `basket-api` and `catalog-api` in one pod is wrong. They scale differently, deploy separately and fail separately.
+
+> 🔗 **Deep dive:** the sidecar and ambassador patterns are in [Design Patterns: Sidecar](#dp-sidecar-ambassador/h-pattern-sidecar). The pod lifecycle in detail is in [Chapter 3](#k8s-pod-lifecycle).
 
 **What great candidates add:**
-- A pod is **mortal and replaceable**. Its IP changes on every replacement. Nothing should address a pod directly; use a Service (Q6).
-- Resource requests are summed across a pod's containers for scheduling, so a heavy sidecar on every pod is a real cost at scale.
-- Static pods (on self-managed clusters, the control plane itself) are managed by the kubelet from files, not by the API server. On AKS you don't see the control plane pods at all.
+- A pod **can die and be replaced at any time**. Each replacement gets a new IP. Nothing should call a pod directly. Use a Service (Q6).
+- The scheduler adds up the resource requests of all containers in a pod. So a heavy sidecar on every pod costs a lot at scale.
+- Static pods are run by the kubelet from files, not by the API server. Self-managed clusters run their control plane this way. On AKS you do not see the control plane pods at all.
 
 **Red flags:**
 - "One pod per microservice, with all its dependencies inside it" (the database in the same pod as the API).
@@ -378,17 +400,23 @@ Before native sidecars, a sidecar was just another container in `containers`, wi
 
 **Interviewer follow-up:** *At 3 a.m. a `CronJob` that runs nightly order exports shows "1/2 Running" for six hours. Why, and what's the fix?*
 
-**Answer:** The main container finished, but a **classic sidecar** in `containers` (a log shipper or proxy) never exits, so the pod never completes and the Job never succeeds. On 1.33 and later, move the sidecar into `initContainers` with `restartPolicy: Always`. Kubernetes then stops it once the main container completes. Meanwhile I'd set `activeDeadlineSeconds` on the Job so a stuck run fails loudly instead of holding nodes all night.
+**Answer:** The main container finished. But a **classic sidecar** in `containers` (a log sender or proxy) never stops. So the pod never completes and the Job never succeeds. On 1.33 and later, move the sidecar into `initContainers` with `restartPolicy: Always`. Kubernetes then stops it after the main container finishes. Also set `activeDeadlineSeconds` on the Job. Then a stuck run fails clearly and does not hold nodes all night.
 
 **Interviewer follow-up:** *Why does a pod keep its IP when its container restarts, but lose it when the pod is replaced?*
 
-**Answer:** The IP belongs to the pod sandbox's network namespace, which the `pause` container holds. A container restart (crash, liveness failure) happens inside the same sandbox, so the IP stays. A replacement pod, from a rollout, an eviction or a drain, gets a new sandbox and a new IP from the CNI. Anything that cached the old IP, such as a client with long-lived DNS caching or a hard-coded address, breaks.
+**Answer:** The IP belongs to the pod sandbox's network namespace, which the `pause` container holds. A container restart (crash, failed liveness check) happens inside the same sandbox, so the IP stays. A replacement pod (from a rollout, eviction or drain) gets a new sandbox and a new IP from the CNI. Anything that saved the old IP breaks. Examples: a client that caches DNS for a long time, or an address written into the code.
 
 ---
 
 ### Q5. Deployment vs ReplicaSet vs StatefulSet vs DaemonSet vs Job: when do you use each?
 
-**Short answer:** **Deployment** for stateless, interchangeable pods: it manages **ReplicaSets**, one per version, to do rolling updates and rollbacks. You almost never create a ReplicaSet directly. **StatefulSet** for pods that need a **stable identity**: fixed names (`search-0`, `search-1`), ordered start and stop, and **one PersistentVolumeClaim per replica**. **DaemonSet** for **one pod per node**: log agents, node exporters, CNI and CSI plugins. **Job** for work that **runs to completion**, and **CronJob** for Jobs on a schedule.
+**Short answer:**
+
+- **Deployment:** for stateless pods that can replace each other. It manages **ReplicaSets**, one for each version, to do rolling updates and rollbacks. You almost never create a ReplicaSet yourself.
+- **StatefulSet:** for pods that need a **fixed identity**: fixed names (`search-0`, `search-1`), start and stop in order, and **one PersistentVolumeClaim (disk request) per replica**.
+- **DaemonSet:** **one pod on every node**, for log agents, node metrics exporters, CNI and CSI (storage) plugins.
+- **Job:** work that **runs to the end and stops**.
+- **CronJob:** Jobs on a schedule.
 
 **Full answer:**
 
@@ -405,14 +433,14 @@ flowchart TB
 
 | Controller | Pod names | Storage | Rollout | CloudCart example |
 |---|---|---|---|---|
-| **Deployment** | Random suffix | Shared or none | Rolling, by ReplicaSet swap | `basket-api`, `catalog-api`, `checkout-api` |
-| **ReplicaSet** | Random suffix | Shared or none | None of its own | Created by Deployments, never by hand |
-| **StatefulSet** | Ordinal: `search-0`, `search-1` | One PVC per replica, kept across reschedules | Ordered, one at a time, highest ordinal first | The search index, and the RabbitMQ that should have been Service Bus |
-| **DaemonSet** | One per matching node | Usually `hostPath`, read only | Node by node | Log shipper, node problem detector |
-| **Job** | Random suffix | Scratch | n/a | Nightly price import |
-| **CronJob** | Job per schedule | Scratch | n/a | Hourly abandoned-basket emails |
+| **Deployment** | Random ending | Shared or none | Rolling, by swapping ReplicaSets | `basket-api`, `catalog-api`, `checkout-api` |
+| **ReplicaSet** | Random ending | Shared or none | None of its own | Created by Deployments, never by hand |
+| **StatefulSet** | Numbered: `search-0`, `search-1` | One PVC per replica, kept when rescheduled | In order, one at a time, highest number first | The search index, and the RabbitMQ that should have been Service Bus |
+| **DaemonSet** | One per matching node | Usually `hostPath`, read only | Node by node | Log sender, node problem detector |
+| **Job** | Random ending | Temporary | n/a | Nightly price import |
+| **CronJob** | Job per schedule | Temporary | n/a | Hourly abandoned-basket emails |
 
-**How a Deployment rollout really works:** the Deployment controller hashes the pod template into a `pod-template-hash` label. A new template means a new ReplicaSet. The controller scales the new one up and the old one down, within `maxSurge` and `maxUnavailable`. Old ReplicaSets are kept at zero replicas (up to `revisionHistoryLimit`), which is what `kubectl rollout undo` scales back up.
+**How a Deployment rollout really works:** the Deployment controller turns the pod template into a hash, stored in a `pod-template-hash` label. A new template means a new ReplicaSet. The controller scales the new one up and the old one down, within `maxSurge` (extra pods allowed) and `maxUnavailable` (pods allowed to be down). Old ReplicaSets stay at zero replicas (up to `revisionHistoryLimit`). `kubectl rollout undo` scales one of them back up.
 
 ```mermaid
 sequenceDiagram
@@ -431,30 +459,30 @@ sequenceDiagram
   DC->>RSo: keep at 0 replicas for rollback
 ```
 
-**CloudCart's month-1 mistake:** the nightly `batch` price import ran as a Deployment with a `while true` loop and a sleep. When it crashed half-way, Kubernetes "helpfully" restarted it, and it re-imported the first half. As a **Job** with `backoffLimit: 2` and an idempotent import, a failure is visible, bounded and safe to retry. It also moved to the tainted `batch` node pool, alongside `order-reconcile`, the nightly job whose memory requests helped evict CoreDNS in the month-1 crisis in [Chapter 2](#k8s-control-plane).
+**CloudCart's month-1 mistake:** the nightly `batch` price import ran as a Deployment with a `while true` loop and a sleep. When it crashed half way, Kubernetes restarted it, and it imported the first half again. As a **Job** with `backoffLimit: 2` and an import that is safe to repeat, a failure is visible, limited and safe to retry. The job also moved to the tainted (reserved) `batch` node pool. There it joined `order-reconcile`, the nightly job whose memory requests helped remove CoreDNS in the month-1 crisis in [Chapter 2](#k8s-control-plane).
 
 **What great candidates add:**
-- A StatefulSet gives **stable identity**, not **high availability**. If `search-0`'s node dies, `search-0` is rescheduled with the **same** disk, and an Azure Disk is pinned to one zone. That's the month-6 crisis in [Chapter 7](#k8s-stateful-storage).
-- Deleting a StatefulSet doesn't delete its PVCs by default; `persistentVolumeClaimRetentionPolicy` controls that.
-- DaemonSets ignore the scheduler's normal "is there room?" logic for tolerations they set; a heavy DaemonSet is a tax on **every** node, including the expensive GPU ones.
-- Jobs support **indexed** completions for parallel work over a known set, and `ttlSecondsAfterFinished` to clean up.
+- A StatefulSet gives a **fixed identity**, not **high availability**. If `search-0`'s node dies, `search-0` starts again with the **same** disk, and an Azure Disk is tied to one zone. That is the month-6 crisis in [Chapter 7](#k8s-stateful-storage).
+- Deleting a StatefulSet does not delete its PVCs by default. `persistentVolumeClaimRetentionPolicy` controls that.
+- A DaemonSet sets tolerations (permission to run on reserved nodes), so it goes to nodes that other pods avoid. A heavy DaemonSet costs resources on **every** node, including expensive GPU nodes.
+- Jobs support **indexed** completions for parallel work over a known set of items. `ttlSecondsAfterFinished` cleans them up.
 
 **Red flags:**
 - Running a database as a Deployment with a shared ReadWriteMany volume.
 - Creating ReplicaSets directly.
-- "StatefulSets make my app stateful-safe" (they don't replicate data; your app does).
+- "StatefulSets make my app stateful-safe." (They do not copy data between replicas. Your app must.)
 
 **Interviewer follow-up:** *At 3 a.m. a rollout of `checkout-api` is stuck at "2 of 6 updated replicas". The pager says error rates are normal. What do you do?*
 
-**Answer:** First, don't panic: normal errors mean the old ReplicaSet is still serving. `kubectl rollout status deploy/checkout-api -n checkout` and `kubectl get rs -n checkout` show the split. `kubectl describe pod` on a new pod usually shows why it isn't Ready: failing readiness, `ImagePullBackOff`, or `Pending` for lack of capacity. If it's a bad release, `kubectl rollout undo deploy/checkout-api -n checkout` scales the old ReplicaSet back up. Set `progressDeadlineSeconds` so a stuck rollout reports `ProgressDeadlineExceeded` and the pipeline or GitOps controller can alert, instead of a human finding it at 3 a.m.
+**Answer:** First, stay calm. Normal error rates mean the old ReplicaSet is still serving. `kubectl rollout status deploy/checkout-api -n checkout` and `kubectl get rs -n checkout` show the split. `kubectl describe pod` on a new pod usually shows why it is not Ready: a failing readiness check, `ImagePullBackOff`, or `Pending` because there is no room. If the release is bad, `kubectl rollout undo deploy/checkout-api -n checkout` scales the old ReplicaSet back up. Set `progressDeadlineSeconds`. Then a stuck rollout reports `ProgressDeadlineExceeded`, and the pipeline or GitOps tool can raise an alert. No person has to find it at 3 a.m.
 
 **Interviewer follow-up:** *Why does a StatefulSet replace pods one at a time, highest ordinal first?*
 
-**Answer:** Because stateful systems usually have a leader or a quorum, often at ordinal 0. Updating from the top down keeps `-0` stable longest and never takes two members down at once, so a three-node cluster keeps its quorum. `podManagementPolicy: Parallel` relaxes start ordering when the app doesn't need it, and a `partition` lets you canary a new version on the highest ordinals only.
+**Answer:** Stateful systems often have a leader or a quorum (the majority needed to make decisions), and the leader is often number 0. Updating from the top down keeps `-0` stable for longest. It never takes two members down at once, so a three-node cluster keeps its majority. `podManagementPolicy: Parallel` relaxes the start order when the app does not need it. A `partition` lets you test a new version on the highest numbers only (a canary).
 
 **Interviewer follow-up:** *Can you change a Deployment's `spec.selector` to fix a label typo?*
 
-**Answer:** No, it's immutable in `apps/v1`. Changing it would orphan the existing ReplicaSets. You create a new Deployment with the right selector, shift traffic, then delete the old one, or delete with `--cascade=orphan` and recreate, accepting the risk. That's why selectors deserve review on day one (Q7).
+**Answer:** No. It cannot be changed in `apps/v1`. A change would leave the existing ReplicaSets with no owner. You create a new Deployment with the right selector, move the traffic, then delete the old one. Or you delete with `--cascade=orphan` and create it again, and accept the risk. That is why selectors need a review on day one (Q7).
 
 ---
 
@@ -462,11 +490,19 @@ sequenceDiagram
 
 ### Q6. What are the Service types, and how does traffic actually reach a pod?
 
-**Short answer:** A Service gives a changing set of pods **one stable name and virtual IP**. **ClusterIP** (the default) is reachable only inside the cluster. **NodePort** also opens a port (30000–32767) on every node. **LoadBalancer** also asks the cloud for a load balancer: on AKS, the cloud-controller-manager programs an **Azure Load Balancer**, public or internal. **ExternalName** is just a DNS CNAME to something outside. A **headless** Service (`clusterIP: None`) has no virtual IP; DNS returns the pod IPs directly, which StatefulSets use. The virtual IP isn't a real interface: **kube-proxy** (iptables, IPVS or nftables rules) or **Cilium's eBPF** programs rewrite the destination to a ready pod IP taken from the **EndpointSlices**.
+**Short answer:** A Service gives a changing group of pods **one stable name and virtual IP**. The types are:
+
+- **ClusterIP** (the default): reachable only inside the cluster.
+- **NodePort:** also opens a port (30000–32767) on every node.
+- **LoadBalancer:** also asks the cloud for a load balancer. On AKS, the cloud-controller-manager sets up an **Azure Load Balancer**, public or internal.
+- **ExternalName:** only a DNS CNAME (an alias) to something outside.
+- **Headless** (`clusterIP: None`): no virtual IP. DNS returns the pod IPs directly. StatefulSets use this.
+
+The virtual IP is not a real network interface. **kube-proxy** (iptables, IPVS or nftables rules) or **Cilium's eBPF** programs change the destination to the IP of a ready pod. They take these IPs from the **EndpointSlices** (lists of pod addresses).
 
 **Full answer:**
 
-The analogy: a Service is a **company switchboard number**. Callers dial one number. The switchboard forwards each call to whichever staff member is at their desk today. The staff change; the number doesn't.
+A Service is like a **company's main phone number**. Callers dial one number. The switchboard sends each call to a staff member who is at their desk today. The staff change, but the number does not.
 
 ```mermaid
 flowchart LR
@@ -479,11 +515,11 @@ flowchart LR
 
 | Type | Reachable from | AKS behaviour | CloudCart use |
 |---|---|---|---|
-| **ClusterIP** | Inside the cluster | Virtual IP from the service CIDR | Every internal API: `basket-api`, `catalog-api` |
-| **NodePort** | Any node IP on a high port | Rarely used directly | None; it's a building block |
-| **LoadBalancer** | Public or VNet, through Azure Load Balancer | Cloud-controller-manager creates the frontend and rules; add `service.beta.kubernetes.io/azure-load-balancer-internal: "true"` for an internal one | The Gateway's own data plane Service |
-| **ExternalName** | DNS alias | A CNAME, no proxying, no ports | A legacy payment endpoint during migration |
-| **Headless** | DNS returns pod IPs | Per-pod DNS names for StatefulSets | `search-0.search.catalog.svc.cluster.local` |
+| **ClusterIP** | Inside the cluster | Virtual IP from the service CIDR (address range) | Every internal API: `basket-api`, `catalog-api` |
+| **NodePort** | Any node IP on a high port | Rarely used directly | None; it is a building block |
+| **LoadBalancer** | Public or VNet, through Azure Load Balancer | Cloud-controller-manager creates the frontend and rules; add `service.beta.kubernetes.io/azure-load-balancer-internal: "true"` for an internal one | The Service of the Gateway's own traffic handling |
+| **ExternalName** | DNS alias | A CNAME, no proxying, no ports | An old payment endpoint during a move |
+| **Headless** | DNS returns pod IPs | A DNS name for each pod in a StatefulSet | `search-0.search.catalog.svc.cluster.local` |
 
 ```yaml
 apiVersion: v1
@@ -501,39 +537,58 @@ spec:
       targetPort: http                      # the named containerPort, 8080
 ```
 
-**What "ready" means here:** only pods whose **readiness probe** passes appear as ready endpoints. That's the bridge to Q9: a pod that's alive but not ready gets no Service traffic.
+**What "ready" means here:** only pods that pass their **readiness probe** (health check) count as ready endpoints. This links to Q9: a pod that is alive but not ready gets no Service traffic.
 
-**`externalTrafficPolicy`:** with the default `Cluster`, a LoadBalancer sends traffic to any node, which may forward it to a pod on another node, and the source IP is replaced by SNAT. With `Local`, only nodes that host a ready pod receive traffic, the client IP survives, and there's no extra hop, but traffic can spread unevenly.
+**`externalTrafficPolicy`:** there are two settings.
 
-> 🔗 **Deep dive:** how kube-proxy and eBPF actually rewrite packets is Tier 2, Q20, and [Chapter 4](#k8s-networking). External traffic belongs to Gateway API, Tier 2, Q22.
+- `Cluster` (default): a LoadBalancer sends traffic to any node. That node may pass it to a pod on another node. SNAT (address rewriting) replaces the source IP.
+- `Local`: only nodes with a ready pod get traffic. The client IP is kept and there is no extra hop. But traffic may spread unevenly.
+
+> 🔗 **Deep dive:** how kube-proxy and eBPF really change packets is in Tier 2, Q20, and [Chapter 4](#k8s-networking). Traffic from outside belongs to Gateway API, Tier 2, Q22.
 
 **What great candidates add:**
-- You can't `ping` a ClusterIP and it doesn't show in `ip addr`. It's a destination that rules rewrite, not an interface. "Ping fails, so the Service is broken" is a classic false alarm.
-- Service DNS names are `<service>.<namespace>.svc.cluster.local`. From the same namespace, the short name works.
-- Every `LoadBalancer` Service on AKS consumes a frontend IP and rules on the cluster's Azure Load Balancer. One per microservice is the wrong shape; put a Gateway in front.
+- You cannot `ping` a ClusterIP, and it does not appear in `ip addr`. It is an address that rules rewrite, not an interface. "Ping fails, so the Service is broken" is a common false alarm.
+- Service DNS names are `<service>.<namespace>.svc.cluster.local`. Inside the same namespace, the short name works.
+- Every `LoadBalancer` Service on AKS uses a frontend IP and rules on the cluster's Azure Load Balancer. One for each microservice is the wrong design. Put a Gateway in front.
 
 **Red flags:**
-- Exposing every service as `type: LoadBalancer` with a public IP.
-- "Services load-balance by round robin" (kube-proxy's iptables mode picks randomly; IPVS and eBPF modes differ).
-- Hard-coding pod IPs.
+- Making every service `type: LoadBalancer` with a public IP.
+- "Services load-balance by round robin." (kube-proxy's iptables mode picks at random. IPVS and eBPF modes behave differently.)
+- Writing pod IPs into the code.
 
 **Interviewer follow-up:** *At 3 a.m. `checkout-api` gets "connection refused" calling `basket-api`, but every basket pod is Running. Where do you look?*
 
-**Answer:** At the endpoints, not the pods. `kubectl get endpointslices -n basket -l kubernetes.io/service-name=basket-api` shows which IPs the Service actually targets. Empty means the selector doesn't match the pods' labels, or no pod is Ready. If endpoints exist but are refused, compare the Service's `targetPort` with the port the app really listens on: a container that listens on 8080 behind a `targetPort: 80` gets "connection refused" from a perfectly healthy pod. `kubectl port-forward pod/<pod> 8080` tests the pod directly and splits the problem in two.
+**Answer:** At the endpoints, not the pods. `kubectl get endpointslices -n basket -l kubernetes.io/service-name=basket-api` shows the IPs the Service really uses. If it is empty, the selector (label filter) does not match the pods' labels, or no pod is Ready.
+
+If endpoints exist but refuse the connection, compare the Service's `targetPort` with the port the app really listens on. If the app listens on 8080 but `targetPort: 80`, you get "connection refused" from a healthy pod. `kubectl port-forward pod/<pod> 8080` tests the pod directly and splits the problem in two.
 
 **Interviewer follow-up:** *A new internal LoadBalancer Service has been "Pending" for its external IP for twenty minutes. Why?*
 
-**Answer:** The cloud-controller-manager couldn't create the Azure frontend. `kubectl describe svc` shows its events. Common causes are the cluster identity lacking **Network Contributor** on the subnet, a full subnet, an IP already taken, or a policy that denies public IPs when someone forgot the internal annotation. The fix is in Azure, not in Kubernetes.
+**Answer:** The cloud-controller-manager could not create the Azure frontend. `kubectl describe svc` shows its events. Common causes:
+
+- the cluster identity does not have the **Network Contributor** role on the subnet;
+- the subnet is full;
+- the IP is already taken;
+- someone forgot the internal annotation, and a policy blocks public IPs.
+
+You fix it in Azure, not in Kubernetes.
 
 ---
 
 ### Q7. How do labels and selectors work, and how can one wrong label take a service down?
 
-**Short answer:** **Labels** are key-value pairs on any object. **Selectors** are queries over labels. They're the glue of Kubernetes: a Service finds its pods, a Deployment finds its ReplicaSets and pods, a NetworkPolicy picks its targets, and a PodDisruptionBudget picks what it protects, all by selector. Nothing links by name. So a typo in a label silently disconnects things, and an overly broad selector silently connects things that shouldn't be.
+**Short answer:** **Labels** are key-value tags on any object. **Selectors** are searches over labels. They connect things in Kubernetes. All of these use selectors:
+
+- a Service finds its pods;
+- a Deployment finds its ReplicaSets and pods;
+- a NetworkPolicy picks its targets;
+- a PodDisruptionBudget (PDB) picks what it protects.
+
+Nothing connects by name. So a spelling mistake in a label disconnects things with no error. A selector that is too wide connects things that should not be connected.
 
 **Full answer:**
 
-The analogy: labels are **coloured stickers**, selectors are **"everyone with a blue sticker, come here"**. Peel a sticker off and that person stops getting called, without any error anywhere.
+Labels are **coloured stickers**. A selector says **"everyone with a blue sticker, come here"**. Take a sticker off, and that person is no longer called. No error appears anywhere.
 
 ```mermaid
 flowchart TB
@@ -553,20 +608,20 @@ flowchart TB
   D --> P1
 ```
 
-Two kinds of selector:
+There are two kinds of selector:
 
 | Kind | Example | Used by |
 |---|---|---|
 | Equality-based | `app.kubernetes.io/name=basket-api` | Services, `kubectl -l` |
-| Set-based | `matchExpressions: [{key: tier, operator: In, values: [api, worker]}]` | Deployments, NetworkPolicies, PDBs, affinity |
+| Set-based | `matchExpressions: [{key: tier, operator: In, values: [api, worker]}]` | Deployments, NetworkPolicies, PDBs, affinity (placement rules) |
 
-**Three ways CloudCart got bitten:**
+**Three ways CloudCart got hurt:**
 
-1. **The silent typo.** A refactor of Helm values changed the pod label to `basket-apl`. The Deployment's selector came from the same value, so the pods ran happily. The Service still selected `basket-api`. Endpoints: zero. Every request: 503 from the Gateway. No pod event, no crash. Only the empty EndpointSlice told the story.
-2. **The greedy selector.** A canary Deployment kept the label `app.kubernetes.io/name: basket-api`, so the **stable** Service sent a share of production traffic to the canary pods before anyone had planned it. That's sometimes intentional (a cheap canary) but here it wasn't.
-3. **The orphaned PDB.** A PodDisruptionBudget selected `app: basket`, an old label. It protected nothing, so a node upgrade drained all basket pods at once (Tier 2, Q34).
+1. **The silent spelling mistake.** A change to Helm values renamed the pod label to `basket-apl`. The Deployment's selector came from the same value, so the pods ran well. The Service still looked for `basket-api`. Endpoints: zero. Every request got a 503 from the Gateway. No pod event, no crash. Only the empty EndpointSlice showed the cause.
+2. **The greedy selector.** A canary (test) Deployment kept the label `app.kubernetes.io/name: basket-api`. So the **stable** Service sent some production traffic to the canary pods before anyone had planned it. Sometimes people do this on purpose (a cheap canary), but not here.
+3. **The orphaned PDB.** A PodDisruptionBudget selected `app: basket`, an old label. It protected nothing. So a node upgrade drained all basket pods at once (Tier 2, Q34).
 
-**The quarantine trick:** to debug a misbehaving pod without killing it, **remove its label**. The ReplicaSet sees one pod fewer and creates a replacement; the Service stops sending it traffic; the old pod stays alive for you to inspect.
+**The quarantine trick:** to debug a bad pod without killing it, **remove its label**. The ReplicaSet sees one pod fewer and creates a new one. The Service stops sending traffic to the old pod. The old pod stays alive for you to inspect.
 
 ```bash
 kubectl label pod basket-api-7d9f8-x2kq4 -n basket app.kubernetes.io/name-   # trailing dash removes the label
@@ -574,37 +629,39 @@ kubectl get pods -n basket -L app.kubernetes.io/name                         # s
 ```
 
 **What great candidates add:**
-- Use the **recommended labels** (`app.kubernetes.io/name`, `instance`, `version`, `component`, `part-of`, `managed-by`) consistently; tools and dashboards rely on them.
-- Labels are for **selecting**; **annotations** are for non-identifying metadata such as build URLs and checksums. Don't select on annotations; you can't.
-- A policy engine (Azure Policy for AKS or Kyverno) can **require** labels such as `team` and `cost-centre` so finance and on-call routing work.
+- Use the **recommended labels** (`app.kubernetes.io/name`, `instance`, `version`, `component`, `part-of`, `managed-by`) the same way everywhere. Tools and dashboards need them.
+- Labels are for **selecting**. **Annotations** are for extra notes, such as build URLs and checksums. You cannot select on annotations.
+- A policy engine (Azure Policy for AKS or Kyverno) can **require** labels such as `team` and `cost-centre`. Then finance reports and on-call routing work.
 
 **Red flags:**
-- Using the image tag or version as part of a Deployment's selector (it's immutable, so you can never roll out).
+- Putting the image tag or version in a Deployment's selector. The selector cannot be changed, so you can never roll out.
 - "We link the Service to the Deployment by name."
-- Not knowing that an empty EndpointSlice is the first thing to check for a 503.
+- Not knowing that for a 503, you check for an empty EndpointSlice first.
 
 **Interviewer follow-up:** *At 3 a.m., after a Helm upgrade, the Gateway returns 503 for `/basket`, every pod is Running and Ready, and nothing crashed. What's your first command?*
 
-**Answer:** `kubectl get endpointslices -n basket -l kubernetes.io/service-name=basket-api`. If it's empty, compare `kubectl get svc basket-api -n basket -o jsonpath='{.spec.selector}'` with `kubectl get pods -n basket --show-labels`. A label rename in the chart is the usual cause. The fastest safe fix is to patch the **Service** selector to match the running pods, because Service selectors are mutable and pods aren't restarted. Then fix the chart and add a CI check that renders the chart and verifies every Service selects at least one pod template.
+**Answer:** `kubectl get endpointslices -n basket -l kubernetes.io/service-name=basket-api`. If it is empty, compare `kubectl get svc basket-api -n basket -o jsonpath='{.spec.selector}'` with `kubectl get pods -n basket --show-labels`. A renamed label in the chart is the usual cause. The fastest safe fix is to patch the **Service** selector to match the running pods. A Service selector can be changed, and no pod restarts. Then fix the chart. Also add a CI check that renders the chart and confirms that every Service selects at least one pod template.
 
 **Interviewer follow-up:** *Why isn't the Deployment's selector simply generated from its pod template?*
 
-**Answer:** Because the selector defines **ownership**, and it has to stay stable across template changes. If it changed with the template, every rollout would orphan the previous ReplicaSet. Kubernetes makes you state it explicitly, checks it matches the template, and then makes it immutable.
+**Answer:** Because the selector defines **ownership**. It must stay the same when the template changes. If it changed with the template, every rollout would leave the old ReplicaSet with no owner. So Kubernetes makes you write it yourself, checks that it matches the template, and then does not let you change it.
 
 ---
 
 ### Q8. What are Kubernetes namespaces for, and what don't they isolate?
 
-**Short answer:** A Kubernetes **namespace** is a **scope for names and policy** inside one cluster. It lets two teams both have a `config` ConfigMap, and it's where you attach **RBAC** bindings, **ResourceQuotas**, **LimitRanges**, **NetworkPolicies** and **Pod Security Admission** labels. It is **not** a security boundary by itself: pods in different namespaces share nodes, kernels and, by default, a flat network where every pod can reach every other pod. Nodes, PersistentVolumes, StorageClasses, CRDs and ClusterRoles aren't namespaced at all. And it's unrelated to Linux namespaces (Q2), despite the name.
+**Short answer:** A Kubernetes **namespace** is a **named area for names and rules** inside one cluster. Two teams can each have a ConfigMap called `config`. You also attach these to a namespace: **RBAC** permissions, **ResourceQuotas**, **LimitRanges**, **NetworkPolicies** and **Pod Security Admission** labels.
+
+A namespace alone is **not** a security wall. Pods in different namespaces share nodes and kernels. By default, every pod can reach every other pod over the network. Nodes, PersistentVolumes, StorageClasses, CRDs and ClusterRoles do not belong to any namespace. And despite the name, this has nothing to do with Linux namespaces (Q2).
 
 **Full answer:**
 
-The analogy: namespaces are **departments in one office building**. Each department has its own filing cabinet labels, its own budget and its own door-access list. But they share the lifts, the electricity and the air conditioning, and until you lock the doors, anyone can walk into anyone's office.
+Namespaces are like **departments in one office building**. Each department has its own cabinet labels, its own budget and its own door list. But they share the lifts, the electricity and the air conditioning. Until you lock the doors, anyone can walk into any office.
 
 | Attach to a namespace | What it gives you | CloudCart |
 |---|---|---|
 | RoleBinding | Who can do what, in this namespace only | The basket squad edits `basket`, reads `catalog` |
-| ResourceQuota | Caps on total CPU, memory, pods, Services, PVCs | `loyalty` can't eat the cluster during experiments |
+| ResourceQuota | Limits on total CPU, memory, pods, Services, PVCs | `loyalty` cannot use up the cluster during experiments |
 | LimitRange | Default and maximum requests and limits per container | No more pods without memory limits (Q10) |
 | NetworkPolicy | Who may talk to whom | `checkout` only accepts traffic from the Gateway and `basket` |
 | PSA label | Which pod security level is enforced | `restricted` for app namespaces, `privileged` only for `platform` agents |
@@ -652,14 +709,14 @@ spec:
     pods: "200"
 ```
 
-**CloudCart's week-1 state:** the pilot cluster's namespaces were folders, not boundaries. Every developer had cluster-admin, so "namespace" wouldn't have helped anyway. By month 7, Shekhar's pen test (Tier 2, Q28–Q30) proved the point: namespaces only became a boundary once RBAC, network policies and PSA were attached to them.
+**CloudCart's week-1 state:** in the first test cluster, namespaces were only folders, not walls. Every developer was cluster-admin (full rights), so namespaces would not have helped anyway. By month 7, Shekhar's security test (Tier 2, Q28–Q30) proved the point. Namespaces became walls only after RBAC, network policies and PSA were added to them.
 
-**Namespace vs cluster per team:** namespaces are **soft multi-tenancy**, fine for CloudCart's own squads, who trust each other and share an on-call. For hostile tenants, or for different compliance scopes such as card data, use **separate node pools** at least, and often separate clusters.
+**Namespace vs cluster per team:** namespaces give **soft multi-tenancy** (light separation of users of one cluster). That is fine for CloudCart's own squads, who trust each other and share on-call. For users you cannot trust, or for separate compliance areas such as card data, use at least **separate node pools**, and often separate clusters.
 
 **What great candidates add:**
-- Deleting a namespace deletes **everything** in it. Protect production namespaces with RBAC that denies `delete` on namespaces, and with GitOps that recreates them.
-- A namespace stuck in `Terminating` is almost always a **finalizer** on an object inside it, or an unavailable aggregated API.
-- `kube-system` is not a dumping ground for your own tools; AKS manages it, and upgrades may overwrite what's there.
+- Deleting a namespace deletes **everything** in it. Protect production namespaces with RBAC that blocks `delete` on namespaces, and with GitOps that creates them again.
+- A namespace stuck in `Terminating` almost always has a **finalizer** (a clean-up step that must run first) on an object inside it, or an aggregated API (an add-on API) that is not available.
+- Do not put your own tools in `kube-system`. AKS manages it, and upgrades may overwrite what is there.
 
 **Red flags:**
 - "Namespaces isolate network traffic."
@@ -668,11 +725,15 @@ spec:
 
 **Interviewer follow-up:** *At 3 a.m. the `loyalty` team's load test pushes `checkout-api` latency up, in a different namespace. How, if namespaces separate them?*
 
-**Answer:** They share **nodes**. If loyalty pods have no limits, or high limits over low requests, they compete for CPU and memory on the same nodes as checkout. Namespaces don't partition nodes. The fixes, in order: a ResourceQuota and LimitRange on `loyalty`; requests that reflect real use so the scheduler spreads load; and for hard separation, a dedicated node pool with taints and tolerations so checkout never shares a node with experiments.
+**Answer:** They share **nodes**. Loyalty pods may have no limits, or high limits with low requests. Then they compete with checkout for CPU and memory on the same nodes. Namespaces do not split nodes. Fixes, in this order:
+
+1. A ResourceQuota and LimitRange on `loyalty`.
+2. Requests that match real use, so the scheduler spreads the load.
+3. For strict separation, a separate node pool with taints and tolerations. Then checkout never shares a node with experiments.
 
 **Interviewer follow-up:** *A namespace has been `Terminating` for an hour. What do you do?*
 
-**Answer:** `kubectl get namespace loyalty -o yaml` shows the conditions, which name what's blocking. Then `kubectl api-resources --verbs=list --namespaced -o name | xargs -n1 kubectl get -n loyalty --ignore-not-found` finds leftover objects. Usually a custom resource whose controller was uninstalled first, so its finalizer can never run. Reinstall the controller or, knowing the cleanup it skips, remove the finalizer from that object. Never blindly strip the namespace's own finalizer; you'll leave orphaned cloud resources such as load balancer rules or disks.
+**Answer:** `kubectl get namespace loyalty -o yaml` shows the conditions, which name what is blocking. Then `kubectl api-resources --verbs=list --namespaced -o name | xargs -n1 kubectl get -n loyalty --ignore-not-found` finds the objects that are left. Often it is a custom resource whose controller was uninstalled first, so its finalizer can never run. Install the controller again. Or, if you know what clean-up it will skip, remove the finalizer from that object. Never just remove the namespace's own finalizer without checking. You will leave cloud resources behind, such as load balancer rules or disks.
 
 ---
 
@@ -680,11 +741,17 @@ spec:
 
 ### Q9. Explain startup, readiness and liveness probes. Why did CloudCart's liveness probe restart every pod?
 
-**Short answer:** **Startup** probe: "has it finished starting?" Until it passes, the other two probes are paused, so slow starters aren't killed while warming up. **Readiness** probe: "should it get traffic **right now**?" Failing removes the pod from Service endpoints; nothing restarts. **Liveness** probe: "is the process **stuck** beyond self-repair?" Failing makes the kubelet **restart the container**. CloudCart's liveness probe called the database, so a 20-second database failover failed every liveness probe at once, and the kubelet restarted every pod in the fleet: a self-inflicted outage on top of a small one. Liveness must check only the process itself.
+**Short answer:** A probe is a health check that the kubelet runs.
+
+- **Startup** probe: "has it finished starting?" Until it passes, the other two probes wait. So slow starters are not killed while they warm up.
+- **Readiness** probe: "should it get traffic **right now**?" If it fails, the pod is removed from the Service endpoints. Nothing restarts.
+- **Liveness** probe: "is the process **stuck** and unable to fix itself?" If it fails, the kubelet **restarts the container**.
+
+CloudCart's liveness probe called the database. So a 20-second database failover failed every liveness probe at once, and the kubelet restarted every pod. This caused their own large outage on top of a small one. Liveness must check only the process itself.
 
 **Full answer:**
 
-The analogy: three doctors. The **startup** doctor waits for the patient to wake from anaesthetic. The **readiness** doctor decides whether the patient can see visitors today. The **liveness** doctor decides whether to **resuscitate**. You don't resuscitate a patient because the hospital's lift is broken.
+Think of three doctors. The **startup** doctor waits for the patient to wake up after surgery. The **readiness** doctor decides whether the patient can have visitors today. The **liveness** doctor decides whether to **restart the patient's heart**. You do not do that just because the hospital's lift is broken.
 
 ```mermaid
 stateDiagram-v2
@@ -701,11 +768,11 @@ stateDiagram-v2
 
 | Probe | Question | On failure | Should check |
 |---|---|---|---|
-| **Startup** | Finished starting? | Restart, after its own budget | Same endpoint as liveness, with a generous budget |
-| **Readiness** | Take traffic now? | Removed from endpoints | Local readiness: warmed up, not shutting down, not overloaded. Optionally critical dependencies, with care |
-| **Liveness** | Hopelessly stuck? | Container restarted | **Only** the process: event loop responsive, no deadlock. **Never** downstream dependencies |
+| **Startup** | Finished starting? | Restart, after its own time budget | Same endpoint as liveness, with a generous budget |
+| **Readiness** | Take traffic now? | Removed from endpoints | Local readiness: warmed up, not shutting down, not overloaded. Optionally key dependencies, with care |
+| **Liveness** | Stuck with no hope? | Container restarted | **Only** the process: event loop responds, no deadlock. **Never** outside dependencies |
 
-**CloudCart's month-2 crisis:** every service's `/health` endpoint checked SQL and Redis, and the shared template pointed the **liveness** probe at it. A 20-second Azure SQL failover made every liveness probe fail three times. The kubelet restarted every pod of every service that touched SQL, across seven namespaces. Restarted pods hit the database with connection storms and cold caches, failed again and went into `CrashLoopBackOff` with growing back-off delays. The database recovered in 20 seconds; the platform took 23 minutes.
+**CloudCart's month-2 crisis:** every service's `/health` endpoint checked SQL and Redis. The shared template pointed the **liveness** probe at it. A 20-second Azure SQL failover made every liveness probe fail three times. The kubelet restarted every pod of every service that used SQL, in seven namespaces. The restarted pods all connected to the database at once, with empty caches. They failed again and went into `CrashLoopBackOff` (repeated restarts) with longer and longer waits. The database recovered in 20 seconds. The platform took 23 minutes.
 
 The fix, in ASP.NET Core and YAML:
 
@@ -739,37 +806,42 @@ containers:
       timeoutSeconds: 2
 ```
 
-**Should readiness check the database?** It's a judgement call. If **every** pod depends on the same database, failing readiness on all of them empties the endpoints and turns "slow" into "503 everywhere", which may be worse than serving degraded responses. CloudCart's rule: readiness checks **local** readiness plus dependencies the pod **alone** might lose (its own connection pool), and the app degrades gracefully when shared dependencies fail.
+**Should readiness check the database?** It depends. **Every** pod may use the same database. If readiness fails on all of them, there are no endpoints left. Then "slow" becomes "503 everywhere", which may be worse than giving reduced answers. CloudCart's rule has two parts. Readiness checks **local** readiness, plus dependencies that one pod **alone** might lose (its own connection pool). When a shared dependency fails, the app keeps working with fewer features.
 
-> 🔗 **Deep dive:** the pattern itself is [Design Patterns: Health Endpoint Monitoring](#dp-ops-security/h-pattern-health-endpoint-monitoring) and [Design Patterns Q17](#dp-interview-junior/h-q17-what-is-health-endpoint-monitoring-and-what-s-the-difference-between-liveness-and-readiness). The famous "502s during every rollout although readiness passes" race is a Tier 3 question in [Tier 3](#k8s-interview-tier3).
+> 🔗 **Deep dive:** the pattern is [Design Patterns: Health Endpoint Monitoring](#dp-ops-security/h-pattern-health-endpoint-monitoring) and [Design Patterns Q17](#dp-interview-junior/h-q17-what-is-health-endpoint-monitoring-and-what-s-the-difference-between-liveness-and-readiness). There is a well-known problem: "502s during every rollout although readiness passes". It is a question in [Tier 3](#k8s-interview-tier3).
 
 **What great candidates add:**
-- Readiness also matters at **shutdown**: on SIGTERM, flip readiness to failing and keep serving for a few seconds, because endpoint removal is asynchronous (see [System Design: graceful shutdown](#sd-scaling/h-graceful-shutdown-leaving-without-slamming-the-door)).
-- Probe timeouts under CPU throttling (Q10) cause false liveness failures. A 1-second timeout on a throttled pod is a restart generator.
-- Many services don't need a liveness probe at all. If the process crashes, the kubelet restarts it anyway. Liveness is for **hangs**.
+- Readiness also matters at **shutdown**. On SIGTERM (the stop signal), make readiness fail and keep serving for a few seconds. Removing the endpoint takes a moment (see [System Design: graceful shutdown](#sd-scaling/h-graceful-shutdown-leaving-without-slamming-the-door)).
+- When CPU is throttled (Q10), probes can time out and liveness fails wrongly. A 1-second timeout on a throttled pod causes many restarts.
+- Many services do not need a liveness probe at all. If the process crashes, the kubelet restarts it anyway. Liveness is for **hangs** (frozen processes).
 
 **Red flags:**
 - The same endpoint for liveness and readiness, and it checks the database.
-- No startup probe on a slow-starting .NET service, with `initialDelaySeconds: 120` as the workaround.
-- "Liveness probes make the app self-healing" with no mention of restart storms.
+- No startup probe on a slow-starting .NET service, with `initialDelaySeconds: 120` used instead.
+- "Liveness probes make the app self-healing", with no word about restart storms.
 
 **Interviewer follow-up:** *At 3 a.m. every pod in three namespaces is in `CrashLoopBackOff`, and the database had a failover ten minutes ago. What do you do in the next five minutes?*
 
-**Answer:** Stop the restart storm before fixing anything else. Check `kubectl describe pod` for "Liveness probe failed" in the events: that confirms the probes are the killer, not the code. The quickest relief is to patch out or relax the liveness probes on the worst services (`kubectl patch deploy` with a higher `failureThreshold`, or remove `livenessProbe`), so pods stop restarting and warm up. Then watch database connections, because restarting pods reconnect all at once. Afterwards: separate live and ready endpoints, and add a policy check that fails CI when a liveness probe path matches a dependency check.
+**Answer:** Stop the restarts before you fix anything else. Check `kubectl describe pod` for "Liveness probe failed" in the events. That confirms that the probes, not the code, are killing the pods. The fastest relief is to loosen or remove the liveness probes on the worst services (`kubectl patch deploy` with a higher `failureThreshold`, or remove `livenessProbe`). Then the pods stop restarting and warm up. Then watch database connections, because restarted pods all reconnect at once. Later: make separate live and ready endpoints. Add a policy check that fails CI when a liveness probe path is the same as a dependency check.
 
 **Interviewer follow-up:** *A Node.js service passes liveness, but users get timeouts. How can that be?*
 
-**Answer:** The liveness endpoint is answered by the same event loop, but only between long blocking tasks, so it squeezes in within the probe timeout while real requests queue. Or the liveness endpoint returns a static 200 from a different thread. Liveness proves the process can answer **that** endpoint, nothing more. Measure event-loop lag and add it to readiness, so an overloaded pod sheds traffic before it times out.
+**Answer:** The same event loop (the single main thread) answers the liveness endpoint. It gets a turn between long blocking tasks, inside the probe timeout, while real requests wait in line. Or the liveness endpoint returns a fixed 200 from a different thread. Liveness only proves that the process can answer **that** endpoint. Measure event-loop delay and add it to readiness. Then an overloaded pod stops taking traffic before requests time out.
 
 ---
 
 ### Q10. Requests vs limits: what does each one actually do?
 
-**Short answer:** A **request** is a **reservation** used by the **scheduler**: a pod only lands on a node with enough unreserved capacity, and at runtime the CPU request sets the container's **share** of CPU under contention (`cpu.weight`). A **limit** is a **ceiling** enforced by the **kernel**: over the CPU limit, the container is **throttled** (CFS quota, `cpu.max`); over the memory limit, it's **killed** by the OOM killer (`OOMKilled`, exit code 137). CPU is compressible, memory isn't. CloudCart's rule after month 2: always set memory request and limit, set CPU requests from real usage, and **don't** set CPU limits on latency-sensitive APIs.
+**Short answer:** A **request** is a **reservation** that the **scheduler** uses. A pod only goes to a node with enough free, unreserved capacity. While it runs, the CPU request sets the container's **share** of CPU when CPU is busy (`cpu.weight`). A **limit** is a **maximum** that the **kernel** enforces:
+
+- over the CPU limit, the container is **throttled** (slowed down: CFS quota, `cpu.max`);
+- over the memory limit, it is **killed** by the OOM killer (`OOMKilled`, exit code 137).
+
+CPU can be slowed down, but memory cannot. CloudCart's rule after month 2: always set a memory request and limit, set CPU requests from real use, and **do not** set CPU limits on APIs where speed matters.
 
 **Full answer:**
 
-The analogy: a **request** is the table you **book** at a restaurant: it guarantees you a seat. A **limit** is the **bill cap** on your card. Go over the CPU cap and the waiter makes you wait between courses (throttling). Go over the memory cap and you're thrown out (OOM kill).
+A **request** is the table you **book** at a restaurant. It guarantees you a seat. A **limit** is a **spending cap** on your card. Go over the CPU cap, and the waiter makes you wait between courses (throttling). Go over the memory cap, and you are thrown out (OOM kill).
 
 ```mermaid
 flowchart LR
@@ -783,9 +855,9 @@ flowchart LR
   end
 ```
 
-**Bhaskar's midnight `OOMKilled`, month 2:** the shared service template gave every container a **128 MiB memory request and a 512 MiB limit**, whatever it did. Nobody had measured `basket-api`, which ran at about 420 MiB on a normal day. At midnight a job published the next day's promotions, and the service reloaded them into an in-memory cache with no size limit, which had grown from 40,000 to 310,000 rules since the loyalty campaign went live. The pod crossed 512 MiB, and the kernel killed it inside its cgroup with exit code 137. Bhaskar was paged for a service he hadn't changed in weeks. The defaults allowed it: a template limit nobody had measured, and no memory alert. After the fix, the pod had a 1 GiB request and limit, the cache got a size cap, and `.NET`'s GC respected the container limit.
+**Bhaskar's midnight `OOMKilled`, month 2:** the shared service template gave every container a **128 MiB memory request and a 512 MiB limit**, whatever it did. Nobody had measured `basket-api`. On a normal day it used about 420 MiB. At midnight a job published the next day's promotions. The service loaded them into a memory cache with no size limit. Since the loyalty campaign started, the cache had grown from 40,000 to 310,000 rules. The pod went over 512 MiB, and the kernel killed it inside its cgroup with exit code 137. Bhaskar was paged for a service he had not changed in weeks. The defaults allowed it: a template limit that nobody had measured, and no memory alert. After the fix, the pod had a 1 GiB request and limit, the cache had a size limit, and `.NET`'s GC respected the container limit.
 
-**CPU limits and p99 latency:** with a CPU limit of 500m, the container gets 50 ms of CPU per 100 ms period. A burst of work on several threads can use the 50 ms in about 6 ms of wall time, then the container is **frozen for about 94 ms**. Average CPU looks like 30%; p99 latency reaches 850 ms against a 200 ms target. CloudCart saw exactly this on `checkout-api`.
+**CPU limits and p99 latency:** (p99 latency is the time that 99 out of 100 requests beat.) With a CPU limit of 500m, the container gets 50 ms of CPU in each 100 ms period. Work on several threads at once can use the 50 ms in about 6 ms of real time. Then the container is **frozen for about 94 ms**. Average CPU looks like 30%. But p99 latency reaches 850 ms, against a target of 200 ms. CloudCart saw exactly this on `checkout-api`.
 
 ```bash
 # Throttling evidence, from the container's cgroup (cgroup v2)
@@ -799,9 +871,9 @@ CloudCart's resource policy:
 
 | Resource | Request | Limit | Why |
 |---|---|---|---|
-| Memory | Measured working set plus headroom | **Equal to the request** | Predictable; an OOM kill is local to the leaky pod, not a node-wide event |
-| CPU, latency-sensitive APIs | p95 usage | **None** | No throttling; requests still guarantee a fair share |
-| CPU, batch and workers | Typical usage | Set | Protects neighbours from a runaway loop |
+| Memory | Measured use plus some extra | **Equal to the request** | Easy to predict. An OOM kill stays on the leaking pod and does not affect the whole node |
+| CPU, APIs where speed matters | p95 usage | **None** | No throttling. Requests still guarantee a fair share |
+| CPU, batch and workers | Typical usage | Set | Protects neighbours from a loop that runs without stopping |
 
 ```yaml
 resources:
@@ -812,12 +884,12 @@ resources:
     memory: 1Gi          # no cpu limit on this API, by policy
 ```
 
-**In-place resize:** since Kubernetes 1.35 (GA), you can change a running pod's CPU and memory without recreating it, using the `resize` subresource. It's useful for VPA-style tuning (Tier 2, Q31). Memory decreases are trickier than increases; check the current docs for the resize policy fields.
+**In-place resize:** since Kubernetes 1.35 (GA, generally available), you can change a running pod's CPU and memory without recreating it, with the `resize` subresource. This is useful for VPA-style tuning (Tier 2, Q31). Lowering memory is harder than raising it. Check the current docs for the resize policy fields.
 
 **What great candidates add:**
-- **Node allocatable** is less than the VM size: AKS reserves CPU and memory for the kubelet, the OS and the eviction threshold. Size requests against allocatable, not the SKU sheet; check the current AKS docs for the reservation formula.
-- A LimitRange in each namespace sets **defaults** so a missing `resources` block doesn't create BestEffort pods.
-- Requests far above usage waste money; requests far below usage cause noisy neighbours and evictions. Right-size from metrics, not guesses.
+- **Node allocatable** (what pods can use) is less than the VM size. AKS keeps some CPU and memory for the kubelet, the operating system and the eviction limit. Size requests against allocatable, not against the VM spec sheet. Check the current AKS docs for the reservation formula.
+- A LimitRange in each namespace sets **defaults**. Then a missing `resources` block does not create BestEffort pods.
+- Requests far above real use waste money. Requests far below real use cause noisy neighbours and evictions. Set sizes from metrics, not guesses.
 
 **Red flags:**
 - "Limits guarantee resources."
@@ -826,26 +898,32 @@ resources:
 
 **Interviewer follow-up:** *At 3 a.m. `basket-api` is `OOMKilled` every 40 minutes, always exit 137. Raise the limit and go back to bed?*
 
-**Answer:** Raise it, yes, to stop the pain tonight, but note **when** it dies. A steady climb to the limit every 40 minutes is a **leak** or an unbounded cache: raising the limit only stretches the interval. A sudden spike is a big request or a batch. I'd grab `kubectl top pod` trends and the container memory metric from the monitoring stack, and in the morning take a memory dump from a pod near the limit (with `dotnet-dump` from a debug container). Then check whether the runtime actually respects the cgroup limit, and cap caches by size, not count.
+**Answer:** Yes, raise it to stop the problem tonight. But note **when** it dies. A steady climb to the limit every 40 minutes means a **leak** or a cache with no limit. A higher limit only makes the gap longer. A sudden jump means one big request or batch. I would look at `kubectl top pod` trends and the container memory metric in the monitoring tools. In the morning I take a memory dump from a pod near the limit (with `dotnet-dump` from a debug container). Then I check that the runtime really respects the cgroup limit, and limit caches by size, not by count.
 
 **Interviewer follow-up:** *Pods are Pending with "Insufficient cpu", but `kubectl top nodes` shows nodes at 20% CPU. Explain.*
 
-**Answer:** The scheduler places pods by **requests**, not usage. The nodes are fully **reserved** but mostly idle: requests are inflated far above real use. The short-term fix is the cluster autoscaler or NAP adding nodes. The real fix is right-sizing requests from usage data, with VPA in recommendation mode (Tier 2, Q31), which can halve the node count.
+**Answer:** The scheduler places pods by **requests**, not by real use. The nodes are fully **reserved** but mostly idle, because requests are much higher than real use. The short-term fix is the cluster autoscaler or NAP adding nodes. The real fix is to set requests from usage data. VPA (Vertical Pod Autoscaler) in recommendation mode (Tier 2, Q31) helps, and can halve the number of nodes.
 
 ---
 
 ### Q11. What are the QoS classes, and who gets evicted or OOM-killed first?
 
-**Short answer:** Kubernetes derives a **QoS class** from requests and limits. **Guaranteed**: every container has CPU and memory requests **equal** to limits. **Burstable**: at least one request or limit set, but not Guaranteed. **BestEffort**: nothing set at all. Under node memory pressure, the **kubelet evicts** pods whose usage exceeds their requests first, ranked by priority and by how far over their request they are, so BestEffort pods go first. If the kernel's OOM killer acts before the kubelet, it uses `oom_score_adj`, which the kubelet sets from QoS: BestEffort highest, Guaranteed lowest.
+**Short answer:** Kubernetes works out a **QoS** (quality of service) **class** from requests and limits.
+
+- **Guaranteed:** every container has CPU and memory requests **equal** to limits.
+- **Burstable:** at least one request or limit is set, but it is not Guaranteed.
+- **BestEffort:** nothing is set.
+
+When a node runs low on memory, the **kubelet evicts** (removes) pods that use more than they requested first. It ranks them by priority and by how far over their request they are. So BestEffort pods go first. The kernel's OOM killer may act before the kubelet. It then uses `oom_score_adj`, a score that the kubelet sets from the QoS class. BestEffort gets the highest score and Guaranteed the lowest.
 
 **Full answer:**
 
-The analogy: an overbooked flight. **Guaranteed** passengers have confirmed seats. **Burstable** passengers have a seat but brought extra bags. **BestEffort** are on standby. When the plane is too heavy, standby leaves first, then whoever brought the most extra luggage.
+Think of a flight with too many people. **Guaranteed** passengers have confirmed seats. **Burstable** passengers have a seat but brought extra bags. **BestEffort** passengers are waiting for a spare seat. When the plane is too heavy, the waiting passengers leave first, then those with the most extra luggage.
 
 | QoS class | Rule | `oom_score_adj` | Eviction order under memory pressure |
 |---|---|---|---|
 | **Guaranteed** | Every container: requests = limits for CPU **and** memory | Lowest, -997 | Last |
-| **Burstable** | Some requests or limits, not Guaranteed | Between, scaled by request size | Middle, those most over their request first |
+| **Burstable** | Some requests or limits, not Guaranteed | In between, scaled by request size | Middle, those furthest over their request first |
 | **BestEffort** | No requests or limits anywhere | Highest, 1000 | First |
 
 ```mermaid
@@ -858,11 +936,11 @@ flowchart TB
   P -.->|"if the kernel runs out first"| O["Kernel OOM killer<br/>highest oom_score_adj dies"]
 ```
 
-**CloudCart's month-1 CoreDNS eviction:** one node pool ran everything. The nightly `order-reconcile` job started 40 pods, each requesting 1.5 GiB, so the nodes' memory was almost fully requested. Its DNS lookups then pushed CoreDNS past its own small memory request, and the nodes came under memory pressure. The kubelet evicts pods that use more than they requested first, so both CoreDNS pods went, and their replacements stayed `Pending` with no room. With DNS down for nine minutes, checkout couldn't reach the payment provider. The fixes:
+**CloudCart's month-1 CoreDNS eviction:** one node pool ran everything. The nightly `order-reconcile` job started 40 pods, each asking for 1.5 GiB. So almost all node memory was reserved. Their DNS lookups then pushed CoreDNS (the cluster's DNS service) above its own small memory request, and the nodes ran low on memory. The kubelet evicts pods that use more than they requested first. So both CoreDNS pods were removed, and the new ones stayed `Pending` with no room. DNS was down for nine minutes, and checkout could not reach the payment provider. The fixes:
 
-- a dedicated **`system` node pool** with the `CriticalAddonsOnly=true:NoSchedule` taint, so only system pods land there;
+- a separate **`system` node pool** with the `CriticalAddonsOnly=true:NoSchedule` taint, so only system pods run there;
 - the batch work on a tainted **`batch`** pool, with requests and limits;
-- **PriorityClasses**: system components already use `system-cluster-critical` and `system-node-critical`; CloudCart added `cloudcart-critical` for checkout and a low class for batch.
+- **PriorityClasses**: system parts already use `system-cluster-critical` and `system-node-critical`. CloudCart added `cloudcart-critical` for checkout and a low class for batch.
 
 ```yaml
 apiVersion: scheduling.k8s.io/v1
@@ -874,25 +952,25 @@ preemptionPolicy: Never        # batch never evicts others to get scheduled
 description: Nightly batch work; first to go under pressure.
 ```
 
-**Eviction vs OOM kill:** an **eviction** is the kubelet acting **before** the node runs out: the pod is stopped gracefully, marked `Evicted` and recreated by its controller elsewhere. An **OOM kill** is the kernel acting **after**: a process dies immediately with SIGKILL, exit 137, and the container restarts in place. The first is a node problem; the second is usually a container exceeding its own limit.
+**Eviction vs OOM kill:** an **eviction** is the kubelet acting **before** the node runs out. The pod is stopped cleanly, marked `Evicted` and created again elsewhere by its controller. An **OOM kill** is the kernel acting **after**. A process dies at once with SIGKILL, exit 137, and the container restarts in the same place. The first is a node problem. The second is usually a container that went over its own limit.
 
 **What great candidates add:**
-- CPU pressure doesn't cause evictions; CPU is compressible and just gets shared by weight. Memory, disk and PIDs do.
-- **Priority** affects scheduling **preemption** too: a high-priority pending pod can evict lower-priority running pods to fit. Without `preemptionPolicy: Never`, a careless "high" class on a batch job can evict your APIs.
-- Guaranteed pods with integer CPU requests can get **exclusive cores** if the kubelet's CPU manager uses the static policy. Rarely needed outside latency-critical work.
+- CPU pressure does not cause evictions. CPU is just shared by weight. Memory, disk and process IDs (PIDs) do cause evictions.
+- **Priority** also affects **preemption** by the scheduler. A high-priority waiting pod can push out lower-priority pods to make room. A careless "high" class on a batch job can push out your APIs, unless you set `preemptionPolicy: Never`.
+- Guaranteed pods with whole-number CPU requests can get **their own CPU cores**, if the kubelet's CPU manager uses the static policy. You rarely need this, except for work where speed is critical.
 
 **Red flags:**
-- "QoS is something you set in the YAML" (it's derived, never set).
+- "QoS is something you set in the YAML." (It is worked out, never set.)
 - Making everything Guaranteed by default, which wastes capacity.
 - Thinking an `Evicted` pod and an `OOMKilled` container are the same event.
 
 **Interviewer follow-up:** *At 3 a.m. you see 40 pods in `Evicted` status across one node. Is the node bad?*
 
-**Answer:** Not necessarily. `kubectl describe node` shows conditions such as `MemoryPressure` or `DiskPressure` and the eviction events. Disk pressure from logs or image layers is common: the kubelet garbage-collects images and evicts pods writing to `emptyDir` or their writable layer. I'd cordon the node, find the pod that caused the pressure (usually one BestEffort or under-requested pod), and fix its requests. The `Evicted` pod objects stay around as records until garbage-collected; deleting them is cosmetic.
+**Answer:** Not always. `kubectl describe node` shows conditions such as `MemoryPressure` or `DiskPressure` and the eviction events. Disk pressure from logs or image layers is common. The kubelet then deletes unused images and evicts pods that write to `emptyDir` or their writable layer. I would cordon the node, find the pod that caused the pressure (usually one BestEffort pod, or one with too small a request), and fix its requests. The `Evicted` pod entries stay as records until they are cleaned up. Deleting them only tidies the list.
 
 **Interviewer follow-up:** *How would you make sure CoreDNS can never be evicted by a batch job again?*
 
-**Answer:** Separate and prioritise. System pods run on the tainted `system` pool, where application pods can't schedule. CoreDNS already has `system-cluster-critical` priority. Batch pods get requests and limits, a low PriorityClass with `preemptionPolicy: Never`, and their own pool. And a ResourceQuota on the batch namespace keeps one runaway job from eating the pool.
+**Answer:** Separate and set priority. System pods run on the tainted `system` pool, where app pods cannot go. CoreDNS already has `system-cluster-critical` priority. Batch pods get requests and limits, a low PriorityClass with `preemptionPolicy: Never`, and their own pool. A ResourceQuota on the batch namespace also stops one runaway job from using the whole pool.
 
 ---
 
@@ -900,33 +978,38 @@ description: Nightly batch work; first to go under pressure.
 
 ### Q12. ConfigMap vs Secret: what's the real difference?
 
-**Short answer:** Both hold key-value data that pods consume as **environment variables** or **mounted files**. A **ConfigMap** is for non-sensitive settings. A **Secret** is for sensitive values, but it's only **base64-encoded**, not encrypted: anyone who can `get` it, or read it from Git, can decode it in one command. What makes Secrets safer is everything around them: **encryption at rest** in etcd, **RBAC** that restricts `get` and `list` on Secrets, mounting them as tmpfs files rather than env vars, and, best of all, not storing the real value in Kubernetes at all but pulling it from **Key Vault**.
+**Short answer:** Both hold key-value data that pods read as **environment variables** or **mounted files**. A **ConfigMap** is for settings that are not sensitive. A **Secret** is for sensitive values. But a Secret is only **base64-encoded** (written in another form), not encrypted. Anyone who can `get` it, or read it from Git, can decode it with one command. What makes Secrets safer is what you put around them:
+
+- **encryption at rest** (encrypted when stored) in etcd;
+- **RBAC** that limits `get` and `list` on Secrets;
+- mounting them as tmpfs (memory) files, not env vars;
+- best of all, not storing the real value in Kubernetes at all, but reading it from **Key Vault**.
 
 **Full answer:**
 
-The analogy: a ConfigMap is a **notice on the staff noticeboard**. A Secret is the **same notice in a sealed envelope**, but the envelope is transparent if you hold it to the light (base64). The real protection is who's allowed into the room (RBAC) and whether the room is locked at night (encryption at rest).
+A ConfigMap is a **note on the staff noticeboard**. A Secret is the **same note in an envelope**, but you can read through the envelope if you hold it to the light (base64). The real protection is who may enter the room (RBAC) and whether the room is locked at night (encryption at rest).
 
 | | ConfigMap | Secret |
 |---|---|---|
 | Intended for | Feature flags, URLs, log levels | Passwords, keys, certificates |
-| Encoding | Plain text | base64, which isn't protection |
-| At rest in etcd | Stored | Encrypted at rest on AKS by the platform; add KMS with your own Key Vault key for an extra layer |
+| Encoding | Plain text | base64, which is not protection |
+| At rest in etcd | Stored | AKS encrypts it at rest. Add KMS with your own Key Vault key for an extra layer |
 | On the node | Files on disk if mounted | tmpfs (memory), never written to the node's disk when mounted |
 | Size limit | About 1 MiB | About 1 MiB |
-| Update propagation | Mounted files update after a delay; env vars **never** update without a restart | Same |
-| `immutable: true` | Supported; cuts API server watch load | Supported |
+| Update propagation | Mounted files update after a delay. Env vars **never** update without a restart | Same |
+| `immutable: true` | Supported. Reduces watch load on the API server | Supported |
 
-**CloudCart's month-5 crisis:** Shekhar found `checkout-secrets.yaml` in the deployment repository, base64 values and all, and 27 live secrets across the repository's history, SQL passwords among them. Decoding one took one line:
+**CloudCart's month-5 crisis:** Shekhar found `checkout-secrets.yaml` in the deployment repository, with base64 values. He found 27 live secrets in the repository's history, including SQL passwords. Decoding one took one line:
 
 ```bash
 echo 'UEBzc3cwcmQhMjAyNg==' | base64 -d      # anyone with repo read access sees the SQL password
 ```
 
-The checkout file had been there for seven months, forked into three branches and one developer's personal clone. Nobody had done anything wrong on purpose: the starter template generated Secret manifests, and nothing in CI scanned for them. The fix had three steps:
+The checkout file had been there for seven months. It had been copied into three branches and one developer's personal clone. Nobody did anything wrong on purpose. The starter template created Secret manifests, and nothing in CI looked for them. The fix had three steps:
 
-1. **Rotate** the password, because removing it from Git history doesn't un-leak it.
-2. Move to **Key Vault plus the Secrets Store CSI driver**, with **Workload ID** for access, so no secret value ever sits in Git or in a pipeline (Tier 2, Q26–Q27, and [Chapter 6](#k8s-secrets-config)).
-3. Better still, replace the SQL password with **Entra authentication** for the managed identity, so there's no password to leak.
+1. **Rotate** (change) the password. Removing it from Git history does not undo the leak.
+2. Move to **Key Vault plus the Secrets Store CSI driver**, with **Workload ID** (a cloud identity for the pod) for access. Then no secret value ever sits in Git or in a pipeline (Tier 2, Q26–Q27, and [Chapter 6](#k8s-secrets-config)).
+3. Better still, replace the SQL password with **Entra authentication** for the managed identity. Then there is no password to leak.
 
 ```mermaid
 flowchart LR
@@ -939,14 +1022,14 @@ flowchart LR
   end
 ```
 
-**Env vars vs files:** env vars are read once at process start, appear in crash dumps, `/proc/<pid>/environ` and sometimes in logs, and never change. Mounted files can be rotated and are easier to protect. Prefer files for secrets, and make the app re-read them.
+**Env vars vs files:** env vars are read once when the process starts. They can appear in crash dumps, in `/proc/<pid>/environ` and sometimes in logs, and they never change. Mounted files can be rotated and are easier to protect. Use files for secrets, and make the app read them again.
 
-> 🔗 **Deep dive:** "no secrets in pipelines or Kubernetes" is the principle in [Services: security](#services-security/h-step-2-no-secrets-in-pipelines-or-kubernetes-either). The Key Vault side is [Security: Key Vault for the secrets that must exist](#sec-managed-identity/h-key-vault-for-the-secrets-that-must-exist).
+> 🔗 **Deep dive:** the rule "no secrets in pipelines or Kubernetes" is in [Services: security](#services-security/h-step-2-no-secrets-in-pipelines-or-kubernetes-either). The Key Vault side is in [Security: Key Vault for the secrets that must exist](#sec-managed-identity/h-key-vault-for-the-secrets-that-must-exist).
 
 **What great candidates add:**
-- `list` on Secrets is as powerful as `get`: it returns the values. A "read-only" role that includes `list secrets` is not read-only.
-- Anyone who can **create pods** in a namespace can read every Secret in it, by mounting it. RBAC on pods is RBAC on Secrets.
-- A ConfigMap change doesn't restart pods. Use a checksum annotation on the pod template (Helm and Kustomize generators do this) so a config change triggers a rollout.
+- `list` on Secrets is as powerful as `get`, because it returns the values. A "read-only" role that includes `list secrets` is not read-only.
+- Anyone who can **create pods** in a namespace can read every Secret in it, by mounting it. So RBAC on pods is also RBAC on Secrets.
+- Changing a ConfigMap does not restart pods. Add a checksum (a fingerprint of the content) annotation to the pod template. Helm and Kustomize generators do this. Then a config change starts a rollout.
 
 **Red flags:**
 - "Secrets are encrypted, it's fine to commit them."
@@ -955,11 +1038,13 @@ flowchart LR
 
 **Interviewer follow-up:** *At 3 a.m. you rotated the SQL password in Key Vault an hour ago, and half the `checkout-api` pods now fail with login errors. Why half?*
 
-**Answer:** The CSI driver updated the mounted **file** on its poll, and maybe the synced Kubernetes Secret, but the pods read the password **once** at startup, or through an **env var** synced from that Secret, which never changes in a running container. The half that fail are the ones that opened new connections after the old password stopped working; the others still hold pooled connections. Tonight: `kubectl rollout restart deploy/checkout-api -n checkout`. Properly: support two valid credentials during rotation, have the app reload from the file, or remove the password entirely with Entra auth. Tier 2, Q27 covers the rotation mechanics.
+**Answer:** The CSI driver updated the mounted **file** at its next check, and maybe the synced Kubernetes Secret. But the pods read the password **once** at startup, or through an **env var** from that Secret. An env var never changes in a running container. The failing half are the pods that opened new connections after the old password stopped working. The others still hold open connections.
+
+Tonight: `kubectl rollout restart deploy/checkout-api -n checkout`. Properly: support two valid passwords during rotation, make the app read the file again, or remove the password completely with Entra auth. Tier 2, Q27 explains how rotation works.
 
 **Interviewer follow-up:** *How do you check who can read Secrets in the `checkout` namespace?*
 
-**Answer:** `kubectl auth can-i get secrets -n checkout --as=<user>` for one identity, and for the whole picture, list the RoleBindings and ClusterRoleBindings that grant `get`, `list` or `watch` on secrets, or `create` on pods, in that namespace. With Azure RBAC for Kubernetes authorisation, also check Azure role assignments at the cluster and namespace scope. A tool such as `kubectl who-can` (a krew plugin) speeds this up.
+**Answer:** For one identity: `kubectl auth can-i get secrets -n checkout --as=<user>`. For the whole picture, list the RoleBindings and ClusterRoleBindings in that namespace that give `get`, `list` or `watch` on secrets, or `create` on pods. With Azure RBAC for Kubernetes, also check Azure role assignments at the cluster and namespace level. A tool such as `kubectl who-can` (a krew plugin) makes this faster.
 
 ---
 
@@ -967,7 +1052,15 @@ flowchart LR
 
 ### Q13. A pod is broken. Walk me through your kubectl debugging basics.
 
-**Short answer:** Work from the outside in. `kubectl get pods -o wide` for status, restarts and node. `kubectl describe pod` for **events**: scheduling, pulls, probe failures, OOM kills. `kubectl logs` (with `--previous` for the crashed instance, `-c` for a specific container). `kubectl get events --sort-by=.lastTimestamp` for the namespace story. Then go inside: `kubectl exec` if the image has a shell, otherwise `kubectl debug` with an **ephemeral container** that shares the pod's process namespace. Finally test the network path with `kubectl port-forward` and check endpoints, and check permissions with `kubectl auth can-i`.
+**Short answer:** Work from the outside to the inside.
+
+1. `kubectl get pods -o wide` for status, restarts and node.
+2. `kubectl describe pod` for **events**: scheduling, image pulls, failed probes, OOM kills.
+3. `kubectl logs` (with `--previous` for the crashed copy, `-c` for one container).
+4. `kubectl get events --sort-by=.lastTimestamp` for what happened in the namespace.
+5. Go inside: `kubectl exec` if the image has a shell. If not, `kubectl debug` with an **ephemeral** (temporary) **container** that can see the pod's processes.
+6. Test the network with `kubectl port-forward` and check endpoints.
+7. Check permissions with `kubectl auth can-i`.
 
 **Full answer:**
 
@@ -984,7 +1077,7 @@ flowchart TB
   D5 --> X
 ```
 
-The commands CloudCart's on-call runbook starts with:
+These are the first commands in CloudCart's on-call runbook:
 
 ```bash
 NS=basket; APP=basket-api
@@ -1017,33 +1110,46 @@ kubectl rollout history deploy/$APP -n $NS
 kubectl diff -f ./manifests/                       # live vs what you are about to apply
 ```
 
-**CloudCart's lesson from week 1:** the old habit was `kubectl exec -it <pod> -- bash`, then `apt-get install curl` inside a production container. Chiseled images made that impossible, which annoyed people for a week and then made everyone better at it. Ephemeral debug containers keep debugging tools **out** of the production image, and they're audited as API calls.
+**CloudCart's lesson from week 1:** the old habit was `kubectl exec -it <pod> -- bash`, then `apt-get install curl` inside a production container. Chiseled images made that impossible. People were annoyed for a week, and then everyone debugged better. Temporary debug containers keep debugging tools **out** of the production image. Each use is also recorded as an API call.
 
-> **Interview tip:** say the **order** out loud: "status, events, logs, inside, network, resources, what changed". Interviewers score the method more than the commands.
+> **Interview tip:** say the **order** aloud: "status, events, logs, inside, network, resources, what changed". Interviewers score the method more than the commands.
 
 **What great candidates add:**
-- Events are kept only for a short time (about an hour by default). For a 3 a.m. incident you'll investigate at 9 a.m., ship events to Log Analytics or your monitoring stack.
-- `kubectl debug node/<node>` gives a shell on the node itself (with the host at `/host`), for kubelet logs and containerd state with `crictl`. It creates a privileged pod; remove it afterwards and restrict who may do this.
-- `kubectl get pod <pod> -o yaml` shows the **live** spec after mutating webhooks; that's often different from what's in Git (injected sidecars, env vars from Workload ID).
+- Events are kept only for a short time (about an hour by default). You may investigate a 3 a.m. problem at 9 a.m. So send events to Log Analytics or your monitoring tools.
+- `kubectl debug node/<node>` gives a shell on the node itself (with the host files at `/host`), for kubelet logs and containerd state with `crictl`. It creates a privileged pod. Delete it afterwards, and limit who may do this.
+- `kubectl get pod <pod> -o yaml` shows the **live** spec after mutating webhooks (automatic changes on creation). It often differs from Git (added sidecars, env vars from Workload ID).
 
 **Red flags:**
-- Reaching for `kubectl delete pod` before reading the events.
+- Running `kubectl delete pod` before reading the events.
 - Installing tools into running production containers.
 - Not knowing `--previous`.
 
 **Interviewer follow-up:** *At 3 a.m. `order-worker` restarts every few minutes, but `kubectl logs` shows a clean startup and nothing else. What now?*
 
-**Answer:** The current logs are from the **new** instance. `kubectl logs --previous` shows the one that died. If that's empty too, `kubectl describe pod` gives the reason and exit code under Last State: 137 with `OOMKilled` is memory, 137 without it is a SIGKILL after a failed liveness probe or a missed grace period, 143 is a SIGTERM it handled, and 1 or 139 are app crashes. Then check the events for "Liveness probe failed". A worker that blocks its only thread on a long Service Bus batch often fails an HTTP liveness check it can't answer.
+**Answer:** The current logs come from the **new** copy. `kubectl logs --previous` shows the one that died. If that is empty too, `kubectl describe pod` gives the reason and exit code under Last State:
+
+- 137 with `OOMKilled` is memory;
+- 137 without it is a SIGKILL after a failed liveness probe or a grace period that ran out;
+- 143 is a SIGTERM that the app handled;
+- 1 or 139 are app crashes.
+
+Then check the events for "Liveness probe failed". A worker that blocks its only thread on a long Service Bus batch often fails an HTTP liveness check, because it cannot answer it.
 
 **Interviewer follow-up:** *You don't have `exec` permission in production. How do you debug?*
 
-**Answer:** That's correct practice, not an obstacle. Use logs, events, metrics and traces first. For deeper work, a just-in-time elevation through PIM to a role that allows `pods/ephemeralcontainers` in one namespace for one hour, with the session logged. Or reproduce in staging with the same image digest. Break-glass access exists for emergencies, and using it raises an alert.
+**Answer:** That is good practice, not a barrier. First use logs, events, metrics and traces. For deeper work, get temporary extra rights through PIM (just-in-time access) for a role that allows `pods/ephemeralcontainers` in one namespace for one hour, with the session logged. Or reproduce the problem in staging with the same image digest. Break-glass (emergency) access exists, and using it raises an alert.
 
 ---
 
 ### Q14. Decode these pod statuses: CrashLoopBackOff, OOMKilled, ImagePullBackOff, Pending and Evicted.
 
-**Short answer:** **CrashLoopBackOff**: the container keeps exiting, and the kubelet waits longer between restarts (10 s, doubling, capped at 5 minutes); read `--previous` logs and the exit code. **OOMKilled**: the container exceeded its memory limit and the kernel killed it, **exit code 137** (128 + SIGKILL 9). **ImagePullBackOff** (after `ErrImagePull`): the node can't pull the image, because of a wrong name or tag, missing ACR permissions, or no network path to the registry. **Pending**: the pod isn't scheduled or can't start: not enough requested CPU or memory, taints, affinity, an unbound PVC, a zone mismatch, or no IPs left. **Evicted**: the kubelet removed it to relieve node pressure.
+**Short answer:**
+
+- **CrashLoopBackOff:** the container keeps stopping, and the kubelet waits longer between restarts (10 s, doubling, up to 5 minutes). Read the `--previous` logs and the exit code.
+- **OOMKilled:** the container used more than its memory limit and the kernel killed it, **exit code 137** (128 + SIGKILL 9).
+- **ImagePullBackOff** (after `ErrImagePull`): the node cannot download the image. The name or tag is wrong, ACR permission is missing, or there is no network path to the registry.
+- **Pending:** the pod is not placed on a node or cannot start. Reasons: not enough requested CPU or memory, taints, affinity, an unbound PVC, a zone mismatch, or no IPs left.
+- **Evicted:** the kubelet removed it because the node was running out of resources.
 
 **Full answer:**
 
@@ -1064,59 +1170,73 @@ stateDiagram-v2
   Succeeded --> [*]
 ```
 
-The decoder CloudCart pinned in the on-call channel:
+This is the guide CloudCart pinned in the on-call channel:
 
 | Status or reason | What it means | First command | Usual CloudCart cause |
 |---|---|---|---|
-| `CrashLoopBackOff` | Container exits again and again; the kubelet backs off | `kubectl logs --previous`, `describe` for exit code | Missing config key, DB unreachable at start, liveness storm (Q9) |
+| `CrashLoopBackOff` | Container stops again and again. The kubelet waits longer each time | `kubectl logs --previous`, `describe` for exit code | Missing config key, database not reachable at start, liveness storm (Q9) |
 | `OOMKilled`, exit **137** | Over its memory limit, killed by the kernel | `describe` → Last State | Bhaskar's basket cache at midnight (Q10) |
-| Exit **143** | SIGTERM, then exit | Usually normal shutdown | Rolling update or scale-in |
+| Exit **143** | SIGTERM, then exit | Usually a normal shutdown | Rolling update or scale-in |
 | Exit **137** without OOMKilled | SIGKILL after `terminationGracePeriodSeconds` | Check shutdown time and liveness | App ignores SIGTERM |
-| `ErrImagePull` → `ImagePullBackOff` | Pull failed, retrying with backoff | `describe` → Events | Typo in tag; kubelet identity lacks **AcrPull** on `crcloudcart`; private endpoint DNS for ACR |
-| `CreateContainerConfigError` | Referenced ConfigMap or Secret key missing | `describe` → Events | Key renamed in one environment only |
-| `Pending`, `Insufficient cpu` | No node has enough **requested** capacity | `describe` → Events | Inflated requests; autoscaler at max |
-| `Pending`, `untolerated taint` | Only tainted nodes fit | `describe` | App pod aimed at the `system` pool |
-| `Pending`, `volume node affinity conflict` | PVC's Azure Disk is in another zone | `describe`, `get pv` | Month-6 StatefulSet after a drain |
-| `Pending` and nodes can't be added | Subnet out of IPs with flat Azure CNI | Autoscaler events, subnet usage | Month-3 crisis (Tier 2, Q18) |
-| `Evicted` | Node memory, disk or PID pressure | `describe node` | CoreDNS over its small memory request while a batch job filled the node (Q11) |
-| `Terminating` for ever | Finalizer or unreachable node | `get pod -o yaml` → finalizers | Node lost; volume detach stuck |
+| `ErrImagePull` → `ImagePullBackOff` | Download failed, retrying with waits | `describe` → Events | Spelling mistake in tag; kubelet identity has no **AcrPull** on `crcloudcart`; private endpoint DNS for ACR |
+| `CreateContainerConfigError` | A ConfigMap or Secret key is missing | `describe` → Events | Key renamed in one environment only |
+| `Pending`, `Insufficient cpu` | No node has enough **requested** capacity | `describe` → Events | Requests set too high; autoscaler at its maximum |
+| `Pending`, `untolerated taint` | Only tainted (reserved) nodes have room | `describe` | App pod aimed at the `system` pool |
+| `Pending`, `volume node affinity conflict` | The PVC's Azure Disk is in another zone | `describe`, `get pv` | Month-6 StatefulSet after a drain |
+| `Pending` and nodes cannot be added | Subnet out of IPs with flat Azure CNI | Autoscaler events, subnet usage | Month-3 crisis (Tier 2, Q18) |
+| `Evicted` | Node low on memory, disk or process IDs | `describe node` | CoreDNS went over its small memory request while a batch job filled the node (Q11) |
+| `Terminating` for ever | Finalizer, or node cannot be reached | `get pod -o yaml` → finalizers | Node lost; disk detach stuck |
 
-**ACR pulls on AKS:** the node's **kubelet identity** pulls images, not the pod. Grant it `AcrPull` with `az aks update --attach-acr crcloudcart`. If ACR has public access disabled, the nodes must resolve `crcloudcart.azurecr.io` to the private endpoint; a missing private DNS zone link gives an `ImagePullBackOff` that looks like an authentication error (see [Azure: private DNS zones](#az-private-endpoints-dns/h-private-dns-zones-vnet-links-and-168-63-129-16)).
+**ACR pulls on AKS:** the node's **kubelet identity** downloads images, not the pod. Give it `AcrPull` with `az aks update --attach-acr crcloudcart`. If ACR has public access turned off, the nodes must resolve `crcloudcart.azurecr.io` to the private endpoint. A missing private DNS zone link gives an `ImagePullBackOff` that looks like a login error (see [Azure: private DNS zones](#az-private-endpoints-dns/h-private-dns-zones-vnet-links-and-168-63-129-16)).
 
 > **Mini-challenge:** a pod shows `Running`, `RESTARTS 14`, `READY 0/1`, and `describe` says "Last State: Terminated, Reason: Error, Exit Code: 139". What happened?
 
 <details><summary>Answer</summary>
 
-Exit 139 is 128 + 11, SIGSEGV: a segmentation fault, usually in native code (a native library, a base-image mismatch such as glibc vs musl, or an architecture mismatch). It's an app or image bug, not Kubernetes. Check `--previous` logs and whether the image was built for the node's architecture.
+Exit 139 is 128 + 11, SIGSEGV: a segmentation fault (the program read memory it may not use). This usually happens in native code. Examples: a native library, a base image mismatch such as glibc vs musl (two C libraries), or the wrong CPU architecture. It is an app or image bug, not Kubernetes. Check the `--previous` logs and whether the image was built for the node's CPU type.
 </details>
 
 **What great candidates add:**
 - Exit codes above 128 mean "killed by signal (code − 128)". 137 is 9 (KILL), 143 is 15 (TERM), 139 is 11 (SEGV).
-- The CrashLoopBackOff delay resets after the container runs successfully for a while (10 minutes upstream), so a pod that crashes hourly never builds up a long back-off.
-- `Pending` pods are what the **cluster autoscaler** and **NAP** watch. A pod pending for a reason no new node can solve (a taint nobody tolerates, an unbound PVC) won't trigger a scale-up.
+- The CrashLoopBackOff wait resets after the container runs well for a while (10 minutes in standard Kubernetes). So a pod that crashes every hour never builds up a long wait.
+- The **cluster autoscaler** and **NAP** watch `Pending` pods. If no new node could solve the problem (a taint nobody accepts, an unbound PVC), they do not add nodes.
 
 **Red flags:**
 - "CrashLoopBackOff is a Kubernetes error."
-- Treating every 137 as an OOM.
+- Treating every 137 as out of memory.
 - Deleting `Pending` pods to "retry".
 
 **Interviewer follow-up:** *At 3 a.m. a new release of `catalog-api` shows `ImagePullBackOff` on some nodes and Running on others. The image exists in ACR. Explain.*
 
-**Answer:** Different nodes, different pull paths. Likely candidates: a new node pool (from NAP or a recent upgrade) whose kubelet identity lacks `AcrPull`; nodes in a subnet whose route table or firewall blocks the ACR data endpoint (`*.data.azurecr.io` for geo-replicas); or a platform mismatch, with an `arm64` node pool and an `amd64`-only image. `kubectl describe pod` gives the exact error string, and `kubectl get pods -o wide` shows which nodes fail. Fix the identity, the egress rule or the multi-architecture build, rather than retrying.
+**Answer:** Different nodes download in different ways. Likely causes:
+
+- a new node pool (from NAP or a recent upgrade) whose kubelet identity has no `AcrPull`;
+- nodes in a subnet whose route table or firewall blocks the ACR data endpoint (`*.data.azurecr.io` for geo-replicas);
+- a CPU type mismatch: an `arm64` node pool and an image built only for `amd64`.
+
+`kubectl describe pod` gives the exact error text, and `kubectl get pods -o wide` shows which nodes fail. Fix the identity, the outgoing traffic rule or the multi-architecture build. Do not just retry.
 
 **Interviewer follow-up:** *A pod is `Pending` with "0/12 nodes are available: 12 node(s) had volume node affinity conflict." What happened, and what's the quick fix?*
 
-**Answer:** The pod's PVC is bound to an Azure Disk in, say, zone 1, and no schedulable node in zone 1 has room, or the zone-1 nodes were drained. Disks are zonal. Quick fix: add capacity in that zone (scale the zone-1 pool, or let NAP provision there). Real fix: zone-redundant storage where supported, `WaitForFirstConsumer` binding, and per-zone node pools so the autoscaler can grow the right zone. That's Chapter 7's month-6 story.
+**Answer:** The pod's PVC is bound to an Azure Disk in one zone, say zone 1. No node in zone 1 that can take pods has room, or the zone-1 nodes were drained. A disk lives in one zone. Quick fix: add capacity in that zone (scale the zone-1 pool, or let NAP create nodes there). Real fix: zone-redundant storage where supported, `WaitForFirstConsumer` binding (create the disk only when the pod has a node), and one node pool per zone so the autoscaler can grow the right zone. This is the month-6 story in Chapter 7.
 
 ---
 
 ### Q15. What are the control plane components, and on AKS what does Microsoft run for you?
 
-**Short answer:** The control plane is: **kube-apiserver**, the only front door, which authenticates, authorises, runs admission and is the only component that talks to **etcd**, the consistent key-value store holding all cluster state. **kube-scheduler** assigns pending pods to nodes (filter, then score). **kube-controller-manager** runs the reconciliation loops (Deployments, ReplicaSets, endpoints, nodes, Jobs). **cloud-controller-manager** talks to Azure: load balancers, routes and node lifecycle. On each node: **kubelet**, the container runtime (**containerd**), **kube-proxy** or Cilium, and the CNI and CSI plugins. On AKS, Microsoft runs and patches the control plane; you choose its tier and version, and you own the nodes, add-ons, workloads and upgrade timing.
+**Short answer:** The control plane (the part that makes decisions) has these parts:
+
+- **kube-apiserver:** the only front door. It checks who you are and what you may do, and runs admission checks. It is the only part that talks to **etcd**.
+- **etcd:** a consistent key-value database that holds all cluster state.
+- **kube-scheduler:** puts waiting pods on nodes (first filter, then score).
+- **kube-controller-manager:** runs the loops that keep reality equal to the plan (Deployments, ReplicaSets, endpoints, nodes, Jobs).
+- **cloud-controller-manager:** talks to Azure for load balancers, routes and node life cycle.
+
+On each node there are the **kubelet**, the container runtime (**containerd**), **kube-proxy** or Cilium, and the CNI and CSI plugins. On AKS, Microsoft runs and patches the control plane. You choose its tier and version. You own the nodes, add-ons, workloads and upgrade timing.
 
 **Full answer:**
 
-The analogy: an air-traffic control tower. **etcd** is the **flight log**, the single record of truth. The **API server** is the **radio**: everyone talks through it, nobody writes in the log directly. The **scheduler** assigns **gates**. The **controllers** are **supervisors** who compare the plan with reality and fix the gap, forever. The **kubelet** is the **ground crew** at each gate.
+Think of an airport control tower. **etcd** is the **flight log**, the one true record. The **API server** is the **radio**: everyone talks through it, and nobody writes in the log directly. The **scheduler** gives out **gates**. The **controllers** are **supervisors** who compare the plan with reality and fix the difference, for ever. The **kubelet** is the **ground crew** at each gate.
 
 ```mermaid
 flowchart TB
@@ -1145,44 +1265,61 @@ flowchart TB
 
 | Component | Job | Fails how | AKS ownership |
 |---|---|---|---|
-| kube-apiserver | Authn, authz, admission, validation, storage | Slow or 429 under load | Microsoft; scales with the tier |
-| etcd | Raft-replicated state | Quorum loss means read-only or down | Microsoft; you never touch it |
-| kube-scheduler | Filter and score nodes for pending pods | Pods stay Pending | Microsoft |
-| kube-controller-manager | Reconcile desired vs actual state | Drift isn't corrected | Microsoft |
-| cloud-controller-manager | Azure LBs, routes, node lifecycle | Services stuck Pending an IP | Microsoft, acting with **your** cluster identity's permissions |
+| kube-apiserver | Login, permission, admission, validation, storage | Slow or 429 under load | Microsoft; grows with the tier |
+| etcd | State copied between servers with the Raft method | Losing the majority means read-only or down | Microsoft; you never touch it |
+| kube-scheduler | Filter and score nodes for waiting pods | Pods stay Pending | Microsoft |
+| kube-controller-manager | Make actual state match wanted state | Differences are not corrected | Microsoft |
+| cloud-controller-manager | Azure load balancers, routes, node life cycle | Services stuck Pending with no IP | Microsoft, acting with **your** cluster identity's permissions |
 | kubelet | Runs pods on its node, reports status | Node NotReady | **You** upgrade it, through node image and version upgrades |
-| containerd | Pulls images, runs containers (2.x on AKS 1.36 and later) | Pull or start failures | You, through node images |
-| kube-proxy or Cilium | Service routing | Service traffic black-holed | AKS-managed DaemonSets on your nodes |
+| containerd | Downloads images, runs containers (2.x on AKS 1.36 and later) | Download or start failures | You, through node images |
+| kube-proxy or Cilium | Service routing | Service traffic gets lost | DaemonSets managed by AKS on your nodes |
 
-**AKS tiers:** **Free** has no uptime SLA and suits small dev clusters. **Standard** adds the financially backed SLA and a control plane sized for production. **Premium** adds **long-term support** (LTS) for a version. Kubernetes **1.37** is the latest upstream release; AKS supports **1.34 to 1.37**, and the portal and CLI default to N-1. CloudCart's month-1 surprise was that production ran on the **Free** tier: no SLA, and a CI script that listed every pod in every namespace every few seconds was slowing the API server for everyone.
+**AKS tiers:**
 
-**API Priority and Fairness:** the API server queues requests by priority level and flow. A noisy client gets **429 Too Many Requests** instead of starving the kubelets and controllers. The real fix for CloudCart's CI script was a **watch** (or a shared informer) instead of polling `list`, plus a dedicated service account so the noise was traceable.
+- **Free** has no uptime SLA (promise) and suits small development clusters.
+- **Standard** adds an SLA backed by money and a control plane sized for production.
+- **Premium** adds **long-term support** (LTS) for a version.
 
-> 🔗 **Deep dive:** the full anatomy, tiers and upgrade cadence are in [Chapter 2](#k8s-control-plane). Zero-downtime cluster upgrades are a Tier 3 topic.
+Kubernetes **1.37** is the latest release of the open-source project. AKS supports **1.34 to 1.37**. The portal and CLI choose N-1 (one version behind the latest) by default. CloudCart's month-1 surprise was that production ran on the **Free** tier. There was no SLA. A CI script listed every pod in every namespace every few seconds and slowed the API server for everyone.
+
+**API Priority and Fairness:** the API server puts requests in queues by priority level and source. A client that sends too much gets **429 Too Many Requests**, so it cannot block the kubelets and controllers. The real fix for CloudCart's CI script was a **watch** (get told about changes) instead of calling `list` again and again. It also got its own service account, so the traffic could be traced.
+
+> 🔗 **Deep dive:** all the parts, tiers and upgrade timing are in [Chapter 2](#k8s-control-plane). Cluster upgrades with no downtime are a Tier 3 topic.
 
 **What great candidates add:**
-- Kubernetes is **level-triggered**, not edge-triggered: controllers re-read the current state and converge, so a missed event isn't lost forever. That's why deleting a pod "fixes" things: the ReplicaSet controller notices the gap.
-- Only the API server talks to etcd. If someone asks "how do you back up etcd on AKS?", the answer is "you can't and needn't; back up your **manifests** (GitOps) and your **data** (volumes and databases)".
-- `kubectl get --raw /readyz?verbose` and `/livez` show API server health checks; on AKS some are restricted.
+- Kubernetes is **level-triggered**: controllers read the current state again and fix it. So a missed event is not lost for ever. That is why deleting a pod "fixes" things: the ReplicaSet controller notices that one is missing.
+- Only the API server talks to etcd. Someone may ask "how do you back up etcd on AKS?" The answer is "you cannot and do not need to. Back up your **manifests** (GitOps) and your **data** (volumes and databases)."
+- `kubectl get --raw /readyz?verbose` and `/livez` show the API server's health checks. On AKS some are restricted.
 
 **Red flags:**
-- "The scheduler starts the containers" (the kubelet does).
+- "The scheduler starts the containers." (The kubelet does.)
 - "We SSH to the master node on AKS."
 - Free tier in production.
 
 **Interviewer follow-up:** *At 3 a.m. `kubectl` commands take 20 seconds and some return 429. Pods are still serving. What's happening, and what's at risk?*
 
-**Answer:** The API server is overloaded or throttling a noisy client. Running pods keep serving, because the data plane doesn't need the API server second by second. What's at risk is everything that **changes**: rollouts, autoscaling, rescheduling after a node failure, endpoint updates. I'd look for the noisy client in the API server audit logs or the "requests by user agent" metrics in Azure Monitor, then disable or fix it (a CronJob polling `list pods` cluster-wide, a misconfigured operator in a hot loop). If the cluster is on the Free tier, moving to Standard is part of the fix.
+**Answer:** The API server is overloaded, or it is slowing down a noisy client. Running pods keep serving, because traffic does not need the API server every second. Everything that **changes** is at risk: rollouts, autoscaling, moving pods after a node failure, endpoint updates.
+
+I would find the noisy client in the API server audit logs or the "requests by user agent" metrics in Azure Monitor. Then I turn it off or fix it. Examples: a CronJob that calls `list pods` across the whole cluster, or a badly set up operator in a tight loop. If the cluster is on the Free tier, moving to Standard is part of the fix.
 
 **Interviewer follow-up:** *If the whole AKS control plane went away for ten minutes, what would users notice?*
 
-**Answer:** Probably nothing at first. Existing pods keep running, kube-proxy rules or eBPF maps stay programmed, and traffic flows. What stops: new pods aren't scheduled, failed pods aren't replaced, HPA and KEDA can't scale, endpoints don't update when pods die, and certificates or tokens that need renewal can't be issued. So a node failure **during** the outage becomes user-visible. That's why the SLA tier and multi-zone nodes both matter.
+**Answer:** Probably nothing at first. Running pods keep running, kube-proxy rules or eBPF tables stay in place, and traffic flows. What stops: new pods are not placed, failed pods are not replaced, HPA and KEDA cannot scale, endpoints do not update when pods die, and certificates or tokens that need renewal cannot be issued. So if a node fails **during** the outage, users notice. That is why both the SLA tier and nodes in several zones matter.
 
 ---
 
 ### Q16. What happens, step by step, between `kubectl apply` and a pod serving traffic?
 
-**Short answer:** `kubectl` sends the object to the **API server**, which **authenticates** (on AKS, an Entra token via kubelogin), **authorises** (Kubernetes RBAC or Azure RBAC), runs **mutating** then **validating admission** (including Pod Security Admission and policy webhooks), validates the schema and stores it in **etcd**. Controllers watching the API react: the **Deployment controller** creates a ReplicaSet, the **ReplicaSet controller** creates pods, the **scheduler** binds each pod to a node, and that node's **kubelet** asks **containerd** to create the sandbox, the **CNI** to wire its network, pull images and start containers. Once the **readiness probe** passes, the **EndpointSlice controller** adds the pod IP and kube-proxy or Cilium starts routing Service traffic to it.
+**Short answer:**
+
+1. `kubectl` sends the object to the **API server**.
+2. The API server **authenticates** you (on AKS, an Entra token through kubelogin) and **authorises** you (Kubernetes RBAC or Azure RBAC).
+3. It runs **mutating** admission (may change the object), then **validating** admission (may reject it), including Pod Security Admission and policy webhooks.
+4. It checks the structure and saves it in **etcd**.
+5. Controllers watching the API react. The **Deployment controller** creates a ReplicaSet, and the **ReplicaSet controller** creates pods.
+6. The **scheduler** gives each pod a node.
+7. That node's **kubelet** asks **containerd** to create the sandbox, the **CNI** to set up its network, then downloads images and starts containers.
+8. When the **readiness probe** passes, the **EndpointSlice controller** adds the pod IP, and kube-proxy or Cilium starts sending Service traffic to it.
 
 **Full answer:**
 
@@ -1209,27 +1346,27 @@ sequenceDiagram
   Note over L,R: kube-proxy or Cilium now route Service traffic to the pod
 ```
 
-Everything is **watch-based**: no component calls another directly. Each one watches the API server for objects it cares about and writes its results back. That's why Kubernetes survives restarts of any single controller: it just re-reads state.
+Everything works by **watching**. No part calls another directly. Each part watches the API server for the objects it cares about and writes its results back. So Kubernetes survives the restart of any single controller: the controller just reads the state again.
 
-**Where it can stop, and what you'd see:**
+**Where it can stop, and what you would see:**
 
 | Step | Failure | Symptom |
 |---|---|---|
 | Authentication | Expired Entra token, kubelogin missing | `Unauthorized` |
 | Authorisation | No RBAC permission | `Forbidden: User ... cannot create deployments` |
-| Admission | PSA `restricted` violation, policy denies an unsigned image | Error on `apply`, or for a Deployment, a ReplicaSet with `FailedCreate` events |
+| Admission | Breaks PSA `restricted`, or a policy blocks an unsigned image | Error on `apply`, or for a Deployment, a ReplicaSet with `FailedCreate` events |
 | Scheduling | No node fits | Pod `Pending` with reasons |
-| Image | Pull fails | `ImagePullBackOff` |
-| Network | CNI can't allocate an IP | `ContainerCreating` with "failed to allocate" events |
+| Image | Download fails | `ImagePullBackOff` |
+| Network | CNI cannot give an IP | `ContainerCreating` with "failed to allocate" events |
 | Start | App crashes | `CrashLoopBackOff` |
 | Ready | Readiness fails | `Running`, `0/1 Ready`, no endpoints |
 
-> **Watch out!** For a **Deployment**, admission rejections of the **pods** don't show on `kubectl apply`: the Deployment is accepted, then the ReplicaSet controller fails to create pods. You see it only in `kubectl describe rs` or events. CloudCart lost an hour in month 7 to this when PSA moved to `enforce: restricted`: "apply succeeded, but no pods appeared".
+> **Watch out!** For a **Deployment**, `kubectl apply` does not show when admission rejects the **pods**. The Deployment is accepted, and then the ReplicaSet controller fails to create pods. You see it only in `kubectl describe rs` or in events. CloudCart lost an hour to this in month 7, when PSA moved to `enforce: restricted`: "apply succeeded, but no pods appeared".
 
 **What great candidates add:**
-- `kubectl apply` is **declarative**: it computes a three-way merge between the last-applied configuration, the live object and the new file. **Server-side apply** moves that to the API server and tracks **field ownership**, which is what GitOps controllers use to avoid fighting with HPAs over `replicas`.
-- `--dry-run=server` runs authentication, authorisation and admission without storing anything. It's the honest way to test policies.
-- The pod is visible to Services **only** after readiness passes, and removed from them **asynchronously** on termination, which is the root of many rollout errors (Tier 3).
+- `kubectl apply` is **declarative** (you describe the end state). It compares three things: the last applied file, the live object and the new file. **Server-side apply** moves this work to the API server and records which tool **owns each field**. GitOps controllers use this so they do not fight with HPAs over `replicas`.
+- `--dry-run=server` runs authentication, authorisation and admission but saves nothing. It is the true way to test policies.
+- Services see the pod **only** after readiness passes. When the pod stops, it is removed from them **with a delay**. That delay causes many rollout errors (Tier 3).
 
 **Red flags:**
 - "kubectl talks to the nodes."
@@ -1238,11 +1375,11 @@ Everything is **watch-based**: no component calls another directly. Each one wat
 
 **Interviewer follow-up:** *At 3 a.m. a GitOps sync of `checkout-api` reports success, but the old version is still serving. Where in this chain do you look?*
 
-**Answer:** Between "Deployment stored" and "pods created". `kubectl get rs -n checkout` shows whether a new ReplicaSet exists; `kubectl describe rs` on it shows `FailedCreate` events if admission rejected the pods (PSA, an image-signature policy, a ResourceQuota that's full). If the ReplicaSet has pods, check whether they're Pending or not Ready. "Sync succeeded" only means the **Deployment object** matches Git, not that the rollout finished; that's why GitOps health checks should wait for rollout status (Tier 2, Q35).
+**Answer:** Between "Deployment saved" and "pods created". `kubectl get rs -n checkout` shows whether a new ReplicaSet exists. `kubectl describe rs` on it shows `FailedCreate` events if admission rejected the pods (PSA, an image signature policy, or a full ResourceQuota). If the ReplicaSet has pods, check whether they are Pending or not Ready. "Sync succeeded" only means that the **Deployment object** matches Git. It does not mean the rollout finished. So GitOps health checks should wait for the rollout status (Tier 2, Q35).
 
 **Interviewer follow-up:** *Why doesn't the scheduler just start the container itself?*
 
-**Answer:** Separation of concerns and failure isolation. The scheduler only decides **where**, by writing a binding. The kubelet on that node owns **how**: runtime, volumes, network, probes, restarts. If the scheduler crashes, running pods are unaffected and a new scheduler instance picks up pending pods from the API server. If one kubelet dies, only its node is affected. Each piece is replaceable because they communicate only through state in the API server.
+**Answer:** Each part has one job, and failures stay separate. The scheduler only decides **where**, by writing that decision down. The kubelet on that node owns **how**: runtime, volumes, network, probes, restarts. If the scheduler crashes, running pods are not affected, and a new scheduler picks up the waiting pods from the API server. If one kubelet dies, only its node is affected. You can replace each part, because they talk only through the state in the API server.
 
 ---
 
@@ -1250,45 +1387,45 @@ Everything is **watch-based**: no component calls another directly. Each one wat
 
 | Question | One-line answer |
 |---|---|
-| Container vs VM in one line? | A container is a process sharing the host kernel; a VM has its own kernel on a hypervisor. |
-| What makes a container? | Namespaces (see), cgroups (use), capabilities, seccomp and an LSM (do), overlayfs (root). |
-| Root in the container is root on the host? | UID 0 on the shared kernel unless user namespaces are used; fenced by namespaces, capabilities and seccomp. |
-| What creates an image layer? | Each filesystem-changing instruction: `RUN`, `COPY`, `ADD`. |
+| Container vs VM in one line? | A container is a process that shares the host kernel. A VM has its own kernel on a hypervisor. |
+| What makes a container? | Namespaces (see), cgroups (use), capabilities, seccomp and an LSM (do), overlayfs (root folder). |
+| Root in the container is root on the host? | It is UID 0 on the shared kernel unless you use user namespaces. Namespaces, capabilities and seccomp limit it. |
+| What creates an image layer? | Each instruction that changes files: `RUN`, `COPY`, `ADD`. |
 | Deploy by tag or digest? | Digest in production. |
 | Chiseled .NET runtime tag? | `mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled`. |
-| What do containers in a pod share? | Network namespace (IP and ports) and, optionally, volumes. |
+| What do containers in a pod share? | Network namespace (IP and ports) and, if you choose, volumes. |
 | Native sidecars stable since? | Kubernetes 1.33. |
 | Who creates ReplicaSets? | Deployments. Never create them by hand. |
 | One pod per node? | DaemonSet. |
 | Stable names and a disk per replica? | StatefulSet with a headless Service. |
 | Default Service type? | ClusterIP. |
 | NodePort range? | 30000–32767. |
-| Can you ping a ClusterIP? | No; it exists only as routing rules. |
-| First check for a 503 with healthy pods? | The EndpointSlices: is the selector matching any Ready pod? |
-| Are namespaces a security boundary? | Not by themselves; add RBAC, network policies, PSA and quotas. |
+| Can you ping a ClusterIP? | No. It exists only as routing rules. |
+| First check for a 503 with healthy pods? | The EndpointSlices: does the selector match any Ready pod? |
+| Are namespaces a security boundary? | Not alone. Add RBAC, network policies, PSA and quotas. |
 | Liveness should check the database? | Never. |
-| Readiness failing does what? | Removes the pod from Service endpoints; no restart. |
-| Startup probe does what? | Holds off the other probes until the app has started. |
-| Request vs limit? | Request: scheduling and CPU share. Limit: throttle (CPU) or kill (memory). |
-| CPU limits on APIs? | Usually not; they cause throttling and p99 spikes. |
-| Memory limit? | Always; equal to the request is the safe default. |
+| Readiness failing does what? | Removes the pod from Service endpoints. No restart. |
+| Startup probe does what? | Makes the other probes wait until the app has started. |
+| Request vs limit? | Request: scheduling and CPU share. Limit: slow down (CPU) or kill (memory). |
+| CPU limits on APIs? | Usually not. They cause throttling and p99 spikes. |
+| Memory limit? | Always. Equal to the request is the safe default. |
 | In-place pod resize GA? | Kubernetes 1.35. |
-| QoS classes? | Guaranteed, Burstable, BestEffort; derived, never set. |
-| Exit 137? | SIGKILL: OOM kill, or killed after the grace period. |
+| QoS classes? | Guaranteed, Burstable, BestEffort. Worked out, never set. |
+| Exit 137? | SIGKILL: out of memory, or killed after the grace period. |
 | Exit 143? | SIGTERM, a normal shutdown. |
-| CrashLoopBackOff cap? | Back-off doubles from 10 s to a 5-minute cap. |
-| Are Secrets encrypted? | Base64 in the object; encrypted at rest in etcd; protect with RBAC or keep them in Key Vault. |
-| `list secrets` is read-only? | No; it returns the values. |
+| CrashLoopBackOff cap? | The wait doubles from 10 s up to 5 minutes. |
+| Are Secrets encrypted? | Base64 in the object. Encrypted at rest in etcd. Protect with RBAC or keep them in Key Vault. |
+| `list secrets` is read-only? | No. It returns the values. |
 | Debug a shell-less image? | `kubectl debug` with an ephemeral container and `--target`. |
 | Who talks to etcd? | Only the API server. |
 | AKS tiers? | Free (no SLA), Standard (SLA), Premium (adds LTS). |
-| Latest Kubernetes, AKS range? | 1.37; AKS supports 1.34–1.37, default N-1. |
+| Latest Kubernetes, AKS range? | 1.37. AKS supports 1.34–1.37, default N-1. |
 | `apply` succeeded but no pods? | Check the ReplicaSet for `FailedCreate`: admission or quota. |
 
 ## Where to go next
 
-- [Tier 2](#k8s-interview-tier2): CNI and IP planning, kube-proxy modes, CoreDNS, Gateway API and the ingress-nginx migration, AGC, cert-manager, Workload ID, Key Vault CSI, network policies, PSA, Entra RBAC, HPA, KEDA, VPA, NAP, PDBs and GitOps.
-- [Tier 3](#k8s-interview-tier3): forensics, zero-downtime upgrades, the rollout 502 race, multi-cluster DR and AKS vs ACA.
+- [Tier 2](#k8s-interview-tier2): CNI and IP planning, kube-proxy modes, CoreDNS, Gateway API and the move from ingress-nginx, AGC, cert-manager, Workload ID, Key Vault CSI, network policies, PSA, Entra RBAC, HPA, KEDA, VPA, NAP, PDBs and GitOps.
+- [Tier 3](#k8s-interview-tier3): investigations, upgrades with no downtime, the rollout 502 race, multi-cluster disaster recovery and AKS vs ACA.
 - [AKS and kubectl cheat sheet](#k8s-cheatsheet) and [the CloudCart story](#k8s-story).
 - Chapters: [containers](#k8s-containers), [control plane](#k8s-control-plane), [pod lifecycle](#k8s-pod-lifecycle), [networking](#k8s-networking), [secrets and config](#k8s-secrets-config), [stateful storage](#k8s-stateful-storage), [security](#k8s-security).
 - Related tracks: [Services: where do services live?](#services-compute), [Services: zero-downtime deployments](#services-deployments), [Design Patterns: health endpoint monitoring](#dp-ops-security/h-pattern-health-endpoint-monitoring), [System Design: scaling out and statelessness](#sd-scaling), [Security: secure SDLC and image signing](#sec-devsecops).
