@@ -2,71 +2,96 @@
 title: Module 13 answers · PostgreSQL at Scale (Q601–Q650)
 track: Solution Architect Interview Encyclopedia
 date: 2026-12-11
-summary: Full architectural answers to the Module 13 scenarios on PostgreSQL and Azure Database for PostgreSQL flexible server: MVCC, HOT updates and bloat, autovacuum and transaction ID wraparound, connections, PgBouncer and access control, schema change and partitioning, high availability, replicas and upgrades, and logical replication, CDC and Elastic clusters, each with the root cause, the production fix, the trade-offs and a bar-raiser follow-up.
+summary: Full answers to the Module 13 questions on PostgreSQL and Azure Database for PostgreSQL flexible server. Topics are MVCC, HOT updates and bloat, autovacuum and transaction ID wraparound, connections, PgBouncer and access control, schema change and partitioning, high availability, replicas and upgrades, and logical replication, CDC and Elastic clusters. Each answer gives the root cause, the production fix, the trade-offs and a harder follow-up question.
 ---
 
 ## In short
 
-This page holds the full answers to Module 13 of the [Solution Architect Interview Encyclopedia](#sa-index-3). The questions treat PostgreSQL on Azure Database for PostgreSQL flexible server as a production system rather than a black box: what MVCC leaves behind on every update and what holds vacuum back; transaction ID and MultiXact wraparound; connections, the built-in PgBouncer and access control; schema change, lock queues and partitioning; high availability, replicas, storage and major-version upgrades; and logical replication, CDC and Elastic clusters.
+This page has the full answers to Module 13 of the [Solution Architect Interview Encyclopedia](#sa-index-3). The questions use PostgreSQL on Azure Database for PostgreSQL flexible server. They treat it as a live production system that you must understand inside. The questions cover:
 
-**All 50 answers are here: Q601–Q650.** The next module continues in [Module 14 answers](#sa-m14). The titles are also listed in [Index Part 3](#sa-index-3/h-module-13-open-source-relational-databases-postgresql-at-scale-q601-q650). Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers), [Module 3 answers](#sa-m03) (cloud networking and hybrid), [Module 4 answers](#sa-m04) (edge, load balancing and API gateways), [Module 5 answers](#sa-m05) (microservices and distributed patterns), [Module 6 answers](#sa-m06) (messaging and event streaming), [Module 7 answers](#sa-m07) (GenAI, LLMs and RAG), [Module 8 answers](#sa-m08) (AI agents and Responsible AI), [Module 9 answers](#sa-m09) (.NET runtime and concurrency), [Module 10 answers](#sa-m10) (.NET web APIs and data access), [Module 11 answers](#sa-m11) (caching and distributed state) and [Module 12 answers](#sa-m12) (Azure SQL and SQL Server).
+- MVCC (the database keeps old row versions): what each update leaves behind, and what stops vacuum (the clean-up).
+- Transaction ID and MultiXact wraparound (ID counters running out).
+- Connections, the built-in PgBouncer (a connection pooler) and access control.
+- Schema change, lock queues and partitioning (splitting a table into parts).
+- High availability, replicas, storage and major version upgrades.
+- Logical replication (copying row changes), CDC (change data capture) and Elastic clusters.
 
-Product behaviour, tiers, limits, versions and support dates were checked against Microsoft Learn and the PostgreSQL documentation in December 2026, and the pages relied on are listed under Sources. PostgreSQL 19 was released on 19 November 2026 and is in preview on flexible server in a few regions, so each feature is tied to the version that introduced it. Where a scenario assumes something the documentation does not confirm, the answer says so. Anything that could not be confirmed is marked "check the current docs", and SQL or C# snippets marked "shape only" show the idea rather than a tested script. All companies and numbers in the scenarios are invented.
+**All 50 answers are here: Q601–Q650.** The titles are also listed in [Index Part 3](#sa-index-3/h-module-13-open-source-relational-databases-postgresql-at-scale-q601-q650). The next module continues in [Module 14 answers](#sa-m14). Earlier modules:
+
+- [Module 1 answers](#sa-m01) (compute and serverless).
+- [Module 2 answers](#sa-m02) (AKS and containers).
+- [Module 3 answers](#sa-m03) (cloud networking and hybrid).
+- [Module 4 answers](#sa-m04) (edge, load balancing and API gateways).
+- [Module 5 answers](#sa-m05) (microservices and distributed patterns).
+- [Module 6 answers](#sa-m06) (messaging and event streaming).
+- [Module 7 answers](#sa-m07) (GenAI, LLMs and RAG).
+- [Module 8 answers](#sa-m08) (AI agents and Responsible AI).
+- [Module 9 answers](#sa-m09) (.NET runtime and concurrency).
+- [Module 10 answers](#sa-m10) (.NET web APIs and data access).
+- [Module 11 answers](#sa-m11) (caching and distributed state).
+- [Module 12 answers](#sa-m12) (Azure SQL and SQL Server).
+
+Product behaviour, tiers, limits, versions and support dates were checked against Microsoft Learn and the PostgreSQL documentation in December 2026. The pages used are listed under Sources. PostgreSQL 19 was released on 19 November 2026. It is in preview on flexible server in a few regions. So each feature is tied to the version that added it. Some questions assume something the documentation does not confirm. The answer says so. Anything that could not be confirmed is marked "check the current docs". SQL or C# code marked "shape only" shows the idea, not a tested script. All companies and numbers in the questions are made up.
 
 ## How each answer is built
 
 | Part | What you get |
 |---|---|
 | **Scenario** | The production situation, word for word from the index. |
-| **1. Root cause / core challenge** | What is really happening, the hidden limit or coupling, and how to prove it with a metric, log or query. |
-| **2. Production architectural fix** | Mitigate first, then the durable fix, then the guardrail, with the exact Azure settings and a short snippet where it helps. |
-| **3. Key trade-offs** | What the fix costs and when you would choose differently. |
-| **Follow-up** | The bar-raiser's next question, with a 2–3 sentence answer. |
+| **1. Root cause / core challenge** | What is really happening, and the hidden limit or link between parts. Also how to prove it with a metric, log or query. |
+| **2. Production architectural fix** | First reduce the damage, then make the lasting fix, then add a guardrail (a safety check). It gives the exact Azure settings, and a short code sample where it helps. |
+| **3. Key trade-offs** | What the fix costs, and when you would choose differently. |
+| **Follow-up** | The next question from a strict senior interviewer, with a 2–3 sentence answer. |
 
-> **Interview tip:** Answer out loud before you read. Spend 30 seconds on the root cause and how you would prove it, two minutes on the fix in order, and 30 seconds on trade-offs. Interviewers notice when you jump to a bigger SKU before naming the real limit.
+> **Interview tip:** Answer out loud before you read. Spend 30 seconds on the root cause and how you would prove it. Spend two minutes on the fix, step by step. Spend 30 seconds on trade-offs. Interviewers notice when you jump to a bigger server size (SKU) before you name the real limit.
 
 ## MVCC internals, HOT updates and table bloat (Q601–Q607)
 
 ### Q601. SKIP LOCKED queue slowed by dead tuples
 
-> **Scenario.** A courier dispatch platform uses a 20,000-row PostgreSQL table as its job queue, claimed with `FOR UPDATE SKIP LOCKED` at 3,000 jobs a second. Claim latency drifts from 2 ms to 900 ms each day while row count stays flat. What is MVCC doing underneath, and do you fix the table or move the queue?
+> **Scenario.** A courier dispatch platform uses a 20,000-row PostgreSQL table as its job queue, taking jobs with `FOR UPDATE SKIP LOCKED` at 3,000 a second. Time to take a job grows from 2 ms to 900 ms each day, while row count stays flat. What is MVCC (keeps old row versions) doing? Do you fix the table or move the queue?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The row count is flat, but the table is not small. In PostgreSQL an UPDATE writes a new row version and a DELETE only marks one dead. Each job is inserted, claimed (an update) and finished (a delete), so it leaves about two dead versions behind. At 3,000 jobs a second that is about 6,000 dead versions a second, or over 20 million an hour (illustrative arithmetic). They also leave dead entries in every index.
+The row count is flat, but the table is not small.
 
-The claim query walks the ready index from the oldest job. That oldest end is exactly where the dead entries pile up, because those jobs were claimed first. For each dead entry the scan visits the heap to check visibility, and then skips it. Latency grows with garbage, not live rows.
+- In PostgreSQL an UPDATE writes a new row version.
+- A DELETE only marks a version as dead (no longer needed).
 
-Why doesn't vacuum clean up? VACUUM can only remove versions older than the **xmin horizon**, the oldest snapshot anyone still needs. The same is true of index scans marking entries dead in passing. The usual suspects that hold the horizon back:
+Each job is inserted, claimed (an update) and finished (a delete). So each job leaves about two dead versions behind. At 3,000 jobs a second that is about 6,000 dead versions a second. That is over 20 million an hour (illustrative maths). They also leave dead entries in every index.
 
-- a long reporting query;
-- a session left idle in transaction;
+The claim query reads the ready index, starting from the oldest job. The dead entries collect at exactly that oldest end, because those jobs were claimed first. For each dead entry, the scan reads the heap (the main table data) to check if it is visible. Then it skips it. So the delay grows with the amount of dead data, not with live rows.
+
+Why does vacuum not clean up? VACUUM can only remove versions older than the **xmin horizon**. This is the oldest snapshot (view of the data) that anyone still needs. The same limit applies when index scans try to mark entries as dead. The usual things that hold the horizon back are:
+
+- a long report query;
+- a session left "idle in transaction" (a transaction open but doing nothing);
 - a read replica with hot standby feedback on (off by default on flexible server);
-- a stale replication slot.
+- an old replication slot that nobody reads.
 
-The daily rhythm fits a report or a batch that starts in the morning and ends at night.
+The daily pattern matches a report or a batch job that starts in the morning and ends at night.
 
 How to prove it:
 
-- `EXPLAIN (ANALYZE, BUFFERS)` on the claim query shows buffers per call climbing through the day.
-- VACUUM VERBOSE on the queue table reports many tuples "dead but not yet removable".
-- `pg_stat_activity` ordered by `age(backend_xmin)`, and `pg_replication_slots`, name the holder.
+- `EXPLAIN (ANALYZE, BUFFERS)` on the claim query shows that buffers (pages read) per call rise during the day.
+- VACUUM VERBOSE on the queue table reports many tuples (row versions) as "dead but not yet removable".
+- `pg_stat_activity` sorted by `age(backend_xmin)`, and `pg_replication_slots`, show who is holding the horizon.
 
 **2. Production architectural fix**
 
-1. **Release the horizon today.** End the holder. Set `idle_in_transaction_session_timeout`. Move long reports off the primary, and leave hot standby feedback off on the replica they use.
-2. **Vacuum the queue on its own schedule.** The default trigger (20% of 20,000 rows plus 50) is already tiny. The real gaps are the 60-second `autovacuum_naptime` and cost throttling. Give the table its own settings, and consider a shorter naptime server-wide.
-3. **Make each job leave less garbage.**
-   - Claim and lease in one statement.
-   - Keep the row narrow, with the payload in a side table if it is large.
-   - Index only ready work with a partial index.
-4. **Partition by time if churn stays high.** Drain and drop whole partitions, so no row-by-row deletes are needed. Detaching takes locks, so test the detach under load (`DETACH PARTITION ... CONCURRENTLY` exists; check its restrictions).
-5. **Decide fix or move with criteria**, as in [Q587. SQL job queue blocking with 40 pollers](#sa-m12/h-q587-sql-job-queue-blocking-with-40-pollers):
-   - **Stay** when jobs must be enqueued in the same transaction as the order, and the horizon can be kept young.
-   - **Move to Service Bus**, enqueued through an outbox, when consumers span services or you cannot police long transactions on the primary.
-6. **Guardrails.** Alert on xmin age, on `n_dead_tup` for the queue table, and on p99 claim latency.
+1. **Release the horizon today.** Stop whatever is holding it. Set `idle_in_transaction_session_timeout`. Move long reports off the primary (main server). On the replica they use, keep hot standby feedback off.
+2. **Vacuum the queue on its own schedule.** The default trigger is already very small: 20% of 20,000 rows plus 50. The real gaps are the 60-second `autovacuum_naptime` (rest time between checks) and the cost limit that slows vacuum down. Give the table its own settings. Also think about a shorter naptime for the whole server.
+3. **Make each job leave less dead data.**
+   - Claim the job and set a lease (a time limit on the claim) in one statement.
+   - Keep the row narrow. If the payload (job data) is large, put it in a side table.
+   - Index only ready work, with a partial index (an index on some rows only).
+4. **Partition by time if the churn (constant change) stays high.** Empty a whole partition, then drop it. Then you need no row-by-row deletes. Detaching takes locks, so test the detach under load. (`DETACH PARTITION ... CONCURRENTLY` exists. Check its limits.)
+5. **Decide to fix or move using clear rules**, as in [Q587. SQL job queue blocking with 40 pollers](#sa-m12/h-q587-sql-job-queue-blocking-with-40-pollers):
+   - **Stay** when a job must be added in the same transaction as the order, and you can keep the horizon recent.
+   - **Move to Service Bus** when several services read the jobs, or you cannot control long transactions on the primary. Add messages through an outbox (a table that is saved with the order and then sent).
+6. **Safety checks.** Alert on xmin age, on `n_dead_tup` (dead row count) for the queue table, and on p99 claim delay (99 of 100 claims are faster).
 
 ```sql
 -- Shape only — check the current docs.
@@ -93,44 +118,49 @@ ORDER BY age(backend_xmin) DESC LIMIT 5;
 
 | Option | Gain | Cost |
 |---|---|---|
-| Aggressive per-table vacuum | Cheap, immediate | Useless while the horizon is held |
-| Horizon discipline | Fixes the cause for every table | Reports need a separate home; timeouts can kill legitimate work |
-| Time-partitioned queue | Garbage leaves by the partition | Partition management and lock planning |
-| Service Bus | Leases, DLQ and scale built in; no MVCC garbage | Outbox, a second system, no ad hoc SQL over jobs |
+| Strong vacuum settings for this table | Cheap, works at once | No use while the horizon is held back |
+| Control of the horizon | Fixes the cause for every table | Reports need a separate place. Timeouts can stop real work |
+| Queue partitioned by time | Dead data leaves with the whole partition | You must manage partitions and plan for locks |
+| Service Bus | Leases, DLQ (dead-letter queue for failed messages) and scale are built in. No MVCC dead data | You need an outbox and a second system. You cannot run one-off SQL over jobs |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Would making the queue an UNLOGGED table fix it?
+> **Follow-up:** Would it fix the problem to make the queue an UNLOGGED table?
 >
-> **Quick answer:** No. It cuts WAL, but MVCC still leaves the same dead versions, so the latency drift stays. An unlogged table is also truncated after a crash and isn't copied to standbys, so a high-availability failover would lose every queued job.
+> **Quick answer:** No. It reduces WAL (the change log), but MVCC still leaves the same dead versions, so the delay still grows. An unlogged table is also emptied after a crash and is not copied to standbys. So a high availability failover would lose every waiting job.
 
 > 🔗 **Go deeper:** [The xmin horizon: who's holding it back](#db-postgres-mvcc/h-the-xmin-horizon-who-s-holding-it-back) · [PostgreSQL: who blocks whom, and a skip-locked worker](#db-concurrency/h-9-postgresql-who-blocks-whom-and-a-skip-locked-worker)
 
 ### Q602. Fillfactor 80 that never produced HOT updates
 
-> **Scenario.** A global ticketing marketplace updates each order's status about eight times in its first hour, touching no indexed column, yet `pg_stat_user_tables` shows under 10% HOT updates and the orders table grows 40 GB a week. Setting fillfactor to 80 a fortnight ago changed nothing. Why, and how do you roll it out properly?
+> **Scenario.** A global ticket site updates each order's status about eight times in the first hour, changing no indexed column. Yet `pg_stat_user_tables` shows under 10% HOT updates, and the orders table grows 40 GB a week. Setting fillfactor to 80 two weeks ago changed nothing. Why, and how do you roll it out properly?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-A HOT (heap-only tuple) update needs two things. First, no column referenced by any index may change (BRIN, a summarizing index, is the exception since PostgreSQL 16). Second, the new version must fit on the **same page**. When both hold, no index gets a new entry. When either fails, every index on the table gets one. That is where the 40 GB a week goes.
+A HOT (heap-only tuple) update is an update that adds no index entries. It needs two things:
 
-Fillfactor only helps the second condition, and only in part:
+1. No column used by any index may change. (BRIN, an index that stores only a summary, is the exception since PostgreSQL 16.)
+2. The new version must fit on the **same page**.
 
-- **It doesn't touch existing pages.** `ALTER TABLE ... SET (fillfactor)` changes no stored data. The docs say you may need a rewrite (VACUUM FULL, CLUSTER or a rewriting ALTER) for the effect.
-- **Headroom runs out.** New pages are filled only to 80%. But eight versions of each order on a shared page use up 20% of headroom quickly. Pruning reclaims it only when old versions are older than the xmin horizon.
-- **"Touching no indexed column" is usually wrong.** "Referenced by an index" includes expression columns and partial-index predicates. A partial index `WHERE status <> 'closed'` references status, so every status change is non-HOT. So does an ORM or trigger that sets an indexed `updated_at`. Fillfactor can't fix any of these.
+When both are true, no index gets a new entry. When either one fails, every index on the table gets one. That is where the 40 GB a week goes.
 
-How to prove which it is:
+Fillfactor (how full PostgreSQL fills a new page) only helps the second condition, and only partly:
+
+- **It does not change existing pages.** `ALTER TABLE ... SET (fillfactor)` changes no stored data. The docs say you may need a rewrite to get the effect (VACUUM FULL, CLUSTER or an ALTER that rewrites the table).
+- **The free space runs out.** New pages are filled only to 80%. But eight versions of each order on a shared page quickly use up the 20% of free space. Pruning (cleaning inside one page) gets it back only when old versions are older than the xmin horizon.
+- **"Changing no indexed column" is usually wrong.** An index also "uses" columns in its expressions and in a partial index filter. A partial index `WHERE status <> 'closed'` uses status. So every status change is not HOT. The same happens when an ORM (database mapping library) or a trigger sets an indexed `updated_at`. Fillfactor cannot fix any of these.
+
+How to prove which one it is:
 
 - `n_tup_newpage_upd` (PostgreSQL 16+) counts updates that moved to a new page.
-- Non-HOT updates that stayed on the same page mean an indexed column changed. Non-HOT updates that moved page mean space.
-- Reset the table's counters first, so the fortnight-old history doesn't mislead you.
+- A non-HOT update that stayed on the same page means an indexed column changed. A non-HOT update that moved to another page means there was no space.
+- Reset the table's counters first. Then the old history from two weeks ago does not mislead you.
 
 **2. Production architectural fix**
 
-1. **Measure cleanly.**
+1. **Measure again from zero.**
 
 ```sql
 -- Shape only — check the current docs.
@@ -147,56 +177,56 @@ WHERE tgrelid = 'orders'::regclass AND NOT tgisinternal;
 ```
 
 2. **If an indexed column changes, change the index, not the fillfactor.**
-   - Drop an `updated_at` index nobody needs, or stop the trigger touching it.
-   - Replace a status-predicate partial index with a small "open orders" side table, or accept non-HOT updates for that one transition.
-   - A BRIN index on a column like `created_at` keeps HOT on PostgreSQL 16 and later.
-3. **If it is space, fix the horizon first.** Check `age(backend_xmin)` and replication slots, because pruning can't free headroom past a held horizon.
-4. **Apply the fillfactor to the hot data.** Rewrite online with pg_repack, which flexible server supports as an extension. It needs a primary key (or a unique index on NOT NULL columns) and temporary space for a full copy. Use VACUUM FULL only in a window, because it takes an ACCESS EXCLUSIVE lock. The rewrite also returns the accumulated bloat.
-5. **Partition by order month.** Then only the current partition needs low fillfactor (illustrative: 70–80), and closed months can be repacked at 100.
-6. **Guardrails.**
+   - Drop an `updated_at` index that nobody needs, or stop the trigger from changing the column.
+   - Replace a partial index that filters on status with a small side table of "open orders". Or accept non-HOT updates for that one status change.
+   - A BRIN index on a column such as `created_at` keeps HOT on PostgreSQL 16 and later.
+3. **If the problem is space, fix the horizon first.** Check `age(backend_xmin)` and replication slots. Pruning cannot free space while the horizon is held back.
+4. **Apply the fillfactor to the busy data.** Rewrite the table while it stays online, with pg_repack. Flexible server supports it as an extension. It needs a primary key (or a unique index on NOT NULL columns). It also needs temporary space for a full copy. Use VACUUM FULL only in a planned window, because it takes an ACCESS EXCLUSIVE lock (it blocks all reads and writes). The rewrite also gives back the bloat (wasted space) that has built up.
+5. **Partition by order month.** Then only the current partition needs a low fillfactor (illustrative: 70–80). You can repack closed months at 100.
+6. **Safety checks.**
    - Alert when the HOT ratio on orders falls below a target.
-   - Add a CI check that flags any new index on orders that references status or a timestamp.
+   - Add a CI (build pipeline) check that flags any new index on orders that uses status or a time column.
 
 **3. Key trade-offs**
 
-- Lower fillfactor costs disk and cache: 80% means about a quarter more pages for the same rows.
-- pg_repack is online but needs spare storage and I/O for a full copy, plus brief exclusive locks at the start and end.
-- Removing a status index may slow the query it served. The side table moves that cost to one small insert or delete per transition.
-- If most updates really must change an indexed column, accept non-HOT updates and fund vacuum and IOPS instead.
+- A lower fillfactor costs disk and cache. 80% means about a quarter more pages for the same rows.
+- pg_repack works online. But it needs spare storage and disk capacity for a full copy. It also takes short exclusive locks at the start and end.
+- Removing a status index may make its query slower. The side table moves that cost to one small insert or delete for each status change.
+- If most updates really must change an indexed column, accept non-HOT updates. Then pay for enough vacuum and IOPS (disk operations per second).
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** The HOT ratio is now 85%, but the table still grows. Why?
 >
-> **Quick answer:** HOT avoids index writes, but the page still needs pruning to reuse space, and pruning respects the xmin horizon. Check for "dead but not yet removable" in VACUUM VERBOSE and for long transactions. Also check whether order rows widen over their life, for example by appending history to a column, which pushes versions onto new pages.
+> **Quick answer:** HOT avoids index writes, but the page still needs pruning to reuse space, and pruning obeys the xmin horizon. Check for "dead but not yet removable" in VACUUM VERBOSE, and look for long transactions. Also check whether order rows get wider during their life, for example by adding history to a column, which pushes versions onto new pages.
 
 > 🔗 **Go deeper:** [HOT updates and fillfactor: the update that skips the indexes](#db-postgres-mvcc/h-hot-updates-and-fillfactor-the-update-that-skips-the-indexes) · [PostgreSQL: partial index, unused indexes and HOT ratio](#db-indexing/h-10-postgresql-partial-index-unused-indexes-and-hot-ratio) · [VACUUM FULL vs pg_repack](#db-postgres-mvcc/h-vacuum-full-vs-pgrepack-vs-repack-concurrently)
 
 ### Q603. One updated at index that tripled WAL
 
-> **Scenario.** A grocery retailer added a B-tree index on `stock.updated_at` so a new dashboard could find recent changes. Within a day, WAL volume tripled, the cross-region read replica fell 20 minutes behind and the server hit its IOPS ceiling at the evening peak. Explain the chain from one index to all three symptoms, and your alternatives.
+> **Scenario.** A grocery company adds a B-tree index on `stock.updated_at`, so a new dashboard can find recent changes. Within a day, WAL (change log) volume triples, the replica in another region is 20 minutes behind and disk limits are hit at evening peak. Explain how one index causes all three, and your other options.
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Every stock update sets `updated_at`, so every update now changes an indexed column. Before the index, most stock updates were probably HOT: a new version on the same page and no index writes. Now none can be HOT, so every update:
+Every stock update sets `updated_at`. So every update now changes an indexed column. Before the index, most stock updates were probably HOT: a new version on the same page, and no index writes. Now none can be HOT. So every update:
 
-- writes a new heap version, often on another page;
-- inserts a new entry into **every** index on stock, not just the new one.
+- writes a new heap (table) version, often on another page;
+- adds a new entry to **every** index on stock, not just the new one.
 
-With, say, five indexes (illustrative), one heap WAL record becomes six records. Each touches a different page. PostgreSQL writes a **full-page image** to WAL on the first change to a page after each checkpoint. Flexible server keeps `full_page_writes` on and read-only, and its `wal_compression` default only shrinks those images.
+Say there are five indexes (illustrative). Then one heap record in the WAL (change log) becomes six records. Each one touches a different page. After each checkpoint (a regular save of changes to disk), the first change to a page writes a **full-page image** to WAL. That is a copy of the whole page. Flexible server keeps `full_page_writes` on and read-only. Its default `wal_compression` only makes those images smaller.
 
-Scattered index inserts mean many first-touch pages, so tripling WAL is unsurprising.
+The index inserts are spread over many pages, so many pages are touched for the first time. So it is not surprising that WAL triples.
 
-- **Replica lag.** The geo-replica receives that WAL asynchronously and replays it in a single startup process. Learn notes that sustained heavy writes can make lag grow, and that WAL is kept on the primary until replicas receive it.
-- **IOPS.** More dirty index and heap pages mean more checkpoint and background writes, plus the WAL writes themselves. The disk's IOPS ceiling is reached at the evening peak.
+- **Replica lag.** The replica in the other region receives that WAL asynchronously (the primary does not wait). One single startup process replays it. Learn says that heavy writes for a long time can make the lag grow. It also says the primary keeps WAL until replicas receive it.
+- **IOPS.** More changed index and table pages mean more writes by the checkpoint and background processes. The WAL writes add to this. At the evening peak, the disk reaches its IOPS limit.
 
 How to prove it:
 
 - `pg_stat_user_tables`: the HOT ratio for stock fell to near zero on the day of the change.
 - `pg_stat_wal` (PostgreSQL 14+): `wal_fpi` and `wal_bytes` jumped.
-- Azure metrics: the Read Replica Lag and Transaction Log Storage Used metrics follow the deployment time.
+- Azure metrics: Read Replica Lag and Transaction Log Storage Used change at the time of the release.
 
 ```mermaid
 flowchart TD
@@ -213,14 +243,14 @@ flowchart TD
 
 **2. Production architectural fix**
 
-1. **Stop it.** Run `DROP INDEX CONCURRENTLY` on the `updated_at` index. The HOT ratio and WAL return within a checkpoint cycle, and the replica catches up. If the evening peak arrives first, raise the storage performance tier for headroom (adjustable on flexible server); don't keep it as the fix.
+1. **Stop the damage.** Run `DROP INDEX CONCURRENTLY` on the `updated_at` index. The HOT ratio and WAL go back to normal within a checkpoint cycle, and the replica catches up. If the evening peak comes first, raise the storage performance tier to get more capacity. You can change this on flexible server. Do not keep it as the fix.
 2. **Give the dashboard its own write path.** Options, best first:
-   - **A change-log table.** The same transaction inserts `(sku, store, qty, changed_at)` into an append-only table, partitioned by day and dropped after a few days. Each change costs one heap insert plus one index insert, at the right-hand edge of a time index, instead of one entry in every stock index. The dashboard reads only the log. This is the outbox shape from [Q212. Outbox relay polling a 90-million-row table](#sa-m05/h-q212-outbox-relay-polling-a-90-million-row-table).
-   - **CDC through logical decoding.** Stream changes to wherever the dashboard lives. There is no extra index, but `wal_level` must be logical, and a slot holds WAL until it is consumed.
-   - **BRIN on `updated_at`.** It keeps HOT on PostgreSQL 16+, but it doesn't help this query. HOT leaves rows where they were, so physical order doesn't follow `updated_at`, and every BRIN range covers the whole day.
-3. **Guardrails.**
-   - Index reviews ask "does this column change on every update?"
-   - A load test records WAL bytes per 1,000 updates before and after any schema change.
+   - **A change log table.** The same transaction inserts `(sku, store, qty, changed_at)` into an append-only table (rows are only added). Partition it by day and drop partitions after a few days. Each change costs one table insert plus one index insert, at the end of a time index. It does not cost one entry in every stock index. The dashboard reads only the log. This is the outbox pattern from [Q212. Outbox relay polling a 90-million-row table](#sa-m05/h-q212-outbox-relay-polling-a-90-million-row-table).
+   - **CDC (change data capture) through logical decoding.** Stream the changes to the place where the dashboard is. There is no extra index. But `wal_level` must be logical, and a slot (a saved read position) keeps WAL until someone reads it.
+   - **BRIN on `updated_at`.** It keeps HOT on PostgreSQL 16+, but it does not help this query. HOT leaves rows where they were. So the order on disk does not follow `updated_at`, and every BRIN block range covers the whole day.
+3. **Safety checks.**
+   - In index reviews, ask: "does this column change on every update?"
+   - A load test records WAL bytes for each 1,000 updates, before and after any schema change.
    - Alert on the HOT ratio for the busiest tables, and on replica lag.
 
 ```sql
@@ -234,63 +264,65 @@ WHERE relname = 'stock';
 
 | Option | Gain | Cost |
 |---|---|---|
-| Change-log table | Small, append-only writes; easy retention | One extra insert per change; app or trigger must write it |
-| Logical decoding CDC | No primary-side index; real change feed | Slot management, WAL retention risk, a consumer to run |
-| BRIN on `updated_at` | Keeps HOT | Almost no pruning for this query |
-| Bigger IOPS tier | Instant relief | Pays for the symptom; lag remains |
+| Change log table | Small writes that only add rows. Easy to remove old data | One extra insert for each change. The app or a trigger must write it |
+| CDC with logical decoding | No new index on the primary. A real stream of changes | You must manage a slot, WAL can build up, and you must run a reader |
+| BRIN on `updated_at` | Keeps HOT | This query can skip almost no pages |
+| Bigger IOPS tier | Fast relief | You pay for the symptom. Lag remains |
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not build the index only on the read replica, where the dashboard runs?
 >
-> **Quick answer:** A physical streaming replica is a block-for-block copy, so it can't have its own indexes. A logical replication subscriber can, at the cost of a slot on the primary, replica identity on stock, and a second server to run.
+> **Quick answer:** A physical streaming replica is an exact block-for-block copy, so it cannot have its own indexes. A logical replication subscriber (a server that receives row changes) can. But it needs a slot on the primary, a replica identity on stock (how rows are identified), and a second server to run.
 
 > 🔗 **Go deeper:** [PostgreSQL: heaps, tuples and WAL](#db-storage-internals/h-postgresql-heaps-tuples-and-wal) · [Read replicas: take the reading elsewhere](#db-postgres-scale/h-read-replicas-take-the-reading-elsewhere)
 
 ### Q604. Growing jsonb document rewritten at every step
 
-> **Scenario.** A mortgage lender rewrites each application's jsonb document at every underwriting step, and it grows from 2 KB to 60 KB. Updates now cost 40 ms, the TOAST table is triple the heap, and lowering fillfactor made no difference. What is really being rewritten, and how do you reshape the data?
+> **Scenario.** A home loan company rewrites each application's jsonb document at every approval step, and it grows from 2 KB to 60 KB. Updates now take 40 ms, and the TOAST table (large value storage) is three times the main table. A lower fillfactor made no difference. What is really being rewritten, and how do you reshape the data?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-A jsonb value is one datum. `jsonb_set` or subscripting returns a **new** value, so changing one field produces a whole new 60 KB document. Over the TOAST threshold (normally 2 KB), PostgreSQL compresses the value and stores it out of line in the table's TOAST relation. It is cut into chunks of about 2,000 bytes, each its own row with its own TOAST-index entry.
+PostgreSQL treats a jsonb value as one single value. `jsonb_set` or subscripting returns a **new** value. So if you change one field, you make a whole new 60 KB document.
 
-So every underwriting step does all of this:
+PostgreSQL has a TOAST threshold (normally 2 KB). Above it, PostgreSQL compresses the value and stores it outside the row, in the table's TOAST table. It cuts the value into chunks of about 2,000 bytes. Each chunk is its own row, with its own entry in the TOAST index.
 
-- decompresses the old document, edits it and recompresses all of it;
+So every approval step does all of this:
+
+- decompresses the old document, edits it and compresses all of it again;
 - inserts every chunk again and indexes each one;
-- leaves the old chunks dead for vacuum;
-- WAL-logs the whole thing, which ships to replicas and backups.
+- leaves the old chunks dead, for vacuum to clean;
+- writes all of it to WAL, which then goes to replicas and backups.
 
-The heap row only holds a small pointer. Its update may even be HOT, which is why **fillfactor made no difference**: the heap was never the problem. A TOAST table triple the heap is the dead-chunk churn plus documents that keep growing.
+The row in the main table only holds a small pointer. Its update may even be HOT. That is why **fillfactor made no difference**: the main table was never the problem. A TOAST table three times the size of the main table comes from dead chunks and from documents that keep growing.
 
-Compression is not the lever either. Flexible server reports `default_toast_compression` as lz4 and read-only on PostgreSQL 14 and later. If the application reads the whole document, edits it in memory and writes it back, it also ships 60 KB each way on every step.
+Compression will not help much either. On PostgreSQL 14 and later, flexible server shows `default_toast_compression` as lz4 and read-only. Also, the application may read the whole document, edit it in memory and write it back. Then it sends 60 KB in each direction on every step.
 
 How to prove it:
 
-- `pg_column_size(doc)` percentiles by step.
-- `pg_relation_size` of the heap against its TOAST relation (via `reltoastrelid`).
+- `pg_column_size(doc)` percentiles for each step.
+- `pg_relation_size` of the main table against its TOAST table (found through `reltoastrelid`).
 - `n_tup_ins` and `n_dead_tup` on the TOAST table.
-- `pg_stat_statements` showing the update's time and WAL.
+- `pg_stat_statements` showing the time and WAL of the update.
 
 **2. Production architectural fix**
 
-1. **Quick win: split by change rate.** The docs say unchanged out-of-line values are kept as-is on UPDATE, with no TOAST cost. Move large sections that never change after capture, such as bureau reports and income evidence, into their own column or table. Then a step rewrites only the small part that changed.
-2. **Durable shape: state plus append-only steps.**
-   - The `application` row keeps the scalar state that changes: status, current step, amount and decision. These are narrow typed columns, HOT-friendly if not indexed.
-   - Each underwriting step inserts one row in `application_step` with a small jsonb payload of what that step decided. It is never updated.
-   - Large evidence goes to Blob Storage, with a hash and URI in the row.
-3. **Migrate with expand and contract.**
-   - Create the new tables and dual-write.
-   - Backfill by exploding existing documents into step rows.
-   - Switch reads, then stop writing the document.
-   - Later drop the column and repack. DROP COLUMN doesn't return the space by itself.
-4. **Rebuild the "whole application" view on read.** Use a query or view that aggregates the steps, or materialise a document once at decision time for the auditors.
-5. **Guardrails.**
-   - Run a daily check on p95 `pg_column_size` of any jsonb column, with a size budget per column (illustrative: 8 KB).
-   - Set TOAST autovacuum settings for tables that must stay document-heavy.
+1. **Quick win: split the data by how often it changes.** The docs say that UPDATE keeps unchanged values stored outside the row as they are, with no TOAST cost. Some large sections never change after they are captured, such as credit bureau reports and income proof. Move them into their own column or table. Then a step rewrites only the small part that changed.
+2. **Long-term design: current state, plus steps that are only added.**
+   - The `application` row keeps the simple values that change: status, current step, amount and decision. These are narrow typed columns. Updates can be HOT if the columns are not indexed.
+   - Each approval (underwriting) step inserts one row in `application_step`. It has a small jsonb payload of what that step decided. It is never updated.
+   - Large proof files go to Blob Storage. The row keeps a hash (fingerprint) and a URI (address).
+3. **Move in stages (expand and contract).**
+   - Create the new tables and write to both old and new.
+   - Fill the new tables by splitting existing documents into step rows.
+   - Move reads to the new tables, then stop writing the document.
+   - Later, drop the column and repack. DROP COLUMN does not give the space back by itself.
+4. **Rebuild the "whole application" view when you read it.** Use a query or view that joins the steps. Or, for the auditors, save one full document once at decision time.
+5. **Safety checks.**
+   - Check p95 `pg_column_size` of every jsonb column each day. Set a size limit for each column (illustrative: 8 KB).
+   - Set TOAST autovacuum settings for tables that must stay full of large documents.
 
 ```sql
 -- Shape only — check the current docs.
@@ -312,38 +344,46 @@ CREATE TABLE application_step (
 
 **3. Key trade-offs**
 
-- **Reads.** Assembling the full application needs a join or an aggregate. Most screens need only current state plus the latest step, so this is usually cheaper than detoasting 60 KB.
-- **Schema discipline.** Typed columns need migrations where the document didn't. Keep jsonb for genuinely variable step detail.
-- **Migration risk.** Backfill and dual-write take weeks of care. Reconcile counts per application before you switch.
-- **When to keep a document.** Keep one if it is genuinely written once and read whole, such as a signed offer. Store it once, never patch it.
+- **Reads.** Building the full application needs a join or an aggregate. Most screens need only the current state and the latest step. So this is usually cheaper than reading a 60 KB TOAST value.
+- **Strict schema.** Typed columns need migrations, and the document did not. Keep jsonb for step details that really vary.
+- **Migration risk.** Filling the new tables and writing to both takes weeks of careful work. Compare counts for each application before you switch.
+- **When to keep a document.** Keep one if it is truly written once and read as a whole, such as a signed offer. Store it once and never change it.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Auditors want to see the application exactly as it stood at each step. Doesn't the old document model serve that better?
+> **Follow-up:** Auditors want to see the application exactly as it was at each step. Is the old document design not better for that?
 >
-> **Quick answer:** The opposite: the old model overwrote history at every step. Append-only step rows are the audit trail. Replay the steps up to step N to rebuild the state, and keep a hash of each step's payload if tamper evidence matters.
+> **Quick answer:** It is the opposite: the old design wrote over history at every step. Step rows that are only added are the audit trail. Replay the steps up to step N to rebuild the state, and keep a hash of each step's payload if you must show that nothing was changed.
 
 > 🔗 **Go deeper:** [PostgreSQL: heaps, tuples and WAL](#db-storage-internals/h-postgresql-heaps-tuples-and-wal) · [Bloat: what it is and how to measure it](#db-postgres-mvcc/h-bloat-what-it-is-and-how-to-measure-it) · [Zero-downtime schema changes](#db-schema-migrations)
 
 ### Q605. Hint bits and freezing after a nightly bulk load
 
-> **Scenario.** A pharmacy chain's prescription-claims warehouse bulk-loads 200 million rows at 02:00. At 08:00 only read-only reports run, yet write IOPS spike, WAL generation surges and the read replica lags for an hour. Nothing in the application writes at that time. What is writing, and how do you change the load job so mornings are quiet?
+> **Scenario.** A pharmacy chain's claims data warehouse bulk loads 200 million rows at 02:00. At 08:00 only read reports run, but disk writes spike, WAL creation jumps and the replica lags for an hour. The app writes nothing then. What is writing, and how do you change the load job so mornings are quiet?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Reads in PostgreSQL can write. A freshly loaded row carries only its inserting transaction ID. The first query to examine it checks the commit log and sets **hint bits** on the tuple, so later readers can skip that check. Setting them dirties the page. The 08:00 reports are the first readers of the night's 200 million rows, so they rewrite most of those pages.
+In PostgreSQL, a read can cause a write. A newly loaded row only carries the ID of the transaction that inserted it. The first query that looks at the row checks the commit log (the record of which transactions committed). Then it sets **hint bits** on the tuple (row version). Later readers can skip that check. Setting the bits makes the page "dirty" (changed, so it must be written to disk). The 08:00 reports are the first to read the night's 200 million rows. So they rewrite most of those pages.
 
-That becomes WAL because of checksums. Flexible server reports `data_checksums` as on and read-only for every version. With checksums on, hint-bit changes are WAL-logged. The first change to a page after a checkpoint writes a full-page image. Illustrative arithmetic: 200 million rows at about 80 rows a page is 2.5 million pages. That is roughly 20 GB of page images before `wal_compression`, all generated by SELECTs. The replica must receive and replay it all, so it lags.
+This becomes WAL (change log) because of checksums (a check value that detects damaged pages). Flexible server shows `data_checksums` as on and read-only for every version. With checksums on, hint bit changes are written to WAL. After a checkpoint, the first change to a page writes a copy of the whole page.
 
-Autovacuum adds to the load. Since PostgreSQL 13, enough inserts trigger an insert vacuum that sets visibility-map bits and freezes tuples. At default cost settings Learn estimates autovacuum dirties at most about 4 MB a second, so a 20 GB table takes well over an hour. Autoanalyze also runs. Left alone, an aggressive anti-wraparound vacuum later rewrites the same pages again to freeze them.
+Illustrative maths:
+
+- 200 million rows at about 80 rows a page is 2.5 million pages.
+- That is roughly 20 GB of page images before `wal_compression`.
+- SELECTs create all of it.
+
+The replica must receive and replay it all, so it falls behind.
+
+Autovacuum (automatic clean-up) adds more work. Since PostgreSQL 13, enough inserts start an "insert vacuum". It sets bits in the visibility map (a note of which pages everyone can see) and freezes rows (marks them as permanently old). At default cost settings, Learn estimates that autovacuum changes at most about 4 MB a second. So a 20 GB table takes well over an hour. Autoanalyze (automatic statistics update) also runs. If you do nothing, a later anti-wraparound vacuum rewrites the same pages again to freeze them.
 
 How to prove it:
 
 - `pg_stat_statements` shows only SELECTs at 08:00.
-- `pg_stat_wal.wal_fpi` climbs anyway.
-- `pg_stat_io` (PostgreSQL 16+) shows client backends writing.
+- `pg_stat_wal.wal_fpi` (full-page images) rises anyway.
+- `pg_stat_io` (PostgreSQL 16+) shows that the query processes (client backends) are writing.
 - `pg_stat_user_tables` shows `last_autovacuum` and `last_autoanalyze` during the spike, and a large `n_ins_since_vacuum`.
 
 ```mermaid
@@ -363,16 +403,16 @@ sequenceDiagram
 
 **2. Production architectural fix**
 
-1. **Do the first touch inside the batch window.** Load each night's data into a **new table** with `COPY ... FREEZE` in the same transaction that creates it. Rows are written already frozen. Since PostgreSQL 14, COPY FREEZE also sets the visibility-map bits, so no reader or vacuum has to rewrite those pages.
-2. **Attach it as a partition.**
-   - COPY FREEZE can't target a partitioned table, so build indexes on the standalone table first.
-   - Add a CHECK constraint that matches the partition bounds, so the attach can skip its validation scan.
+1. **Do the first touch during the night batch.** Load each night's data into a **new table** with `COPY ... FREEZE`, in the same transaction that creates the table. The rows are then written already frozen. Since PostgreSQL 14, COPY FREEZE also sets the visibility map bits. So no reader or vacuum has to rewrite those pages.
+2. **Attach the table as a partition.**
+   - COPY FREEZE cannot load into a partitioned table. So build the indexes on the separate table first.
+   - Add a CHECK constraint that matches the partition limits. Then the attach can skip its check scan.
    - Run ANALYZE, then `ATTACH PARTITION`.
-3. **If you must load into an existing table,** finish the job with `VACUUM (FREEZE, ANALYZE)` on the loaded partition at 02:30. The page writes and WAL then happen at night, and the replica is caught up by 08:00.
-4. **Tune autovacuum for this table.** Per table, raise the insert scale factor or leave insert vacuum to the job. Don't disable autovacuum globally.
-5. **Guardrails.**
-   - Alert if `wal_fpi` or write IOPS rise between 07:00 and 10:00.
-   - Track replica lag at 08:00 as a load-job success criterion.
+3. **If you must load into an existing table,** end the job at 02:30 with `VACUUM (FREEZE, ANALYZE)` on the loaded partition. The page writes and WAL then happen at night. The replica has caught up by 08:00.
+4. **Tune autovacuum for this table.** For this table only, raise the insert scale factor, or leave the insert vacuum to the job. Do not turn autovacuum off for the whole server.
+5. **Safety checks.**
+   - Alert if `wal_fpi` or write IOPS (disk writes per second) rise between 07:00 and 10:00.
+   - Count replica lag at 08:00 as part of the load job's success.
 
 ```csharp
 // Shape only — check the current docs (Npgsql binary COPY).
@@ -397,57 +437,57 @@ await tx.CommitAsync();   // then: indexes, CHECK, ANALYZE, ATTACH PARTITION
 
 **3. Key trade-offs**
 
-- **Visibility.** The docs warn that COPY FREEZE makes rows visible to all sessions at once, which breaks normal MVCC rules. That suits a new table nobody reads yet, not one in use.
-- **Pipeline change.** "Insert into the big table" becomes create, load, index, attach. That needs DDL rights in the job and care with lock waits on attach.
-- **The window grows.** `VACUUM (FREEZE)` moves the WAL to the night but doesn't remove it. COPY FREEZE avoids most of it.
-- **Batch shape.** If loads arrive as small trickles all day, these tricks don't apply. Tune insert vacuum instead, and accept steady background writes.
+- **Visibility.** The docs warn that COPY FREEZE makes rows visible to all sessions at once. This breaks normal MVCC rules. That is fine for a new table that nobody reads yet, but not for a table in use.
+- **Pipeline change.** "Insert into the big table" becomes four steps: create, load, index, attach. The job needs DDL rights (rights to change tables), and you must watch for lock waits on attach.
+- **The night job takes longer.** `VACUUM (FREEZE)` moves the WAL to the night but does not remove it. COPY FREEZE avoids most of it.
+- **Load pattern.** If data arrives in small amounts all day, these methods do not apply. Tune insert vacuum instead, and accept a steady flow of background writes.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Could you just turn off checksums or `wal_log_hints` to stop the WAL?
 >
-> **Quick answer:** No. On flexible server both are read-only, and checksums are on. They also protect you: checksums are how silent page corruption gets caught. Change when the pages are first touched, not whether that touch is logged.
+> **Quick answer:** No. On flexible server both are read-only, and checksums are on. They also protect you: checksums are how damaged pages that nobody noticed get caught. Change when the pages are first read, not whether that first change is logged.
 
 > 🔗 **Go deeper:** [Transaction ID wraparound and freezing](#db-postgres-mvcc/h-transaction-id-wraparound-and-freezing) · [Autovacuum: the caretaker's rota](#db-postgres-mvcc/h-autovacuum-the-caretaker-s-rota) · [Declarative partitioning](#db-postgres-scale/h-declarative-partitioning-one-logical-table-many-physical-ones)
 
 ### Q606. Random UUID keys, v7 and the creation-time leak
 
-> **Scenario.** A clinic-booking SaaS uses random UUIDv4 primary keys on a 2 TB appointments table, and index inserts now drive most of its WAL and buffer misses. On PostgreSQL 18 the team weighs `uuidv7()`, bigint identity or keeping v4, while security objects that v7 leaks creation time in public URLs. What do you decide?
+> **Scenario.** A clinic booking software uses random UUIDv4 keys on a 2 TB appointments table, and index inserts now cause most WAL and memory misses. On PostgreSQL 18, the team weighs `uuidv7()`, bigint identity or keeping v4. Security says v7 shows creation time in public URLs. What do you decide?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-A v4 key is random, so each insert lands on a random leaf page of the primary key B-tree. The same happens in every child table whose foreign-key index holds `appointment_id`. On a 2 TB table those indexes are far bigger than shared buffers, so three costs follow:
+A UUID version 4 (v4) key is random. So each insert goes to a random leaf page (bottom page) of the primary key B-tree index. The same happens in every child table whose foreign key index holds `appointment_id`. On a 2 TB table, those indexes are much bigger than shared buffers (the database's memory cache). So there are three costs:
 
-- **Buffer misses.** Nearly every insert has to read a cold leaf page.
-- **Full-page images.** With `full_page_writes` on (the default), the first change to a page after each checkpoint writes the whole 8 KB page to WAL. Random inserts touch thousands of different pages per checkpoint cycle, so most of the WAL is page images, not row data.
-- **Half-empty pages.** Leaves split in the middle and stay partly empty. PostgreSQL packs leaves to the index fillfactor (90 by default) only when it extends the index at the right edge, with new largest keys.
+- **Cache misses.** Almost every insert has to read a leaf page from disk.
+- **Full-page images.** With `full_page_writes` on (the default), the first change to a page after each checkpoint writes the whole 8 KB page to WAL. Random inserts touch thousands of different pages in each checkpoint cycle. So most of the WAL is page copies, not row data.
+- **Half-empty pages.** Leaf pages split in the middle and stay partly empty. PostgreSQL fills leaf pages up to the index fillfactor (90 by default) only when it grows the index at the right end, with new largest keys.
 
-A time-ordered key puts each insert on the right-hand edge. That is one hot page, about one page image per checkpoint, and dense leaves.
+A key that is ordered by time puts each insert at the right end of the index. That gives one busy page, about one page image per checkpoint, and full leaf pages.
 
 How to prove it:
 
-- Per INSERT statement in `pg_stat_statements`: `shared_blks_read`, `wal_fpi` and `wal_bytes`.
-- Server-wide in `pg_stat_wal`: `wal_fpi` against `wal_records`.
-- `avg_leaf_density` from `pgstatindex` (pgstattuple is supported on flexible server).
+- For each INSERT statement in `pg_stat_statements`: `shared_blks_read`, `wal_fpi` and `wal_bytes`.
+- For the whole server in `pg_stat_wal`: `wal_fpi` compared with `wal_records`.
+- `avg_leaf_density` (how full the leaf pages are) from `pgstatindex`. The pgstattuple extension is supported on flexible server.
 
-The security point is valid but narrow. PostgreSQL 18's `uuidv7()` embeds a millisecond Unix timestamp, and `uuid_extract_timestamp()` reads it back. A public appointment URL would therefore show when the booking was made and, across many links, the booking rate. The optional `shift` argument only moves the timestamp by a fixed interval. That is obfuscation, not secrecy.
+The security point is correct but small. PostgreSQL 18's `uuidv7()` contains a Unix time stamp in milliseconds. `uuid_extract_timestamp()` can read it back. So a public appointment URL would show when the booking was made. With many links, it would also show how fast bookings come in. The optional `shift` argument only moves the time by a fixed amount. That only hides the time a little. It does not keep it secret.
 
 **2. Production architectural fix**
 
-Decide in two parts: the storage key and the public identifier.
+Make two separate decisions: the key used for storage, and the ID shown to the public.
 
-1. **New rows get v7 keys now.** Set the column default to `uuidv7()`, or generate the values in the app. The Npgsql EF Core provider has generated v7 GUID keys client-side by default since 9.0. Nothing changes in the schema or the foreign keys, and existing v4 rows stay as they are.
-   - PostgreSQL compares `uuid` values byte by byte, so v7 values stay ordered there. SQL Server is different, as [Q578](#sa-m12/h-q578-random-guid-clustered-keys-bloat-a-4-tb-crm) shows.
-   - The new v7 values form one rising band in the middle of the old v4 key space. Locality returns at once, but leaves in that band may split less tidily than at the right edge, so watch `avg_leaf_density`.
-2. **Stop exposing the key.** Add a separate `public_ref` column that holds a random token, and give it a unique index. URLs and APIs use only this column.
-   - It is one random index instead of a random primary key plus every child foreign-key index.
-   - Don't add it with `DEFAULT gen_random_uuid()` in one statement. A volatile default rewrites the whole 2 TB table. Add it nullable, set the default for new rows, backfill in batches, then build the index `CONCURRENTLY`.
-3. **Bigint identity only where the migration pays.** An 8-byte identity gives the smallest and densest indexes. But converting a 2 TB parent and all its children means a full expand-and-contract migration. Choose it for new services, not this table.
-4. **Guardrails.**
-   - A schema lint rejects new random-UUID primary keys and any key column in public routes.
-   - IDs never stand in for authorisation, whichever version you pick.
+1. **New rows get v7 keys now.** Set the column default to `uuidv7()`, or create the values in the app. Since version 9.0, the Npgsql EF Core provider creates v7 GUID keys in the app by default. Nothing changes in the schema or the foreign keys. Old v4 rows stay as they are.
+   - PostgreSQL compares `uuid` values byte by byte, so v7 values stay in order there. SQL Server behaves differently, as [Q578](#sa-m12/h-q578-random-guid-clustered-keys-bloat-a-4-tb-crm) shows.
+   - The new v7 values form one growing band in the middle of the old v4 key range. Inserts become close together at once. But leaf pages in that band may split less neatly than at the right end, so watch `avg_leaf_density`.
+2. **Stop showing the key.** Add a separate `public_ref` column that holds a random token, with a unique index. URLs and APIs use only this column.
+   - This gives one random index, instead of a random primary key plus every child foreign key index.
+   - Do not add it with `DEFAULT gen_random_uuid()` in one statement. A volatile default (a new value for each row) rewrites the whole 2 TB table. Add the column as nullable. Set the default for new rows. Fill old rows in batches. Then build the index `CONCURRENTLY`.
+3. **Use bigint identity only where the migration is worth it.** An 8-byte identity number gives the smallest and fullest indexes. But changing a 2 TB parent table and all its children means a full expand and contract migration. Choose it for new services, not for this table.
+4. **Safety checks.**
+   - A schema check rejects new random UUID primary keys, and any key column in public URLs.
+   - An ID never replaces an authorisation check, whatever version you choose.
 
 ```sql
 -- Shape only — check the current docs.
@@ -467,57 +507,57 @@ CREATE UNIQUE INDEX CONCURRENTLY appointments_public_ref_uq ON appointments (pub
 
 | Option | Gain | Cost |
 |---|---|---|
-| Keep v4 | No change | WAL, misses and half-empty leaves grow with the table |
-| v7 key plus random public token | Locality now, no change to the foreign keys, nothing leaks | One extra 16-byte random index and a backfill |
-| v7 key encrypted into a token at the edge | No extra column or index | Key management; rotating the key breaks old links |
-| Bigint identity plus public token | Smallest indexes | A multi-week migration of the parent and its children |
+| Keep v4 | No change | WAL, cache misses and half-empty pages grow with the table |
+| v7 key plus random public token | New inserts are close together now, foreign keys do not change, nothing leaks | One extra 16-byte random index and a data fill |
+| v7 key encrypted into a token at the edge | No extra column or index | You must manage the key. Changing the key breaks old links |
+| Bigint identity plus public token | Smallest indexes | A migration of several weeks for the parent and its children |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Mobile clients create appointments offline with .NET's `Guid.CreateVersion7()`. Does locality survive?
+> **Follow-up:** Mobile apps create appointments offline with .NET's `Guid.CreateVersion7()`. Do the inserts stay close together?
 >
-> **Quick answer:** Mostly. Npgsql sends the bytes in standard UUID order and PostgreSQL sorts them byte by byte, so the values stay time-ordered. Clock skew and late sync scatter some inserts back into older pages, which costs a little density but not the WAL win. Keep `public_ref` server-generated so a client can't choose a guessable one.
+> **Quick answer:** Mostly yes. Npgsql sends the bytes in standard UUID order and PostgreSQL sorts them byte by byte, so the values stay in time order. Wrong device clocks and late syncs put some inserts back into older pages, which makes pages a little less full but keeps the WAL saving. Let the server create `public_ref`, so an app cannot choose one that is easy to guess.
 
 > 🔗 **Go deeper:** [Unique IDs at scale, UUIDv7 included](#sd-interview-tier2/h-q33-how-would-you-generate-unique-ids-at-scale-compare-auto-increment-uuids-snowflake-and-uuidv7) · [The write-ahead log](#db-postgres-mvcc/h-the-write-ahead-log-write-the-diary-first) · [PostgreSQL indexing edges](#db-indexing/h-postgresql-same-ideas-different-edges)
 
 ### Q607. Reclaiming 1.1 TB of bloat on a 24x7 table
 
-> **Scenario.** A UK retail bank's 24x7 card-authorisation table is 1.6 TB, of which 1.1 TB is bloat from a vacuum outage last quarter. Options: VACUUM FULL in a window, an online repack extension, rebuilding into a partitioned table, or waiting for PostgreSQL 19's REPACK CONCURRENTLY, only in preview on flexible server. Which do you choose?
+> **Scenario.** A UK retail bank's 24x7 card approval table is 1.6 TB. 1.1 TB of it is bloat (dead space) from a vacuum failure last quarter. Options are VACUUM FULL in a window, an online repack extension or a new partitioned table. Another is PostgreSQL 19's REPACK CONCURRENTLY, only in preview on flexible server. Which do you choose?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Plain VACUUM has already turned the dead rows into free space, but that space stays inside the table's files. Only a rewrite copies the roughly 0.5 TB of live rows into new files and returns the rest. Every rewrite has to manage three things: the lock, the disk and the swap.
+Normal VACUUM has already turned the dead rows into free space. But that space stays inside the table's files. Only a rewrite copies the roughly 0.5 TB of live rows into new files and gives back the rest. Every rewrite must handle three things: the lock, the disk space and the swap to the new files.
 
-- **VACUUM FULL** holds an `ACCESS EXCLUSIVE` lock for the whole rewrite. No reads and no writes for hours on an authorisation path, so it is out.
+- **VACUUM FULL** holds an `ACCESS EXCLUSIVE` lock (it blocks everything) for the whole rewrite. A card approval system would have no reads and no writes for hours. So this option is out.
 - **pg_repack** is supported on flexible server for PostgreSQL 18 (version 1.5.3).
-  - It holds the strong lock only briefly, at the start and at the swap. In between it takes `SHARE UPDATE EXCLUSIVE`, so DML continues.
-  - It needs a primary key or a unique NOT NULL index. Triggers log changes while it copies.
+  - It holds the strong lock only for a short time, at the start and at the swap. In between it takes `SHARE UPDATE EXCLUSIVE`, so inserts, updates and deletes (DML) continue.
+  - It needs a primary key or a unique NOT NULL index. Triggers record the changes while it copies.
   - On flexible server, run it as `azure_pg_admin`.
-- **PostgreSQL 19 status.** The title's premise needs a correction: PostgreSQL 19 is no longer unreleased. The community released it on 19 November 2026.
-  - Its new `REPACK` command replaces VACUUM FULL and CLUSTER, which stay for compatibility.
-  - Its `REPACK (CONCURRENTLY)` does most of the work under `SHARE UPDATE EXCLUSIVE`, captures changes with logical decoding, and takes `ACCESS EXCLUSIVE` only for the final file swap.
-  - On flexible server, PostgreSQL 19 is **preview**, limited to five regions.
+- **PostgreSQL 19 status.** One point in the question needs a correction: PostgreSQL 19 has been released. The community released it on 19 November 2026.
+  - Its new `REPACK` command replaces VACUUM FULL and CLUSTER. Those two still exist, so old scripts work.
+  - Its `REPACK (CONCURRENTLY)` does most of the work under `SHARE UPDATE EXCLUSIVE`. It records changes with logical decoding (reading changes from WAL). It takes `ACCESS EXCLUSIVE` only for the final file swap.
+  - On flexible server, PostgreSQL 19 is in **preview**, in only five regions.
 
-The proof comes before any choice. Measure heap against index bloat with `pgstattuple_approx` and `pgstatindex`. Also confirm that the cause of the vacuum outage is fixed, or the table bloats again.
+Get proof before you choose. Measure table bloat and index bloat separately with `pgstattuple_approx` and `pgstatindex`. Also confirm that you fixed why vacuum failed. If not, the table will bloat again.
 
 **2. Production architectural fix**
 
 Choose **pg_repack now, partitioning next, REPACK later**.
 
-1. **Reindex first.** If much of the bloat is in the indexes, `REINDEX INDEX CONCURRENTLY` recovers it with no extension and no table rewrite.
-2. **Rehearse pg_repack.** Restore a point-in-time copy to a new server and replay authorisation traffic against it. Measure the trigger overhead on p99 latency and how long the rewrite takes.
-3. **Check the disk.** pg_repack's docs ask for free space up to about twice the table plus its indexes. The new copy holds only live rows, but the log table grows during the run. Storage can only be scaled up, never down, so an autogrow step taken now is permanent.
-4. **Run it in the quietest hour.** Use `--wait-timeout` with `--no-kill-backend`, so that it skips rather than cancels other sessions' queries when it can't get its lock. Freeze DDL for the duration, and alert on lock waits.
-5. **Partition as the durable fix.** Card authorisations are time-series data with retention.
-   - Partition by authorisation date, so retention becomes detaching or dropping a partition, not a mass DELETE.
-   - Each partition is vacuumed on its own, so the next vacuum outage is bounded.
-   - Costs: the primary key must include the date, and queries without a date predicate touch every partition ([Q591](#sa-m12/h-q591-date-partitioning-that-slowed-customer-queries)).
-   - Migrate by logical replication to a **new** server whose subscriber table is partitioned. This is also the only way to get the oversized disk back. Sequences aren't replicated on 18, so set them at cutover.
-6. **REPACK (CONCURRENTLY) later.** Revisit it when 19 is GA on flexible server and you have upgraded.
-   - In-place major version upgrade requires removing read replicas first.
-   - It refuses partitioned tables (so it runs per partition after step 5), and fails if more than about 104 million rows change while it runs.
+1. **Rebuild indexes first.** If much of the bloat is in the indexes, `REINDEX INDEX CONCURRENTLY` gets it back. It needs no extension and no table rewrite.
+2. **Practise pg_repack.** Restore a point-in-time copy to a new server and replay approval traffic against it. Measure the extra cost of the triggers on p99 delay, and how long the rewrite takes.
+3. **Check the disk.** The pg_repack docs ask for free space of up to about twice the size of the table plus its indexes. The new copy holds only live rows, but the change log table grows during the run. Storage can only grow, never shrink. So an automatic storage increase now is permanent.
+4. **Run it in the quietest hour.** Use `--wait-timeout` with `--no-kill-backend`. Then, if it cannot get its lock, it skips the step and does not cancel other sessions' queries. Stop schema changes (DDL) during the run, and alert on lock waits.
+5. **Partition as the long-term fix.** Card approvals are time-ordered data that you keep for a fixed period.
+   - Partition by approval date. Then removing old data means detaching or dropping a partition, not a large DELETE.
+   - Each partition is vacuumed on its own, so the next vacuum failure affects less data.
+   - Costs: the primary key must include the date. Queries with no date filter read every partition ([Q591](#sa-m12/h-q591-date-partitioning-that-slowed-customer-queries)).
+   - Move with logical replication to a **new** server, where the receiving table is partitioned. This is also the only way to get back the oversized disk. Version 18 does not copy sequences (number generators), so set them when you switch over.
+6. **REPACK (CONCURRENTLY) later.** Look again when 19 is GA (fully released) on flexible server and you have upgraded.
+   - A major version upgrade in place requires you to remove read replicas first.
+   - It refuses partitioned tables, so after step 5 you run it one partition at a time. It also fails if more than about 104 million rows change while it runs.
 
 ```bash
 # Shape only — check the current docs. Run as a member of azure_pg_admin.
@@ -542,16 +582,16 @@ flowchart TD
 
 | Option | Gain | Cost |
 |---|---|---|
-| VACUUM FULL | Simple and thorough | Hours of total outage; ruled out at 24x7 |
-| pg_repack | Online, GA today | Trigger overhead, disk headroom, two brief exclusive locks |
-| Partitioned rebuild on a new server | Bounded vacuum, cheap retention, smaller disk | A project: key change, query changes, cutover |
-| Wait for REPACK CONCURRENTLY | Built in, no triggers | Preview on Azure; a .0 release; scans stay slow meanwhile |
+| VACUUM FULL | Simple and complete | Hours of full outage. Not possible for a 24x7 system |
+| pg_repack | Works online, fully released today | Extra work from triggers, spare disk needed, two short exclusive locks |
+| Partitioned rebuild on a new server | Vacuum work has a limit, old data is cheap to remove, smaller disk | A full project: key change, query changes, switch over |
+| Wait for REPACK CONCURRENTLY | Built in, no triggers | Preview on Azure. A first (.0) release. Scans stay slow until then |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Inserts reuse free space anyway. Why rewrite at all?
+> **Follow-up:** New inserts reuse the free space anyway. Why rewrite at all?
 >
-> **Quick answer:** The free space map does hand those pages to new inserts. If a few weeks of volume refills 1.1 TB (illustrative), reindex and wait. If not, every sequential scan, backup and replica seed keeps paying for 1.6 TB, and the reused pages scatter new rows across the old file, which hurts range scans by date.
+> **Quick answer:** It is true that the free space map (the list of pages with room) gives those pages to new inserts. If a few weeks of new data will fill the 1.1 TB again (illustrative), rebuild the indexes and wait. If not, every full table scan, backup and new replica keeps paying for 1.6 TB, and reused pages spread new rows across the old file, which makes date range scans slower.
 
 > 🔗 **Go deeper:** [VACUUM FULL vs pg_repack vs REPACK](#db-postgres-mvcc/h-vacuum-full-vs-pgrepack-vs-repack-concurrently) · [Declarative partitioning](#db-postgres-scale/h-declarative-partitioning-one-logical-table-many-physical-ones) · [Expand and contract](#db-schema-migrations/h-expand-and-contract-the-four-phases)
 
@@ -559,47 +599,51 @@ flowchart TD
 
 ### Q608. Default autovacuum on a 1.8-billion-row table
 
-> **Scenario.** An e-commerce platform's 1.8-billion-row order-lines table is vacuumed by autovacuum about once a week, and each run takes 30 hours while scans slow threefold. Every autovacuum setting is the server default. What is wrong with the thresholds and throttling for a table this size, and how do you tune it per table?
+> **Scenario.** An online shop's 1.8 billion row order lines table is vacuumed by autovacuum (automatic clean-up) about once a week. Each run takes 30 hours, and scans slow three times. All autovacuum settings are default. What is wrong with the trigger points and speed limits for this size, and how do you tune per table?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The defaults are proportional, which suits small tables and fails big ones. Autovacuum faces two separate questions here: when to start, and how fast to go.
+The default settings are percentages of the table size. That works for small tables and fails for big ones. There are two separate questions: when does autovacuum start, and how fast does it go?
 
-**When to start.** A table becomes due once its dead rows exceed `autovacuum_vacuum_threshold` (50) plus `autovacuum_vacuum_scale_factor` (0.2) times its row count.
+**When to start.** A table is ready for vacuum when its dead rows pass this number: `autovacuum_vacuum_threshold` (50) plus `autovacuum_vacuum_scale_factor` (0.2) times the row count.
 
-- That is 50 + 0.2 × 1.8 billion = **360 million** dead rows.
-- At about 50 million updated or deleted rows a day (illustrative), that works out to one run a week.
-- PostgreSQL 18 adds `autovacuum_vacuum_max_threshold`, which defaults to 100 million and caps the trigger. On 18 that means every two days: better, but still far too late.
+- Here that is 50 + 0.2 × 1.8 billion = **360 million** dead rows.
+- With about 50 million updated or deleted rows a day (illustrative), that is one run a week.
+- PostgreSQL 18 adds `autovacuum_vacuum_max_threshold`. Its default is 100 million, and it sets an upper limit for the trigger. On 18 that means a run every two days. That is better, but still much too late.
 
-Analysis is just as late: the analyse trigger waits for 10% of the table to change, about 180 million rows. Planner statistics go stale in between.
+Analyze (updating query statistics) is also late. It waits until 10% of the table has changed, about 180 million rows. In between, the query planner (the part that chooses how to run a query) uses old statistics.
 
-**How fast to go.** Vacuum spends a budget of `vacuum_cost_limit` (200 points), then sleeps for `autovacuum_vacuum_cost_delay` (2 ms). That budget is shared across all running workers.
+**How fast it goes.** Vacuum spends a budget of `vacuum_cost_limit` (200 points). Then it sleeps for `autovacuum_vacuum_cost_delay` (2 ms). All running workers share that budget.
 
-- Each dirtied page costs 20 points. So once vacuum is removing dead rows, it manages about 10 pages per 2 ms, roughly 40 MB/s, for all workers together.
-- The dead-row list lives in `autovacuum_work_mem`, which falls back to `maintenance_work_mem`. Each time the list fills, vacuum has to scan **every index** once.
-- Before PostgreSQL 17 the list was capped at 1 GB, about 179 million six-byte row IDs. So 360 million dead rows meant at least two full passes over every index.
-- PostgreSQL 17 stores the list far more compactly and removed the 1 GB cap.
+- Each changed page costs 20 points. So when vacuum is removing dead rows, it handles about 10 pages per 2 ms. That is roughly 40 MB/s for all workers together.
+- The list of dead rows is kept in memory set by `autovacuum_work_mem`, or by `maintenance_work_mem` if that is not set. Each time the list is full, vacuum must scan **every index** once.
+- Before PostgreSQL 17, the list had a limit of 1 GB. That holds about 179 million row IDs of six bytes each. So 360 million dead rows meant at least two full passes over every index.
+- PostgreSQL 17 stores the list in much less space, and removed the 1 GB limit.
 
-Thirty hours follows: a slow budget, several index passes and IOPS shared with live traffic. Meanwhile the dead rows, stale visibility-map bits (so index-only scans fall back to the heap) and old statistics give you the threefold slowdown.
+So 30 hours is expected: a small budget, several index passes, and disk capacity shared with live traffic. During this time you get the three times slower scans from:
+
+- the dead rows;
+- old visibility map bits, so index-only scans must read the table;
+- old statistics.
 
 How to prove it:
 
 - `pg_stat_user_tables`: `n_dead_tup`, `last_autovacuum`, and on 18 `total_autovacuum_time`.
 - `pg_stat_progress_vacuum`: `index_vacuum_count` above 1 shows repeated index passes.
-- `log_autovacuum_min_duration` output.
-- On 18, `track_cost_delay_timing` shows how long vacuum spent asleep. Check it is exposed on your server.
+- The output of `log_autovacuum_min_duration`.
+- On 18, `track_cost_delay_timing` shows how long vacuum was sleeping. Check that your server offers it.
 
 **2. Production architectural fix**
 
-1. **Rule out the horizon.** If `n_dead_tup` stays high after a run, something is holding the xmin horizon back. Tuning won't help until that is released ([Q610](#sa-m13/h-q610-weekend-bloat-triage-when-nothing-seemed-to-run)).
-2. **Catch up once by hand.** In a quiet hour, run `VACUUM (VERBOSE, PARALLEL 4)` with `vacuum_cost_delay = 0` for that session, then `ANALYZE`. Before you remove the throttle, check the headroom in the Disk IOPS Consumed Percentage metric.
-3. **Use per-table triggers, not a global change.** Set a scale factor of 0 and a fixed threshold, about 0.25–0.5% of the rows (illustrative), so runs are small and frequent.
-4. **Give this table its own budget.** A table with its own cost limit or delay is excluded from the shared balancing, so its worker keeps the full budget. Do this for one or two critical tables, not fifty.
-5. **Memory.** Raise `autovacuum_work_mem`. Learn suggests about 50 MB of `maintenance_work_mem` per GB of RAM, up to 2 GB on flexible server, and warns that too much can cause out-of-memory errors. On 17 or later, one pass usually suffices.
-6. **Partition by order date.** Each month's partition is vacuumed on its own. Closed months are frozen once and then left alone, and PostgreSQL 18's eager freezing makes that cheaper.
-7. **Guardrails.** Alert on dead-row ratio and time since the last autovacuum for the top tables. Enable `metrics.autovacuum_diagnostics`, and keep `log_autovacuum_min_duration` at a few seconds.
+1. **First check the horizon.** If `n_dead_tup` stays high after a run, something is holding the xmin horizon back. Tuning will not help until you release it ([Q610](#sa-m13/h-q610-weekend-bloat-triage-when-nothing-seemed-to-run)).
+2. **Catch up once by hand.** In a quiet hour, run `VACUUM (VERBOSE, PARALLEL 4)` with `vacuum_cost_delay = 0` for that session, then `ANALYZE`. Before you remove the speed limit, check the spare capacity in the Disk IOPS Consumed Percentage metric.
+3. **Set triggers for this table, not for the whole server.** Set the scale factor to 0 and use a fixed threshold of about 0.25–0.5% of the rows (illustrative). Then runs are small and frequent.
+4. **Give this table its own budget.** A table with its own cost limit or delay does not share the common budget. So its worker keeps the full amount. Do this for one or two critical tables, not fifty.
+5. **Memory.** Raise `autovacuum_work_mem`. Learn suggests about 50 MB of `maintenance_work_mem` for each GB of RAM, up to 2 GB on flexible server. It warns that too much can cause out-of-memory errors. On 17 or later, one pass is usually enough.
+6. **Partition by order date.** Each month's partition is vacuumed on its own. Closed months are frozen once and then left alone. PostgreSQL 18's eager freezing (freezing earlier, during normal vacuum) makes this cheaper.
+7. **Safety checks.** For the top tables, alert on the share of dead rows and the time since the last autovacuum. Turn on `metrics.autovacuum_diagnostics`. Keep `log_autovacuum_min_duration` at a few seconds.
 
 ```sql
 -- Shape only — check the current docs. Thresholds are illustrative.
@@ -616,60 +660,66 @@ FROM pg_stat_progress_vacuum;
 
 **3. Key trade-offs**
 
-- **Frequent small runs** add steady I/O but avoid 30-hour storms. Most pages are skipped once the visibility map is current.
-- **A private cost budget** speeds this table up but can starve other tables. Raise `autovacuum_max_workers` (dynamic on 18, up to `autovacuum_worker_slots`) and the global limit together.
-- **Removing the throttle** competes with the evening peak. On Premium SSD v2 you can raise IOPS temporarily instead.
-- **Partitioning** is the durable fix, but it is a migration with query-shape consequences.
+- **Frequent small runs** add a steady load on the disk, but avoid 30-hour runs. Most pages are skipped once the visibility map is up to date.
+- **A private cost budget** makes this table faster but can leave other tables waiting. Raise `autovacuum_max_workers` and the global limit together. (On 18 you can change workers without a restart, up to `autovacuum_worker_slots`.)
+- **Removing the speed limit** competes with the evening peak. On Premium SSD v2 storage you can raise IOPS for a short time instead.
+- **Partitioning** is the long-term fix. But it is a migration, and it changes how queries must be written.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Why not set the global scale factor to 0.01 and be done?
+> **Follow-up:** Why not set the global scale factor to 0.01 and finish there?
 >
-> **Quick answer:** It changes every table. A 1,000-row table would then be vacuumed after about 60 changes, all day long, and the shared budget would be spread thinner. Global settings are for the long tail. The handful of huge tables get their own thresholds and budgets.
+> **Quick answer:** It changes every table. A table with 1,000 rows would then be vacuumed after about 60 changes, all day long, and each worker's share of the budget would be smaller. Global settings are for the many normal tables. The few very large tables get their own thresholds and budgets.
 
 > 🔗 **Go deeper:** [Autovacuum, the caretaker's rota](#db-postgres-mvcc/h-autovacuum-the-caretaker-s-rota) · [Per-table autovacuum and fillfactor](#db-postgres-mvcc/h-5-per-table-autovacuum-and-fillfactor) · [Vacuum knobs cheat sheet](#db-cheatsheet/h-postgresql-vacuum-knobs)
 
 ### Q609. Autovacuum starvation across 600,000 tenant tables
 
-> **Scenario.** An HR SaaS gives each of 4,000 customers its own schema, about 600,000 tables in one database. Small, busy tables now go weeks without a vacuum and carry 50x bloat, although autovacuum workers are always busy. Why can autovacuum not keep up, and is the fix tuning, consolidation or a different tenancy model?
+> **Scenario.** An HR software company gives each of 4,000 customers its own schema, about 600,000 tables in one database. Small busy tables now go weeks without a vacuum and hold 50x bloat, though autovacuum workers are always busy. Why can autovacuum not keep up? Is the fix tuning, merging or a different customer separation model?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Autovacuum was designed for a few hundred tables per database, not 600,000. Here is what a worker does:
+Autovacuum was designed for a few hundred tables in one database, not 600,000. This is what a worker (one vacuum process) does:
 
-1. It starts in the database every `autovacuum_naptime` (60 s), up to `autovacuum_max_workers` (3 by default).
-2. It builds a list of every table that needs vacuum or analyse.
-3. Up to PostgreSQL 18, it then works through that list **in `pg_class` order**, not by urgency. PostgreSQL 19 adds a scoring system to prioritise tables.
+1. It starts in the database every `autovacuum_naptime` (60 s). There are up to `autovacuum_max_workers` of them (3 by default).
+2. It builds a list of every table that needs vacuum or analyze.
+3. Up to PostgreSQL 18, it then works through that list **in `pg_class` order** (the order of the system catalogue, the list of all tables). It does not go by urgency. PostgreSQL 19 adds a scoring system to put urgent tables first.
 
-At this scale, three effects stack up:
+At this size, three problems add up:
 
-- **The walk is long.** With 600,000 tables, plus their TOAST tables, a worker spends hours visiting tables in catalogue order. A 2,000-row table that needs a vacuum every few minutes waits until a worker reaches it again. Its threshold is just 50 + 0.2 × rows, so it crosses that over and over in the meantime. That is the 50x bloat.
-- **Busy workers aren't productive workers.** Postgres docs warn that large tables can hold every worker for long periods. Separately, every one of the 600,000 tables needs an anti-wraparound freeze each time its age passes `autovacuum_freeze_max_age` (200 million XIDs), even if it is idle. Tenants onboarded together come due together.
-- **One shared budget.** The default cost limit of 200 is split across all workers.
+- **Going through the list takes very long.** There are 600,000 tables, plus their TOAST tables (large value storage). A worker spends hours visiting them in catalogue order. Take a 2,000-row table that needs a vacuum every few minutes. It waits until a worker reaches it again. Its threshold is only 50 + 0.2 × rows, so it passes that many times while it waits. That is the 50x bloat (wasted space).
+- **Busy workers do not always do useful work.** The Postgres docs warn that large tables can keep every worker busy for a long time. Also, each of the 600,000 tables needs an anti-wraparound freeze each time its age passes `autovacuum_freeze_max_age` (200 million XIDs, or transaction IDs). This is true even if nobody uses the table. Tenants (customers) who joined together become due together.
+- **One shared budget.** All workers share the default cost limit of 200.
 
-There is overhead beyond vacuum too. The catalogues themselves bloat, each backend's relation cache grows with the tables it touches, and each schema migration runs 4,000 times. PostgreSQL 15 moved statistics into shared memory, which removed the old per-table stats-file cost but not the walk.
+There are other costs too:
+
+- The catalogue tables themselves bloat.
+- The table cache of each database connection process (backend) grows with every table it uses.
+- Each schema migration runs 4,000 times.
+
+PostgreSQL 15 moved statistics into shared memory. That removed the old cost of a statistics file for each table, but not the time to go through the list.
 
 How to prove it:
 
-- The distribution of `last_autovacuum` against `n_dead_tup` in `pg_stat_user_tables`.
-- What the workers are doing right now: `pg_stat_activity` where `backend_type = 'autovacuum worker'`, which shows "to prevent wraparound" for freeze runs, plus `pg_stat_progress_vacuum`.
-- Tables vacuumed per hour, from autovacuum logs with `log_autovacuum_min_duration = 0` set briefly.
+- Compare `last_autovacuum` with `n_dead_tup` across tables in `pg_stat_user_tables`.
+- See what the workers are doing now: `pg_stat_activity` where `backend_type = 'autovacuum worker'`. It shows "to prevent wraparound" for freeze runs. Also use `pg_stat_progress_vacuum`.
+- Count tables vacuumed per hour. Set `log_autovacuum_min_duration = 0` for a short time and read the autovacuum logs.
 
 **2. Production architectural fix**
 
-1. **Vacuum the hot tables on a schedule.** pg_cron is supported (1.6 on 18). A job every few minutes vacuums the top tables by dead-row count, and a VACUUM on a small table costs milliseconds. It is a crutch, not a fix.
-2. **Tune within limits.** On 18, `autovacuum_max_workers` is dynamic up to `autovacuum_worker_slots` (16 by default, static on Azure).
-   - Raise the workers to 6–8 (illustrative) **and** raise `autovacuum_vacuum_cost_limit` in proportion. Learn warns that more workers alone just makes each one slower.
-   - Give the few large tenant tables their own triggers, so they're vacuumed early and briefly rather than monopolising workers.
+1. **Vacuum the busy tables on a schedule.** pg_cron (a job scheduler inside the database) is supported (1.6 on 18). A job every few minutes vacuums the tables with the most dead rows. A VACUUM on a small table takes milliseconds. This is a temporary support, not a fix.
+2. **Tune, within limits.** On 18, you can change `autovacuum_max_workers` without a restart, up to `autovacuum_worker_slots` (16 by default, fixed on Azure).
+   - Raise the workers to 6–8 (illustrative) **and** raise `autovacuum_vacuum_cost_limit` by the same ratio. Learn warns that more workers alone only makes each one slower.
+   - Give the few large customer tables their own triggers. Then they are vacuumed early and quickly, and do not hold workers for long.
    - Watch memory: each worker can use `autovacuum_work_mem`.
-3. **Change the tenancy model; that's the real fix.**
-   - Consolidate the long tail of small tenants into shared tables: `tenant_id` leading every key and index, plus row-level security as a backstop to app filters ([Q476](#sa-m10/h-q476-one-query-filter-for-tenant-and-soft-delete-leaks-leavers)).
-   - About 150 well-tuned tables replace 600,000, and you partition them if they grow large.
-   - Large or regulated tenants keep a dedicated schema, database or server. The result is a hybrid: pooled by default, isolated by contract.
-4. **Or spread the schemas.** Run several servers as deployment stamps of a few hundred schemas each. Alternatively, use Elastic clusters (Citus-based) with schema-based sharding, which places each tenant schema on a node so that every node's autovacuum handles a share.
-5. **Plan for 19, don't wait for it.** Its scoring would put the urgent tables first. Check them in `pg_stat_autovacuum_scores` once 19 is GA on flexible server.
+3. **Change the way you separate customers. That is the real fix.**
+   - Move the many small customers into shared tables. Put `tenant_id` first in every key and index. Add row-level security (the database filters rows) as a second protection behind the app filters ([Q476](#sa-m10/h-q476-one-query-filter-for-tenant-and-soft-delete-leaks-leavers)).
+   - About 150 well-tuned tables replace 600,000. Partition them if they grow large.
+   - Large or regulated customers keep their own schema, database or server. The result is mixed: shared by default, separate when the contract needs it.
+4. **Or spread the schemas.** Run several servers as deployment stamps (identical copies) of a few hundred schemas each. Or use Elastic clusters (based on Citus) with schema-based sharding. That puts each customer schema on one node, so each node's autovacuum does a share of the work.
+5. **Plan for 19, but do not wait for it.** Its scoring would put the urgent tables first. Check the scores in `pg_stat_autovacuum_scores` once 19 is GA (fully released) on flexible server.
 
 ```sql
 -- Shape only — check the current docs. Hot tables autovacuum isn't reaching.
@@ -686,58 +736,60 @@ SELECT cron.schedule('vacuum-hot-tables', '*/5 * * * *', 'CALL ops.vacuum_hot_ta
 
 | Option | Gain | Cost |
 |---|---|---|
-| pg_cron hot-table vacuum | Relief today | Treats symptoms; one more job to own |
-| More workers and budget | Some throughput | Memory and I/O; doesn't fix catalogue order |
-| Shared tables with tenant ID and RLS | Autovacuum works as designed; one migration per release | A cross-tenant leak risk to engineer out; noisy neighbours |
-| Stamps or schema-based sharding | Keeps schema isolation | More servers to run and upgrade |
+| pg_cron vacuum of busy tables | Relief today | Treats only the signs of the problem. One more job to look after |
+| More workers and budget | Some more work done | Uses memory and disk capacity. Does not fix the catalogue order |
+| Shared tables with tenant ID and RLS | Autovacuum works as designed. One migration per release | You must design out the risk of one customer seeing another's data. Customers can slow each other |
+| Stamps or schema-based sharding | Keeps each schema separate | More servers to run and upgrade |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Why not one database per tenant instead?
+> **Follow-up:** Why not one database for each customer instead?
 >
-> **Quick answer:** The launcher tries to start a worker in every database each naptime, so 4,000 databases mean a launch every 15 ms against three to sixteen workers. Most databases would still wait. Connection pools also fragment per database ([Q461](#sa-m10/h-q461-per-tenant-connection-strings-fragment-the-pool)), and Azure's per-database metric dimensions stop at 30–50 databases.
+> **Quick answer:** The launcher tries to start a worker in every database in each naptime. So 4,000 databases mean one start every 15 ms, with only three to sixteen workers. Most databases would still wait. Connection pools also split into one per database ([Q461](#sa-m10/h-q461-per-tenant-connection-strings-fragment-the-pool)), and Azure metrics per database stop at 30–50 databases.
 
 > 🔗 **Go deeper:** [Database per service vs schema vs shared](#services-data/h-database-per-service-vs-schema-per-service-vs-shared-database) · [Elastic clusters](#db-postgres-scale/h-elastic-clusters-when-one-server-isn-t-enough) · [Autovacuum, the caretaker's rota](#db-postgres-mvcc/h-autovacuum-the-caretaker-s-rota)
 
 ### Q610. Weekend bloat triage when nothing seemed to run
 
-> **Scenario.** On Monday morning every query at a specialty insurer runs four times slower, and its tables have grown 300 GB since Friday. Autovacuum ran all weekend but removed almost nothing, and no batch job or long query ran. Walk me through your triage to the cause in minutes, and the guardrails that stop it recurring.
+> **Scenario.** On Monday, every query at a specialist insurer runs four times slower, and tables grew 300 GB since Friday. Autovacuum ran all weekend but removed almost nothing, and no batch job or long query ran. Explain how you find the cause in minutes, and the safety rules that stop it happening again.
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-"Autovacuum ran but removed nothing" means the **xmin horizon** is stuck. VACUUM can't remove any row version that some snapshot might still need, so the oldest snapshot anyone holds sets the limit for the whole server. Autovacuum keeps waking up because the thresholds are exceeded, scans, finds the rows dead but not removable, and leaves. That burns I/O all weekend while the tables grow.
+"Autovacuum ran but removed nothing" means the **xmin horizon** is stuck. (The horizon is the oldest snapshot, or view of the data, that anyone still holds.) VACUUM cannot remove a row version that some snapshot might still need. So the oldest snapshot sets the limit for the whole server.
 
-"No long query" rules out only one kind of horizon holder. The others don't look like queries at all:
+Autovacuum keeps starting because the thresholds are passed. It reads the table, finds that the dead rows cannot be removed yet, and stops. This uses disk capacity all weekend while the tables grow.
 
-- **A session idle in transaction.** A BI tool, a psql window or a leaked pooled connection ran `BEGIN` on Friday and never committed. It shows as `idle in transaction`, with no query running.
-- **A physical replication slot.** With `hot_standby_feedback` on, its `xmin` comes from a replica's oldest snapshot. Someone's open session on the replica therefore holds back the primary. Read replicas on flexible server use replication slots by default.
-- **An orphaned prepared transaction** from two-phase commit, which survives restarts. It can only happen if `max_prepared_transactions` is above 0.
-- **A logical slot**, such as a stopped CDC connector. This is a trap. Its `catalog_xmin` holds back only **catalogue** cleanup, while it retains WAL until storage fills. It fills the disk, but it doesn't bloat user tables, so don't stop the hunt there.
+"No long query" rules out only one kind of horizon holder. The others do not look like queries at all:
 
-The fourfold slowdown is the same cause: dead versions, bloated indexes and unset visibility-map bits make every query read more pages.
+- **A session idle in transaction.** A reporting tool (BI), a psql window or a lost pooled connection ran `BEGIN` on Friday and never committed. It shows as `idle in transaction`, with no query running.
+- **A physical replication slot.** With `hot_standby_feedback` on, its `xmin` comes from the oldest snapshot on a replica. So one open session on the replica holds back the primary (main server). Read replicas on flexible server use replication slots by default.
+- **An orphaned prepared transaction** from two-phase commit (prepare first, then commit). Orphaned means nobody will finish it. It survives restarts. It can only happen if `max_prepared_transactions` is above 0.
+- **A logical slot**, such as a stopped CDC (change data capture) connector. This one can mislead you. Its `catalog_xmin` only holds back the clean-up of **system catalogue** tables. But it keeps WAL (change log) until storage is full. It fills the disk, but it does not bloat user tables. So do not stop your search there.
+
+The four times slower queries have the same cause. Dead versions, bloated indexes and missing bits in the visibility map make every query read more pages.
 
 **2. Production architectural fix**
 
-Triage, in the first 10 minutes:
+Triage (first checks), in the first 10 minutes:
 
-1. **Confirm the horizon.** Run `VACUUM (VERBOSE)` on one bloated table. It reports rows that are "dead but not yet removable" and a removable cutoff that hasn't moved since Friday. The Oldest xmin Age metric (`oldest_backend_xmin_age`, needs `metrics.collector_database_activity`) shows the same for backends.
-2. **Run one query across all four holders** (below). Sort by age; the oldest wins.
+1. **Confirm the horizon.** Run `VACUUM (VERBOSE)` on one bloated table. It reports rows that are "dead but not yet removable", and a removal limit that has not moved since Friday. The Oldest xmin Age metric (`oldest_backend_xmin_age`) shows the same for backends. It needs `metrics.collector_database_activity`.
+2. **Run one query across all four holders** (below). Sort by age. The oldest one is the problem.
 3. **Release it.**
-   - Terminate the idle session after a quick check with its owner.
-   - Drop a dead slot with `pg_drop_replication_slot`. A live replica behind it would then need a rebuild.
-   - Cancel the replica session, or switch feedback off.
-   - Resolve the prepared transaction with `COMMIT PREPARED` or `ROLLBACK PREPARED`, but only after asking the transaction coordinator which outcome it recorded.
-4. **Catch up.** Run a manual `VACUUM (PARALLEL n)` and `ANALYZE` on the worst tables, with the session's cost delay at 0 if IOPS allow. The 300 GB becomes reusable free space. Rewrite only if it won't be reused ([Q607](#sa-m13/h-q607-reclaiming-1-1-tb-of-bloat-on-a-24x7-table)).
+   - Stop the idle session after a quick check with its owner.
+   - Drop a dead slot with `pg_drop_replication_slot`. A live replica that used it would then need to be rebuilt.
+   - Cancel the replica session, or turn feedback off.
+   - Finish the prepared transaction with `COMMIT PREPARED` or `ROLLBACK PREPARED`. First ask the transaction coordinator (the service that runs the two-phase commit) which result it recorded.
+4. **Catch up.** Run a manual `VACUUM (PARALLEL n)` and `ANALYZE` on the worst tables. Set the session's cost delay to 0 if IOPS allow. The 300 GB becomes free space that can be reused. Rewrite the table only if it will not be reused ([Q607](#sa-m13/h-q607-reclaiming-1-1-tb-of-bloat-on-a-24x7-table)).
 
-Guardrails:
+Safety rules:
 
-- **Timeouts per role.** Set `idle_in_transaction_session_timeout` (5–15 min, illustrative), `transaction_timeout` (17 and later) and `statement_timeout` on application and BI roles.
-- **Slots.** `idle_replication_slot_timeout` (PostgreSQL 18, dynamic on flexible server) invalidates slots that sit idle too long. `max_slot_wal_keep_size` is read-only at -1 on flexible server, so alert on Transaction Log Storage Used instead.
+- **Timeouts for each role.** Set `idle_in_transaction_session_timeout` (5–15 min, illustrative), `transaction_timeout` (17 and later) and `statement_timeout` on application and reporting roles.
+- **Slots.** `idle_replication_slot_timeout` (PostgreSQL 18, changeable on flexible server without a restart) cancels slots that stay idle too long. `max_slot_wal_keep_size` is read-only at -1 on flexible server. So alert on Transaction Log Storage Used instead.
 - **Prepared transactions.** Keep `max_prepared_transactions = 0` unless you use two-phase commit.
-- **Alerts.** Alert on Oldest xmin Age and Maximum Used Transaction IDs (a stuck horizon also stops freezing). A pg_cron job records slot and prepared-transaction ages. Use the portal's "Autovacuum blockers and wraparound" troubleshooting guide in runbooks.
-- **Code.** Every Npgsql transaction sits in a `using` block.
+- **Alerts.** Alert on Oldest xmin Age and Maximum Used Transaction IDs. (A stuck horizon also stops freezing.) A pg_cron job records the ages of slots and prepared transactions. In your runbooks, use the portal's troubleshooting guide "Autovacuum blockers and wraparound".
+- **Code.** Every Npgsql transaction is inside a `using` block.
 
 ```sql
 -- Shape only — check the current docs. Who holds the horizon?
@@ -772,29 +824,37 @@ flowchart TD
 
 **3. Key trade-offs**
 
-- **Idle timeouts** kill sessions that a human or a tool left open. Set them per role, so maintenance jobs can still run long.
-- **Slot timeouts** protect the primary, but they invalidate a CDC slot during a long consumer outage, which forces a re-snapshot.
-- **Feedback off on replicas** protects the primary, but it brings back query cancellations on the replica.
+- **Idle timeouts** end sessions that a person or a tool left open. Set them for each role, so maintenance jobs can still run for a long time.
+- **Slot timeouts** protect the primary. But they cancel a CDC slot when the reader is down for a long time. Then the connector must copy the data again.
+- **Feedback off on replicas** protects the primary. But queries on the replica get cancelled again.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Would `idle_replication_slot_timeout` alone have prevented this weekend?
 >
-> **Quick answer:** Only if the holder was an idle slot. An active replica feeding back an old snapshot, an idle-in-transaction session or a prepared transaction would bypass it. Set it longer than your longest tolerated consumer outage, and alert well before it fires.
+> **Quick answer:** Only if the holder was an idle slot. An active replica sending back an old snapshot, a session idle in transaction or a prepared transaction would get past it. Set it longer than the longest reader outage you accept, and alert well before it acts.
 
 > 🔗 **Go deeper:** [The xmin horizon](#db-postgres-mvcc/h-the-xmin-horizon-who-s-holding-it-back) · [One query, four suspects](#db-postgres-mvcc/h-1-who-is-holding-the-horizon-one-query-four-suspects) · [KQL for autovacuum and wraparound](#db-postgres-mvcc/h-7-kql-autovacuum-and-wraparound-in-log-analytics)
 
 ### Q611. Hot standby feedback bloats the primary
 
-> **Scenario.** A media-streaming company's analysts kept having hours-long queries on a read replica cancelled with a conflict-with-recovery error, so the team turned on `hot_standby_feedback`. A month later the primary's busiest tables are five times bloated. What did the change do to the primary, and how do you serve long analytics without either failure?
+> **Scenario.** A media streaming company's analysts had hour-long queries on a read replica cancelled with a conflict with recovery error, so the team turned on `hot_standby_feedback`. A month later, the main database's busiest tables are five times bloated. What did this change do to the main database, and how do you run long reports without either problem?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The original cancellations were snapshot conflicts. Vacuum on the primary removes dead rows, and that cleanup is replayed on the replica. Replay then needs to remove row versions that a four-hour query on the replica can still see. The replica waits up to `max_standby_streaming_delay` before it cancels the query. The PostgreSQL default is 30 seconds, and flexible server ships the same 30000 ms.
+The first cancellations were snapshot conflicts:
 
-`hot_standby_feedback` fixes that by sending the replica's oldest xmin up to the primary. The PostgreSQL docs say it "prevents VACUUM from removing recently-dead rows" and warn that it "can cause database bloat on the primary". In effect, every analytics query on the replica now counts as an open transaction on the primary. Analysts run these queries back to back, so the primary's vacuum horizon is always hours behind. On the busiest tables, every update in those hours leaves a dead version that vacuum and HOT pruning are not allowed to remove. Autovacuum runs, finds little it can remove, and the files grow. When the horizon moves on, the space becomes reusable, but the files never shrink: hence five times the size.
+- Vacuum on the primary removes dead rows.
+- The replica replays that clean-up.
+- But a four-hour query on the replica can still see those rows.
+
+The replica waits up to `max_standby_streaming_delay` before it cancels the query. The PostgreSQL default is 30 seconds, and flexible server uses the same 30000 ms.
+
+`hot_standby_feedback` stops this. The replica sends its oldest xmin (oldest needed transaction) to the primary. The PostgreSQL docs say it "prevents VACUUM from removing recently-dead rows". They warn that it "can cause database bloat on the primary".
+
+So every report query on the replica now counts as an open transaction on the primary. Analysts run these queries one after another. So the primary's vacuum horizon is always hours behind. On the busiest tables, every update in those hours leaves a dead version. Vacuum and HOT pruning (clean-up inside one page) are not allowed to remove it. Autovacuum runs, finds little to remove, and the files grow. When the horizon moves forward, the space can be reused. But the files never get smaller. That is why they are five times the size.
 
 ```mermaid
 flowchart LR
@@ -806,18 +866,18 @@ flowchart LR
 
 How to prove it:
 
-- On the primary, `pg_stat_replication.backend_xmin` is documented as the standby's horizon "reported by hot_standby_feedback". Flexible server replicas stream through replication slots, so also check `pg_replication_slots.xmin`. Its age tracks the replica's longest query.
-- `VACUUM (VERBOSE)` on a hot table reports dead row versions that are not yet removable.
+- On the primary, the docs say `pg_stat_replication.backend_xmin` is the standby's horizon "reported by hot_standby_feedback". Flexible server replicas stream through replication slots. So also check `pg_replication_slots.xmin`. Its age follows the longest query on the replica.
+- `VACUUM (VERBOSE)` on a busy table reports dead row versions that cannot be removed yet.
 
 **2. Production architectural fix**
 
-1. **Stop the damage today.** Set `hot_standby_feedback` to off on the replica. It is a dynamic parameter on flexible server. `backend_xmin` clears, and autovacuum starts reclaiming. Vacuum won't return the space; plan an online repack or rebuild.
-2. **Give each replica one job.** Learn says replica parameters can differ from the primary's. The exceptions are the five shared-memory settings, such as `max_connections`, which must be equal or higher on the replica.
-   - *Operational replica:* this is the promotion candidate behind the virtual endpoint. Keep feedback off and the 30-second delay, and set a short `statement_timeout`.
-   - *Analytics replica:* keep feedback off too, but raise `max_standby_streaming_delay` to several hours, or −1 to wait for ever. Replay then pauses while a conflicting query runs, so this replica falls behind and catches up afterwards. Show the **Read Replica Lag** metric on the dashboards so analysts know how fresh the data is. Never promote this one.
-   - Don't hang the analytics replica off a cascade with feedback on: the docs say feedback is passed upstream until it reaches the primary.
-3. **Move the longest work off Postgres.** Fabric mirroring from flexible server is GA for General Purpose and Memory Optimized sources. It copies tables into OneLake as Delta, so hours-long scans run there. It uses logical decoding, and Learn warns that long transactions hold WAL on the source, so watch **Transaction Log Storage Used**. For recurring reports, pre-aggregate into summary tables so no query needs four hours.
-4. **Guardrails.** Alert on slot `xmin` age on the primary. Make "feedback on" a reviewed change that comes with a replica `statement_timeout`.
+1. **Stop the damage today.** Turn `hot_standby_feedback` off on the replica. You can change this on flexible server without a restart. `backend_xmin` clears, and autovacuum starts to free space. Vacuum will not give the space back to the disk. Plan an online repack or a rebuild.
+2. **Give each replica one job.** Learn says replica settings can differ from the primary's. The exceptions are five shared memory settings, such as `max_connections`. These must be equal or higher on the replica.
+   - *Operational replica:* this is the one that can be promoted (become primary) behind the virtual endpoint. Keep feedback off and the 30-second delay, and set a short `statement_timeout`.
+   - *Report replica:* keep feedback off here too. But raise `max_standby_streaming_delay` to several hours, or −1 to wait without limit. Replay then pauses while a conflicting query runs. So this replica falls behind and catches up later. Show the **Read Replica Lag** metric on the dashboards, so analysts know how fresh the data is. Never promote this one.
+   - Do not connect the report replica behind another replica that has feedback on. The docs say feedback is passed up the chain until it reaches the primary.
+3. **Move the longest work away from Postgres.** Fabric mirroring from flexible server is GA (fully released) for General Purpose and Memory Optimized servers. It copies tables into OneLake (Fabric's storage) as Delta tables, so hours-long scans run there. It uses logical decoding (reading changes from WAL). Learn warns that long transactions hold WAL on the source, so watch **Transaction Log Storage Used**. For reports that repeat, calculate summary tables in advance, so no query needs four hours.
+4. **Safety checks.** Alert on the age of slot `xmin` on the primary. Make "feedback on" a change that must be reviewed, and require a replica `statement_timeout` with it.
 
 ```sql
 -- On the primary: how far back is each standby holding vacuum?
@@ -836,54 +896,57 @@ FROM pg_stat_database_conflicts;
 | Option | Gain | Cost |
 |---|---|---|
 | Feedback on | No snapshot cancellations | Primary bloat grows with the longest replica query |
-| Feedback off, long delay on an analytics-only replica | Primary untouched, queries finish | Replica can be hours stale; an extra server to pay for |
-| Fabric mirroring | Scans off Postgres entirely | Logical decoding load, WAL retention risk, a new platform |
-| Feedback on plus replica `statement_timeout` | Bloat window is bounded | Analysts' longest queries still die |
+| Feedback off, long delay on a replica only for reports | Primary is not affected, queries finish | The replica can be hours old. You pay for an extra server |
+| Fabric mirroring | Large scans leave Postgres completely | Logical decoding load, risk of WAL building up, a new platform |
+| Feedback on plus replica `statement_timeout` | Bloat has a time limit | The analysts' longest queries still get cancelled |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Can't you keep feedback on and just cap replica queries at 30 minutes?
+> **Follow-up:** Can you not keep feedback on and just limit replica queries to 30 minutes?
 >
-> **Quick answer:** Yes. That is a fair compromise for moderate reports, because the primary's horizon can then lag by about 30 minutes at most. Bloat on hot tables is bounded by 30 minutes of update churn, not hours. It doesn't serve the four-hour queries, though, so those still need the lagging analytics replica or Fabric.
+> **Quick answer:** Yes. That is a fair middle choice for medium-sized reports, because the primary's horizon can then be about 30 minutes behind at most. Bloat on busy tables is then limited to 30 minutes of updates, not hours. But it does not serve the four-hour queries. Those still need the delayed report replica or Fabric.
 
 > 🔗 **Go deeper:** [The xmin horizon: who's holding it back](#db-postgres-mvcc/h-the-xmin-horizon-who-s-holding-it-back) · [Read replicas: take the reading elsewhere](#db-postgres-scale/h-read-replicas-take-the-reading-elsewhere) · [The Azure SQL version: an open reporting transaction](#sa-m12/h-q589-open-reporting-transaction-grows-the-version-store)
 
 ### Q612. Orphaned prepared transactions hold back wraparound
 
-> **Scenario.** A payments clearing house's ledger on flexible server starts warning about transaction ID wraparound, though autovacuum looks healthy and no session is older than ten minutes. The application commits through two-phase commit via a transaction coordinator. Walk me through your triage and safe recovery, and name the alert that should have fired weeks earlier.
+> **Scenario.** A payments clearing company's ledger on flexible server warns about transaction ID wraparound (the ID counter running out). Autovacuum looks healthy, and no session is older than ten minutes. The app commits with two-phase commit through a coordinator. Explain how you investigate and recover safely, and name the alert that should have fired weeks earlier.
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-After `PREPARE TRANSACTION`, a transaction belongs to no session. The docs say it is "no longer associated with the current session", its state is stored on disk, and it "continues to hold whatever locks it held". It survives disconnects, failovers and restarts until someone runs COMMIT PREPARED or ROLLBACK PREPARED.
+After `PREPARE TRANSACTION`, a transaction belongs to no session. The docs say it is "no longer associated with the current session". Its state is saved on disk, and it "continues to hold whatever locks it held". It survives disconnects, failovers and restarts until someone runs COMMIT PREPARED or ROLLBACK PREPARED.
 
-If the coordinator crashes, loses its log or times out between phase one and phase two, the branch is orphaned: prepared, and never resolved. It keeps its XID, so vacuum cannot freeze past it. Autovacuum does run, so "healthy" looks true. But `relfrozenxid` on every table stops advancing, and `age(datfrozenxid)` climbs towards the warning point. The docs warn that leaving transactions prepared "could cause the database to shut down to prevent transaction ID wraparound".
+Two-phase commit has a coordinator (a service that tells each part to prepare, then commit). Sometimes the coordinator crashes, loses its log or times out between phase one and phase two. Then the branch (this database's part) is orphaned: prepared, and never finished.
 
-"No session older than ten minutes" was the trap. `pg_stat_activity` lists backends, and a prepared transaction has no backend.
+It keeps its XID (transaction ID), so vacuum cannot freeze anything newer than it. Autovacuum does run, so it looks "healthy". But `relfrozenxid` (the oldest unfrozen ID) on every table stops moving. `age(datfrozenxid)` rises towards the warning point. The docs warn that leaving transactions prepared "could cause the database to shut down to prevent transaction ID wraparound".
+
+The team was misled by "no session older than ten minutes". `pg_stat_activity` lists backends (connection processes), and a prepared transaction has no backend.
 
 How to prove it:
 
-- `pg_prepared_xacts` shows each `gid`, `owner`, `database`, the `prepared` time and the XID. The PostgreSQL wraparound-recovery steps and Learn's autovacuum troubleshooting guide both make this the first check.
-- `age(transaction)` for the oldest entry is close to `age(datfrozenxid)`.
-- In `pg_locks`, the orphan's locks show no `pid`.
+- `pg_prepared_xacts` shows each `gid` (global ID), `owner`, `database`, the `prepared` time and the XID. The PostgreSQL steps for wraparound recovery, and Learn's autovacuum troubleshooting guide, both check this first.
+- `age(transaction)` of the oldest entry is close to `age(datfrozenxid)`.
+- In `pg_locks`, the orphan's locks show no `pid` (process ID).
 
 **2. Production architectural fix**
 
-1. **Don't restart, and don't guess.** A restart changes nothing, because prepared transactions survive it. Rolling back a branch that the coordinator recorded as committed would split the ledger from the other participant.
-2. **Resolve each `gid` against the coordinator's decision log.**
-   - Commit decision recorded: run COMMIT PREPARED.
-   - No decision recorded: the usual presumed-abort rule means ROLLBACK PREPARED.
-   - Coordinator log lost: reconcile with the other participant's state before you decide.    - Connect to the database named in `pg_prepared_xacts`, as the owning role. The docs allow only the original user or a superuser, and the flexible server admin is not a superuser.
-3. **Let vacuum catch up.** Run plain VACUUM on the tables with the oldest `relfrozenxid` first. Watch `age(datfrozenxid)` fall.
-4. **Fix the coordinator.** On start-up, it must scan `pg_prepared_xacts` and finish every in-doubt branch. Give phase two a deadline and alert on breaches.
+1. **Do not restart, and do not guess.** A restart changes nothing, because prepared transactions survive it. Suppose the coordinator recorded a branch as committed and you roll it back. Then the ledger would not match the other side.
+2. **Finish each `gid` using the coordinator's decision log.**
+   - A commit decision is recorded: run COMMIT PREPARED.
+   - No decision is recorded: the usual rule is "assume abort", so run ROLLBACK PREPARED.
+   - The coordinator log is lost: compare with the other side's state before you decide.
+   - Connect to the database named in `pg_prepared_xacts`, as the role that owns the transaction. The docs allow only the original user or a superuser, and the flexible server admin is not a superuser.
+3. **Let vacuum catch up.** Run normal VACUUM first on the tables with the oldest `relfrozenxid`. Watch `age(datfrozenxid)` fall.
+4. **Fix the coordinator.** When it starts, it must read `pg_prepared_xacts` and finish every unfinished branch. Give phase two a time limit, and alert when it is missed.
 5. **The alerts that should have fired weeks ago:**
-   - The default-enabled **Maximum Used Transaction IDs** metric, with a threshold far below danger (illustrative: 500 million).
-   - A monitoring query alerting when any prepared transaction is older than a few minutes.
-   - Azure Advisor's transaction-wraparound recommendation, which Learn says triggers at 1 billion. Route it to an alert.
-   - The **PostgreSQL remaining transactions** log category (`PGSQLDbTransactionsStats`) reports XID age per database.
-   - Don't lean on the enhanced **Oldest xmin Age** metric. Learn describes it as the oldest *backend* xmin, so it may not count prepared transactions (check).
-6. **Retire 2PC if you can.** The docs say PREPARE TRANSACTION "is not intended for use in applications". Use a transactional outbox with idempotent consumers, or a saga. Once 2PC is gone, set `max_prepared_transactions` back to 0. That is the flexible server default, and changing it is static, so it needs a restart. Remember that replicas need a value equal to or higher than the primary's, so lower the primary first.
+   - The **Maximum Used Transaction IDs** metric, which is on by default. Set a threshold far below the danger level (illustrative: 500 million).
+   - A monitoring query that alerts when any prepared transaction is older than a few minutes.
+   - The Azure Advisor recommendation for transaction wraparound. Learn says it starts at 1 billion. Send it to an alert.
+   - The log category **PostgreSQL remaining transactions** (`PGSQLDbTransactionsStats`) reports XID age for each database.
+   - Do not depend on the enhanced **Oldest xmin Age** metric. Learn describes it as the oldest *backend* xmin, so it may not count prepared transactions (check).
+6. **Stop using 2PC (two-phase commit) if you can.** The docs say PREPARE TRANSACTION "is not intended for use in applications". Use a transactional outbox (a table of messages saved in the same transaction) with idempotent consumers (safe to run twice). Or use a saga (a chain of steps with undo actions). When 2PC is gone, set `max_prepared_transactions` back to 0. That is the flexible server default. It is a static setting, so it needs a restart. Replicas need a value equal to or higher than the primary's, so lower the primary first.
 
 ```sql
 -- Triage: the orphans and the damage
@@ -901,34 +964,34 @@ ROLLBACK PREPARED 'clr-2026-11-14-000912';  -- no decision: presumed abort
 
 **3. Key trade-offs**
 
-- **Keep 2PC with a recovering coordinator.** You keep atomic cross-resource commits. Every coordinator outage still pins vacuum and holds row locks until someone resolves it.
-- **Outbox plus idempotent consumers.** No in-doubt state inside Postgres. The cost is eventual consistency and reconciliation jobs, which a clearing house usually runs anyway.
-- **Saga.** Fits multi-step business flows, but needs compensations designed for every step.
-- **Speed vs safety.** Bulk rollback clears the alarm in minutes but risks money moving on one side only.
+- **Keep 2PC with a coordinator that can recover.** You keep commits across systems that fully succeed or fully fail. But every coordinator outage still blocks vacuum and holds row locks until someone resolves it.
+- **Outbox plus idempotent consumers.** Postgres has no unfinished state. The cost is that data becomes consistent later, and you need comparison jobs. A clearing company usually runs those anyway.
+- **Saga.** Fits business processes with several steps. But you must design an undo action for every step.
+- **Speed or safety.** Rolling back everything at once clears the alarm in minutes. But money may then move on one side only.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** The coordinator's log is gone. Can you tell from Postgres alone whether to commit?
 >
-> **Quick answer:** No. The prepared branch only knows its own half, and either outcome is valid locally. Find the other participant's branch or record with the same global ID. If it committed, commit here; if it is absent or rolled back, roll back. Then put the reconciliation in the incident record.
+> **Quick answer:** No. The prepared branch only knows its own half, and both results are valid for it. Find the other side's branch or record with the same global ID. If it committed, commit here. If it is missing or rolled back, roll back. Then write the comparison in the incident record.
 
 > 🔗 **Go deeper:** [Transaction ID wraparound and freezing](#db-postgres-mvcc/h-transaction-id-wraparound-and-freezing) · [Who is holding the horizon? One query, four suspects](#db-postgres-mvcc/h-1-who-is-holding-the-horizon-one-query-four-suspects) · [Two-phase commit across Azure SQL and Cosmos DB](#sa-m05/h-q204-two-phase-commit-across-azure-sql-and-cosmos-db)
 
 ### Q613. Wraparound vacuum blocks a release ALTER TABLE
 
-> **Scenario.** On a peak sales day, an airline's release runs a quick ALTER TABLE on the 6 TB bookings table; it hangs, and within 40 seconds every booking query queues behind it. An autovacuum "to prevent wraparound" has run on that table since 09:00. Why did it not yield, and how do you schedule freezing around releases?
+> **Scenario.** On a big sales day, an airline's release runs a quick ALTER TABLE on the 6 TB bookings table. It hangs, and within 40 seconds every booking query queues behind it. An autovacuum "to prevent wraparound" has been running on that table since 09:00. Why did it not give way, and how do you plan freezing around releases?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Three documented behaviours combine.
+Three documented behaviours work together.
 
-1. **Vacuum's lock.** VACUUM holds SHARE UPDATE EXCLUSIVE on the table. Normally, the docs say, a conflicting lock request "will interrupt the autovacuum"; Learn adds that this happens after `deadlock_timeout`. But when the autovacuum is running to prevent wraparound, "the autovacuum is not automatically interrupted". It is the system's last defence against an XID shutdown, so it does not step aside for a release.
-2. **The ALTER's lock.** Most ALTER TABLE forms need ACCESS EXCLUSIVE, which conflicts with every mode, including the ACCESS SHARE that a plain SELECT takes. Even a metadata-only ADD COLUMN has to queue behind the vacuum.
-3. **The lock queue.** A new request that conflicts with a request already *waiting* lines up behind it. So every booking SELECT and INSERT queues behind the waiting ALTER, although the vacuum alone blocks none of them. In 40 seconds the application pools fill.
+1. **The vacuum's lock.** VACUUM holds a SHARE UPDATE EXCLUSIVE lock on the table. Normally, the docs say, a lock request that conflicts "will interrupt the autovacuum". Learn adds that this happens after `deadlock_timeout`. But when the autovacuum runs to prevent wraparound, "the autovacuum is not automatically interrupted". It is the system's last protection against a shutdown from running out of XIDs (transaction IDs). So it does not stop for a release.
+2. **The ALTER's lock.** Most forms of ALTER TABLE need ACCESS EXCLUSIVE. It conflicts with every other lock mode, including the ACCESS SHARE lock of a simple SELECT. Even an ADD COLUMN that only changes metadata must wait behind the vacuum.
+3. **The lock queue.** A new request that conflicts with a request already *waiting* goes behind it in the queue. So every booking SELECT and INSERT waits behind the waiting ALTER. The vacuum alone would block none of them. In 40 seconds the application's connection pools are full.
 
-Why on a peak day? The trigger is XID consumption, not the calendar, so a table passes `autovacuum_freeze_max_age` (default 200 million) fastest on your busiest days. At default cost limits, Learn's arithmetic gives about 8 MB/s for pages read from disk, so a 6 TB pass takes hours.
+Why on a busy day? XID use triggers the vacuum, not the date. So a table passes `autovacuum_freeze_max_age` (default 200 million) fastest on your busiest days. At default cost limits, Learn's maths gives about 8 MB/s for pages read from disk. So one pass over 6 TB takes hours.
 
 ```mermaid
 sequenceDiagram
@@ -946,21 +1009,21 @@ sequenceDiagram
 How to prove it:
 
 - `pg_stat_activity` shows `autovacuum: VACUUM public.bookings (to prevent wraparound)`.
-- `pg_blocking_pids()` shows the ALTER waiting on the vacuum, and every query waiting on the ALTER.
+- `pg_blocking_pids()` shows the ALTER waiting for the vacuum, and every query waiting for the ALTER.
 
 **2. Production architectural fix**
 
-1. **Now: cancel the ALTER, not the vacuum.** `pg_cancel_backend(<alter pid>)` drains the queue at once. Learn warns that a terminated anti-wraparound worker can restart immediately, and you would throw away hours of scanning on 6 TB.
-2. **Help the vacuum finish.** Check `age(relfrozenxid)` against `vacuum_failsafe_age`, which defaults to 1.6 billion. Beyond that, vacuum drops its cost delay and skips index cleanup.
-   - Raising `autovacuum_vacuum_cost_limit` at server level is dynamic. The PostgreSQL 16 release notes say running workers now pick up delay changes at each block. Learn's tuning page still says existing workers need restarting, so watch the progress view to see which is true.
-   - Not `ALTER TABLE ... SET (autovacuum_...)`: that lock conflicts with the vacuum too.
-3. **Make DDL polite.** Every migration runs with `lock_timeout` set to a few seconds and retries with backoff. A failed attempt costs seconds of queueing, not an outage.
-4. **Add a deploy gate.** The pipeline refuses DDL on a table that is being vacuumed, or whose XID age is above about 75% of `autovacuum_freeze_max_age` (illustrative).
-5. **Schedule the freezing yourself.**
-   - Run a pg_cron `VACUUM (FREEZE)` on bookings at night, and always in the week before a known peak. Age then stays far below the trigger, and wraparound mode never starts during trading.
-   - A manual VACUUM is not auto-cancelled either, so keep it out of release windows.
-   - Plain vacuums help between runs: PostgreSQL 16 freezes pages opportunistically, and 18 adds eager scanning (`vacuum_max_eager_freeze_failure_rate`). Both shrink the eventual aggressive pass.
-6. **Make each freeze smaller.** Partition bookings by date so old partitions stay all-frozen. DDL on the parent still locks every partition.
+1. **Now: cancel the ALTER, not the vacuum.** `pg_cancel_backend(<alter pid>)` empties the queue at once. Learn warns that an anti-wraparound worker that you stop can start again immediately. Then you would lose hours of scanning on 6 TB.
+2. **Help the vacuum finish.** Compare `age(relfrozenxid)` with `vacuum_failsafe_age`, which is 1.6 billion by default. Above that, vacuum stops its cost delay and skips index clean-up.
+   - You can raise `autovacuum_vacuum_cost_limit` for the server without a restart. The PostgreSQL 16 release notes say running workers now pick up delay changes at each block. But Learn's tuning page still says existing workers must be restarted. So watch the progress view to see which is true.
+   - Do not use `ALTER TABLE ... SET (autovacuum_...)`: that lock also conflicts with the vacuum.
+3. **Make schema changes (DDL) polite.** Every migration runs with `lock_timeout` set to a few seconds, and retries with a growing wait. A failed attempt costs a few seconds of waiting, not an outage.
+4. **Add a release check.** The pipeline refuses DDL on a table that is being vacuumed, or whose XID age is above about 75% of `autovacuum_freeze_max_age` (illustrative).
+5. **Plan the freezing yourself.**
+   - Use pg_cron to run `VACUUM (FREEZE)` on bookings at night, and always in the week before a known busy day. The age then stays far below the trigger, and wraparound mode never starts during business hours.
+   - A manual VACUUM is not cancelled automatically either. So keep it out of release windows.
+   - Normal vacuums help between these runs. PostgreSQL 16 freezes pages when it has a good chance. Version 18 adds eager scanning (`vacuum_max_eager_freeze_failure_rate`). Both make the later aggressive (full) pass smaller.
+6. **Make each freeze smaller.** Partition bookings by date, so old partitions stay fully frozen. DDL on the parent table still locks every partition.
 
 ```sql
 -- Release pre-flight: is a vacuum running, and how old is the table?
@@ -981,61 +1044,63 @@ ALTER TABLE public.bookings ADD COLUMN fare_family text;  -- pipeline retries wi
 
 | Choice | Gain | Cost |
 |---|---|---|
-| Cancel the ALTER | Instant recovery; vacuum keeps its progress | Release slips until the vacuum ends |
-| Terminate the vacuum | DDL can go through | Worker may restart at once; wraparound risk grows |
-| Nightly scheduled freeze | Wraparound mode never meets peak | Night-time I/O; it must be kept off release windows |
+| Cancel the ALTER | Recovery at once. Vacuum keeps its progress | The release waits until the vacuum ends |
+| Stop the vacuum | The schema change can go through | The worker may start again at once. Wraparound risk grows |
+| Planned freeze each night | Wraparound mode never happens at busy times | Disk load at night. It must be kept away from release windows |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Why not set `autovacuum_freeze_max_age` per table to push bookings' trigger beyond the peak season?
+> **Follow-up:** Why not set `autovacuum_freeze_max_age` for this table, to move the trigger past the busy season?
 >
-> **Quick answer:** You can't. The docs say the per-table storage parameter can only *reduce* it, and the server-wide value needs a restart. Lowering it per table is useful, though: it makes the trigger fire earlier and more predictably, ideally after your own scheduled freeze has already done the work.
+> **Quick answer:** You cannot. The docs say the setting for one table can only *reduce* the value, and the value for the whole server needs a restart. But lowering it for one table is useful: the trigger then fires earlier and more predictably, ideally after your own planned freeze has already done the work.
 
 > 🔗 **Go deeper:** [The lock queue, step by step](#db-schema-migrations/h-the-lock-queue-step-by-step) · [Lock-timeout DDL with retries](#db-schema-migrations/h-5-postgresql-lock-timeout-ddl-with-retries-and-the-two-step-constraint) · [Release, freeze and shrink](#db-postgres-mvcc/h-4-release-freeze-and-shrink)
 
 ### Q614. Foreign key and FOR SHARE locks flood MultiXacts
 
-> **Scenario.** A card acquirer inserts 5,000 transactions a second, each with a foreign key to one of a few hundred merchant rows, and its fraud service also takes `SELECT ... FOR SHARE` on those merchants. Logs now warn about MultiXact wraparound and `pg_multixact` grows daily. What is creating MultiXacts, and how do you relieve the pressure?
+> **Scenario.** A card company inserts 5,000 transactions a second, each linked by foreign key to one of a few hundred merchant rows. Its fraud service also uses `SELECT ... FOR SHARE` on those merchants. Logs now warn about MultiXact wraparound, and `pg_multixact` grows daily. What creates MultiXacts (shared row locks), and how do you reduce the pressure?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-A row's header has room for one locker's XID. The docs say that when "more than one transaction concurrently" locks a row, PostgreSQL stores a MultiXact ID there instead, and keeps its member list in `pg_multixact`.
+A row's header has room for the XID (transaction ID) of only one locker. The docs say that when "more than one transaction concurrently" locks a row, PostgreSQL stores a MultiXact ID there instead. (A MultiXact is an ID for a group of lockers.) It keeps the list of members in `pg_multixact`.
 
-Two lockers share the merchant rows:
+Two kinds of locker share the merchant rows:
 
-- **Foreign key checks.** Since 9.3, the release notes say, "foreign key checks use the new KEY SHARE lock mode". Every insert briefly key-share-locks its merchant row.
-- **The fraud service.** It takes FOR SHARE on the same rows, often while it calls a model.
+- **Foreign key checks.** Since version 9.3, the release notes say, "foreign key checks use the new KEY SHARE lock mode". Every insert puts a short KEY SHARE lock on its merchant row.
+- **The fraud service.** It takes a FOR SHARE lock on the same rows, often while it calls a model.
 
-At 5,000 inserts a second across about 300 merchants, each merchant gets roughly 17 lockers a second. Illustrative: if the fraud lock lasts 200 ms, almost every insert overlaps another locker. The source code treats MultiXacts as immutable, so each new locker creates a *new* MultiXact that lists all current members. Member storage therefore grows much faster than the number of IDs.
+There are 5,000 inserts a second across about 300 merchants. So each merchant gets roughly 17 lockers a second. Illustrative: if the fraud lock lasts 200 ms, almost every insert overlaps another locker.
 
-Two pressures follow:
+The source code treats a MultiXact as something that never changes. So each new locker creates a *new* MultiXact that lists all current members. So the member storage grows much faster than the number of IDs.
 
-1. **MultiXact age.** Any table whose `relminmxid` age passes `autovacuum_multixact_freeze_max_age` (default 400 million) gets an aggressive vacuum. That includes the huge transactions table, even though it holds almost no MultiXacts, because only an aggressive scan can advance its `relminmxid`. Fast MultiXact consumption becomes frequent full freeze passes on your biggest table.
-2. **Member space.** On PostgreSQL 18, member storage above about 10 GB makes aggressive vacuums run more often on every table. The docs put member wraparound at about 20 GB. Warnings start 40 million MultiXacts before ID wraparound. At 3 million left, new MultiXacts are refused, so only writes that need one fail: here, inserts whose merchant row is already locked.
+This causes two kinds of pressure:
+
+1. **MultiXact age.** A table gets an aggressive (full) vacuum when its `relminmxid` age passes `autovacuum_multixact_freeze_max_age` (default 400 million). That includes the huge transactions table, though it holds almost no MultiXacts. Only an aggressive scan can move its `relminmxid` forward. So fast use of MultiXacts means frequent full freeze passes on your biggest table.
+2. **Member space.** On PostgreSQL 18, when member storage is above about 10 GB, aggressive vacuums run more often on every table. The docs put member wraparound at about 20 GB. Warnings start 40 million MultiXacts before ID wraparound. With 3 million left, new MultiXacts are refused. Then only writes that need one fail. Here, that means inserts whose merchant row is already locked.
 
 How to prove it:
 
-- `mxid_age(datminmxid)` per database, and `mxid_age(relminmxid)` per table.
-- The **PostgreSQL remaining transactions** log category reports MultiXact age.
-- The fraud service's FOR SHARE statements in Query Store.
+- `mxid_age(datminmxid)` for each database, and `mxid_age(relminmxid)` for each table.
+- The log category **PostgreSQL remaining transactions** reports MultiXact age.
+- The fraud service's FOR SHARE statements in Query Store (the saved query history).
 
 **2. Production architectural fix**
 
-1. **Relieve today.** Vacuum the tiny merchants table very often. Set its MultiXact freeze minimum to 0, so each vacuum replaces old MultiXacts. Then make sure the big table's pending aggressive vacuum can finish: check the cost limits and that nothing holds the horizon.
+1. **Reduce the pressure today.** Vacuum the tiny merchants table very often. Set its MultiXact freeze minimum to 0, so each vacuum replaces old MultiXacts. Then make sure the big table's waiting aggressive vacuum can finish. Check the cost limits, and check that nothing holds the horizon.
 2. **Remove FOR SHARE.** Ask what the fraud service really needs.
-   - A consistent read of merchant risk settings: a plain SELECT under MVCC gives that, with no row lock.
-   - Protection from a concurrent change: use an optimistic version check at decision time.
-   - FOR KEY SHARE is weaker, but still creates MultiXacts, so it is not the fix.
-3. **Shrink the overlap.**
+   - A consistent read of the merchant's risk settings: a simple SELECT under MVCC gives that, with no row lock.
+   - Protection from a change at the same time: use an optimistic version check (compare a version number) when you make the decision.
+   - FOR KEY SHARE is weaker, but it still creates MultiXacts. So it is not the fix.
+3. **Reduce the overlap.**
    - Keep insert transactions short, with no remote calls inside.
-   - Batch inserts per merchant in one transaction. A transaction locks each merchant once, however many rows it inserts.
-4. **Consider moving the check.** Merchants are reference data that the business soft-deletes, never deletes. Dropping the foreign key on the hot path removes the lockers entirely. The price is validation in the application and a nightly orphan-check job. Last resort.
-5. **Guardrails.**
-   - Alert on `mxid_age(datminmxid)` above about half of `autovacuum_multixact_freeze_max_age` (illustrative).
-   - Partition the transactions table so old partitions stay frozen and aggressive scans touch only recent ones.
-   - PostgreSQL 19 adds `pg_get_multixact_stats()`, and its docs say member storage "cannot wrap around". On flexible server, 19 is still preview, so don't move a card acquirer onto it for this.
+   - Group the inserts of one merchant into one transaction. A transaction locks each merchant only once, however many rows it inserts.
+4. **Think about moving the check.** Merchants are reference data. The business only marks them as deleted and never really deletes them. Dropping the foreign key on this busy path removes these lockers completely. The price is a check in the application and a nightly job that looks for orphan rows (rows with no parent). Use this as the last choice.
+5. **Safety checks.**
+   - Alert when `mxid_age(datminmxid)` is above about half of `autovacuum_multixact_freeze_max_age` (illustrative).
+   - Partition the transactions table, so old partitions stay frozen and aggressive scans read only recent ones.
+   - PostgreSQL 19 adds `pg_get_multixact_stats()`, and its docs say member storage "cannot wrap around". On flexible server, 19 is still in preview. So do not move a card payment processor onto it for this.
 
 ```sql
 -- Where is MultiXact age coming from?
@@ -1054,64 +1119,64 @@ ALTER TABLE merchants SET (
 
 **3. Key trade-offs**
 
-| Lever | Relief | Cost |
+| Change | Relief | Cost |
 |---|---|---|
-| Drop FOR SHARE, use MVCC or version checks | Removes the longest overlaps | Fraud logic must tolerate a check-then-act race |
-| Short or batched insert transactions | Fewer concurrent lockers | Batching adds latency and a larger blast radius per failure |
-| Drop the hot-path foreign key | No KEY SHARE lockers at all | Integrity moves to the application and nightly checks |
-| Aggressive merchants-table vacuum | Cheap, immediate | Treats the symptom; consumption continues |
+| Drop FOR SHARE, use MVCC or version checks | Removes the longest overlaps | Fraud logic must accept that data can change between the check and the action |
+| Short or grouped insert transactions | Fewer lockers at the same time | Grouping adds delay, and one failure affects more rows |
+| Drop the foreign key on the busy path | No KEY SHARE lockers at all | Data correctness moves to the application and nightly checks |
+| Frequent vacuum of the merchants table | Cheap, works at once | Treats only the sign. MultiXacts are still used up |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Why didn't the problem appear when the merchants table held 300,000 rows?
+> **Follow-up:** Why did the problem not appear when the merchants table had 300,000 rows?
 >
-> **Quick answer:** Contention, not volume, creates MultiXacts. Spread over 300,000 parents, two inserts rarely lock the same merchant at once. Concentrated on a few hundred hot rows, nearly every lock overlaps another. Hot parent rows are the warning sign in any high-rate child-insert design.
+> **Quick answer:** Lock overlap creates MultiXacts, not the number of inserts. With 300,000 parent rows, two inserts rarely lock the same merchant at the same time. With a few hundred busy rows, nearly every lock overlaps another. Busy parent rows are the warning sign in any design that inserts child rows very fast.
 
 > 🔗 **Go deeper:** [PostgreSQL: versions in the table, locks in the row](#db-concurrency/h-postgresql-versions-in-the-table-locks-in-the-row) · [Wraparound watch: databases and the worst tables](#db-postgres-mvcc/h-2-wraparound-watch-databases-and-the-worst-tables)
 
 ### Q615. Temp tables on long-lived pooled connections
 
-> **Scenario.** An education platform's reporting service creates temporary tables on pooled connections that live for weeks. Transaction ID age on the database climbs steadily past 1.2 billion, although every permanent table is frozen and no transaction is old. What is holding the age back, why can autovacuum not help, and what do you change?
+> **Scenario.** An education platform's report service creates temporary tables on pooled connections that live for weeks. Transaction ID age rises steadily past 1.2 billion, though every permanent table is frozen and no transaction is old. What holds the age back, why can autovacuum not help, and what do you change?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-A database's `datfrozenxid` is, in the docs' words, "the minimum of the per-table relfrozenxid values within the database". That includes temporary tables. The docs are blunt: "Temporary tables cannot be accessed by autovacuum". Only the owning session can vacuum or drop them.
+In the docs' words, a database's `datfrozenxid` is "the minimum of the per-table relfrozenxid values within the database". So it is set by the table that was frozen longest ago. That includes temporary tables. The docs say clearly: "Temporary tables cannot be accessed by autovacuum". Only the session that owns them can vacuum or drop them.
 
-The reporting code creates its temp tables once per connection, with the `IF NOT EXISTS` pattern, and empties them with DELETE on each run. They are never dropped and never vacuumed, so their `relfrozenxid` stays at the XID from the day the connection opened. Permanent tables can be frozen perfectly, and `age(datfrozenxid)` still climbs with the oldest connection.
+The report code creates its temp tables once for each connection, with `IF NOT EXISTS`. On each run it empties them with DELETE. They are never dropped and never vacuumed. So their `relfrozenxid` stays at the XID (transaction ID) from the day the connection opened. Permanent tables can be perfectly frozen, and `age(datfrozenxid)` still rises with the oldest connection.
 
-The pool is why the connections live for weeks:
+The pool is the reason the connections live for weeks:
 
-- Npgsql resets a returned connection with DISCARD ALL, which drops temp tables. The service had `No Reset On Close=true`, copied from a PgBouncer setup. Npgsql's docs require that flag behind transaction-mode PgBouncer.
-- It also had `Connection Lifetime=0`, which was the default before Npgsql 9.0 (now 3600 seconds).
+- Npgsql resets a returned connection with DISCARD ALL, which drops temp tables. The service had `No Reset On Close=true`, copied from a PgBouncer setup. Npgsql's docs require that setting behind PgBouncer in transaction mode.
+- It also had `Connection Lifetime=0` (no limit). That was the default before Npgsql 9.0. Now it is 3600 seconds.
 
-Once the age passes `autovacuum_freeze_max_age`, autovacuum keeps sending workers that can't touch the temp tables, so it never falls.
+Once the age passes `autovacuum_freeze_max_age`, autovacuum keeps sending workers. They cannot touch the temp tables, so the age never falls.
 
 Where this ends on PostgreSQL 18:
 
-- Warnings start 40 million XIDs before wraparound, about 2.1 billion. PostgreSQL 19's docs move that to 100 million.
-- At 3 million left, the database refuses new XIDs.
-- Azure Advisor's wraparound recommendation triggers at 1 billion, per Learn, so at 1.2 billion it should already be showing.
+- Warnings start 40 million XIDs before wraparound, at about 2.1 billion. PostgreSQL 19's docs move that to 100 million.
+- With 3 million left, the database refuses new XIDs.
+- Learn says Azure Advisor's wraparound recommendation starts at 1 billion. So at 1.2 billion it should already be showing.
 
-How to prove it: the query below lists temp tables by XID age. Their `pg_temp_N` schemas belong to live backends of the reporting role, which you can see in `pg_stat_activity` by `usename` and `application_name`.
+How to prove it: the query below lists temp tables by XID age. Their `pg_temp_N` schemas belong to live connections of the report role. You can see them in `pg_stat_activity` by `usename` and `application_name`.
 
 **2. Production architectural fix**
 
 1. **Release the age today.**
-   - Recycle the reporting service's connections, with a rolling restart or by terminating its idle sessions as that role. A session's temp tables are dropped when it ends.
-   - The next completed VACUUM in the database recomputes `datfrozenxid`. Confirm `age(datfrozenxid)` falls to near the permanent tables' figure.
-2. **Fix the code: temp tables must not outlive the unit of work.**
-   - Create them with `ON COMMIT DROP` inside the report's transaction. PgBouncer's feature map lists these as safe even in transaction pooling. Plain temp tables are marked "Never" there.
-   - Or drop them explicitly in a `finally` block, or run `DISCARD TEMP` before you return the connection.
-   - Where a temp table must last across runs, give it a run ID and make it an ordinary or unlogged table. Autovacuum can see those.
+   - Replace the report service's connections. Do a rolling restart (one instance at a time), or end its idle sessions as that role. A session's temp tables are dropped when the session ends.
+   - The next completed VACUUM in the database calculates `datfrozenxid` again. Confirm that `age(datfrozenxid)` falls to near the figure for the permanent tables.
+2. **Fix the code: temp tables must not live longer than the piece of work.**
+   - Create them with `ON COMMIT DROP` inside the report's transaction. PgBouncer's feature table lists these as safe even in transaction pooling. It marks plain temp tables as "Never" there.
+   - Or drop them yourself in a `finally` block, or run `DISCARD TEMP` before you return the connection.
+   - If a temp table must last across runs, give it a run ID and make it a normal or unlogged table. Autovacuum can see those.
 3. **Fix the pool.**
-   - Set `Connection Lifetime` explicitly, for example to 3600 seconds, so no connection lives for weeks.
-   - Set `No Reset On Close` only where a transaction-mode pooler really sits in front. On a direct 5432 connection, keep the DISCARD ALL reset.
-4. **Guardrails.**
-   - Alert on `age(datfrozenxid)` per database at about twice `autovacuum_freeze_max_age` (illustrative: 400 million), and on any temp table older than about 100 million XIDs.
-   - Chart the default-enabled **Maximum Used Transaction IDs** metric.
-   - Route Advisor recommendations to the on-call team.
+   - Set `Connection Lifetime` yourself, for example to 3600 seconds, so no connection lives for weeks.
+   - Set `No Reset On Close` only where a pooler in transaction mode really sits in front. On a direct port 5432 connection, keep the DISCARD ALL reset.
+4. **Safety checks.**
+   - For each database, alert when `age(datfrozenxid)` reaches about twice `autovacuum_freeze_max_age` (illustrative: 400 million). Also alert on any temp table older than about 100 million XIDs.
+   - Chart the **Maximum Used Transaction IDs** metric, which is on by default.
+   - Send Advisor recommendations to the on-call team.
 
 ```sql
 -- Temp tables holding back datfrozenxid, oldest first
@@ -1136,32 +1201,45 @@ var csb = new NpgsqlConnectionStringBuilder(baseConnectionString)
 
 **3. Key trade-offs**
 
-- **`ON COMMIT DROP`.** Cleanest, but each run pays create and drop costs, and adds catalogue churn at high rates.
-- **Shorter connection lifetime.** Bounds the age that any session-level state can hold. The cost is a few more reconnects and TLS handshakes an hour.
-- **Unlogged staging tables.** Autovacuum can see them, but you must handle run-ID clean-up and concurrent runs. They are also truncated after a crash.
-- **`No Reset On Close=true`.** A small win in performance, at the price of leaking session state. Use it only behind a transaction-mode pooler.
+- **`ON COMMIT DROP`.** The cleanest option. But each run pays the cost of create and drop, and at high rates the system catalogue tables change a lot.
+- **Shorter connection lifetime.** It limits how old any state held by a session can get. The cost is a few more reconnects and TLS handshakes (secure setup) each hour.
+- **Unlogged work tables.** Autovacuum can see them. But you must clean up by run ID and handle runs at the same time. They are also emptied after a crash.
+- **`No Reset On Close=true`.** A small speed gain, but session state can leak to the next user. Use it only behind a pooler in transaction mode.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Could the reporting session just run VACUUM FREEZE on its own temp tables each night?
+> **Follow-up:** Could the report session just run VACUUM FREEZE on its own temp tables each night?
 >
-> **Quick answer:** Yes, only the owning session can, and it would advance their `relfrozenxid`. But it treats the symptom and depends on every code path remembering. Scoping temp tables to the transaction and capping connection lifetime removes the whole class of problem.
+> **Quick answer:** Yes, but only the session that owns them can do it, and it would move their `relfrozenxid` forward. But it treats only the sign, and every code path must remember to do it. Limiting temp tables to the transaction and limiting connection lifetime removes this whole kind of problem.
 
 > 🔗 **Go deeper:** [Transaction pooling pitfalls: session state doesn't travel](#db-postgres-scale/h-transaction-pooling-pitfalls-session-state-doesn-t-travel) · [Wraparound watch: databases and the worst tables](#db-postgres-mvcc/h-2-wraparound-watch-databases-and-the-worst-tables) · [Pooled DbContext keeps the previous tenant](#sa-m10/h-q464-pooled-dbcontext-keeps-the-previous-tenant)
 
 ### Q616. Fleet early warning for wraparound
 
-> **Scenario.** A public-sector platform team runs 150 flexible servers for 60 product teams and had two wraparound scares this year. Design the early-warning system: which ages and horizon holders you track (sessions, prepared transactions, slots, replicas), the thresholds, who gets paged, and what the runbook lets on-call engineers terminate.
+> **Scenario.** A government platform team runs 150 flexible servers for 60 product teams and had two wraparound scares this year. Design an early warning system. Which ages and blockers do you track (sessions, prepared transactions, slots, replicas)? Set the limits, who gets alerted, and what the guide lets on-call engineers stop.
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-A wraparound scare is never sudden. Age climbs for weeks because something pins the vacuum horizon or freezing can't keep pace. The fleet watched the symptom (age) late, the cause (the holder) not at all, and nobody owned the decision to kill the holder.
+A wraparound scare is never sudden. The age rises for weeks, because something holds the vacuum horizon or freezing is too slow. The team running these servers (the fleet) saw the sign (age) late. It did not watch the cause (who holds the horizon) at all. And nobody owned the decision to stop the holder.
 
-The PostgreSQL 18 docs fix the limits: warnings at 40 million XIDs remaining, refusal below 3 million, `autovacuum_freeze_max_age` 200 million and `vacuum_failsafe_age` 1.6 billion by default. MultiXacts follow the same rules, with a 400 million freeze default.
+The PostgreSQL 18 docs set the limits:
 
-The docs name the holders: old sessions (`age(backend_xmin)` in `pg_stat_activity`), prepared transactions (`pg_prepared_xacts`) and replication slots (`age(xmin)`, `age(catalog_xmin)`). Add standby feedback (`backend_xmin` in `pg_stat_replication`) and long-lived sessions holding temporary tables autovacuum can't touch. Prepared transactions and slots survive a restart, so "restart it" is not a runbook.
+- Warnings when 40 million XIDs (transaction IDs) remain.
+- New XIDs refused below 3 million.
+- `autovacuum_freeze_max_age` is 200 million by default.
+- `vacuum_failsafe_age` is 1.6 billion by default.
+
+MultiXacts (IDs for groups of lockers) follow the same rules, with a 400 million freeze default.
+
+The docs name the holders:
+
+- old sessions (`age(backend_xmin)` in `pg_stat_activity`);
+- prepared transactions (`pg_prepared_xacts`);
+- replication slots (`age(xmin)`, `age(catalog_xmin)`).
+
+Add to these standby feedback (`backend_xmin` in `pg_stat_replication`). Also add long-lived sessions that hold temporary tables, which autovacuum cannot touch. Prepared transactions and slots survive a restart. So "restart it" is not a valid runbook (operating guide).
 
 **2. Production architectural fix**
 
@@ -1179,8 +1257,11 @@ flowchart LR
   ag2 --> rb
 ```
 
-1. **Collect the ages everywhere.** "Maximum Used Transaction IDs" is a default metric. Set `metrics.collector_database_activity` to ON (dynamic) for "Oldest xmin Age" and "Oldest Transaction". Stream the "PostgreSQL remaining transactions" log category to one workspace: `PGSQLDbTransactionsStats` gives remaining XIDs and MultiXact IDs per database every 30 minutes. Enforce both through the IaC module, a DeployIfNotExists diagnostic-settings policy and a nightly drift check.
-2. **Name the holder, not just the age.** A small collector runs this on each server, plus WAL retained per slot and `mxid_age(datminmxid)`, and writes the worst holders to a custom table:
+1. **Collect the ages on every server.** "Maximum Used Transaction IDs" is a default metric.
+   - Set `metrics.collector_database_activity` to ON (no restart needed) to get "Oldest xmin Age" and "Oldest Transaction".
+   - Send the log category "PostgreSQL remaining transactions" to one Log Analytics workspace. `PGSQLDbTransactionsStats` gives the remaining XIDs and MultiXact IDs for each database every 30 minutes.
+   - Enforce both with the IaC (infrastructure as code) module, a DeployIfNotExists policy for diagnostic settings, and a nightly check for drift (unwanted changes).
+2. **Name the holder, not only the age.** A small collector runs this query on each server. It also collects the WAL (change log) kept by each slot and `mxid_age(datminmxid)`. It writes the worst holders to a custom table:
 
 ```sql
 -- Shape only — check the current docs.
@@ -1201,35 +1282,41 @@ FROM pg_stat_replication WHERE backend_xmin IS NOT NULL
 ORDER BY xmin_age DESC NULLS LAST;
 ```
 
-3. **Thresholds.** These are illustrative; tune them per server.
+3. **Limits for alerts.** These are illustrative. Tune them for each server.
 
 | Tier | Trigger | Who |
 |---|---|---|
-| Ticket | XID age over 400M, MXID age over 800M, or a holder over 1 hour | Owning team, working hours |
-| Page team | Age over 800M, a holder over 4 hours with age rising, or 14 days or less to 1.6B | Owning team on-call |
-| Page platform | Age over 1.2B, or 3 days or less to the failsafe | Platform DBA on-call, incident opened |
+| Ticket | XID age over 400M, MXID age over 800M, or a holder over 1 hour | Owning team, in working hours |
+| Page team | Age over 800M, a holder over 4 hours while age rises, or 14 days or less to 1.6B | Owning team on-call |
+| Page platform | Age over 1.2B, or 3 days or less to the failsafe | Platform DBA (database administrator) on-call, incident opened |
 
-   Burn rate matters most: days left = (1.6B minus age) ÷ daily rise in "Maximum Used Transaction IDs".
-4. **Route by ownership.** Each server carries `owner-team` and `oncall` tags; one workspace-wide KQL alert joins on them to pick the action group, so 150 servers share one rule.
-5. **Runbook rights.** Grant `pg_signal_backend` to the on-call role, never superuser-like rights.
-   - **May terminate unaided:** idle-in-transaction sessions, reporting or ad hoc queries above the page threshold, and sessions holding stale temporary tables (ending the session drops them).
-   - **Needs the owning team:** prepared transactions, committed or rolled back only after the coordinator confirms the outcome; and logical slots, because dropping one forces a CDC resnapshot. A slot registered as disposable may be dropped at platform-page level.
-   - **Standby feedback:** cancel the replica's long queries, or turn off `hot_standby_feedback` there if its parameters allow (check the current docs).
-   - **Forbidden:** VACUUM FULL, single-user mode and restarts. After release, run a plain VACUUM on the tables with the oldest `relfrozenxid`, as the docs advise.
-6. **Prevent it.** Set `idle_in_transaction_session_timeout` per role, keep `max_prepared_transactions` at 0 unless a team registers two-phase commit, keep an owned slot registry, and run a quarterly game day per team.
+   The speed of growth matters most: days left = (1.6B minus age) ÷ daily rise in "Maximum Used Transaction IDs".
+4. **Send alerts to the owner.** Each server has `owner-team` and `oncall` tags. One KQL (query language) alert for the whole workspace joins on these tags to pick the action group. So 150 servers share one rule.
+5. **Rights in the runbook.** Give `pg_signal_backend` (the right to stop sessions) to the on-call role, never rights like a superuser.
+   - **On-call may stop these without asking:** sessions idle in transaction, report or one-off queries above the page limit, and sessions holding old temporary tables (ending the session drops them).
+   - **These need the owning team:**
+     - Prepared transactions. Commit or roll back only after the coordinator (the service running the two-phase commit) confirms the result.
+     - Logical slots, because dropping one forces a CDC (change data capture) feed to copy all data again. A slot registered as disposable may be dropped at platform page level.
+   - **Standby feedback:** cancel the replica's long queries, or turn `hot_standby_feedback` off there if its settings allow it (check the current docs).
+   - **Forbidden:** VACUUM FULL, single-user mode and restarts. After the release, run a normal VACUUM on the tables with the oldest `relfrozenxid`, as the docs advise.
+6. **Prevent it.**
+   - Set `idle_in_transaction_session_timeout` for each role.
+   - Keep `max_prepared_transactions` at 0, unless a team registers a need for two-phase commit.
+   - Keep a list of slots, each with an owner.
+   - Run a practice drill (game day) with each team every quarter.
 
 **3. Key trade-offs**
 
-- **Collector versus metrics only.** Metrics show that a horizon is held, not by whom. The collector needs a login on 150 servers; use a managed identity.
-- **Paging product teams first.** Owners know what is safe to kill, at the cost of training 60 rotations; platform escalation is the backstop.
-- **Low thresholds** warn earlier but page more. Burn-rate rules cut noise on quiet servers.
-- **Termination rights** shorten incidents but can break a 2PC batch or a CDC feed, so those two need the owner.
+- **Collector or metrics only.** Metrics show that the horizon is held, not who holds it. The collector needs a login on 150 servers. Use a managed identity.
+- **Paging product teams first.** Owners know what is safe to stop. The cost is training 60 on-call groups. Escalation to the platform team is the backup.
+- **Low limits** warn earlier but page more often. Rules based on the speed of growth reduce useless alerts on quiet servers.
+- **Rights to stop sessions** make incidents shorter. But they can break a two-phase commit batch or a CDC feed, so those two need the owner.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Age is 1.3 billion and falling slowly after you release the holder. Do you raise autovacuum workers fleet-wide?
+> **Follow-up:** The age is 1.3 billion and falling slowly after you release the holder. Do you raise autovacuum workers on all servers?
 >
-> **Quick answer:** No. Run a manual VACUUM on that server's oldest tables and raise its autovacuum cost limit or per-table settings for the duration. A fleet-wide change alters I/O on 149 healthy servers to fix one.
+> **Quick answer:** No. Run a manual VACUUM on the oldest tables of that server, and raise its autovacuum cost limit or table settings for that time. A change to all servers would change the disk load on 149 healthy servers to fix one.
 
 > 🔗 **Go deeper:** [The xmin horizon: who's holding it back](#db-postgres-mvcc/h-the-xmin-horizon-who-s-holding-it-back) · [Wraparound watch: databases and the worst tables](#db-postgres-mvcc/h-2-wraparound-watch-databases-and-the-worst-tables) · [KQL: autovacuum and wraparound in Log Analytics](#db-postgres-mvcc/h-7-kql-autovacuum-and-wraparound-in-log-analytics)
 
@@ -1237,49 +1324,49 @@ ORDER BY xmin_age DESC NULLS LAST;
 
 ### Q617. Sizing client pools, PgBouncer and connection limit
 
-> **Scenario.** A retailer runs 60 AKS pods, each with an Npgsql pool of 50, against one flexible server. At Black Friday scale-out, logins fail with connection-slot errors while CPU sits at 35% and memory pressure climbs. You enable the built-in PgBouncer on port 6432. How do you size client pools, PgBouncer pools and `max_connections` together?
+> **Scenario.** A shop runs 60 AKS pods, each with an Npgsql pool of 50, against one flexible server. When it scales out on Black Friday, logins fail with connection slot errors, CPU is 35% and memory use climbs. You turn on the built-in PgBouncer on port 6432. How do you size client pools, PgBouncer pools and `max_connections` together?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The server ran out of slots, not work. Sixty pods with a pool of 50 can open 60 × 50 = 3,000 backends. Scale-out adds pods, and each new pod brings another 50.
+The server ran out of connection slots, not out of work. Sixty pods, each with a pool of 50, can open 60 × 50 = 3,000 backends (server processes, one for each connection). Scale-out adds pods, and each new pod brings 50 more.
 
-The scenario doesn't name the SKU. Take an 8 vCore General Purpose server as an example. Learn gives it a default `max_connections` of 3,437, of which 3,422 are user connections after the 15 reserved slots. At 70 pods (70 × 50 = 3,500), or during a rolling update with surge pods, logins fail with "sorry, too many clients already".
+The question does not name the server size (SKU). Take an 8 vCore General Purpose server as an example. Learn gives it a default `max_connections` of 3,437. After 15 reserved slots, 3,422 are for users. At 70 pods (70 × 50 = 3,500), logins fail with "sorry, too many clients already". The same happens during a rolling update with extra (surge) pods.
 
-Each backend is a process with its own memory, so memory climbs even while most connections sit idle. CPU at 35% proves the database needed only a few dozen of those connections at any moment.
+Each backend is a process with its own memory. So memory use rises even while most connections do nothing. CPU at 35% shows that the database needed only a few dozen of those connections at any moment.
 
-Little's law gives the real need: busy connections = throughput × transaction time. For example, 4,000 transactions a second at 5 ms each keep about 20 connections busy.
+Little's law (a simple queue rule) gives the real need: busy connections = requests per second × transaction time. For example, 4,000 transactions a second at 5 ms each keep about 20 connections busy.
 
 How to prove it:
 
-- "Active Connections" sits near the "Max Connections" metric.
-- "Sessions By State" is dominated by idle sessions.
-- `pg_stat_activity` grouped by `client_addr` and state shows each pod holding 50 mostly idle backends.
+- "Active Connections" is close to the "Max Connections" metric.
+- "Sessions By State" is mostly idle sessions.
+- `pg_stat_activity`, grouped by `client_addr` and state, shows each pod holding 50 mostly idle backends.
 
 **2. Production architectural fix**
 
-1. **Switch to PgBouncer without restarting.**
-   - Set `pgbouncer.enabled` to true. It needs no restart, but it's General Purpose or Memory Optimized only.
-   - Point the application at port 6432 on the same host name. Learn recommends transaction mode, which is the built-in default `pgbouncer.pool_mode`.
+1. **Move to PgBouncer (a connection pooler) without a restart.**
+   - Set `pgbouncer.enabled` to true. No restart is needed. But it works only on General Purpose or Memory Optimized servers.
+   - Point the application at port 6432 on the same host name. Learn recommends transaction mode (a server connection is lent for one transaction only). This is the built-in default of `pgbouncer.pool_mode`.
    - Turn on `metrics.pgbouncer_diagnostics`.
-2. **Size the server side first, from the CPU.** Learn suggests starting conservatively at 2–5 × vCores, so 16–40 for 8 vCores. Built-in `pgbouncer.default_pool_size` is 50 per user and database pair. Each pair has its own pool, so the server-side total is pairs × pool size.
-   - With three service roles on one database at 40 each, that's 120 backends.
-   - That fits easily: leave `max_connections` at the SKU default. Learn advises against raising it.
-3. **Budget the slots explicitly.**
-   - PgBouncer pools (pairs × pool size), plus direct 5432 paths (migrations, CDC, `pg_dump`, admin), plus the 15 reserved, must stay under `max_connections`.
-   - Cap each role with `ALTER ROLE ... CONNECTION LIMIT`. That bounds a service even if someone bypasses 6432.
-4. **Size the client side against `max_client_conn`.**
-   - The sum is HPA maxReplicas × surge factor × Npgsql Max Pool Size, across services.
-   - Built-in `pgbouncer.max_client_conn` defaults to 5,000. With 150 pods at peak and a pool of 20 (illustrative), that's 3,000 client connections, leaving room for a surge.
-   - Smaller client pools are fine, because a client connection to PgBouncer is cheap and holds a server backend only while a transaction runs.
-5. **Fail fast, not after two minutes.**
-   - Pool exhaustion now appears as waiting clients, not refused logins.
-   - `pgbouncer.query_wait_timeout` defaults to 120 seconds. Lower it to just above your request timeout, so callers shed load instead of piling up.
-6. **Configure Npgsql for transaction mode.**
-   - Keep its pool, so pods don't reconnect per request.
-   - Set `No Reset On Close=true`, as Npgsql's PgBouncer guidance says.
-   - Review prepared statements before going live (see [Q618](#sa-m13/h-q618-prepared-statements-break-under-transaction-pooling)).
+2. **Size the server side first, from the CPU.** Learn suggests starting carefully at 2–5 × vCores, so 16–40 for 8 vCores. The built-in `pgbouncer.default_pool_size` is 50 for each pair of user and database. Each pair has its own pool. So the server side total is pairs × pool size.
+   - Three service roles on one database at 40 each gives 120 backends.
+   - That fits easily. Leave `max_connections` at the default for the SKU. Learn advises against raising it.
+3. **Plan the slots clearly.**
+   - Add up these: PgBouncer pools (pairs × pool size), direct port 5432 paths (migrations, CDC or change data capture, `pg_dump`, admin) and the 15 reserved slots. The sum must stay below `max_connections`.
+   - Limit each role with `ALTER ROLE ... CONNECTION LIMIT`. That limits a service even if someone does not use port 6432.
+4. **Size the client side against `max_client_conn` (most client connections PgBouncer accepts).**
+   - Add this for all services: HPA maxReplicas (most pods) × surge factor × Npgsql Max Pool Size.
+   - The built-in `pgbouncer.max_client_conn` is 5,000 by default. With 150 pods at peak and a pool of 20 (illustrative), that is 3,000 client connections. This leaves room for a surge.
+   - Smaller client pools are fine. A client connection to PgBouncer is cheap. It holds a server backend only while a transaction runs.
+5. **Fail quickly, not after two minutes.**
+   - When the pool is full, you now see waiting clients, not refused logins.
+   - `pgbouncer.query_wait_timeout` is 120 seconds by default. Lower it to just above your request timeout. Then callers give up and do not pile up.
+6. **Set Npgsql (the .NET driver) for transaction mode.**
+   - Keep its pool, so pods do not reconnect for every request.
+   - Set `No Reset On Close=true`, as Npgsql's PgBouncer advice says.
+   - Check prepared statements before you go live (see [Q618](#sa-m13/h-q618-prepared-statements-break-under-transaction-pooling)).
 
 ```bash
 # Shape only — check the current docs.
@@ -1294,63 +1381,65 @@ az postgres flexible-server parameter set -g rg-retail -s pg-retail \
 # App: Host=pg-retail...;Port=6432;Maximum Pool Size=20;No Reset On Close=true
 ```
 
-7. **Guardrails.**
-   - Alert on "Waiting client connections" above zero for 2 minutes.
+7. **Safety checks.**
+   - Alert when "Waiting client connections" is above zero for 2 minutes.
    - Alert when "Total client connections" passes 80% of `max_client_conn`.
-   - Alert on "Active Connections" against `max_connections`.
-   - Load-test with HPA maxReplicas plus a rolling deploy at the same time.
+   - Alert on "Active Connections" compared with `max_connections`.
+   - Load test with HPA maxReplicas and a rolling deployment at the same time.
 
 **3. Key trade-offs**
 
 | Choice | Gain | Cost |
 |---|---|---|
 | Transaction pooling | Thousands of clients on tens of backends | Session state breaks (SET, advisory locks, LISTEN) |
-| Small server pools | CPU-bound concurrency, less memory | Waiting appears during spikes; slow queries hold slots |
-| One role per service | A pool per service acts as a bulkhead | More pairs, so a larger total to budget |
-| Built-in PgBouncer | Managed and HA-aware | Single-threaded, and not every parameter is exposed |
+| Small server pools | Work at the same time matches the CPU, less memory | Waiting appears during peaks. Slow queries hold slots |
+| One role for each service | Each service has its own pool, so one cannot use up another's | More pairs, so a larger total to plan |
+| Built-in PgBouncer | Managed for you and works with HA (high availability) | Uses only one thread, and not every setting is available |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** During the sale, one service's slow report query occupies all 40 of its server connections. What protects checkout?
+> **Follow-up:** During the sale, one service's slow report query uses all 40 of its server connections. What protects checkout?
 >
-> **Quick answer:** Separate roles give separate pools, so checkout's pool is untouched. Add a `statement_timeout` for the reporting role, or move the report to a read replica. Alert on that service's waiting clients through the DatabaseName split, and per role from `SHOW POOLS`.
+> **Quick answer:** Separate roles give separate pools, so the checkout pool is not affected. Add a `statement_timeout` for the report role, or move the report to a read replica. Alert on that service's waiting clients, using the DatabaseName split, and for each role from `SHOW POOLS`.
 
 > 🔗 **Go deeper:** [Sizing the pool](#db-postgres-scale/h-sizing-the-pool) · [Turn on the built-in PgBouncer](#db-postgres-scale/h-1-turn-on-the-built-in-pgbouncer) · [Q461. Per-tenant connection strings fragment the pool](#sa-m10/h-q461-per-tenant-connection-strings-fragment-the-pool)
 
 ### Q618. Prepared statements break under transaction pooling
 
-> **Scenario.** A mobile-game studio moves its .NET services onto the built-in PgBouncer in transaction mode to cut connections. About 2% of requests now fail with errors saying a prepared statement does not exist or already exists, mostly under load. What is the root cause, and which client and pooler settings do you change, at what cost?
+> **Scenario.** A mobile game company moves its .NET services to the built-in PgBouncer in transaction mode to use fewer connections. About 2% of requests now fail, saying a prepared statement does not exist or already exists, mostly under load. What is the root cause? Which client and pooler settings do you change, and at what cost?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Npgsql prepared statements live on a physical server backend. The Npgsql docs say prepared statements are persistent and tracked per physical connection, including the automatic ones created when `Max Auto Prepare` is above 0. Npgsql believes its connection to PgBouncer *is* that backend. Under transaction pooling it isn't: each transaction may run on a different server connection.
+A prepared statement (a query saved with a name, to reuse) lives on one real server backend (server process). The Npgsql docs say prepared statements stay and are tracked for each physical connection. That includes the automatic ones, created when `Max Auto Prepare` is above 0.
+
+Npgsql believes its connection to PgBouncer *is* that backend. In transaction pooling it is not. Each transaction may run on a different server connection.
 
 Two failures follow:
 
-- **"Does not exist" (SQLSTATE 26000).** The client prepared a statement in transaction 1 on backend A. Its next transaction lands on backend B, which has never seen that name.
-- **"Already exists" (42P05).** Npgsql generates statement names per connection, so two client connections can choose the same name. Client 2 lands on backend A and tries to prepare a name that client 1 already left there.
+- **"Does not exist" (SQLSTATE 26000).** The client prepared a statement in transaction 1 on backend A. Its next transaction goes to backend B, which has never seen that name.
+- **"Already exists" (42P05).** Npgsql creates statement names for each connection, so two client connections can choose the same name. Client 2 goes to backend A and tries to prepare a name that client 1 already left there.
 
-A third trap is the reset. Unless `No Reset On Close=true` is set, Npgsql sends its reset (DISCARD ALL) when a connection goes back to its pool. Under transaction pooling, that reset runs on whichever backend is free and wipes statements other clients rely on.
+The reset is a third trap. Suppose `No Reset On Close=true` is not set. Then Npgsql sends its reset (DISCARD ALL) when a connection goes back to its pool. In transaction pooling, that reset runs on any free backend. It removes statements that other clients depend on.
 
-**Why mostly under load?** The PgBouncer docs say that by default it reuses server connections in LIFO order. When the system is quiet, a client usually gets the same backend back, so tests pass. Under load, backends mix and 2% of transactions miss.
+**Why mostly under load?** The PgBouncer docs say that by default it reuses server connections in LIFO order (last in, first out). When the system is quiet, a client usually gets the same backend again, so tests pass. Under load, backends mix, and 2% of transactions fail.
 
 How to prove it:
 
-- The errors carry the two SQLSTATEs.
-- The connection string shows `Max Auto Prepare` above 0, or the code calls `Prepare()`.
+- The errors contain the two SQLSTATE codes.
+- The connection string has `Max Auto Prepare` above 0, or the code calls `Prepare()`.
 - `SHOW SERVERS` on the PgBouncer console shows clients moving between backends.
 
 **2. Production architectural fix**
 
 1. **Stop the errors today.** Choose one of two moves:
-   - Point the affected services back at 5432. That is safe, but loses pooling.
-   - Or set `Max Auto Prepare=0` and remove explicit `Prepare()` calls. Each statement then uses the unnamed statement in one round trip, so nothing outlives the transaction.
-2. **Durable fix: let PgBouncer own the names.**
-   - Learn says the built-in `pgbouncer.max_prepared_statements` defaults to **0**, unlike the community default of 200. Above 0, PgBouncer tracks protocol-level prepared statements in transaction mode.
-   - The PgBouncer docs explain how. It gives each unique query an internal name, rewrites client names to match, and prepares the statement on demand on whichever backend the client lands on. That makes both errors go away.
-   - It covers protocol-level preparation only, which is what Npgsql sends. SQL-level `PREPARE` is passed straight through and still breaks.
+   - Point the affected services back to port 5432. That is safe, but you lose pooling.
+   - Or set `Max Auto Prepare=0` and remove your own `Prepare()` calls. Each statement then uses the unnamed statement in one round trip. So nothing lives longer than the transaction.
+2. **Lasting fix: let PgBouncer manage the names.**
+   - Learn says the built-in `pgbouncer.max_prepared_statements` is **0** by default. The community default is 200. Above 0, PgBouncer tracks protocol-level prepared statements in transaction mode.
+   - The PgBouncer docs explain how. It gives each unique query an internal name and changes the client's names to match. It prepares the statement when needed, on whatever backend the client gets. That removes both errors.
+   - It only covers preparation at protocol level, which is what Npgsql sends. `PREPARE` written in SQL is passed through unchanged and still breaks.
 3. **Then set the client correctly.**
 
 ```csharp
@@ -1369,46 +1458,46 @@ var cs = new NpgsqlConnectionStringBuilder
 }.ConnectionString;
 ```
 
-   Keep `Max Auto Prepare` at or below `max_prepared_statements`. Otherwise PgBouncer's per-backend LRU evicts statements and re-prepares them repeatedly.
-4. **Verify.**
-   - Load-test with `default_pool_size` deliberately small, say 5, so clients hop between backends constantly.
-   - Assert zero 26000 and 42P05 errors.
-   - Compare p95 latency and CPU with preparation on and off.
-5. **Guardrails.**
-   - Ban SQL-level PREPARE and session-scoped features in code review. The PgBouncer feature map lists them as never supported in transaction mode.
+   Keep `Max Auto Prepare` at or below `max_prepared_statements`. If not, PgBouncer's list for each backend (LRU, least recently used is removed) keeps removing statements and preparing them again.
+4. **Check the result.**
+   - Load test with a very small `default_pool_size` on purpose, say 5, so clients change backends all the time.
+   - Require zero 26000 and 42P05 errors.
+   - Compare p95 delay and CPU with preparation on and off.
+5. **Safety checks.**
+   - In code review, ban SQL-level PREPARE and features that belong to a session. PgBouncer's feature table lists them as never supported in transaction mode.
    - Run every integration test through port 6432 in transaction mode.
 
 **3. Key trade-offs**
 
 | Option | Gain | Cost |
 |---|---|---|
-| `max_prepared_statements` above 0 | Keeps prepare savings; errors gone | Each backend holds up to N statements, so memory grows with backends × statements. Every new backend pays a first Parse. PgBouncer memory grows too (its docs estimate about 17 MB for 1,000 clients and 200 statements of 5 kB) |
-| `Max Auto Prepare=0` | Simplest and stateless | Parse and plan on every execution, so more database CPU on hot, short queries |
-| Back to 5432 | No behaviour change | Loses pooling, and the connection problem returns |
+| `max_prepared_statements` above 0 | Keeps the savings of prepare. Errors are gone | Each backend holds up to N statements, so memory grows with backends × statements. Every new backend pays for a first Parse. PgBouncer memory grows too (its docs estimate about 17 MB for 1,000 clients and 200 statements of 5 kB) |
+| `Max Auto Prepare=0` | Simplest, with no saved state | Parse and plan every time, so more database CPU for frequent short queries |
+| Back to 5432 | Behaviour does not change | You lose pooling, and the connection problem comes back |
 
-Prepared statements also switch to generic plans: the PostgreSQL docs say the planner considers one after five custom-plan executions. For skewed data that can be slower, so watch the hot queries after enabling.
+Prepared statements also move to generic plans (one plan for all values). The PostgreSQL docs say the planner considers one after five runs with custom plans. With uneven data that can be slower. So watch the frequent queries after you turn it on.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** EF Core runs most queries. Does any of this apply?
+> **Follow-up:** EF Core (the .NET database library) runs most queries. Does any of this apply?
 >
-> **Quick answer:** Yes. EF Core runs through Npgsql, so its statements are auto-prepared whenever `Max Auto Prepare` is above 0 on the connection string. The same PgBouncer setting fixes it. Raw `FromSql` text with an explicit `PREPARE` would still break, so keep it out.
+> **Quick answer:** Yes. EF Core runs through Npgsql, so its statements are prepared automatically when `Max Auto Prepare` is above 0 in the connection string. The same PgBouncer setting fixes it. Raw `FromSql` text with its own `PREPARE` would still break, so do not use it.
 
 > 🔗 **Go deeper:** [Transaction pooling pitfalls: session state doesn't travel](#db-postgres-scale/h-transaction-pooling-pitfalls-session-state-doesn-t-travel) · [The .NET connection string behind PgBouncer](#db-postgres-scale/h-2-the-net-connection-string-behind-pgbouncer)
 
 ### Q619. Session tenant setting leaks across pooled transactions
 
-> **Scenario.** A multi-tenant accounting SaaS enforces row-level security with policies that read a tenant setting the API applies with SET at the start of each request. After a switch to transaction pooling, one customer sees another company's invoices for about 30 seconds. What leaked, why did tests miss it, and how do you make tenant context safe?
+> **Scenario.** A shared accounting software uses row-level security rules that read a tenant (customer) setting, set by the API at the start of each request. After switching to transaction pooling, one customer sees another company's invoices for about 30 seconds. What leaked, why did tests miss it, and how do you make customer context safe?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-A plain `SET app.tenant_id = ...` is session-scoped. The PostgreSQL docs say it persists until the session ends or is overridden. Under transaction pooling, the "session" is a server backend that PgBouncer lends out one transaction at a time.
+A simple `SET app.tenant_id = ...` belongs to the session. The PostgreSQL docs say it stays until the session ends or the value is changed. In transaction pooling, the "session" is a server backend that PgBouncer lends out for one transaction at a time.
 
-The API runs SET in autocommit, so the SET is a transaction of its own. The request's queries then run as later transactions, possibly on a different backend. That backend still carries whatever tenant the last client set there.
+The API runs SET in autocommit (each statement is committed alone). So the SET is a transaction of its own. The request's queries then run as later transactions, maybe on a different backend. That backend still has the tenant (customer) that the last client set there.
 
-PgBouncer's docs mark SET/RESET as never supported in transaction mode. They also say `server_reset_query` isn't used in that mode, and the configuration docs warn that SET changes PgBouncer doesn't track leak to other clients sharing the server connection.
+PgBouncer's docs mark SET/RESET as never supported in transaction mode. They also say `server_reset_query` is not used in that mode. The configuration docs warn that SET changes that PgBouncer does not track leak to other clients that share the server connection.
 
 ```mermaid
 sequenceDiagram
@@ -1426,23 +1515,23 @@ sequenceDiagram
     Note over B,B1: Policy reads tenant A, so B sees A's invoices
 ```
 
-**What leaked** was A's tenant context, and with it A's invoice rows. The window lasted until that backend received a fresh SET, which was about 30 seconds here.
+**What leaked** was customer A's tenant context, and with it A's invoice rows. It lasted until that backend received a new SET, which was about 30 seconds here.
 
 **Why the tests missed it:**
 
-- Tests ran against 5432, or a local Postgres with no pooler. There, Npgsql's DISCARD ALL reset on pool return cleared the setting.
-- Requests ran one at a time, and PgBouncer's default LIFO reuse handed back the same backend.
-- No test interleaved two tenants on fewer backends than requests.
+- Tests ran against port 5432, or a local Postgres with no pooler. There, Npgsql's DISCARD ALL reset cleared the setting when the connection went back to the pool.
+- Requests ran one at a time, and PgBouncer's default LIFO reuse gave back the same backend.
+- No test mixed two tenants on fewer backends than requests.
 
 **2. Production architectural fix**
 
 1. **Contain it now, and treat it as a security incident.**
-   - Point the API back at 5432, keeping Npgsql's reset on.
-   - Open a personal-data breach record.
-   - Scope the exposure: correlate API logs of the tenant claim against the tenant IDs of rows returned during the window.
-   - Your data protection officer decides on notifying regulators and customers.
-2. **Make the context transaction-local.** Every request opens an explicit transaction. Its first statement is `set_config('app.tenant_id', @t, true)`. The docs say `is_local = true` limits the value to the current transaction, and `SET LOCAL` outside a transaction block does nothing except warn. Put it in one place, such as a unit-of-work or EF Core transaction interceptor, never in individual handlers.
-3. **Fail closed in the policy.**
+   - Point the API back to port 5432, and keep Npgsql's reset on.
+   - Open a record for a personal data breach.
+   - Measure how much was exposed. During that time, compare the tenant claim in the API logs with the tenant IDs of the returned rows.
+   - Your data protection officer decides whether to tell regulators and customers.
+2. **Make the context last only for the transaction.** Every request opens its own transaction. Its first statement is `set_config('app.tenant_id', @t, true)`. The docs say `is_local = true` limits the value to the current transaction. Outside a transaction block, `SET LOCAL` only gives a warning and does nothing. Put this in one place, such as a unit-of-work or an EF Core transaction interceptor, never in each handler.
+3. **Make the policy fail closed (no tenant means no rows).**
 
 ```sql
 -- Shape only — check the current docs.
@@ -1459,69 +1548,69 @@ SELECT ... FROM invoices ...;
 COMMIT;
 ```
 
-   - With `missing_ok` set to true, an unset setting returns NULL. Once the session has defined the placeholder, it may return an empty string. `NULLIF` turns both into NULL, and NULL matches no rows.
-   - The docs say superusers, BYPASSRLS roles and, without FORCE, table owners bypass RLS. So the API role must own nothing and hold no BYPASSRLS.
-4. **Defence in depth.** Keep an application-side tenant filter as well, such as an EF Core global query filter fed from the token (see [Q476](#sa-m10/h-q476-one-query-filter-for-tenant-and-soft-delete-leaks-leavers)). Then one mistake no longer exposes data.
+   - With `missing_ok` set to true, a setting that was never set returns NULL. After the session has defined the setting once, it may return an empty string. `NULLIF` turns both into NULL, and NULL matches no rows.
+   - RLS is row-level security (the database filters rows). The docs say superusers, BYPASSRLS roles and, without FORCE, table owners skip RLS. So the API role must own nothing and must not have BYPASSRLS.
+4. **A second layer of protection.** Also keep a tenant filter in the application. An example is an EF Core global query filter that takes the tenant from the token (see [Q476](#sa-m10/h-q476-one-query-filter-for-tenant-and-soft-delete-leaks-leavers)). Then a single mistake does not expose data.
 5. **Tests that would have caught it.**
-   - Run the suite through PgBouncer in transaction mode with `default_pool_size` at 2.
-   - Fire 50 concurrent requests across 10 tenants, and assert every returned row matches the caller's tenant.
-   - Add a static rule banning bare `SET` in application SQL.
-6. **Detect in production.** A sampled check compares the token's tenant with `current_setting` inside the transaction, and alerts on any mismatch.
+   - Run the tests through PgBouncer in transaction mode with `default_pool_size` set to 2.
+   - Send 50 requests at the same time across 10 tenants. Check that every returned row belongs to the caller's tenant.
+   - Add a code rule that bans a plain `SET` in application SQL.
+6. **Detect it in production.** A check on a sample of requests compares the tenant in the token with `current_setting` inside the transaction. It alerts on any difference.
 
 **3. Key trade-offs**
 
-- **Explicit transaction per request.** It adds a statement and two round trips (BEGIN and the set_config), and holds a backend for the whole request. Keep remote calls out of it, or pool waits grow ([Q460](#sa-m10/h-q460-anti-cheat-call-inside-a-transaction-drains-the-pool)).
-- **RLS as the backstop.** It's strong, but it costs plan complexity and makes debugging harder. Index `tenant_id` as the leading column.
-- **Session pooling or direct 5432.** These would hide the bug but lose the connection savings. Choose them only if you can't make every request transactional.
+- **One transaction for each request.** It adds a statement and two round trips (BEGIN and the set_config). It also holds a backend for the whole request. Keep remote calls out of it, or waiting for the pool grows ([Q460](#sa-m10/h-q460-anti-cheat-call-inside-a-transaction-drains-the-pool)).
+- **RLS as the backup.** It is strong, but query plans become more complex and debugging is harder. Index `tenant_id` as the first column.
+- **Session pooling or direct port 5432.** These would hide the bug but lose the connection savings. Choose them only if you cannot put every request in a transaction.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not pass the tenant as a startup parameter in the connection string?
 >
-> **Quick answer:** A distinct connection string per tenant gives each tenant its own pool in Npgsql and PgBouncer, which fragments both ([Q461](#sa-m10/h-q461-per-tenant-connection-strings-fragment-the-pool)). PgBouncer tracks only a set list of startup parameters by default. The transaction-local setting keeps one pool and scopes the context correctly.
+> **Quick answer:** A different connection string for each tenant gives each tenant its own pool in Npgsql and PgBouncer, which breaks both pools into small pieces ([Q461](#sa-m10/h-q461-per-tenant-connection-strings-fragment-the-pool)). By default, PgBouncer tracks only a fixed list of startup parameters. The setting that lasts for one transaction keeps one pool and limits the context correctly.
 
 > 🔗 **Go deeper:** [Transaction pooling pitfalls: session state doesn't travel](#db-postgres-scale/h-transaction-pooling-pitfalls-session-state-doesn-t-travel) · [Q464. Pooled DbContext keeps the previous tenant](#sa-m10/h-q464-pooled-dbcontext-keeps-the-previous-tenant)
 
 ### Q620. Connection storms from Flex Consumption bursts
 
-> **Scenario.** A travel-booking site's Functions on Flex Consumption scale from 10 to 400 instances in a flash sale, each invocation opening a fresh TLS and SCRAM connection. Database CPU hits 95% with few queries running, and PgBouncer queues grow. Where is the CPU going, and how do you redesign connection handling for bursty serverless callers?
+> **Scenario.** A travel booking site's Functions on Flex Consumption grow from 10 to 400 instances in a flash sale. Each call opens a new TLS and SCRAM connection. Database CPU reaches 95% with few queries running, and PgBouncer queues grow. Where is the CPU going? How do you redesign connections for bursty serverless callers?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The CPU is going on connection setup, not queries.
+The CPU is used for setting up connections, not for queries.
 
-Start with the concurrency. At the 2,048 MB default, Learn's default HTTP concurrency on Flex Consumption is 16 per instance. So 400 instances can run 400 × 16 = 6,400 invocations at once. Each opens a new connection, which means:
+Start with how much runs at once. At the default 2,048 MB, Learn's default HTTP concurrency on Flex Consumption is 16 for each instance (copy of the app). So 400 instances can run 400 × 16 = 6,400 calls at once. Each call opens a new connection. That means:
 
 - a TCP handshake;
-- a TLS handshake, with asymmetric crypto on the server side;
-- a SCRAM exchange;
-- for direct connections, a new backend process that warms its caches from scratch.
+- a TLS handshake (secure setup), with costly cryptography on the server side;
+- a SCRAM exchange (the password check);
+- for direct connections, a new backend process that must fill its caches from empty.
 
-Learn's limits page warns that many simultaneous, short-lived connections drive high CPU. The built-in PgBouncer runs on the same VM and is single-threaded. Learn says that's a limit for applications creating many short-lived connections. So handshakes saturate PgBouncer's one core, its queue grows, callers time out and retry, and the retries add more handshakes.
+Learn's limits page warns that many short connections at the same time cause high CPU. The built-in PgBouncer runs on the same virtual machine and uses one thread. Learn says that is a limit for applications that create many short connections. So handshakes fill PgBouncer's one CPU core. Its queue grows, callers time out and retry, and the retries add more handshakes.
 
-Correct one premise. SCRAM's expensive part, the 4,096 default `scram_iterations` of password hashing, is computed by the **client**: RFC 5802 has the server verify with a few HMAC and hash operations. Those iterations slow the function instances. The database VM pays mainly for TLS, PgBouncer's thread and process start-up.
+One point needs a correction. The costly part of SCRAM is hashing the password with the default 4,096 `scram_iterations`. The **client** does that work. In the standard (RFC 5802), the server checks with only a few HMAC and hash operations. So those iterations slow down the function instances. The database machine pays mainly for TLS, PgBouncer's one thread and starting processes.
 
-Also check the cause of "fresh". Usually it's one of these:
+Also check why the connections are new. Usually it is one of these:
 
-- a new `NpgsqlDataSource` per invocation;
+- a new `NpgsqlDataSource` for each call;
 - `Pooling=false`;
-- an Entra token pasted into the connection string, which creates a new pool every time the string changes.
+- an Entra token put into the connection string, which creates a new pool each time the string changes.
 
-There's also a hard limit: 6,400 exceeds the built-in `pgbouncer.max_client_conn` default of 5,000.
+There is also a hard limit: 6,400 is more than the default of 5,000 for the built-in `pgbouncer.max_client_conn`.
 
 How to prove it:
 
 - "Succeeded Connections" per minute is close to transactions per minute.
-- "Postmaster Process cpu usage" and "TCP Connection Backlog" are elevated.
-- "Waiting client connections" climbs.
-- `pg_stat_activity.backend_start` shows backends seconds old.
+- "Postmaster Process cpu usage" (the process that starts backends) and "TCP Connection Backlog" are high.
+- "Waiting client connections" rises.
+- `pg_stat_activity.backend_start` shows backends that are only seconds old.
 
 **2. Production architectural fix**
 
-1. **Throttle the burst now.** Run `az functionapp scale config set --maximum-instance-count`, sized from the database budget (for example 150). The default is 100 and the maximum 1,000. It applies per function group, so count every group that touches the database.
-2. **Build one pool per instance.** That pool is shared by every invocation, as Learn's connection guidance says: reuse clients across invocations.
+1. **Limit the burst now.** Run `az functionapp scale config set --maximum-instance-count`, with a number based on what the database can take (for example 150). The default is 100 and the maximum is 1,000. It applies to each function group. So count every group that uses the database.
+2. **Build one pool for each instance.** All calls on that instance share the pool. Learn's connection advice says the same: reuse clients between calls.
 
 ```csharp
 // Program.cs, isolated worker. Shape only — check the current docs.
@@ -1541,71 +1630,82 @@ dsb.UsePeriodicPasswordProvider(async (_, ct) =>
 builder.Services.AddSingleton(dsb.Build());   // injected into every function
 ```
 
-   - A token fetched once and cached avoids a token call per connection.
-   - The data source keeps the connection string stable, so the pool isn't fragmented.
-3. **Do the connection arithmetic.**
-   - Client side: max instances × Max Pool Size must stay under `max_client_conn`, for example 150 × 16 = 2,400.
-   - Server side: `default_pool_size` near 2–5 × vCores, as in [Q617](#sa-m13/h-q617-sizing-client-pools-pgbouncer-and-connection-limit).
-   - Lower `pgbouncer.query_wait_timeout` so queued callers fail fast instead of retrying in a storm.
-4. **Pre-warm for known sales.**
-   - Always-ready instances for the HTTP group bypass the on-demand scale curve and open their pools before the burst ([Q14](#sa-m01/h-q14-flex-always-ready-versus-premium-pre-warmed)). They don't count toward the maximum instance count, so add them to the budget.
-5. **Take the database off the hot path where you can.**
-   - Serve availability reads from a cache or read replica.
-   - Push booking writes through Service Bus to a consumer with capped concurrency ([Q15](#sa-m01/h-q15-capping-service-bus-fan-out-into-sql)).
-6. **If one PgBouncer thread is still the ceiling,** Learn suggests several PgBouncer instances on VMs behind a load balancer, or a multithreaded pooler. That's more to operate, so do it last.
-7. **Guardrails.**
-   - Alert on new connections per minute against transactions.
-   - Alert on Postmaster Process CPU and PgBouncer waiting clients.
-   - Load-test the 10-to-400 ramp before every sale.
+   - Fetch the token once and keep it in a cache. Then you do not fetch a token for each connection.
+   - The data source keeps the connection string the same, so the pool is not split.
+3. **Do the connection maths.**
+   - Client side: max instances × Max Pool Size must stay below `max_client_conn`, for example 150 × 16 = 2,400.
+   - Server side: set `default_pool_size` near 2–5 × vCores, as in [Q617](#sa-m13/h-q617-sizing-client-pools-pgbouncer-and-connection-limit).
+   - Lower `pgbouncer.query_wait_timeout`. Then waiting callers fail quickly, and do not cause a storm of retries.
+4. **Prepare before a known sale.**
+   - Always-ready instances for the HTTP group do not wait for on-demand scaling. They open their pools before the burst ([Q14](#sa-m01/h-q14-flex-always-ready-versus-premium-pre-warmed)). They do not count in the maximum instance count, so add them to your connection plan.
+5. **Keep the database out of the busiest path where you can.**
+   - Serve availability reads from a cache or a read replica.
+   - Send booking writes through Service Bus to a consumer with a limit on work at the same time ([Q15](#sa-m01/h-q15-capping-service-bus-fan-out-into-sql)).
+6. **If one PgBouncer thread is still the limit,** Learn suggests several PgBouncer copies on virtual machines behind a load balancer, or a pooler that uses many threads. That is more to run, so do it last.
+7. **Safety checks.**
+   - Alert on new connections per minute compared with transactions.
+   - Alert on Postmaster Process CPU and on waiting PgBouncer clients.
+   - Load test the rise from 10 to 400 before every sale.
 
 **3. Key trade-offs**
 
 | Option | Gain | Cost |
 |---|---|---|
-| Cap max instances | Protects the database | Requests queue or fail at the front end; set it from load tests |
-| Static pool per instance | Handshakes only once per instance | Idle connections on warm instances; tune idle lifetime |
-| Always-ready instances | Warm pools before the burst | Billed baseline, and counts against regional quota |
-| Queue the writes | Smooth, capped database load | Asynchronous booking confirmation UX |
-| Self-hosted multi-instance pooler | Beats the single-thread ceiling | Another tier to patch, scale and secure |
+| Limit the maximum instances | Protects the database | Requests wait or fail at the front. Set the limit from load tests |
+| One fixed pool for each instance | Only one handshake set for each instance | Idle connections on warm instances. Tune the idle lifetime |
+| Always-ready instances | Pools are ready before the burst | You pay for them all the time, and they count against the regional quota |
+| Put writes in a queue | Smooth, limited load on the database | The user gets the booking confirmation later |
+| Your own pooler with several copies | Removes the one-thread limit | One more layer to patch, scale and secure |
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Would turning off TLS between the functions and PgBouncer fix the CPU?
 >
-> **Quick answer:** It might cut the CPU, but it's the wrong fix. `require_secure_transport` defaults to ON and also enforces TLS on the built-in PgBouncer, and plaintext credentials or tokens on the wire fail any audit. Reuse connections, so you pay for TLS once per pooled connection, not once per invocation.
+> **Quick answer:** It might reduce the CPU, but it is the wrong fix. `require_secure_transport` is ON by default and also forces TLS on the built-in PgBouncer, and passwords or tokens sent as plain text fail any audit. Reuse connections, so you pay for TLS once for each pooled connection, not once for each call.
 
 > 🔗 **Go deeper:** [Why connections must be pooled on the server](#db-postgres-scale/h-why-connections-must-be-pooled-on-the-server) · [PgBouncer: pool modes and how transaction pooling works](#db-postgres-scale/h-pgbouncer-pool-modes-and-how-transaction-pooling-works)
 
 ### Q621. Session workloads that must bypass the pooler
 
-> **Scenario.** A logistics firm has put every workload behind transaction pooling, and now schema migrations, LISTEN/NOTIFY cache invalidation, session advisory locks for a singleton scheduler and `pg_dump` all misbehave. Which workloads should connect straight to port 5432, and how do you budget connection slots between pooled and direct paths?
+> **Scenario.** A delivery company put every workload behind transaction pooling. Now schema migrations, LISTEN/NOTIFY cache clearing, session advisory locks for a single scheduler and `pg_dump` all misbehave. Which workloads should connect directly to port 5432, and how do you share connection slots between pooled and direct paths?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-In transaction mode, PgBouncer lends a client a server connection for one transaction, then takes it back. Anything that belongs to the *session* stays on a backend that another client gets next. PgBouncer's feature map marks SET/RESET, LISTEN, session-level advisory locks, PREPARE/DEALLOCATE and WITH HOLD cursors as "Never" in transaction pooling; NOTIFY does work. Each failure follows from that:
+In transaction mode, PgBouncer lends a client a server connection for one transaction, then takes it back. Anything that belongs to the *session* stays on a backend (server process) that another client gets next. PgBouncer's feature table marks these as "Never" in transaction pooling:
 
-- **Migrations.** A plain `SET lock_timeout` or `SET search_path` lands on one backend, and the next statement may run on another. So the DDL runs with no lock timeout, and a stranger's transaction inherits the setting.
-- **LISTEN.** Postgres docs say LISTEN registers the *current session*. Notifications go to a backend nobody is reading, so the cache quietly stops invalidating.
-- **Singleton scheduler.** A session advisory lock is held "until explicitly released or the session ends". The lock now belongs to a pooled backend, not to the pod. Worse, Postgres says a session that already holds an advisory lock always succeeds on another request. So a *second* pod that is handed the same backend "acquires" it too, and you have two leaders.
-- **`pg_dump`.** It expects a real session: it sets session parameters on connect, and `-j` opens njobs + 1 connections sharing one synchronised snapshot.
+- SET/RESET;
+- LISTEN (wait for notifications);
+- advisory locks at session level (locks that the application defines itself);
+- PREPARE/DEALLOCATE;
+- WITH HOLD cursors.
 
-How to prove it: `pg_locks` (advisory) joined to `pg_stat_activity` shows the lock held by a backend now serving another service, and the PgBouncer logs show all four workloads arriving on 6432.
+NOTIFY does work. Each failure follows from this:
+
+- **Migrations.** A simple `SET lock_timeout` or `SET search_path` goes to one backend, and the next statement may run on another. So the schema change runs with no lock timeout, and another client's transaction gets the setting.
+- **LISTEN.** The Postgres docs say LISTEN registers the *current session*. Notifications go to a backend that nobody is reading. So the cache stops being cleared, with no error.
+- **Single scheduler.** A session advisory lock is held "until explicitly released or the session ends". The lock now belongs to a pooled backend, not to the pod. Even worse, Postgres says a session that already holds an advisory lock always succeeds when it asks again. So a *second* pod that gets the same backend also "gets" the lock, and you have two leaders.
+- **`pg_dump`.** It needs a real session. It sets session parameters when it connects. With `-j` it opens njobs + 1 connections that share one snapshot (view of the data).
+
+How to prove it:
+
+- `pg_locks` (advisory), joined to `pg_stat_activity`, shows the lock held by a backend that now serves another service.
+- The PgBouncer logs show all four kinds of work arriving on port 6432.
 
 **2. Production architectural fix**
 
-1. **Split the paths today.** Give each session-bound workload its own login role and a connection string on port 5432. The API keeps 6432; both ports are on the same host, so this is a config change.
-2. **Fix each workload properly.**
-   - *Migrations:* run them direct. Use `SET LOCAL lock_timeout` inside each migration transaction; this works even through a pooler. Add a role default as a backstop.
-   - *Cache invalidation:* one dedicated direct LISTEN connection per pod, that flushes the cache on reconnect, or one listener service fanning out via Redis pub/sub.
-   - *Singleton:* keep `pg_try_advisory_lock` on one dedicated direct connection per candidate, and treat losing that connection as losing leadership. Or replace it with a lease row plus a [fencing token](#sa-m05/h-q245-fencing-tokens-for-a-paused-settlement-leader), which works through the pooler. `pg_try_advisory_xact_lock` fits only a run that finishes in one transaction; never hold a transaction open for a leadership term.
-   - *Backups:* run `pg_dump` direct and off-peak with `--lock-wait-timeout`, so it fails fast instead of queuing behind DDL.
-3. **Budget the slots.** Learn's default `max_connections` minus 15 reserved slots is a ceiling, not a target. Illustrative budget for an 8-vCore General Purpose server (3,422 user connections):
-   - Pooled: two user/database pairs at 4 × vCores = 32 each (inside Learn's 2–5 × vCores), so 64.
-   - Direct: listeners 30 (one per pod), scheduler 3, migrator 2, backup 5 (`pg_dump -j 4`), operations 5, so about 45.
-   - Total about 110 backends, leaving headroom for reconnect storms after a failover.
-4. **Enforce the budget in the database.** A role's CONNECTION LIMIT stops a runaway direct path from eating the pooled path.
+1. **Separate the paths today.** Give each kind of session-based work its own login role and a connection string on port 5432. The API keeps 6432. Both ports are on the same host, so this is only a config change.
+2. **Fix each kind of work properly.**
+   - *Migrations:* run them directly. Use `SET LOCAL lock_timeout` inside each migration transaction. This works even through a pooler. Add a default on the role as a backup.
+   - *Cache clearing:* one direct LISTEN connection for each pod, which empties the cache when it reconnects. Or one listener service that sends the messages on through Redis pub/sub.
+   - *Single scheduler:* keep `pg_try_advisory_lock` on one direct connection for each candidate. If that connection is lost, treat it as losing leadership. Or replace it with a lease row (a time-limited claim in a table) plus a [fencing token](#sa-m05/h-q245-fencing-tokens-for-a-paused-settlement-leader) (a number that lets the database reject an old leader). That works through the pooler. `pg_try_advisory_xact_lock` only suits a run that finishes in one transaction. Never keep a transaction open for a whole leadership period.
+   - *Backups:* run `pg_dump` directly, at quiet times, with `--lock-wait-timeout`. Then it fails quickly and does not wait behind schema changes.
+3. **Plan the connection slots.** Learn's default `max_connections`, minus 15 reserved slots, is an upper limit, not a goal. An illustrative plan for an 8 vCore General Purpose server (3,422 user connections):
+   - Pooled: two user and database pairs at 4 × vCores = 32 each (inside Learn's 2–5 × vCores), so 64.
+   - Direct: listeners 30 (one for each pod), scheduler 3, migrator 2, backup 5 (`pg_dump -j 4`), operations 5, so about 45.
+   - The total is about 110 backends. This leaves room for many reconnects at once after a failover.
+4. **Enforce the plan in the database.** A role's CONNECTION LIMIT stops a direct path that goes wrong from using up the pooled path.
 
 ```sql
 -- Shape only — check the current docs.
@@ -1621,7 +1721,9 @@ FROM pg_locks l JOIN pg_stat_activity a USING (pid)
 WHERE l.locktype = 'advisory';
 ```
 
-5. **Guardrails.** CI fails any 6432 service that uses LISTEN, session `SET` or `pg_advisory_lock`. Alert on PgBouncer's `client_connections_waiting` and on each direct role nearing its limit.
+5. **Safety checks.**
+   - CI (the build pipeline) fails any service on 6432 that uses LISTEN, session `SET` or `pg_advisory_lock`.
+   - Alert on PgBouncer's `client_connections_waiting`, and on each direct role that is close to its limit.
 
 ```mermaid
 flowchart LR
@@ -1635,57 +1737,65 @@ flowchart LR
 
 **3. Key trade-offs**
 
-- **Direct listeners per pod** are simple but scale with pods; a fan-out service caps them but adds a hop.
-- **Advisory lock vs lease row.** The lock is instant and self-cleaning when the session dies. The lease row survives pooling and gives fencing, but needs expiry tuning.
-- **Hard role limits** stop noisy paths but can block a legitimate burst. Size them from observed peaks.
+- **A direct listener in each pod** is simple, but the number grows with the pods. One service that forwards messages limits the number, but adds one more step.
+- **Advisory lock or lease row.** The lock works at once and is removed when the session dies. The lease row survives pooling and gives fencing, but you must tune its expiry time.
+- **Hard limits on roles** stop noisy paths, but can also block a real burst. Set them from the peaks you observe.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** An HA failover drops the scheduler's direct connection mid-run. What happens to leadership?
+> **Follow-up:** An HA failover drops the scheduler's direct connection in the middle of a run. What happens to leadership?
 >
-> **Quick answer:** The session lock vanishes with the backend, so a standby candidate can take over while the old leader is still mid-job. The old leader must stop work the moment its connection breaks, and downstream writes should check a fencing token so it cannot commit late.
+> **Quick answer:** The session lock disappears with the backend, so a standby candidate can take over while the old leader is still doing its job. The old leader must stop work as soon as its connection breaks, and later writes should check a fencing token, so it cannot commit late.
 
 > 🔗 **Go deeper:** [Transaction pooling pitfalls: session state doesn't travel](#db-postgres-scale/h-transaction-pooling-pitfalls-session-state-doesn-t-travel) · [Sizing the pool](#db-postgres-scale/h-sizing-the-pool)
 
 ### Q622. Burstable credits exhausted at month-end
 
-> **Scenario.** A 12-person proptech start-up runs production on a Burstable flexible server. At month-end its CPU credits run out and p95 jumps from 80 ms to 7 s, and it learns the built-in PgBouncer is not available on that tier. Do you move to General Purpose, self-host PgBouncer on Container Apps, or re-architect the month-end job?
+> **Scenario.** A 12-person property tech start-up runs production on a Burstable flexible server. At month end, CPU credits run out and p95 jumps from 80 ms to 7 s. The built-in PgBouncer is not available on that tier. Do you move to General Purpose, run PgBouncer yourself on Container Apps, or redesign the month end job?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Burstable compute runs on a credit model. Learn says credits build up below baseline and are spent above it. Once they are gone, "the VM is restricted to baseline CPU", which under sustained load means severe slowdowns and timeouts. The month-end job is sustained load. It drains the credits, the server drops to its baseline share of the vCores, and every query queues for CPU. That is how 80 ms becomes 7 s.
+The Burstable server tier works with credits. Learn says you earn credits when CPU use is below the baseline (the guaranteed share), and spend them when it is above. When the credits are gone, "the VM is restricted to baseline CPU". Under a long heavy load that means serious slowness and timeouts.
+
+The month-end job is a long heavy load. It uses up the credits. The server drops to its baseline share of the vCores, and every query waits for CPU. That is how 80 ms becomes 7 s.
 
 Learn also says Burstable is "not recommended for production workloads", without 24/7 support.
 
-The PgBouncer finding is a red herring. Learn confirms the built-in pooler isn't supported on Burstable, but a pooler cuts the cost of connections, not of queries.
+The missing PgBouncer is not the real problem. Learn confirms that the built-in pooler is not supported on Burstable. But a pooler reduces the cost of connections, not of queries.
 
 How to prove it:
 
-- Chart `cpu_credits_remaining` against p95. The latency cliff should start when credits reach zero. These Burstable metrics show up in five-minute batches, so allow for the delay.
-- `cpu_percent` plateaus at the baseline level instead of 100%. That flat line while latency explodes is the throttle's signature.
-- Query Store (`pg_qs`) ranks the month-end statements by total time.
+- Chart `cpu_credits_remaining` against p95. The sharp rise in delay should start when the credits reach zero. These Burstable metrics arrive in groups every five minutes, so allow for that delay.
+- `cpu_percent` stays flat at the baseline level, not at 100%. A flat CPU line while delay rises fast is the sign of this limit.
+- Query Store (`pg_qs`, the saved query history) lists the month-end statements by total time.
 
 **2. Production architectural fix**
 
 1. **Move to General Purpose before the next month-end, not during it.**
    - Learn advises against scaling or restarting when credits are near zero.
-   - Changing tier restarts the server. Near-zero-downtime scaling doesn't apply to or from 1- or 2-vCore Burstable sizes, so expect the regular 2–10 minutes and book a window.
-   - The smallest General Purpose size gives 2 full vCores and 8 GiB, with no credit gate.
-   - Learn says `max_connections` is set at provisioning and **not** recalculated when you change compute. Set it to the new size's default yourself (a restart).
-2. **Re-architect the month-end job anyway.** Otherwise it will saturate 2 real vCores next year.
-   - Find its top statements in Query Store.
-   - Replace row-by-row loops with set-based batches over keyset ranges, committing per batch.
-   - Keep running totals up to date daily, so month-end only adds up a month of small aggregates.
-   - Cap the job at one or two workers, so interactive traffic keeps a core.
-   - Spread non-urgent parts, such as statement PDFs, over the following days.
-3. **Pooling, only if the data says so.** If connection churn shows up after the move, turn on the built-in PgBouncer. Don't self-host one for a 12-person team: another image to patch, several replicas to avoid a single point of failure, your own auth and TLS, and TCP ingress that reaches outside the environment only in a VNet-integrated environment (Learn). It still would not fix the CPU.
-4. **Guardrails.**
-   - Alert on sustained `cpu_percent` and on the p95 SLO.
-   - Keep credit alerts on any Burstable non-production servers.
-   - Rehearse month-end in staging on production-sized data.
-   - Add an Azure Policy or a pipeline check that rejects Burstable SKUs on resources tagged production.
+   - Changing the tier restarts the server. Near-zero-downtime scaling does not work to or from 1 or 2 vCore Burstable sizes. So expect the normal 2–10 minutes and book a time window.
+   - The smallest General Purpose size gives 2 full vCores and 8 GiB, with no credit limit.
+   - Learn says `max_connections` is set when the server is created, and is **not** calculated again when you change the compute size. Set it to the default of the new size yourself (this needs a restart).
+2. **Redesign the month-end job anyway.** If not, it will fill 2 real vCores next year.
+   - Find its most costly statements in Query Store.
+   - Replace row-by-row loops with batches that work on sets of rows, over ranges of keys, and commit after each batch.
+   - Update running totals every day. Then month-end only adds up one month of small totals.
+   - Limit the job to one or two workers, so that user traffic keeps a core.
+   - Move parts that are not urgent, such as statement PDFs, to the following days.
+3. **Add pooling only if the data says so.** If many short connections appear after the move, turn on the built-in PgBouncer. Do not run your own for a 12-person team. It would mean:
+   - another container image to patch;
+   - several replicas, to avoid a single point of failure;
+   - your own sign-in and TLS;
+   - TCP ingress that reaches outside the environment only when the environment is inside a VNet (Learn).
+
+   It still would not fix the CPU.
+4. **Safety checks.**
+   - Alert on high `cpu_percent` for a long time, and on the p95 SLO (performance target).
+   - Keep credit alerts on any Burstable servers that are not production.
+   - Practise month-end in staging with data of production size.
+   - Add an Azure Policy or a pipeline check that rejects Burstable sizes on resources tagged as production.
 
 ```bash
 # Shape only — check the current docs.
@@ -1701,12 +1811,12 @@ az monitor metrics alert create -g rg-prop -n pg-cpu-sustained \
 
 **3. Key trade-offs**
 
-| Option | Gain | Cost (capacity terms) |
+| Option | Gain | Cost (in capacity) |
 |---|---|---|
-| General Purpose, 2 vCores | Full cores all month, built-in PgBouncer available, production support | Pays for 2 cores constantly; one restart to move |
-| Larger Burstable | Bigger credit bank and baseline | Same cliff later; still not for production |
-| Self-hosted PgBouncer | Pooling on Burstable | Extra service, HA and patching; zero CPU relief |
-| Re-architect the job | Peak CPU falls on any tier | Engineering time; touches finance logic, so needs reconciliation tests |
+| General Purpose, 2 vCores | Full cores all month, built-in PgBouncer available, production support | You pay for 2 cores all the time. One restart to move |
+| Larger Burstable | Bigger store of credits and higher baseline | The same sharp slowdown later. Still not for production |
+| Your own PgBouncer | Pooling on Burstable | Extra service, HA and patching. No CPU relief |
+| Redesign the job | Peak CPU falls on any tier | Engineering time. It changes finance logic, so it needs tests that compare the totals |
 
 Choose General Purpose plus the job rewrite.
 
@@ -1714,46 +1824,54 @@ Choose General Purpose plus the job rewrite.
 
 > **Follow-up:** The founders ask to scale up only for the last three days of the month to save money. Do you agree?
 >
-> **Quick answer:** Only if the scale-up is scheduled automation that runs days ahead, never a reaction to low credits. You must accept two restarts a month, one of them a regular (not near-zero) scale. Most teams find one restart window a quarter, on General Purpose, cheaper in risk and on-call time than eight a year.
+> **Quick answer:** Only if the scale-up is a planned automatic job that runs days before, never a reaction to low credits. You must accept two restarts a month, and one of them is a normal scale, not near-zero downtime. Most teams find that one restart window a quarter, on General Purpose, costs less in risk and on-call time than eight a year.
 
 > 🔗 **Go deeper:** [Why connections must be pooled on the server](#db-postgres-scale/h-why-connections-must-be-pooled-on-the-server) · [Turn on the built-in PgBouncer](#db-postgres-scale/h-1-turn-on-the-built-in-pgbouncer)
 
 ### Q623. Entra-only authentication across 40 servers
 
-> **Scenario.** A building society must retire PostgreSQL passwords on 40 flexible servers in favour of Microsoft Entra ID and managed identities. In the pilot a nightly batch fails an hour into its run, and DBAs fear losing break-glass access. How do you sequence the move to Entra-only authentication, and how should pooled connections handle tokens?
+> **Scenario.** A building society must remove PostgreSQL passwords from 40 flexible servers and use Microsoft Entra ID and managed identities. In the trial, a nightly batch fails an hour into its run, and admins fear losing emergency access. In what order do you move to Entra-only sign-in, and how should pooled connections handle tokens?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-An Entra access token is used as the PostgreSQL password. PostgreSQL checks the password only when a physical connection starts. An open session outlives its token, but every *new* physical connection needs a token that is still valid. The pilot batch fetched one token at start-up and baked it into its connection string. Learn says user tokens are valid for up to an hour; tokens for system-assigned managed identities last up to 24 hours. About an hour in, Npgsql needed a fresh physical connection. That could be pool growth for a parallel step, idle-connection pruning, or a reconnect after a transient drop. It presented an expired token and was refused.
+A Microsoft Entra access token is used as the PostgreSQL password. PostgreSQL checks the password only when a physical connection starts. An open session lives longer than its token. But every *new* physical connection needs a token that is still valid.
+
+The trial batch fetched one token at start and put it into its connection string. Learn says user tokens are valid for up to one hour. Tokens for system-assigned managed identities last up to 24 hours. After about an hour, Npgsql needed a new physical connection. The reason could be:
+
+- the pool growing for a parallel step;
+- an idle connection being removed;
+- a reconnect after a short network failure.
+
+It sent an expired token and was refused.
 
 How to prove it:
 
 - The server logs show "password authentication failed" for the batch role, about 60 minutes after start.
 - The client sees SQLSTATE 28P01.
-- Decoding the token's `exp` claim in a debugger lines up with the failure. Never log the token itself.
+- Read the token's `exp` (expiry) claim in a debugger. The time matches the failure. Never log the token itself.
 
-The break-glass fear is real but misplaced. Entra-only disables the local admin password, so a broken Entra admin group could lock DBAs out of the *data plane*. Recovery lives in the *control plane*, though: someone with the right Azure role can switch the authentication mode back and reset the admin password.
+The fear about emergency (break-glass) access is real, but it points to the wrong place. Entra-only turns off the local admin password. So a broken Entra admin group could lock the database administrators out of the *data plane* (access to the data). But recovery is in the *control plane* (Azure management). Someone with the right Azure role can switch the sign-in mode back and reset the admin password.
 
-Planning fact from Learn: turning on Entra authentication enables the PGAadAuth extension and **restarts the server**.
+One planning fact from Learn: turning on Entra authentication enables the PGAadAuth extension and **restarts the server**.
 
 **2. Production architectural fix**
 
-1. **Inventory first.** Turn on connection logging for two to four weeks. Map every login role to an application, a person or a job.
-2. **Dual mode, in waves.** Switch each server to "PostgreSQL and Microsoft Entra authentication" in its maintenance window, because it restarts. An illustrative order: 2 pilot servers, then 8, then 30, grouped by owning team. VNet-integrated servers first need an outbound NSG rule to the `AzureActiveDirectory` service tag.
-3. **Admins as groups, not people.**
-   - Make a DBA group with PIM-for-Groups activation an Entra administrator; Learn allows several, including groups.
-   - Add a second admin group holding only the tenant's emergency-access accounts, with sign-in alerts.
-4. **Map each workload to a managed identity.**
-   - Create its role with `pgaadauth_create_principal`, then grant it the old password role's privileges.
-   - Deploy the token-provider code below.
-   - Once a password role has been quiet for N days, `ALTER ROLE ... NOLOGIN`. That is reversible, unlike dropping the role.
-5. **Flip to Entra-only** server by server once no password role has logged in for the soak period.
-   - Hold the old local admin password in Key Vault until the wave is stable, then rotate it and leave it unused.
-   - *Break-glass becomes a control-plane runbook:* a PIM-eligible role re-enables dual mode and sets a fresh admin password, which goes straight into Key Vault. Activity Log alerts fire on every use.
-   - Rehearse it once per wave.
-6. **Pooled connections refresh tokens themselves.** Npgsql runs the password provider each time it opens a physical connection. The periodic provider refreshes in the background, so opens never wait on Entra. This works the same through the built-in PgBouncer, which Learn says supports Entra authentication.
+1. **List everything first.** Turn on connection logging for two to four weeks. Link every login role to an application, a person or a job.
+2. **Two sign-in methods, in waves.** Switch each server to "PostgreSQL and Microsoft Entra authentication" in its maintenance window, because it restarts. An illustrative order: 2 pilot servers, then 8, then 30, grouped by owning team. Servers inside a VNet first need an outbound NSG (network firewall) rule to the `AzureActiveDirectory` service tag.
+3. **Make groups admins, not single people.**
+   - Make a group of database administrators an Entra administrator. Members activate it through PIM for Groups (access given only for a limited time). Learn allows several administrators, including groups.
+   - Add a second admin group that holds only the tenant's emergency accounts, with alerts on sign-in.
+4. **Give each workload a managed identity.**
+   - Create its role with `pgaadauth_create_principal`. Then give it the rights of the old password role.
+   - Deploy the token provider code below.
+   - When a password role has not been used for N days, run `ALTER ROLE ... NOLOGIN`. You can undo that, unlike dropping the role.
+5. **Switch to Entra-only**, one server at a time, when no password role has signed in during the test period.
+   - Keep the old local admin password in Key Vault until the wave is stable. Then change it and leave it unused.
+   - *Break-glass becomes a written control plane procedure:* a role that can be activated through PIM turns both methods on again and sets a new admin password. The password goes straight into Key Vault. Activity Log alerts fire on every use.
+   - Practise it once in each wave.
+6. **Pooled connections get new tokens themselves.** Npgsql runs the password provider each time it opens a physical connection. The periodic provider refreshes the token in the background, so opening a connection never waits for Entra. This works the same through the built-in PgBouncer. Learn says it supports Entra authentication.
 
 ```csharp
 // Shape only — check the current docs.
@@ -1771,46 +1889,49 @@ builder.UsePeriodicPasswordProvider(
 await using var dataSource = builder.Build();
 ```
 
-7. **Guardrails.**
-   - Audit servers with password authentication still enabled, and alert on `connections_failed` spikes.
+7. **Safety checks.**
+   - Check for servers that still have password authentication on, and alert on spikes in `connections_failed`.
 
 **3. Key trade-offs**
 
-- **Waves and restarts.** Forty restarts in windows is slow. A big-bang switch risks forty lockouts at once.
-- **NOLOGIN before DROP** keeps rollback cheap, but leaves dormant roles to clean up later.
-- **Control-plane break-glass** removes standing database passwords. But it depends on Entra and Azure Resource Manager being up. In a full Entra outage, existing sessions keep working, and you wait.
-- **Periodic vs per-open provider.** The periodic one adds a background refresh. A per-open provider is simpler, but each open waits on token acquisition (cached by Azure.Identity).
+- **Waves and restarts.** Forty restarts in maintenance windows take a long time. Switching all at once risks forty lockouts together.
+- **NOLOGIN before DROP** makes it cheap to go back. But unused roles are left, and you must clean them up later.
+- **Break-glass through the control plane** removes permanent database passwords. But it needs Entra and Azure Resource Manager to be working. If all of Entra fails, open sessions keep working, and you wait.
+- **Periodic provider or a provider for each open.** The periodic one adds a background refresh. A provider for each open is simpler, but each open waits to get the token (Azure.Identity keeps it in a cache).
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** HR disables a contractor's Entra account at 10:00. Is their database access gone at 10:00?
 >
-> **Quick answer:** Not necessarily. Learn notes a deleted user can still sign in until their token expires, up to 60 minutes. Sessions that are already open are never re-authenticated. For immediate revocation, also `ALTER ROLE ... NOLOGIN` (or drop the role) and `pg_terminate_backend` their sessions. Learn says removing the user from the server revokes access immediately.
+> **Quick answer:** Not always. Learn notes that a deleted user can still sign in until their token expires, up to 60 minutes, and sessions that are already open are never checked again. To remove access at once, also run `ALTER ROLE ... NOLOGIN` (or drop the role) and use `pg_terminate_backend` on their sessions. Learn says removing the user from the server removes access at once.
 
 > 🔗 **Go deeper:** [Entra auth to data services: no connection strings](#sec-managed-identity/h-entra-auth-to-data-services-no-connection-strings) · [Break-glass and PIM design](#sec-interview-tier3/h-q49-design-break-glass-access-and-privileged-identity-management-for-vaultpay-s-entra-tenant-and-azure-estate) · [The Azure SQL version of this move](#sa-m12/h-q559-shared-sql-admin-to-entra-only-and-just-in-time-access)
 
 ### Q624. Row-level security bypassed by the owner role
 
-> **Scenario.** A penetration test of a legal-documents SaaS shows that the row-level security policies on every table are never enforced in production, though the test suite proves them correct. The application connects as the same role that runs migrations. Why are the policies ignored, and how do you restructure roles, ownership and tests?
+> **Scenario.** A security test of a legal document software shows that row-level security rules on every table are never applied in production. Yet tests prove them correct. The app connects with the same role that runs migrations. Why are the rules ignored, and how do you change roles, ownership and tests?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The migration role created every table, so it **owns** every table. The PostgreSQL docs are explicit:
+The migration role created every table, so it **owns** every table. The PostgreSQL docs say this clearly:
 
 - Table owners "normally bypass row security" unless the table is set to FORCE ROW LEVEL SECURITY.
 - Superusers and roles with BYPASSRLS "always bypass" it.
 
-So the policies are correct but never evaluated for the one role production uses.
+So the policies (row filter rules) are correct. But the database never checks them for the one role that production uses.
 
-On flexible server there is a second trap. If that role is the server admin, it is a member of `azure_pg_admin`. Learn's handling of BYPASSRLS for admin and non-admin roles differs by major version, so check `rolbypassrls` rather than assume.
+Flexible server has a second trap. If that role is the server admin, it is a member of `azure_pg_admin`. Learn says BYPASSRLS for admin and other roles works differently in different major versions. So check `rolbypassrls` and do not assume.
 
-The tests passed because they connected differently. They might have used a separate non-owner role, run `SET ROLE` to a tenant role, or run against fixtures created by another owner. The suite proved the policy logic, not the production identity.
+The tests passed because they connected in a different way. They may have used a separate role that is not the owner. They may have run `SET ROLE` to a customer role. Or they used test data created by another owner. The tests proved the policy logic, not the identity used in production.
 
-Two related leaks share the root. By default a view applies "the row-level security policies of the view owner", so a view owned by the migration role bypasses RLS unless it sets `security_invoker` (added in PostgreSQL 15). `SECURITY DEFINER` functions run as their owner too.
+Two related leaks have the same cause:
 
-How to prove it, read-only:
+- By default, a view applies "the row-level security policies of the view owner". So a view owned by the migration role skips RLS (row-level security) unless it sets `security_invoker` (added in PostgreSQL 15).
+- `SECURITY DEFINER` functions also run as their owner.
+
+How to prove it, using only reads:
 
 ```sql
 SELECT n.nspname, c.relname, pg_get_userbyid(c.relowner) AS owner,
@@ -1824,7 +1945,7 @@ If `owner = current_user` and `relforcerowsecurity = false`, that confirms it.
 
 **2. Production architectural fix**
 
-1. **Separate the identities.** Nobody logs in as the owner.
+1. **Separate the identities.** Nobody signs in as the owner.
 
 ```sql
 -- Shape only — check the current docs.
@@ -1842,79 +1963,79 @@ CREATE POLICY tenant_isolation ON docs.document
   WITH CHECK (tenant_id = current_setting('app.tenant_id', true)::uuid);
 ```
 
-2. **Ship the runtime role first.** Switch the API's connection to `docs_api` (ideally an Entra managed identity, see [Q623](#sa-m13/h-q623-entra-only-authentication-across-40-servers)). Then reassign ownership with `ALTER TABLE ... OWNER TO docs_owner` in a migration.
-3. **FORCE as defence in depth.** It makes even the owner subject to policies, so a future slip that reuses the owner fails closed. It also changes data migrations: a backfill run as the owner now sees only rows the policy allows.
-   - Give cross-tenant maintenance an explicit, audited path: a narrowly scoped policy for a maintenance role, or BYPASSRLS on a pipeline-only role where your version allows it.
-   - Never use that path at runtime.
-4. **Fail closed on missing context.** `current_setting('app.tenant_id', true)` returns NULL when unset, so no rows match. Set it with `SET LOCAL` per transaction, never from client-supplied input.
-   - Add WITH CHECK, so inserts can't cross tenants.
-   - Remember that unique and foreign-key checks always bypass RLS. A unique key spanning tenants can reveal that a value exists, so scope unique keys by `tenant_id`.
+2. **Release the runtime role first.** Change the API's connection to `docs_api` (best as an Entra managed identity, see [Q623](#sa-m13/h-q623-entra-only-authentication-across-40-servers)). Then change the owner with `ALTER TABLE ... OWNER TO docs_owner` in a migration.
+3. **Use FORCE as a second protection.** It makes even the owner obey policies. So a later mistake that uses the owner again shows no data instead of all data. It also changes data migrations: a data fill run as the owner now sees only the rows that the policy allows.
+   - Give maintenance across customers its own clear and logged path. Use a narrow policy for a maintenance role. Or give BYPASSRLS to a role that only the pipeline uses, where your version allows it.
+   - Never use that path while the application runs.
+4. **Fail closed when the context is missing.** `current_setting('app.tenant_id', true)` returns NULL when it is not set, so no rows match. Set it with `SET LOCAL` in each transaction, never from input that the client sends.
+   - Add WITH CHECK, so inserts cannot write into another customer.
+   - Remember that unique checks and foreign key checks always skip RLS. A unique key across customers can show that a value exists. So include `tenant_id` in unique keys.
 5. **Close the side doors.**
-   - `ALTER VIEW ... SET (security_invoker = true)` on views over tenant tables.
-   - Review every `SECURITY DEFINER` function, and pin its `search_path`.
-6. **Test as production connects.**
-   - The integration suite uses the same connection string shape and role as production.
-   - A catalogue test fails CI if any table in tenant schemas lacks `relrowsecurity` or `relforcerowsecurity`, is owned by the runtime role, or if the runtime role has BYPASSRLS or superuser rights.
-   - A cross-tenant test reads tenant B's known document ID as tenant A and expects zero rows; repeat it against two synthetic tenants in production after each release.
+   - Run `ALTER VIEW ... SET (security_invoker = true)` on views over customer tables.
+   - Review every `SECURITY DEFINER` function, and fix its `search_path`.
+6. **Test the way production connects.**
+   - The integration tests use the same kind of connection string and the same role as production.
+   - A catalogue test fails CI if any table in customer schemas has no `relrowsecurity` or `relforcerowsecurity`, or is owned by the runtime role, or if the runtime role has BYPASSRLS or superuser rights.
+   - A test across customers reads a known document ID of customer B while signed in as customer A, and expects zero rows. Run it again against two test customers in production after each release.
 
 **3. Key trade-offs**
 
-- **FORCE everywhere** closes the owner gap but makes migrations and support scripts tenant-aware. Budget for that rework.
-- **Separate roles** add grants and default privileges to maintain. A missed default privilege fails loudly, which is the right failure.
-- **RLS cost.** RLS adds a predicate to every query. Index `tenant_id` first in composite keys, or tenant queries degrade.
+- **FORCE everywhere** closes the owner gap. But migrations and support scripts must then handle customers. Plan time for that extra work.
+- **Separate roles** mean more grants and default rights to look after. A missed default right fails with a clear error, which is the right kind of failure.
+- **RLS cost.** RLS adds a filter to every query. Put `tenant_id` first in composite (multi-column) keys, or customer queries become slow.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Why not just set `row_security = off` for the migrator to be safe?
+> **Follow-up:** Why not just set `row_security = off` for the migrator, to be safe?
 >
-> **Quick answer:** It doesn't bypass anything. Postgres docs say it makes a query *error* if a policy would filter its results. That is useful for backups and migrations that must see every row, because it fails loudly instead of silently touching a subset. Use it as a tripwire for the migrator, not as a permission.
+> **Quick answer:** It does not skip any policy. The Postgres docs say it makes a query *fail with an error* if a policy would filter its results. That is useful for backups and migrations that must see every row, because they fail clearly and do not silently work on only some rows. Use it as an alarm for the migrator, not as a permission.
 
 > 🔗 **Go deeper:** [Tenant isolation from sign-in to the database](#sec-interview-tier3/h-q42-vaultpay-is-a-multi-tenant-saas-design-tenant-isolation-end-to-end-from-sign-in-to-the-database-for-40-000-merchants-including-a-few-large-enterprises-with-their-own-entra-tenants) · [The EF Core query-filter version of this leak](#sa-m10/h-q476-one-query-filter-for-tenant-and-soft-delete-leaks-leavers)
 
 ### Q625. Allow Azure services rule to private access
 
-> **Scenario.** An audit of a water utility's 25 flexible servers finds public access with the rule allowing any Azure service, and passwords as the only control. The application team says Data Factory and Functions need that rule. What is the real exposure, and how do you move to private access without breaking those callers?
+> **Scenario.** An audit of a water company's 25 flexible servers finds public access with the rule that allows any Azure service, protected only by passwords. The app team says Data Factory and Functions need that rule. What is the real risk, and how do you move to private access without breaking these callers?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The checkbox sounds like "my Azure services". Learn says it allows "all connections from Azure, including connections from the subscriptions of other customers". So the real perimeter is anyone who can rent a VM in Azure, plus a password. Port 5432 is reachable from that whole range, and so is 6432 if PgBouncer is on.
+The checkbox sounds like it means "my Azure services". Learn says it allows "all connections from Azure, including connections from the subscriptions of other customers". So the real protection is only a password. Anyone who can rent a virtual machine in Azure can try. Port 5432 is open to that whole range. So is port 6432 if PgBouncer is on.
 
 Learn adds two more facts:
 
-- Public-access servers can make outbound connections to the internet (for example via `postgres_fdw`), and you can't restrict that.
-- The firewall controls only who may *attempt* a login.
+- Servers with public access can make outbound connections to the internet (for example through `postgres_fdw`), and you cannot limit that.
+- The firewall only controls who may *try* to sign in.
 
-That is a credential-stuffing target with an exfiltration path.
+So attackers can try stolen passwords there, and there is also a way to send data out.
 
-The team's claim is half true. Data Factory's Azure integration runtime and Functions on plans without VNet integration have no fixed outbound IP, so the broad rule was the easy way in. Both have private routes:
+The team's claim is half true. Data Factory's Azure integration runtime (the engine that runs its copy jobs) has no fixed outbound IP address. Functions on plans without VNet (private network) integration have none either. So the wide rule was the easy way in. Both have private routes:
 
-- Data Factory: a managed virtual network integration runtime with a managed private endpoint (Learn documents this for flexible server).
-- Functions: VNet integration on Flex Consumption, Elastic Premium or Dedicated. The legacy Consumption plan doesn't support outbound VNet integration.
+- Data Factory: an integration runtime in a managed virtual network, with a managed private endpoint (a private address for the server). Learn documents this for flexible server.
+- Functions: VNet integration on Flex Consumption, Elastic Premium or Dedicated. The old Consumption plan does not support outbound VNet integration.
 
-How to prove the exposure: the firewall-rule list shows the 0.0.0.0 rule, and with connection logging on, the server logs show failed logins from addresses that are not yours.
+How to prove the risk: the list of firewall rules shows the 0.0.0.0 rule. With connection logging on, the server logs show failed sign-ins from addresses that are not yours.
 
 **2. Production architectural fix**
 
-The servers are already in public access mode. That matters: Learn supports private endpoints on public access servers, while moving a server into VNet integration isn't supported. Servers created before Private Link support may need a support request first.
+The servers are already in public access mode. That matters. Learn supports private endpoints on servers with public access. But you cannot move a server into VNet integration later. Servers created before Private Link was supported may need a support request first.
 
-1. **Observe (2–4 weeks).** Turn on connection logging. Map every client address and role to a caller: Data Factory, each function app, administrators and anything unknown.
-2. **DNS before endpoints.**
-   - Create `privatelink.postgres.database.azure.com` centrally and link it to every caller VNet; point on-premises forwarders at DNS Private Resolver.
-   - The FQDN then resolves privately, so connection strings don't change.
-3. **One private endpoint per server**, in a data subnet reachable from callers. Verify with `nslookup` from each caller VNet.
+1. **Watch (2–4 weeks).** Turn on connection logging. Link every client address and role to a caller: Data Factory, each function app, administrators and anything unknown.
+2. **Set up DNS before the endpoints.**
+   - Create `privatelink.postgres.database.azure.com` in one central place and link it to every caller's VNet. Point on-premises DNS forwarders at DNS Private Resolver.
+   - The server name (FQDN) then resolves to a private address. So connection strings do not change.
+3. **One private endpoint for each server**, in a data subnet that the callers can reach. Check with `nslookup` from each caller VNet.
 4. **Move the callers.**
-   - *Data Factory:* a managed VNet integration runtime plus a managed private endpoint per server, approved on the server; re-point linked services to that runtime.
-   - *Functions:* enable VNet integration (the app restarts), moving legacy Consumption apps to Flex Consumption first.
-5. **Close the door, in order.**
-   - Watch the logs until no connection arrives from a public address.
-   - Delete the allow-Azure rule. Keep a narrow admin IP rule for a week as a fallback.
-   - Then disable public network access.
-6. **Fix identity next.** Move to Entra authentication and managed identities ([Q623](#sa-m13/h-q623-entra-only-authentication-across-40-servers)), so a network slip no longer exposes a password.
-7. **Guardrails.**
-   - Azure Policy denies public network access on new flexible servers, and audits any firewall rule starting at 0.0.0.0.
-   - Turn on Defender for Cloud database threat detection where it covers flexible server (check coverage).
+   - *Data Factory:* a managed VNet integration runtime, plus a managed private endpoint for each server, approved on the server. Point the linked services at that runtime.
+   - *Functions:* turn on VNet integration (the app restarts). Move old Consumption apps to Flex Consumption first.
+5. **Close the public door, in order.**
+   - Watch the logs until no connection comes from a public address.
+   - Delete the allow-Azure rule. Keep a narrow IP rule for admins for one week, as a backup.
+   - Then turn off public network access.
+6. **Fix identity next.** Move to Entra authentication and managed identities ([Q623](#sa-m13/h-q623-entra-only-authentication-across-40-servers)). Then a network mistake no longer exposes a password.
+7. **Safety checks.**
+   - Azure Policy blocks public network access on new flexible servers. It also reports any firewall rule that starts at 0.0.0.0.
+   - Turn on Defender for Cloud database threat detection where it covers flexible server (check the coverage).
 
 ```bash
 # Shape only — check the current docs.
@@ -1947,16 +2068,16 @@ flowchart LR
 
 | Choice | Gain | Cost |
 |---|---|---|
-| Private endpoints | Per-server reachability, no public exposure | Endpoint and DNS operations per server; zone links in every caller VNet |
-| Data Factory managed VNet runtime | No self-hosted VMs | Runtime start-up can add time to each run (check the time-to-live options); approvals per server |
-| Moving Functions plans | Outbound VNet integration | Plan migration and a restart; a subnet sized per plan |
-| Keeping a narrow IP rule briefly | Safe rollback | A small public surface until it's removed on schedule |
+| Private endpoints | Each server is reached privately, with no public exposure | Endpoint and DNS work for each server. Zone links in every caller VNet |
+| Data Factory managed VNet runtime | No virtual machines of your own | Starting the runtime can add time to each run (check the time-to-live options). Approval needed for each server |
+| Moving Functions plans | Outbound VNet integration | Plan migration and a restart. A subnet sized for each plan |
+| Keeping a narrow IP rule for a short time | Safe way to go back | A small public opening until you remove it on the planned date |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** A partner reads one server from its own Azure tenant. Does it force you to keep public access?
+> **Follow-up:** A partner reads one server from its own Azure tenant. Does that force you to keep public access?
 >
-> **Quick answer:** No. A private endpoint can be requested from another tenant and approved manually on your server, so the partner reaches it privately. Give the partner a least-privilege role scoped to the views it needs. If it is outside Azure, allow only its published static IPs, and alert on every new source address.
+> **Quick answer:** No. A private endpoint can be requested from another tenant and approved by hand on your server, so the partner reaches it privately. Give the partner a role with the least rights, limited to the views it needs. If the partner is outside Azure, allow only its published fixed IP addresses, and alert on every new source address.
 
 > 🔗 **Go deeper:** [Disabling public network access, the right way round](#az-private-endpoints-dns/h-disabling-public-network-access-the-right-way-round) · [Private DNS zones, VNet links and 168.63.129.16](#az-private-endpoints-dns/h-private-dns-zones-vnet-links-and-168-63-129-16) · [Private or service endpoints for 300 resources](#sa-m03/h-q115-private-or-service-endpoints-for-300-resources)
 
@@ -1964,25 +2085,25 @@ flowchart LR
 
 ### Q626. Nullable column migration stuck in the lock queue
 
-> **Scenario.** A parcel-tracking platform deploys a migration that adds a nullable column, which should take milliseconds. It waits behind a 20-minute analytics query, and within seconds 4,000 tracking requests queue behind the migration and the API goes down. Explain the lock queue, and how you make every migration fail fast and retry instead.
+> **Scenario.** A parcel tracking platform runs a migration that adds a nullable column, which should take milliseconds. It waits behind a 20-minute report query. Within seconds, 4,000 tracking requests queue behind the migration and the API goes down. Explain the lock queue, and how to make every migration fail fast and retry.
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The work really is milliseconds. A nullable column with no default is stored in the catalogue only; the PostgreSQL docs say no rewrite is needed. The danger is the lock, not the work. `ALTER TABLE` takes ACCESS EXCLUSIVE unless the docs say otherwise for that form, and ADD COLUMN has no exception.
+The work really does take only milliseconds. A nullable column with no default is stored only in the catalogue (the list of table definitions). The PostgreSQL docs say no rewrite is needed. The danger is the lock, not the work. `ALTER TABLE` takes an ACCESS EXCLUSIVE lock (blocks everything), unless the docs say otherwise for that form. ADD COLUMN is no exception.
 
-1. The analytics query holds ACCESS SHARE on the table until its transaction ends: 20 minutes.
+1. The report query holds an ACCESS SHARE lock on the table until its transaction ends, after 20 minutes.
 2. ACCESS EXCLUSIVE conflicts with every lock mode, so the migration waits.
-3. Every tracking `SELECT` now wants ACCESS SHARE. That doesn't conflict with the analytics query, but it does conflict with the migration waiting **ahead of it in the queue**. The docs for `pg_blocking_pids` call this a "soft block". New readers line up behind the DDL rather than jumping past it.
-4. Each queued request holds a pooled connection. Within seconds the pool is empty and the API times out, though the database is nearly idle.
+3. Every tracking `SELECT` now wants ACCESS SHARE. That does not conflict with the report query. But it does conflict with the migration that waits **ahead of it in the queue**. The docs for `pg_blocking_pids` call this a "soft block". New readers line up behind the schema change and do not pass it.
+4. Each waiting request holds a pooled connection. Within seconds the pool is empty and the API times out, although the database is almost doing nothing.
 
 How to prove it:
 
 - `pg_stat_activity` shows thousands of sessions with `wait_event_type = 'Lock'`.
-- `pg_blocking_pids()` on any of them returns the migration's PID.
-- The migration's own blockers are the analytics PID, with `xact_start` 20 minutes old.
-- `pg_locks` shows one ungranted AccessExclusiveLock.
+- `pg_blocking_pids()` on any of them returns the process ID (PID) of the migration.
+- The migration itself is blocked by the report's PID, whose `xact_start` is 20 minutes old.
+- `pg_locks` shows one AccessExclusiveLock that is not granted.
 
 ```mermaid
 sequenceDiagram
@@ -1998,13 +2119,13 @@ sequenceDiagram
 
 **2. Production architectural fix**
 
-1. **Mitigate now.** Cancel the migration with `pg_cancel_backend`, not the analytics query. The queue drains the moment the DDL leaves it.
-2. **Make every DDL fail fast.** The migration session sets `lock_timeout` to a few seconds (illustrative: 2–3 s) and a `statement_timeout`. Set these per session or per role, never in the server configuration: the docs warn that `lock_timeout` there affects every session. A timeout surfaces as SQLSTATE 55P03 (`lock_not_available`).
-3. **Retry with backoff and jitter.** After N attempts, fail the deployment loudly. Keep each DDL in its own short transaction, because locks are held until commit, and a runner that wraps ten statements in one transaction holds ACCESS EXCLUSIVE for all ten.
-4. **Connect migrations directly on port 5432.** On flexible server, the built-in PgBouncer listens on 6432 in transaction mode, so a session-level `SET` doesn't stick there. Inside a migration transaction, `SET LOCAL` is safe either way.
-5. **Take long reads off the primary.** Run analytics on a read replica. On the primary, give the analytics role its own `statement_timeout`, `idle_in_transaction_session_timeout` and, on PostgreSQL 17 and later, `transaction_timeout`.
-6. **Pre-flight.** Before the attempt, the runner checks `pg_stat_activity` for transactions older than a threshold on that table, and waits or aborts.
-7. **Guardrail.** CI classifies each migration by lock level and rewrite risk. Migrations never run at application start-up (see [Q473](#sa-m10/h-q473-start-up-migrations-crash-loop-24-replicas)).
+1. **Reduce the damage now.** Cancel the migration with `pg_cancel_backend`, not the report query. The queue empties as soon as the schema change leaves it.
+2. **Make every schema change (DDL) fail fast.** The migration session sets `lock_timeout` to a few seconds (illustrative: 2–3 s), and a `statement_timeout`. Set these for the session or the role, never in the server configuration. The docs warn that `lock_timeout` set there affects every session. A timeout appears as SQLSTATE 55P03 (`lock_not_available`).
+3. **Retry with a growing wait and some randomness.** After N attempts, fail the release clearly. Keep each DDL in its own short transaction. Locks are held until commit. So a tool that puts ten statements in one transaction holds ACCESS EXCLUSIVE for all ten.
+4. **Connect migrations directly on port 5432.** On flexible server, the built-in PgBouncer listens on 6432 in transaction mode. So a `SET` for the session does not stay there. Inside a migration transaction, `SET LOCAL` is safe either way.
+5. **Move long reads off the primary (main server).** Run reports on a read replica. On the primary, give the report role its own `statement_timeout` and `idle_in_transaction_session_timeout`. On PostgreSQL 17 and later, also set `transaction_timeout`.
+6. **Check before you start.** Before the attempt, the tool looks in `pg_stat_activity` for transactions on that table older than a limit. Then it waits or stops.
+7. **Safety rule.** CI (the build pipeline) labels each migration by lock level and rewrite risk. Migrations never run when the application starts (see [Q473](#sa-m10/h-q473-start-up-migrations-crash-loop-24-replicas)).
 
 ```csharp
 // Shape only — check the current docs. Npgsql: PostgresException.SqlState.
@@ -2029,63 +2150,65 @@ for (var attempt = 1; ; attempt++)
 
 **3. Key trade-offs**
 
-- **Shorter `lock_timeout`.** Each failed attempt still stalls traffic for up to that long. Shorter means smaller stalls, but more retries, and it may never win against a busy reporting window.
-- **Failed deploys.** A deploy can fail even though the code is fine. That is the point: a red pipeline beats a down API. But the team needs a rule for "retry later" versus "kill the blocker".
-- **Read replica.** It costs a second server, and replica lag can matter to analytics.
-- **Killing long queries.** A `statement_timeout` on analytics kills legitimate long reports. Scope it by role, not globally.
+- **Shorter `lock_timeout`.** Each failed attempt still stops traffic for up to that time. A shorter time means smaller stops but more retries. It may never succeed against a busy report period.
+- **Failed releases.** A release can fail even when the code is fine. That is intended: a failed pipeline is better than a broken API. But the team needs a rule for "retry later" or "stop the blocker".
+- **Read replica.** It costs a second server, and replica lag can matter to reports.
+- **Stopping long queries.** A `statement_timeout` on reports also stops real long reports. Set it for a role, not for the whole server.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** The migration now retries for an hour because a nightly report always holds the table. What then?
 >
-> **Quick answer:** Treat it as a scheduling conflict, not a timeout problem. Move the report to the replica, or run the DDL in a window the report doesn't overlap. If the DDL is urgent, the runner may cancel blockers older than an agreed age, but only with a signed-off policy that says which roles it may kill.
+> **Quick answer:** Treat it as a timing conflict, not a timeout problem. Move the report to the replica, or run the schema change at a time that does not overlap the report. If the change is urgent, the tool may cancel blockers older than an agreed age, but only with an approved rule that says which roles it may stop.
 
 > 🔗 **Go deeper:** [The lock queue, step by step](#db-schema-migrations/h-the-lock-queue-step-by-step) · [Lock timeouts](#db-schema-migrations/h-lock-timeouts-the-one-setting-that-would-have-saved-five-minutes) · [Lock-timeout DDL with retries](#db-schema-migrations/h-5-postgresql-lock-timeout-ddl-with-retries-and-the-two-step-constraint)
 
 ### Q627. Concurrent index build that waited three hours
 
-> **Scenario.** An online classifieds site's pipeline runs CREATE INDEX CONCURRENTLY on a 900 GB listings table. It sits for three hours until the pipeline cancels it; the next run fails because the index already exists, and writes are 15% slower. What was it waiting for, what was left behind, and how should index builds run?
+> **Scenario.** A classified ads site's pipeline runs CREATE INDEX CONCURRENTLY on a 900 GB listings table. It runs three hours until the pipeline cancels it. The next run fails because the index already exists, and writes are 15% slower. What was it waiting for, what was left behind, and how should index builds run?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-CREATE INDEX CONCURRENTLY (CIC) avoids blocking writes by doing more work and more waiting. The docs describe the sequence:
+CREATE INDEX CONCURRENTLY (CIC) does not block writes, and pays for that with more work and more waiting. The docs describe the steps:
 
-1. The index is entered in the catalogue as **invalid**, in its own transaction.
-2. Before the first table scan, CIC waits for every existing transaction that has modified the table.
+1. The index is added to the catalogue as **invalid** (not yet usable), in its own transaction.
+2. Before the first table scan, CIC waits for every existing transaction that has changed the table.
 3. It builds the index from the first scan.
-4. It waits again for writers, then does a second, validation scan.
-5. It waits for **every transaction with a snapshot older than the second scan**. Those don't need to touch the listings table at all.
+4. It waits for writers again, then does a second scan to check.
+5. It waits for **every transaction with a snapshot (view of the data) older than the second scan**. Those transactions do not need to use the listings table at all.
 
-So the three hours were one of two things.
+So the three hours were one of two things:
 
-- **Genuine work.** Two passes over 900 GB is slow on its own.
-- **Waiting.** One long transaction anywhere in the database blocks the final phase: an idle-in-transaction session, an hour-long report, or a stuck batch job.
+- **Real work.** Two passes over 900 GB is slow by itself.
+- **Waiting.** One long transaction anywhere in the database blocks the last phase. It could be a session idle in transaction, a report that runs for an hour, or a stuck batch job.
 
-You can tell which in seconds: `pg_stat_progress_create_index` shows the `phase`. If it says "waiting for old snapshots" or "waiting for writers before build", `current_locker_pid` names the culprit. If it says "building index", the block counters show real progress.
+You can tell which in seconds. `pg_stat_progress_create_index` shows the `phase`. If it says "waiting for old snapshots" or "waiting for writers before build", `current_locker_pid` names the cause. If it says "building index", the block counters show real progress.
 
-Cancelling the build doesn't undo step 1. The docs say a failed CIC leaves an INVALID index. The planner ignores it, but it "will still consume update overhead": every insert and update maintains it, which is your 15% write penalty. If it was a unique index that failed in the second scan, it also goes on enforcing uniqueness. The rerun fails because the name is taken. `IF NOT EXISTS` would be worse: it "succeeds" with a notice, and the docs warn there is "no guarantee that the existing index is anything like the one that would have been created".
+Cancelling the build does not undo step 1. The docs say a failed CIC leaves an INVALID index. The query planner ignores it, but it "will still consume update overhead". Every insert and update keeps it up to date. That is your 15% slower writes. If it was a unique index that failed in the second scan, it also keeps enforcing uniqueness.
+
+The next run fails because the name is already used. `IF NOT EXISTS` would be worse. It "succeeds" with only a notice. The docs warn there is "no guarantee that the existing index is anything like the one that would have been created".
 
 **2. Production architectural fix**
 
-1. **Clear the debris.** Find invalid indexes and drop them with `DROP INDEX CONCURRENTLY`. This doesn't lock out reads or writes, but it can't run in a transaction block or drop an index that backs a constraint. Alternatively, rebuild in place with `REINDEX INDEX CONCURRENTLY`; the REINDEX docs say only `REINDEX INDEX` can do a concurrent build on an invalid index. Write latency should recover immediately.
-2. **Take index builds out of the deploy pipeline.** Run them as a separate, idempotent operational job:
-   - no pipeline timeout;
-   - a direct connection on port 5432, so no pooler timeout can kill it;
-   - a raised `maintenance_work_mem` for that session.
+1. **Clean up what was left.** Find invalid indexes and drop them with `DROP INDEX CONCURRENTLY`. This does not block reads or writes. But it cannot run inside a transaction block, or drop an index that a constraint depends on. Or rebuild it in place with `REINDEX INDEX CONCURRENTLY`. The REINDEX docs say only `REINDEX INDEX` can do a concurrent build of an invalid index. Write delay should recover at once.
+2. **Move index builds out of the release pipeline.** Run them as a separate operations job that is safe to run again:
+   - no pipeline time limit;
+   - a direct connection on port 5432, so no pooler timeout can stop it;
+   - a higher `maintenance_work_mem` for that session.
 
-   CIC can't run inside a transaction block, so migration frameworks need a non-transactional step for it.
-3. **Make the job idempotent.**
+   CIC cannot run inside a transaction block. So migration tools need a step without a transaction for it.
+3. **Make the job safe to repeat (idempotent).**
    - If the index exists and is valid, skip it.
-   - If it exists and is invalid, drop it concurrently and rebuild.
-   - Then wait for `indisvalid` before any code that depends on the index ships (expand first, use later).
-4. **Clear the road before starting.**
-   - Refuse to start while any transaction is older than a threshold.
+   - If it exists and is invalid, drop it concurrently and build it again.
+   - Then wait until `indisvalid` is true before you release any code that needs the index (add first, use later).
+4. **Clear the way before you start.**
+   - Do not start while any transaction is older than a limit.
    - Set `idle_in_transaction_session_timeout` for application roles.
-   - Route long reports to a read replica.
-   - Don't let the index session inherit a short migration `lock_timeout`. CIC's waits are lock waits, so a timeout would leave the same invalid index (check this in a test environment).
-5. **Guardrails.** Alert whenever any index has `indisvalid = false`. Show `pg_stat_progress_create_index` on the deploy dashboard.
+   - Send long reports to a read replica.
+   - Do not let the index session get the short `lock_timeout` used for migrations. CIC's waits are lock waits. So a timeout would leave the same invalid index (check this in a test environment).
+5. **Safety checks.** Alert when any index has `indisvalid = false`. Show `pg_stat_progress_create_index` on the release dashboard.
 
 ```sql
 -- What is it waiting for?
@@ -2107,58 +2230,58 @@ CREATE INDEX CONCURRENTLY listings_category_price_ix
 
 | Choice | Gain | Cost |
 |---|---|---|
-| Drop and recreate | Clean, predictable | Another two full scans of 900 GB |
-| `REINDEX INDEX CONCURRENTLY` | Keeps the name and definition | Same scan cost; it fails the same way if the blocker remains |
-| Plain `CREATE INDEX` in a window | One scan, faster | Blocks writes for the whole build: unacceptable at 900 GB |
-| Killing long transactions | Build finishes | Someone's report or job dies; needs a policy |
+| Drop and create again | Clean and predictable | Two more full scans of 900 GB |
+| `REINDEX INDEX CONCURRENTLY` | Keeps the name and definition | Same scan cost. It fails the same way if the blocker is still there |
+| Plain `CREATE INDEX` in a planned window | One scan, faster | Blocks writes for the whole build. Not acceptable at 900 GB |
+| Stopping long transactions | The build finishes | Someone's report or job is stopped. You need a written rule |
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Next year listings becomes a partitioned table. How do you add an index then?
 >
-> **Quick answer:** CIC isn't supported on a partitioned parent. Create the parent index with `ON ONLY` (it starts invalid), build each partition's index concurrently, then attach each with `ALTER INDEX ... ATTACH PARTITION`. Once every partition is attached, the parent index becomes valid. The docs call that final step metadata-only.
+> **Quick answer:** CIC is not supported on a partitioned parent table. Create the parent index with `ON ONLY` (it starts as invalid), build each partition's index concurrently, then attach each one with `ALTER INDEX ... ATTACH PARTITION`. When every partition is attached, the parent index becomes valid, and the docs say that last step only changes metadata.
 
 > 🔗 **Go deeper:** [CREATE INDEX CONCURRENTLY and how it fails](#db-schema-migrations/h-create-index-concurrently-and-how-it-fails) · [CIC with a clean-up path](#db-schema-migrations/h-7-postgresql-create-index-concurrently-with-a-clean-up-path) · [The xmin horizon](#db-postgres-mvcc/h-the-xmin-horizon-who-s-holding-it-back)
 
 ### Q628. Int primary key 70 days from overflow
 
-> **Scenario.** A multiplayer game's events table has an int primary key fed by a sequence now at 1.9 billion, about 70 days from overflow. Changing the column to bigint would rewrite 3 TB under an exclusive lock and roughly double storage while it runs. How do you migrate the key with no downtime before the deadline?
+> **Scenario.** A multiplayer game's events table uses an int primary key from a sequence now at 1.9 billion, about 70 days from running out. Changing to bigint would rewrite 3 TB under a full lock and roughly double storage during the run. How do you change the key with no downtime before the deadline?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-`int` tops out at 2,147,483,647. At 1.9 billion that leaves about 247 million IDs. Over 70 days, that is roughly 3.5 million inserts a day, so the date is real.
+The largest `int` value is 2,147,483,647. At 1.9 billion, about 247 million IDs are left. Over 70 days, that is roughly 3.5 million inserts a day. So the date is real.
 
-The docs say `ALTER COLUMN TYPE` normally rewrites the table and its indexes. The rewrite-free exception needs the old type to be binary-coercible to the new one, and `int` to `bigint` isn't. So the one-line fix means ACCESS EXCLUSIVE for the whole 3 TB rewrite.
+The docs say `ALTER COLUMN TYPE` normally rewrites the table and its indexes. It only skips the rewrite when the old type can be read directly as the new type. That is not true for `int` to `bigint`. So the one-line fix means an ACCESS EXCLUSIVE lock (blocks everything) for the whole 3 TB rewrite.
 
-Three hidden couplings usually bite on the day:
+Three hidden links usually cause trouble on the day:
 
-1. **The sequence.** A `serial` sequence is created `AS integer`. Widening the column alone still fails at the same number.
-2. **Child tables.** Every foreign key column that references `events.id` is also `int`, and overflows on the same day.
-3. **The application.** A C# entity with an `int Id` throws when it reads the first value above the limit.
+1. **The sequence** (the number generator). A `serial` sequence is created `AS integer`. If you only widen the column, it still fails at the same number.
+2. **Child tables.** Every foreign key column that points to `events.id` is also `int`, and runs out on the same day.
+3. **The application.** A C# class with an `int Id` fails when it reads the first value above the limit.
 
-How to prove it: `pg_sequences` gives each sequence's `data_type`, `max_value` and `last_value`; `pg_constraint` lists every foreign key that points at `events`.
+How to prove it: `pg_sequences` gives each sequence's `data_type`, `max_value` and `last_value`. `pg_constraint` lists every foreign key that points at `events`.
 
 **2. Production architectural fix**
 
-Expand and contract, so the only exclusive lock lasts seconds.
+Use expand and contract (add the new, move over, remove the old). Then the only exclusive lock lasts seconds.
 
-1. **Ship the app first.** Entities, DTOs and consumers move to `long`; reading an `int` into a `long` is harmless.
+1. **Release the app first.** Entities, DTOs (data objects) and message readers move to `long`. Reading an `int` into a `long` does no harm.
 2. **Add the new column.**
-   - Add `id_new bigint`. It's nullable with no default, so this is metadata-only.
-   - Add a BEFORE INSERT OR UPDATE trigger that copies `NEW.id` into it. Defaults are applied before BEFORE ROW triggers fire, so new rows arrive filled.
-3. **Backfill in batches** by ID range, throttled on replica lag and WAL rate. For example, 50,000 rows per batch commits about 38,000 times (illustrative). Each UPDATE writes a new row version, so let VACUUM run between waves and reuse the space. That way the heap grows by the new column, the new index and one wave's dead rows, not by 3 TB at once. Measure on a restored copy first.
-4. **Build the replacements without long locks.**
+   - Add `id_new bigint`. It is nullable with no default, so only metadata changes.
+   - Add a BEFORE INSERT OR UPDATE trigger that copies `NEW.id` into it. Default values are applied before BEFORE ROW triggers run. So new rows arrive already filled.
+3. **Fill old rows in batches**, by ID range. Slow down based on replica lag and WAL (change log) rate. For example, 50,000 rows per batch means about 38,000 commits (illustrative). Each UPDATE writes a new row version. So let VACUUM run between groups of batches and reuse the space. Then the table grows by the new column, the new index and one group's dead rows, not by 3 TB at once. Measure on a restored copy first.
+4. **Build the new index and checks without long locks.**
    - Build a unique index on `id_new` with `CREATE INDEX CONCURRENTLY`.
-   - Add a `CHECK (id_new IS NOT NULL) NOT VALID`, then `VALIDATE` it. Validation takes only SHARE UPDATE EXCLUSIVE.
+   - Add a `CHECK (id_new IS NOT NULL) NOT VALID`, then `VALIDATE` it. Validation takes only a SHARE UPDATE EXCLUSIVE lock.
 5. **Widen the sequence.** Run `ALTER SEQUENCE ... AS bigint`. This raises the maximum only if the sequence used the default maximum.
 6. **Swap in one short transaction,** with a `lock_timeout` and retries.
-   - `SET NOT NULL` skips its scan because a valid CHECK already proves it (docs).
-   - `PRIMARY KEY USING INDEX` is fast once the column is NOT NULL.
-   - Move sequence ownership. Otherwise dropping the old column later cascades to the sequence.
-7. **Re-point children.** Repeat the pattern on each child column, then recreate the foreign keys `NOT VALID` and `VALIDATE` them.
-8. **Contract.** Drop `id_old` days later; `DROP COLUMN` is metadata-only.
+   - `SET NOT NULL` skips its scan, because a valid CHECK already proves it (docs).
+   - `PRIMARY KEY USING INDEX` is fast when the column is NOT NULL.
+   - Move the sequence ownership. If not, dropping the old column later also drops the sequence.
+7. **Move the child tables.** Repeat the steps for each child column. Then create the foreign keys again as `NOT VALID` and `VALIDATE` them.
+8. **Remove the old.** Drop `id_old` some days later. `DROP COLUMN` only changes metadata.
 
 ```sql
 -- Shape only — check the current docs.
@@ -2178,38 +2301,46 @@ DROP TRIGGER events_sync_id ON events;
 COMMIT;
 ```
 
-**Break-glass runway.** If the deadline slips, give the sequence a negative `MINVALUE` and restart it at -2,147,483,648: about 2.1 billion more IDs. It breaks every `ORDER BY id`, "id greater than last seen" pager and CDC watermark, so it is never the plan.
+**Emergency extra time (break-glass).** If the deadline is at risk, give the sequence a negative `MINVALUE` and restart it at -2,147,483,648. That gives about 2.1 billion more IDs. But it breaks:
+
+- every `ORDER BY id`;
+- every paging method that asks for "id greater than the last one seen";
+- every CDC (change data capture) position marker.
+
+So it is never the plan.
 
 **3. Key trade-offs**
 
-- **Calendar time.** Expand-contract takes weeks and puts a per-row trigger on the hottest write path.
-- **WAL and lag.** The backfill writes about the whole table's worth of WAL. The HA standby, read replicas and CDC consumers all feel it, so throttle on lag.
-- **New table instead.** A new, partitioned `events` table with dual writes is cleaner if you want partitioning anyway, at more application cost.
-- **Small tables.** A straight `ALTER TYPE` in a short window is simpler; use this pattern only where a rewrite is unaffordable.
+- **Calendar time.** Expand and contract takes weeks. It puts a trigger on every row of the busiest write path.
+- **WAL and lag.** Filling old rows writes about as much WAL as the whole table. The HA standby, read replicas and CDC readers all feel it, so slow down when lag grows.
+- **A new table instead.** A new, partitioned `events` table with writes to both is cleaner if you want partitions anyway. It costs more application work.
+- **Small tables.** A direct `ALTER TYPE` in a short window is simpler. Use this method only where you cannot afford a rewrite.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Logical replication feeds an analytics copy of this table. What breaks at the swap?
+> **Follow-up:** Logical replication feeds a reporting copy of this table. What breaks at the swap?
 >
-> **Quick answer:** Logical replication doesn't replicate DDL. So add and widen the column on the subscriber first. The replica identity follows the primary key index, so check the publication still has a valid identity after the swap. Rehearse the whole sequence against a subscriber in staging.
+> **Quick answer:** Logical replication does not copy schema changes (DDL). So add and widen the column on the subscriber (the receiving side) first. The replica identity (how rows are identified) follows the primary key index, so check that the publication still has a valid identity after the swap. Practise the whole sequence against a subscriber in staging.
 
 > 🔗 **Go deeper:** [Expand and contract: the four phases](#db-schema-migrations/h-expand-and-contract-the-four-phases) · [Backfilling in batches with throttling](#db-schema-migrations/h-backfilling-in-batches-with-throttling) · [The backfill race you must design out](#db-schema-migrations/h-the-backfill-race-you-must-design-out)
 
 ### Q629. Rows stranded in the default partition
 
-> **Scenario.** A telecom billing system partitions call records by month, with a DEFAULT partition as a safety net. The partition-creation job failed silently in March, so three weeks of rows landed in the default; now creating April's partition fails and queries scan 400 GB. How do you recover without a long lock, and prevent a repeat?
+> **Scenario.** A telecom billing system splits call records into monthly partitions, with a DEFAULT partition as a safety net. The job that creates partitions failed silently in March, so three weeks of rows went to the default. Now creating April's partition fails, and queries scan 400 GB. How do you recover without a long lock and stop it happening again?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-A DEFAULT partition's implicit constraint is "not in any other partition's range". Creating an April partition narrows that constraint, so PostgreSQL must prove the default holds no April rows. The docs say it scans the default to check, under ACCESS EXCLUSIVE on the default. If April rows are present, the command errors. Since 1 April, every call record has gone to the default, so the error is guaranteed. Moving 400 GB with `INSERT ... SELECT` and `DELETE` would take hours of I/O and a huge WAL burst.
+A DEFAULT partition takes the rows that fit no other partition. So it has a hidden rule: "not in any other partition's range". Creating an April partition makes that rule stricter. So PostgreSQL must prove that the default holds no April rows.
 
-The 400 GB scans come from pruning. The planner can exclude the default only when named partitions cover a query's whole range. Every April query, and every open-ended "since date X" billing report, must now include the default.
+The docs say it scans the default to check this, with an ACCESS EXCLUSIVE lock (blocks everything) on the default. If April rows are there, the command fails. Since 1 April, every call record has gone to the default. So the error is certain. Moving 400 GB with `INSERT ... SELECT` and `DELETE` would take hours of disk work and write a very large amount of WAL (change log).
 
-How to prove it: `EXPLAIN` shows `calls_default` in April plans, and `pg_partition_tree('calls')` shows no April child.
+The 400 GB scans are caused by pruning (skipping partitions). The query planner can skip the default only when named partitions cover the whole range of a query. So every April query must now read the default. So must every billing report with an open end, such as "since date X".
 
-The default contains **exactly April**, so don't move the rows: re-label the table.
+How to prove it: `EXPLAIN` shows `calls_default` in April query plans, and `pg_partition_tree('calls')` shows no April child.
+
+The default holds **exactly April**. So do not move the rows. Give the table a new label.
 
 ```mermaid
 flowchart TD
@@ -2222,17 +2353,17 @@ flowchart TD
 
 **2. Production architectural fix**
 
-1. **Find strays** (NULL or future dates from bad clocks) and move them to a quarantine table in small `DELETE ... RETURNING` batches.
+1. **Find stray rows** (NULL or future dates from wrong clocks). Move them to a holding table (quarantine) in small `DELETE ... RETURNING` batches.
 2. **Prove the contents cheaply.**
-   - Add `CHECK (call_date IS NOT NULL AND call_date >= '2026-04-01' AND call_date < '2026-05-01') NOT VALID`. The NOT NULL clause matters, because a range partition excludes NULLs.
-   - Then `VALIDATE` it. That takes SHARE UPDATE EXCLUSIVE, so inserts continue while it reads the 400 GB.
-3. **Create May and June first.** Build each as a plain table and attach it. The docs say the default scan "can be avoided if an appropriate CHECK constraint is present". The attach still takes a brief ACCESS EXCLUSIVE on the default and the new table, so use a `lock_timeout`.
-4. **Swap in seconds.** You can't use `DETACH PARTITION ... CONCURRENTLY` here: the docs disallow it when the table has a default partition. So use a plain detach, which takes a brief ACCESS EXCLUSIVE on the parent. With `lock_timeout` and retries, all of it is metadata:
+   - Add `CHECK (call_date IS NOT NULL AND call_date >= '2026-04-01' AND call_date < '2026-05-01') NOT VALID`. The NOT NULL part matters, because a range partition does not allow NULLs.
+   - Then `VALIDATE` it. That takes a SHARE UPDATE EXCLUSIVE lock, so inserts continue while it reads the 400 GB.
+3. **Create May and June first.** Build each one as a normal table and attach it. The docs say the scan of the default "can be avoided if an appropriate CHECK constraint is present". The attach still takes a short ACCESS EXCLUSIVE lock on the default and on the new table. So use a `lock_timeout`.
+4. **Swap in seconds.** You cannot use `DETACH PARTITION ... CONCURRENTLY` here. The docs do not allow it when the table has a default partition. So use a normal detach, which takes a short ACCESS EXCLUSIVE lock on the parent table. With `lock_timeout` and retries, every step only changes metadata:
    - detach the default;
    - rename it;
    - attach it as April (the CHECK lets PostgreSQL skip the scan, and existing indexes attach as matching partition indexes);
-   - create a fresh, empty default.
-5. **Clean up.** Drop the redundant CHECK; `ANALYZE` April.
+   - create a new, empty default.
+5. **Clean up.** Drop the CHECK that is no longer needed, and `ANALYZE` April.
 
 ```sql
 -- Shape only — check the current docs.
@@ -2246,62 +2377,68 @@ CREATE TABLE calls_default PARTITION OF calls DEFAULT;
 COMMIT;
 ```
 
-**Prevent a repeat**
+**Stop it happening again**
 
-- **Pre-create partitions.** Use `pg_partman`, which flexible server supports after you allow-list it and load its library. Its `premake` keeps partitions ahead of time (the default is 4). Learn warns that the maintenance role must not be `azure_pg_admin` or a member of it.
-- **Schedule maintenance.** Run `run_maintenance()` via its background worker or `pg_cron`; alert on a missed run (a heartbeat), not just a failed one.
-- **Alert on the default.** Use pg_partman's `check_default()`, or an `EXISTS` probe every few minutes. Alert as soon as the default gets one row.
-- **Alert on runway.** Alert when the highest partition bound is less than about 60 days away (illustrative).
+- **Create partitions in advance.** Use `pg_partman` (a partition manager extension). Flexible server supports it after you allow it in the settings and load its library. Its `premake` setting keeps partitions ready ahead of time (the default is 4). Learn warns that the maintenance role must not be `azure_pg_admin` or a member of it.
+- **Schedule the maintenance.** Run `run_maintenance()` through its background worker or `pg_cron`. Alert when a run is missing (a heartbeat check), not only when a run fails.
+- **Alert on the default.** Use pg_partman's `check_default()`, or an `EXISTS` check every few minutes. Alert as soon as the default gets one row.
+- **Alert on the time left.** Alert when the highest partition limit is less than about 60 days away (illustrative).
 
 **3. Key trade-offs**
 
-- **Re-label versus move.** Re-labelling is near-instant but works only because the default holds one month. With mixed months, move the minority out in batches with `partition_data_proc`, or build a new table and swap.
-- **The window of risk.** While the April CHECK is in place, a non-April row reaching the default fails loudly; quarantined rows need a replay.
-- **Default or no default.** Without a default, a missing partition rejects inserts: an outage, but a visible one. With a default, nothing breaks; the cost comes later as silent debt. For billing, keep the default but alert on its first row.
+- **New label or move.** Giving a new label is almost instant. But it works only because the default holds one month. With mixed months, move the smaller part out in batches with `partition_data_proc`. Or build a new table and swap.
+- **The risk period.** While the April CHECK is in place, a row from another month that reaches the default fails with an error. Rows that you put on hold must be inserted again later.
+- **Default or no default.** Without a default, a missing partition rejects inserts. That is an outage, but you see it. With a default, nothing breaks. The cost comes later, as hidden debt. For billing, keep the default but alert on its first row.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Why not simply `CREATE TABLE calls_2026_04 PARTITION OF calls` at 03:00 and accept the lock?
+> **Follow-up:** Why not simply run `CREATE TABLE calls_2026_04 PARTITION OF calls` at 03:00 and accept the lock?
 >
-> **Quick answer:** It takes ACCESS EXCLUSIVE on the parent and must scan all 400 GB of the default under ACCESS EXCLUSIVE before failing anyway, because the rows are there. Every billing insert and read would queue behind it, the same lock-queue outage as a stuck migration.
+> **Quick answer:** It takes ACCESS EXCLUSIVE on the parent and must scan all 400 GB of the default under ACCESS EXCLUSIVE, and then it fails anyway, because the rows are there. Every billing insert and read would wait behind it, which is the same lock queue outage as a stuck migration.
 
 > 🔗 **Go deeper:** [Declarative partitioning](#db-postgres-scale/h-declarative-partitioning-one-logical-table-many-physical-ones) · [Partition maintenance in PL/pgSQL](#db-postgres-scale/h-5-partition-maintenance-in-pl-pgsql)
 
 ### Q630. Forty thousand partitions and lock manager contention
 
-> **Scenario.** A SaaS analytics product partitions events by day and sub-partitions by 300 tenant groups, now about 40,000 partitions. Single-tenant queries spend 250 ms in planning, and under load sessions wait on lock-manager contention while CPU idles. Why do partition count and prepared statements hurt this much, and how do you redesign the scheme?
+> **Scenario.** A software analytics product partitions events by day, then by 300 customer groups, now about 40,000 partitions. Single customer queries spend 250 ms planning, and under load sessions wait on the lock manager while CPU is idle. Why do partition count and prepared statements hurt so much, and how do you redesign it?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-40,000 partitions over 300 groups is about 133 days. The PostgreSQL docs say the planner handles "up to a few thousand partitions fairly well, provided that typical queries allow the query planner to prune all but a small number". You are an order of magnitude past that, and two query habits stop pruning.
+40,000 partitions with 300 groups is about 133 days. The PostgreSQL docs say the planner handles "up to a few thousand partitions fairly well, provided that typical queries allow the query planner to prune all but a small number". (Prune means skip partitions that cannot match.) You have about ten times more than that. And two query habits stop pruning.
 
-1. **Predicates the planner can't prune on.**
-   - `event_time > now() - interval '7 days'` uses a STABLE function, so it can only be pruned when execution starts, not at plan time.
-   - `tenant_id = $1` doesn't mention the tenant-group partition key, so all 300 groups survive.
+1. **Filters that the planner cannot use to skip partitions.**
+   - `event_time > now() - interval '7 days'` uses a STABLE function (its value is fixed only while the query runs). So it can only prune when the query starts to run, not while planning.
+   - `tenant_id = $1` does not mention the partition key, which is the customer group. So all 300 groups stay.
 
-   So the planner plans thousands of partitions: that's the 250 ms.
-2. **Prepared statements.** After five custom plans, the server may switch to a generic plan. Pruning a generic plan happens only at executor start-up. The docs are blunt: partitions removed at that stage "are still locked at the beginning of execution".
+   So the planner plans thousands of partitions. That is the 250 ms.
+2. **Prepared statements** (saved queries). After five plans made for specific values (custom plans), the server may switch to one general (generic) plan. A generic plan can prune only when the executor (the part that runs the query) starts. The docs say clearly: partitions removed at that stage "are still locked at the beginning of execution".
 
-So every execution locks every partition in the plan, plus their indexes: tens of thousands of locks. Each backend has few fast-path lock slots. Up to PostgreSQL 17 that was a fixed 16; PostgreSQL 18 introduced sizing them from `max_locks_per_transaction`. Every other lock goes to the shared lock table, whose partitions are guarded by LockManager LWLocks. Sessions queue on those latches, so CPU idles while latency soars. Push harder and the lock table itself runs out of shared memory.
+So every run locks every partition in the plan, plus their indexes. That is tens of thousands of locks.
 
-How to prove it: `pg_stat_activity` shows `wait_event = 'LockManager'`; `pg_locks` grouped by PID shows a few `fastpath` locks and thousands of others; `pg_stat_statements` with `track_planning` on shows plan time against execution time.
+Each backend (connection process) has only a few fast-path lock slots (quick private lock slots). Up to PostgreSQL 17 there were always 16. PostgreSQL 18 started to size them from `max_locks_per_transaction`. Every other lock goes to the shared lock table. LockManager LWLocks (small internal locks) protect the parts of that table. Sessions wait for those internal locks, so the CPU is idle while delay rises fast. If you push harder, the lock table itself runs out of shared memory.
+
+How to prove it:
+
+- `pg_stat_activity` shows `wait_event = 'LockManager'`.
+- `pg_locks`, grouped by process ID, shows a few `fastpath` locks and thousands of others.
+- `pg_stat_statements` with `track_planning` on shows planning time against run time.
 
 **2. Production architectural fix**
 
-1. **Make pruning happen at plan time.**
-   - Compute the dates in the app and pass them as values, not `now()`.
-   - Pass `tenant_group` explicitly alongside `tenant_id`.
-   - For this workload's role, set `plan_cache_mode = force_custom_plan`. Each execution then plans against a few partitions and locks only those, which is cheap when pruning works.
-2. **Be on PostgreSQL 18 or later.** 18 added faster locking for many-relation queries and cheaper many-partition planning. `max_locks_per_transaction` is static on flexible server (restart to change): default 64 on 18, 128 on 19 (preview on flexible server), which the 19 notes say only matches the old capacity. Raising it helps hundreds of relations, not 40,000.
-3. **Redesign the scheme.** This is the durable fix.
-   - Partition by time only, and coarser: weekly or monthly, sized from volume. Aim for hundreds of partitions, not tens of thousands.
-   - Drop tenant sub-partitioning; a `(tenant_id, event_time)` B-tree on each partition gives tenant locality.
-   - Retention is `DETACH PARTITION ... CONCURRENTLY` (allowed: no default partition) then `DROP`.
-4. **Shard by tenant only if one server isn't enough.** Elastic clusters (managed Citus) support row-based sharding on `tenant_id`. A single-tenant query then routes to one node, and Learn says rebalancing is online.
-5. **Migrate without a freeze.** Write new events to the new table, backfill a day at a time, read through a `UNION ALL` view meanwhile, and drop old partitions in small batches: dropping 40,000 at once takes 40,000 locks in one transaction.
-6. **Guardrails.** Set a partition budget in design review, and alert on LockManager waits and on plan time.
+1. **Make pruning happen during planning.**
+   - Calculate the dates in the app and pass them as values. Do not use `now()`.
+   - Pass `tenant_group` together with `tenant_id`.
+   - For the role of this workload, set `plan_cache_mode = force_custom_plan`. Then each run plans against a few partitions and locks only those. This is cheap when pruning works.
+2. **Use PostgreSQL 18 or later.** Version 18 added faster locking for queries that use many tables, and cheaper planning with many partitions. `max_locks_per_transaction` cannot be changed on flexible server without a restart. The default is 64 on 18 and 128 on 19 (19 is in preview on flexible server). The 19 notes say the new default only gives the same capacity as before. Raising it helps with hundreds of tables, not 40,000.
+3. **Redesign the partitions.** This is the lasting fix.
+   - Partition by time only, in larger steps: weekly or monthly, based on the data volume. Aim for hundreds of partitions, not tens of thousands.
+   - Remove the second level by customer. A `(tenant_id, event_time)` B-tree index on each partition keeps one customer's data easy to find.
+   - To remove old data, use `DETACH PARTITION ... CONCURRENTLY` (allowed, because there is no default partition), then `DROP`.
+4. **Split by customer across servers only if one server is not enough.** Elastic clusters (managed Citus) support row-based sharding (splitting rows across nodes) on `tenant_id`. A query for one customer then goes to one node. Learn says rebalancing is online.
+5. **Move without stopping.** Write new events to the new table. Copy old data one day at a time. Meanwhile, read through a `UNION ALL` view. Drop old partitions in small batches: dropping 40,000 at once takes 40,000 locks in one transaction.
+6. **Safety checks.** Set a limit on the number of partitions in design review. Alert on LockManager waits and on planning time.
 
 ```sql
 -- Not prunable at plan time: STABLE now(), tenant group absent
@@ -2324,48 +2461,54 @@ FROM pg_locks GROUP BY pid ORDER BY shared DESC LIMIT 5;
 
 | Option | Gain | Cost |
 |---|---|---|
-| Force custom plans | Locks only surviving partitions | Planning on every call; cheap only if pruning works |
-| Raise `max_locks_per_transaction` | More fast-path slots on PostgreSQL 18 and later | Restart, more shared memory; no help at 40,000 |
-| Coarser time partitions, tenant index | Few partitions, simple retention | Bigger partitions to vacuum; per-tenant delete becomes batched `DELETE` |
-| Elastic clusters by tenant | Scale-out and per-tenant routing | Distributed-query limits and more nodes to run |
+| Force custom plans | Locks only the partitions that remain | Planning on every call. Cheap only if pruning works |
+| Raise `max_locks_per_transaction` | More fast-path slots on PostgreSQL 18 and later | A restart and more shared memory. No help at 40,000 |
+| Larger time partitions, customer index | Few partitions, simple removal of old data | Bigger partitions to vacuum. Deleting one customer becomes `DELETE` in batches |
+| Elastic clusters split by customer | More capacity by adding nodes, and routing for each customer | Limits on queries across nodes, and more nodes to run |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Sub-partitioning existed so one large tenant could be deleted instantly on contract exit. How do you keep that?
+> **Follow-up:** The second level existed so that one large customer could be deleted at once when their contract ends. How do you keep that?
 >
-> **Quick answer:** Give only the few very large tenants their own table, or their own schema with schema-based sharding on Elastic clusters, and pool everyone else. Small tenants go with batched, throttled `DELETE`s; the long tail rarely justifies 39,000 partitions.
+> **Quick answer:** Give only the few very large customers their own table, or their own schema with schema-based sharding on Elastic clusters, and let everyone else share. Remove small customers with batched, slowed `DELETE`s. The many small customers rarely justify 39,000 partitions.
 
 > 🔗 **Go deeper:** [Declarative partitioning](#db-postgres-scale/h-declarative-partitioning-one-logical-table-many-physical-ones) · [Elastic clusters](#db-postgres-scale/h-elastic-clusters-when-one-server-isn-t-enough) · [Q591. Date partitioning that slowed customer queries](#sa-m12/h-q591-date-partitioning-that-slowed-customer-queries)
 
 ### Q631. Online monthly partitioning with a global payment reference
 
-> **Scenario.** A payments processor must partition its live 5 TB transactions table by month to make retention and vacuum manageable, with no write outage. It also needs global uniqueness on a payment reference that is not part of the partition key. Which migration route do you choose, and how do you keep that uniqueness guarantee?
+> **Scenario.** A payments company must split its live 5 TB transaction table into monthly partitions, to manage keeping time and vacuum, with no write outage. A payment reference must stay unique everywhere, but it is not part of the partition key. Which migration path do you choose, and how do you keep it unique?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Two PostgreSQL rules collide here.
+Two PostgreSQL rules conflict here.
 
-1. **No in-place conversion.** The docs say plainly that you cannot turn a regular table into a partitioned one. You either attach the existing table to a new partitioned parent, or copy the rows into a new one.
-2. **Unique constraints must contain the partition key.** On a partitioned table, every unique or primary key constraint must include all partition-key columns, because each partition's index enforces uniqueness only inside that partition. So `UNIQUE (payment_reference)` is impossible on a table partitioned by `created_at`. `UNIQUE (payment_reference, created_at)` is a weaker promise: the same reference could appear once in March and again in April.
+1. **No conversion in place.** The docs say clearly that you cannot turn a normal table into a partitioned one. You either attach the existing table to a new partitioned parent, or copy the rows into a new table.
+2. **Unique rules must contain the partition key.** On a partitioned table, every unique or primary key constraint must include all columns of the partition key. This is because each partition's index checks uniqueness only inside that partition. So `UNIQUE (payment_reference)` is not possible on a table partitioned by `created_at`. `UNIQUE (payment_reference, created_at)` promises less: the same reference could appear once in March and again in April.
 
-Hidden costs: the primary key becomes `(id, created_at)`, so every foreign key pointing at transactions must carry `created_at` too. At 5 TB, any step that scans or rewrites under ACCESS EXCLUSIVE is an outage. Before starting, list referencing foreign keys in `pg_constraint`, confirm `created_at` is NOT NULL, and time the index build and validation on a point-in-time restore.
+There are hidden costs. The primary key becomes `(id, created_at)`. So every foreign key that points at transactions must also carry `created_at`. At 5 TB, any step that scans or rewrites under an ACCESS EXCLUSIVE lock (blocks everything) is an outage.
+
+Before you start:
+
+- list the foreign keys that point at the table, in `pg_constraint`;
+- confirm that `created_at` is NOT NULL;
+- time the index build and the validation on a point-in-time restore (a copy of the database).
 
 **2. Production architectural fix**
 
-I attach the live table as one "legacy" partition, because that route moves no data.
+I attach the live table as one "legacy" (old data) partition, because this way moves no data.
 
-1. **Prepare online, over hours, with writes flowing.**
-   - Build a unique index on `(id, created_at)` CONCURRENTLY; ATTACH adopts a valid equivalent index instead of building one under lock (docs).
-   - Add `CHECK (created_at < '2027-02-01') NOT VALID`. Adding it takes a brief ACCESS EXCLUSIVE lock, so set a short `lock_timeout`. Then run VALIDATE CONSTRAINT. That needs only SHARE UPDATE EXCLUSIVE, so writes continue during the 5 TB scan.
-   - Create the partitioned parent with the identical columns, primary key `(id, created_at)` and monthly partitions from February 2027.
-2. **Cut over in one short transaction.** Rename the old table, attach it `FROM (MINVALUE) TO ('2027-02-01')`, then rename the parent. The valid CHECK lets ATTACH skip its validation scan (docs). Do it in January, before the bound, with `lock_timeout` and retries.
-3. **Keep the reference globally unique with a registry table.** Create an unpartitioned `payment_reference_registry`, with `payment_reference` as its primary key plus the transaction's `id` and `created_at`.
-   - An AFTER INSERT row trigger on the parent writes the registry row in the same transaction. A duplicate fails on the registry's key and rolls back both rows, whatever code path did the insert.
-   - Forbid updates to the reference. Backfill legacy references in throttled batches; meanwhile the legacy table's own unique index covers old rows.
-4. **Retention.** Drop months with DETACH PARTITION ... CONCURRENTLY, then DROP TABLE, pruning the registry in the same job. The legacy partition ages out whole, or a maintenance job drains it oldest month first.
-5. **Guardrails.** Alert if the next three months' partitions don't exist, and reconcile registry rows against the table. Old months now freeze once and stay quiet.
+1. **Prepare online, over some hours, while writes continue.**
+   - Build a unique index on `(id, created_at)` CONCURRENTLY. ATTACH uses an equal, valid index and does not build one under a lock (docs).
+   - Add `CHECK (created_at < '2027-02-01') NOT VALID`. Adding it takes a short ACCESS EXCLUSIVE lock, so set a short `lock_timeout`. Then run VALIDATE CONSTRAINT. That needs only SHARE UPDATE EXCLUSIVE, so writes continue during the 5 TB scan.
+   - Create the partitioned parent with the same columns, primary key `(id, created_at)` and monthly partitions from February 2027.
+2. **Switch in one short transaction.** Rename the old table, attach it `FROM (MINVALUE) TO ('2027-02-01')`, then rename the parent. The valid CHECK lets ATTACH skip its check scan (docs). Do it in January, before the limit date, with `lock_timeout` and retries.
+3. **Keep the reference unique everywhere with a registry table.** Create a table that is not partitioned, `payment_reference_registry`. Its primary key is `payment_reference`. It also holds the transaction's `id` and `created_at`.
+   - A trigger on the parent (AFTER INSERT, for each row) writes the registry row in the same transaction. A duplicate fails on the registry key and rolls back both rows, whatever code did the insert.
+   - Do not allow updates to the reference. Copy the old references into the registry in slow batches. Meanwhile, the old table's own unique index covers the old rows.
+4. **Removing old data.** Drop months with DETACH PARTITION ... CONCURRENTLY, then DROP TABLE. Remove the matching registry rows in the same job. The legacy partition is dropped whole when it is old enough, or a maintenance job empties it, oldest month first.
+5. **Safety checks.** Alert if the partitions for the next three months do not exist. Compare the registry rows with the table. Old months are now frozen once and then stay quiet.
 
 ```sql
 -- Shape only — rehearse on a restored copy first.
@@ -2388,56 +2531,73 @@ ALTER TABLE transactions_p RENAME TO transactions;
 COMMIT;
 ```
 
-The alternative is logical replication into a new partitioned table on another server (the docs confirm a subscriber's target can be partitioned). I'd choose it only if the legacy lump is unacceptable or the move doubles as a major-version upgrade.
+The other way is logical replication (copying row changes) into a new partitioned table on another server. The docs confirm that the target table on a subscriber can be partitioned. I would choose it only if one very large legacy partition is not acceptable, or if the move is also a major version upgrade.
 
 **3. Key trade-offs**
 
 | Option | Gain | Cost |
 |---|---|---|
-| Attach the live table as a legacy partition | No data movement; one lock of about a second | A 5 TB partition until it ages out or is drained; the primary key and foreign keys change |
-| Logical replication into a new partitioned table | Clean partitions from day one | Days of initial sync, WAL held by the slot, double storage, sequences, cut-over |
-| Registry table plus trigger | True global uniqueness | An extra insert and index per payment; one more large table to vacuum and prune |
+| Attach the live table as a legacy partition | No data moves. One lock of about a second | A 5 TB partition until it ages out or is emptied. The primary key and foreign keys change |
+| Logical replication into a new partitioned table | Clean partitions from the first day | Days for the first copy, WAL held by the slot, double storage, sequences, switch over |
+| Registry table plus trigger | Real uniqueness across all partitions | One extra insert and index for each payment. One more large table to vacuum and clean |
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Can you avoid the registry by putting the month inside the reference?
 >
-> **Quick answer:** Yes, if you own the reference format. Partition on a plain `txn_month` column, make every reference encode its month, and add a CHECK that the two match. Then `UNIQUE (payment_reference, txn_month)` is globally unique, because a duplicate must land in the same partition. It doesn't work for references issued by card schemes or partners.
+> **Quick answer:** Yes, if you control the reference format. Partition on a simple `txn_month` column, make every reference contain its month, and add a CHECK that the two match. Then `UNIQUE (payment_reference, txn_month)` is unique everywhere, because a duplicate must go to the same partition, but this does not work for references created by card schemes or partners.
 
 > 🔗 **Go deeper:** [Declarative partitioning](#db-postgres-scale/h-declarative-partitioning-one-logical-table-many-physical-ones) · [Splitting a 2-billion-row table](#db-schema-migrations/h-splitting-a-2-billion-row-table) · [Lock-timeout DDL and the two-step constraint](#db-schema-migrations/h-5-postgresql-lock-timeout-ddl-with-retries-and-the-two-step-constraint)
 
 ### Q632. Right-sizing pgaudit for a PCI DSS assessment
 
-> **Scenario.** A card issuer turned on pgaudit for every statement class for a PCI DSS assessment. Log ingestion now costs more than the database, write latency rose 25%, and role changes are lost in the noise. How do you redesign auditing to cover what the assessor needs at sane volume, and prove nothing was missed?
+> **Scenario.** A card company turned on pgaudit (audit logging) for every statement type for a PCI DSS card security check. Log costs are now more than the database, writes are 25% slower and role changes are lost in the noise. How do you redesign auditing to cover what the assessor needs at sensible volume, and prove nothing was missed?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-`pgaudit.log = ALL` logs every SELECT and INSERT on the authorisation path, every SET from pooled connections, and (with `pgaudit.log_catalog` on by default) driver and tool catalog queries. The backend writes each line while running the statement, so logging sits in the write path. Learn warns that high log volume adds significant performance overhead; that is the 25%. Diagnostic settings then ship it all to Log Analytics, where you pay for ingestion by the GB. A handful of ROLE events a week is buried under billions of READ lines.
+pgaudit is the audit logging extension. `pgaudit.log = ALL` logs all of this:
 
-Know pgaudit's limits before promising anything: logging is best-effort and not transactional, superusers can't be reliably audited, and statements after a transaction aborts aren't audit-logged.
+- every SELECT and INSERT on the payment approval path;
+- every SET from pooled connections;
+- the catalogue queries of drivers and tools (`pgaudit.log_catalog` is on by default).
 
-How to prove it: count audit lines by class and user in KQL, then replay a production sample in staging with pgaudit on and off.
+The backend (connection process) writes each log line while it runs the statement. So logging is part of the write path. Learn warns that a large log volume adds a big performance cost. That is the 25%. Diagnostic settings then send it all to Log Analytics, where you pay for each GB received. A few ROLE events a week are lost among billions of READ lines.
+
+Know the limits of pgaudit before you promise anything:
+
+- logging is best effort, and is not part of the transaction;
+- superusers cannot be audited reliably;
+- statements after a transaction has failed are not audit logged.
+
+How to prove it: count audit lines by class and user in KQL (the Azure query language). Then replay a sample of production traffic in staging with pgaudit on and off.
 
 **2. Production architectural fix**
 
-1. **Start from the requirement, not the tool.** PCI DSS Requirement 10 is about logging and monitoring access to system components and cardholder data. That includes administrative actions, changes to accounts and authentication, invalid access attempts, and access to the audit trail itself, plus protecting and retaining those logs. Build a coverage matrix (event, then source) and agree it with the QSA. Not every row needs pgaudit: application logs record which customer's card was viewed.
-2. **Slim session auditing.**
-   - Set `pgaudit.log` to `ROLE, DDL`. Learn says flexible server doesn't accept the minus-sign shortcut, so list classes explicitly.
+1. **Start from the requirement, not the tool.** PCI DSS Requirement 10 is about logging and watching access to system parts and cardholder data. It includes:
+   - admin actions;
+   - changes to accounts and sign-in;
+   - failed access attempts;
+   - access to the audit log itself;
+   - protecting and keeping these logs.
+
+   Make a coverage table (event, then log source) and agree it with the QSA (the approved PCI assessor). Not every row needs pgaudit. The application logs record which customer's card was viewed.
+2. **Make session auditing smaller.**
+   - Set `pgaudit.log` to `ROLE, DDL`. Learn says flexible server does not accept the minus sign shortcut, so list the classes one by one.
    - Set `pgaudit.log_catalog = off`.
-   - Keep `log_parameter` off. Bind values would write card data into the logs and pull the workspace into PCI scope.
-   - Learn notes the ROLE class redacts passwords in CREATE and ALTER ROLE, whereas `log_statement = ddl` logs them in clear text. Never use `log_statement` for this.
-3. **Use object auditing for cardholder tables.** Set `pgaudit.role` to a NOLOGIN auditor role and grant it SELECT, UPDATE and DELETE on just those tables. pgaudit then logs only statements that touch them. Object auditing covers SELECT, INSERT, UPDATE and DELETE only. For named human accounts, add full session auditing per role, if your admin role can set pgaudit parameters per role on flexible server (check first).
-4. **Capture logins.** Turn on `log_connections` and `log_disconnections`. Entra sign-in logs cover token issuance.
-5. **Fix the pipeline.**
-   - Learn's examples query AzureDiagnostics, which doesn't support the Basic or Auxiliary plans. In resource-specific mode, server logs go to `PGSQLServerLogs`, which Azure Monitor lists as supporting both. At the new volume, the Analytics plan is affordable and keeps alerting simple.
-   - Add a second destination: a storage account with an immutability policy, for long retention.
-6. **Prove nothing was missed.**
-   - **Canary.** An hourly job, running as its own identity, reads a canary row in a cardholder table and grants then revokes a canary role. Alert if the matching AUDIT lines don't arrive.
-   - **Parameter changes.** Server-parameter changes are Azure operations in the Activity Log. Alert on any change to `pgaudit.*` or `shared_preload_libraries`.
-   - **Upgrades.** Learn says a major version upgrade drops and recreates pgaudit without preserving its settings. Make the canary part of every post-upgrade check.
-   - **Truncation.** Azure Monitor doesn't capture log messages over 65 KB.
+   - Keep `log_parameter` off. It would write the parameter values, including card data, into the logs. Then the log workspace would fall under PCI rules too.
+   - Learn notes that the ROLE class hides passwords in CREATE and ALTER ROLE. `log_statement = ddl` logs them as plain text. Never use `log_statement` for this.
+3. **Use object auditing for cardholder tables.** Set `pgaudit.role` to an auditor role that cannot sign in (NOLOGIN). Grant it SELECT, UPDATE and DELETE on only those tables. pgaudit then logs only statements that use them. Object auditing covers only SELECT, INSERT, UPDATE and DELETE. For named accounts of people, add full session auditing for each role. Do this if your admin role can set pgaudit settings for a role on flexible server (check first).
+4. **Record sign-ins.** Turn on `log_connections` and `log_disconnections`. Entra sign-in logs cover the issue of tokens.
+5. **Fix the log pipeline.**
+   - Learn's examples query AzureDiagnostics, which does not support the Basic or Auxiliary plans. In resource-specific mode, server logs go to `PGSQLServerLogs`. Azure Monitor lists it as supporting both. With the new smaller volume, the Analytics plan is affordable and keeps alerts simple.
+   - Add a second destination for long keeping: a storage account with an immutability policy (files cannot be changed or deleted).
+6. **Prove that nothing was missed.**
+   - **Test signal (canary).** A job runs every hour under its own identity. It reads a test row in a cardholder table, then grants and revokes a test role. Alert if the matching AUDIT lines do not arrive.
+   - **Setting changes.** A change to a server setting is an Azure operation in the Activity Log. Alert on any change to `pgaudit.*` or `shared_preload_libraries`.
+   - **Upgrades.** Learn says a major version upgrade drops pgaudit and creates it again, without keeping its settings. Run the canary as part of every check after an upgrade.
+   - **Cut lines.** Azure Monitor does not capture log messages over 65 KB.
 
 ```sql
 -- Server parameters (portal or az CLI): pgaudit.log = 'ROLE,DDL',
@@ -2457,59 +2617,63 @@ AzureDiagnostics
 
 **3. Key trade-offs**
 
-- **Object auditing is narrower.** It misses a new cardholder table until someone grants it to the auditor role. Add that grant to the migration checklist and to a CI check.
-- **Application-layer logs carry part of the evidence.** The assessor must accept that split, so agree it early.
-- **Plans and retention.** Analytics costs more per GB than Basic or Auxiliary but alerts fully. Immutable storage is cheap but slow to query: an archive, not a detector.
+- **Object auditing covers less.** It misses a new cardholder table until someone grants it to the auditor role. Add that grant to the migration checklist and to a CI (build pipeline) check.
+- **Application logs hold part of the proof.** The assessor must accept that split, so agree it early.
+- **Plans and keeping time.** The Analytics plan costs more per GB than Basic or Auxiliary, but supports full alerts. Storage that cannot be changed is cheap but slow to search. It is an archive, not a way to detect problems.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** The assessor asks how you know a DBA didn't switch auditing off for an hour.
+> **Follow-up:** The assessor asks how you know that a database administrator did not turn auditing off for an hour.
 >
-> **Quick answer:** Changing a pgaudit parameter is an Azure operation. The Activity Log records it outside the database, an alert fires on it, and RBAC only grants the right through just-in-time elevation. The hourly canary would also show a gap. Hand over both records with the change ticket.
+> **Quick answer:** Changing a pgaudit setting is an Azure operation. The Activity Log records it outside the database, an alert fires on it, and RBAC (role-based access) only gives the right through a short, just-in-time activation. The hourly canary would also show a gap, so give the assessor both records with the change ticket.
 
 > 🔗 **Go deeper:** [WORM audit logs](#fin-compliance/h-worm-audit-logs-the-tape-nobody-can-rewind) · [PCI DSS scope reduction](#fin-compliance/h-pci-dss-scope-reduction-never-touch-the-card-number) · [Immutable audit logs](#llmops-governance/h-immutable-audit-logs)
 
 ### Q633. Governing postgres fdw and dblink on production
 
-> **Scenario.** An energy retailer's data team asks for postgres_fdw and dblink on production flexible servers so reports can join across five databases. Security finds user mappings holding plaintext passwords and one link to a server outside the company's tenant. How do you govern which extensions are allowed, and what do you offer the data team instead?
+> **Scenario.** An energy company's data team asks for postgres_fdw and dblink on production flexible servers, so reports can join five databases. Security finds plain text passwords in user mappings and one link to a server outside the company tenant. How do you control which extensions are allowed, and what do you offer the data team instead?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-One request hides two risks.
+One request hides two risks. (postgres_fdw and dblink are extensions that let one database query another.)
 
-1. **Stored credentials.** For non-superusers, postgres_fdw authenticates with a password stored as a user-mapping option in the catalog. The `pg_user_mappings` view hides that option from most users, but not from:
-   - the mapped user, if they own the foreign server or have USAGE on it;
+1. **Saved passwords.** For users who are not superusers, postgres_fdw signs in with a password that is saved in a user mapping (the link's login settings) in the system catalogue. The `pg_user_mappings` view hides that option from most users, but not from:
+   - the mapped user, if they own the foreign server (the definition of the remote database) or have USAGE on it;
    - the server owner, for PUBLIC mappings;
    - superusers.
 
-   So a link's users can usually read its password, and dblink connection strings often sit inside functions and jobs. Treat every such password as compromised.
-2. **Egress from inside the database.** A foreign server is an outbound connection from the database itself. `INSERT INTO remote_table SELECT ...` moves data out with no application code, no DLP and no egress proxy involved. The link to another tenant is a ready-made exfiltration path, whether or not anyone has used it yet.
+   So the users of a link can usually read its password. And dblink connection strings are often inside functions and jobs. Treat every such password as stolen.
+2. **A way out from inside the database.** A foreign server is an outgoing connection from the database itself. `INSERT INTO remote_table SELECT ...` moves data out with no application code, no DLP (data loss prevention) and no outbound proxy. The link to another tenant is a ready way to steal data, even if nobody has used it yet.
 
-Side costs: cross-server joins fetch rows in batches (`fetch_size` defaults to 100) and load OLTP primaries, and Learn says these two extensions aren't supported by in-place major version upgrade on every version.
+There are other costs. Joins across servers fetch rows in batches (`fetch_size` is 100 by default) and put load on the live transaction servers. Learn also says these two extensions are not supported by an in-place major version upgrade on every version.
 
-How to prove the exposure: inventory the fleet (snippet below), read flow or firewall logs for outbound 5432 and 6432, and check the Activity Log for changes to `azure.extensions`.
+How to prove the risk:
+
+- list these objects on all servers (code below);
+- read the flow or firewall logs for outbound traffic on ports 5432 and 6432;
+- check the Activity Log for changes to `azure.extensions`.
 
 **2. Production architectural fix**
 
-1. **Contain it today.** Drop the external foreign server and its mappings, rotate every mapped password at the remote end, and search remote logs for use of those accounts.
-2. **Govern extensions as code.** Extensions on flexible server must be allowlisted in the `azure.extensions` parameter before anyone can create them (Learn). The platform team owns that value in Bicep, in three tiers:
+1. **Contain it today.** Drop the external foreign server and its mappings. Change every mapped password on the remote side. Search the remote logs for use of those accounts.
+2. **Control extensions as code.** On flexible server, an extension must be on the allow list in the `azure.extensions` setting before anyone can create it (Learn). The platform team owns that value in Bicep, in three levels:
    - **Default:** for example pgaudit, pg_stat_statements, pgcrypto.
-   - **Restricted:** postgres_fdw and dblink, by exception only, with an owner and an expiry date.
+   - **Restricted:** postgres_fdw and dblink, only as an exception, with an owner and an end date.
    - **Never:** extensions that are never allowed.
 
-   A custom Azure Policy audits the configuration value. A nightly scan compares `pg_extension` and `pg_foreign_server` with the register.
-3. **Close the network path.** Learn says these extensions need outbound connectivity and recommends virtual network integration. With the server inside your subnet, NSG outbound rules deny 5432 and 6432 except to approved database subnets. Route the remaining egress through Azure Firewall where your topology supports it.
+   A custom Azure Policy checks the setting. A nightly scan compares `pg_extension` and `pg_foreign_server` with the approved list.
+3. **Close the network path.** Learn says these extensions need outbound connections, and recommends virtual network integration. When the server is inside your subnet, NSG (network security group) outbound rules block ports 5432 and 6432, except to approved database subnets. Send the other outbound traffic through Azure Firewall where your network design supports it.
 4. **Give the data team something better than fdw in production.**
-   - **Fabric mirroring** (GA) replicates each database into OneLake, where the team can join all five under Entra-governed access. Learn's constraints:
+   - **Fabric mirroring** (fully released) copies each database into OneLake (Fabric's storage). There the team can join all five, with access controlled by Entra. Learn's limits:
      - PostgreSQL 14 or later;
-     - three mirrored databases per server by default, at most six;
+     - three mirrored databases per server by default, six at most;
      - a restart to set `wal_level = logical`;
-     - tables need a primary key or unique index, or they fall back to the costly REPLICA IDENTITY FULL;
-     - partitioned tables can't be mirrored.
-   - **A reporting flexible server** fed by logical replication, one schema per source, if they need PostgreSQL SQL. fdw may run there, read-only, outside production's blast radius.
-5. **If a production link survives as an exception,** map to a least-privilege read-only remote role, let the platform team own the mapping with the password rotated from Key Vault, and revoke USAGE from everyone else. PostgreSQL 18 added SCRAM pass-through (`use_scram_passthrough`), which stores no password. It needs SCRAM on both connections and identical SCRAM secrets, so it doesn't suit Entra-authenticated users. Check whether flexible server supports it.
+     - tables need a primary key or unique index, or they use the costly REPLICA IDENTITY FULL (the whole old row is logged);
+     - partitioned tables cannot be mirrored.
+   - **A reporting flexible server** fed by logical replication (copying row changes), with one schema per source, if they need PostgreSQL SQL. fdw may run there, read-only, where a problem cannot damage production.
+5. **If a production link stays as an exception,** map it to a remote role that can only read and has the least rights. The platform team owns the mapping, and changes the password from Key Vault. Remove USAGE from everyone else. PostgreSQL 18 added SCRAM pass-through (`use_scram_passthrough`), which saves no password. It needs SCRAM sign-in on both connections and the same SCRAM secrets. So it does not suit users who sign in with Entra. Check if flexible server supports it.
 
 ```sql
 -- Fleet inventory (run per database; never export umoptions)
@@ -2525,15 +2689,15 @@ WHERE p.prosrc ILIKE '%dblink%' AND n.nspname NOT IN ('pg_catalog', 'information
 
 | Option | Gain | Cost |
 |---|---|---|
-| Fabric mirroring | No credentials in Postgres; joins run off the primaries | A restart, slots and WAL on each source; type and table limits; a Fabric capacity to run |
-| Reporting server via logical replication | Full PostgreSQL SQL; fdw contained | Another server to run; schema changes and sequences managed by hand |
-| fdw by exception in production | Fastest for the data team | Stored secrets, an egress path and an upgrade blocker; needs an expiry date |
+| Fabric mirroring | No passwords saved in Postgres. Joins run away from the primaries | A restart, plus slots and WAL on each source. Limits on types and tables. A Fabric capacity to run |
+| Reporting server through logical replication | Full PostgreSQL SQL. fdw is kept in one safe place | One more server to run. Schema changes and sequences handled by hand |
+| fdw as an exception in production | Fastest for the data team | Saved secrets, a way out for data and a block on upgrades. Needs an end date |
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** The data team says mirroring is too slow for an hourly operations report. Can they keep one fdw link?
 >
-> **Quick answer:** Measure first. Mirroring ships changes in batches, and its default idle timeout between batches is 30 seconds, so data is usually minutes old, not hours. If a link is still justified, put it on the reporting server, not a production primary. Give it an owner, a review date and an egress rule naming the one target.
+> **Quick answer:** Measure first. Mirroring sends changes in batches, and by default it waits 30 seconds between batches when idle, so data is usually minutes old, not hours. If a link is still needed, put it on the reporting server, not on a production primary, and give it an owner, a review date and an outbound rule that names the one target.
 
 > 🔗 **Go deeper:** [Fabric mirroring: zero-ETL replication](#de-oltp-ingestion/h-fabric-mirroring-zero-etl-replication) · [Azure Firewall and egress control](#sec-zero-trust/h-azure-firewall-and-egress-control) · [Hub firewall egress or per-spoke NAT Gateway](#sa-m03/h-q149-hub-firewall-egress-or-per-spoke-nat-gateway)
 
@@ -2541,30 +2705,30 @@ WHERE p.prosrc ILIKE '%dblink%' AND n.nspname NOT IN ('pg_catalog', 'information
 
 ### Q634. Row-by-row import under zone-redundant HA
 
-> **Scenario.** A freight forwarder enabled zone-redundant HA on its flexible server, and its nightly import, which commits each of 30 million rows separately, now takes nine hours instead of three, while reads are unchanged. What does HA add to every commit, and how do you fix the import without falling back to same-zone HA?
+> **Scenario.** A freight company turned on zone-redundant high availability (HA) on its flexible server. Its nightly import saves each of 30 million rows separately, and now takes nine hours, not three, while reads are the same. What does HA add to each save, and how do you fix the import without going back to same-zone HA?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Learn describes the commit path exactly:
+Learn describes the commit (save) path exactly:
 
-1. The primary writes the commit to its WAL.
-2. It streams the WAL to the standby.
-3. It acknowledges the write only after the standby's storage has persisted it.
-4. The application's commit returns only after that acknowledgement.
+1. The primary (main server) writes the commit to its WAL (change log).
+2. It streams the WAL to the standby (the waiting copy).
+3. It confirms the write only after the standby's storage has saved it.
+4. The application's commit returns only after that confirmation.
 
-That extra round trip adds latency to every commit, while reads aren't affected. In zone-redundant HA the round trip crosses availability zones. Learn says the impact depends on workload, SKU and region.
+This extra round trip adds delay to every commit. Reads are not affected. With zone-redundant HA (high availability across zones), the round trip goes between availability zones. Learn says the effect depends on the workload, server size and region.
 
-The import is single-threaded and commits 30 million times, so its run time is simply per-commit latency × 30 million:
+The import uses one thread and commits 30 million times. So its run time is just the delay per commit × 30 million:
 
 - Before: 3 h = 10,800 s ÷ 30M = 0.36 ms per row.
 - After: 9 h = 32,400 s ÷ 30M = 1.08 ms per row.
-- So HA adds about 0.72 ms per commit: one cross-zone round trip plus a remote flush.
+- So HA adds about 0.72 ms to each commit: one round trip between zones, plus one save on the other side.
 
-A serial loop multiplies latency. If the runner sits in a different zone from the primary, every statement also pays cross-zone network time.
+A loop that does one row after another multiplies every delay. If the import program runs in a different zone from the primary, every statement also pays network time between zones.
 
-How to prove it: sample `pg_stat_activity` for the import session. Most samples should show the `SyncRep` wait event, which means waiting for the synchronous standby to confirm. Then compare per-commit latency on a restored copy with and without HA.
+How to prove it: take samples of `pg_stat_activity` for the import session. Most samples should show the `SyncRep` wait event, which means waiting for the synchronous standby to confirm. Then compare the time per commit on a restored copy with and without HA.
 
 ```mermaid
 sequenceDiagram
@@ -2580,19 +2744,19 @@ sequenceDiagram
 
 **2. Production architectural fix**
 
-1. **Change the unit of work.** The PostgreSQL docs say COPY is almost always faster than INSERT, even batched INSERT, and that committing each row separately does a lot of work per row.
-   - Load the file with binary COPY into a staging table.
-   - Move rows into the target in set-based transactions of, say, 50,000 rows (illustrative). That is 600 commits instead of 30 million: under a second of HA waits instead of about six hours.
-2. **Make it restartable.** Upsert on the business key with ON CONFLICT. Record the last finished batch in a progress table, inside the same transaction as the batch. A failed run then resumes from the last committed batch.
-3. **Staging type.** UNLOGGED is faster but isn't replicated and is emptied after a crash, so it is empty after a failover. Use it only if the job reloads on restart.
-4. **Run a few workers in parallel** by key range; concurrent commits overlap their round trips. Watch IOPS and WAL rate.
-5. **Put the runner in the primary's zone.** After an unplanned failover, use a planned failover to bring the primary back to its preferred zone (a Learn tip).
+1. **Change how much work one commit does.** The PostgreSQL docs say COPY is almost always faster than INSERT, even batched INSERT. They also say that committing each row alone does a lot of work for each row.
+   - Load the file with binary COPY into a staging (temporary holding) table.
+   - Move the rows into the target in transactions that handle sets of, say, 50,000 rows (illustrative). That is 600 commits, not 30 million: under a second of HA waiting, not about six hours.
+2. **Make it safe to restart.** Use insert-or-update (upsert) on the business key with ON CONFLICT. Record the last finished batch in a progress table, in the same transaction as the batch. Then a failed run continues from the last committed batch.
+3. **Staging table type.** UNLOGGED is faster, but it is not replicated and is emptied after a crash. So it is empty after a failover. Use it only if the job loads it again on restart.
+4. **Run a few workers at the same time**, each on its own key range. Their commit round trips then overlap. Watch IOPS and the WAL rate.
+5. **Run the import program in the primary's zone.** After an unplanned failover, use a planned failover to move the primary back to its preferred zone (a Learn tip).
 6. **What not to do.**
-   - Don't turn off HA.
-   - Don't plan around relaxing `synchronous_commit`. Learn lists it as read-only on flexible server, with `on` as the only allowed value. Even where a session could relax it, the imported rows would lose the zero-data-loss promise.
-7. **Guardrails.**
-   - Learn says the standby typically recovers WAL at 40 MB/s, up to 200 MB/s on larger sizes. A WAL burst above that lengthens any failover that happens during the import, so throttle workers below it.
-   - Alert on import duration and on HA status leaving Healthy.
+   - Do not turn HA off.
+   - Do not plan to relax `synchronous_commit`. Learn lists it as read-only on flexible server, and `on` is the only allowed value. Even if a session could relax it, the imported rows would lose the promise of no data loss.
+7. **Safety checks.**
+   - Learn says the standby usually replays WAL at 40 MB/s, and up to 200 MB/s on larger sizes. A WAL burst above that makes any failover during the import take longer. So slow the workers to stay below it.
+   - Alert on the import duration, and when the HA status is no longer Healthy.
 
 ```csharp
 // BeginBinaryImport and Complete checked on npgsql.org; the rest is shape only.
@@ -2617,34 +2781,39 @@ using (var w = conn.BeginBinaryImport(
 
 **3. Key trade-offs**
 
-- **Batch size.** Larger batches mean fewer round trips, but a failure redoes more work and long transactions hold back vacuum.
-- **Staging.** It costs space and a second write, and buys speed, validation and clean restarts.
-- **Parallelism.** It cuts wall-clock time but raises the WAL rate, which can stretch failover and replica lag.
-- **Same-zone HA.** It would also cut latency, but it gives up zone protection. That is a business decision, not a performance fix.
+- **Batch size.** Larger batches mean fewer round trips. But a failure has more work to repeat, and long transactions hold back vacuum (clean-up).
+- **Staging.** It costs space and a second write. It gives speed, a chance to check the data and clean restarts.
+- **Parallel workers.** They shorten the total time but raise the WAL rate. That can make failover longer and increase replica lag.
+- **Same-zone HA.** It would also reduce the delay, but you lose protection against a zone failure. That is a business decision, not a performance fix.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not raise `commit_delay` to group the commits?
 >
-> **Quick answer:** `commit_delay` only waits when at least `commit_siblings` other transactions are active, so that several commits share one WAL flush. A single-threaded importer has no siblings, so there is nothing to group, and the delay adds latency elsewhere. Fix the unit of work instead.
+> **Quick answer:** `commit_delay` only waits when at least `commit_siblings` other transactions are active, so that several commits share one WAL save. An importer with one thread has no others, so there is nothing to group, and the delay only adds time elsewhere. Change how much each commit does instead.
 
 > 🔗 **Go deeper:** [The write-ahead log](#db-postgres-mvcc/h-the-write-ahead-log-write-the-diary-first) · [Backfilling in batches with throttling](#db-schema-migrations/h-backfilling-in-batches-with-throttling) · [Azure Database for PostgreSQL replication](#sd-replication-sharding/h-azure-database-for-postgresql)
 
 ### Q635. Application recovery after an HA failover
 
-> **Scenario.** In an unplanned HA failover, a motor insurer's standby is writable within about two minutes, but its quote API fails for eight. Logs show broken pooled connections, retries with no backoff and pods still resolving the old address. Walk me through what the application tier must do to recover as fast as the database.
+> **Scenario.** In an unplanned HA failover, a car insurer's standby accepts writes within about two minutes, but its price quote API fails for eight. Logs show broken pooled connections, retries with no wait and pods still using the old address. Explain what the app must do to recover as fast as the database.
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The database did its part. Learn quotes 60–120 seconds for a zone-redundant failover. It then updates the DNS record so the same hostname points at the promoted standby's IP. Three application-tier faults turn two minutes into eight.
+The database did its part. Learn quotes 60–120 seconds for a zone-redundant failover. It then updates the DNS record, so the same host name points at the IP address of the new primary (the old standby). Three faults in the application turn two minutes into eight.
 
-1. **Dead pooled connections.** Pooled sockets still point at the old IP. If that node vanished, no reset arrives, so they are half-open. Each is found dead only when a request uses it and hangs until Npgsql's Command Timeout (30 seconds by default). Npgsql's Keepalive is off by default, so idle connections are never probed.
-2. **DNS caching on the path.** A lookup can pass through a node-local cache, CoreDNS, custom forwarders or DNS Private Resolver, and the private DNS zone. .NET doesn't cache DNS itself, so any layer that caches beyond the record's TTL keeps handing out the old address.
-3. **Retries with no backoff.** Every pod retries at once, so the new primary opens into a herd of TLS and authentication handshakes. Timeouts cause more retries, and the herd keeps the API failing long after the database is ready.
+1. **Dead pooled connections.** Connections kept in the pool still point at the old IP. If that machine disappeared, no reset message arrives. So the connections are "half open" (they look alive but are not). Each one is found dead only when a request uses it. That request waits until Npgsql's Command Timeout (30 seconds by default). Npgsql's Keepalive is off by default, so idle connections are never tested.
+2. **DNS caching on the way.** A lookup can pass through a cache on the node, CoreDNS, your own forwarders or DNS Private Resolver, and the private DNS zone. .NET does not cache DNS itself. So any layer that caches longer than the record's TTL (time to live) keeps giving the old address.
+3. **Retries with no waiting.** Every pod retries at the same time. So the new primary starts and gets a flood of TLS and sign-in handshakes. Timeouts cause more retries, and the flood keeps the API failing long after the database is ready.
 
-How to prove it: a per-pod timeline of the first successful open after failover, `dig` from a pod for the IP and TTL served, Npgsql errors split into timeouts and refusals, and the server's connection metrics.
+How to prove it:
+
+- a timeline for each pod of the first successful connection after the failover;
+- `dig` from a pod, to see the IP and TTL that it gets;
+- Npgsql errors separated into timeouts and refusals;
+- the server's connection metrics.
 
 ```mermaid
 sequenceDiagram
@@ -2664,16 +2833,16 @@ sequenceDiagram
 
 **2. Production architectural fix**
 
-1. **Detect dead connections fast.** Set Npgsql `Keepalive` so idle connections are probed, a short connect `Timeout`, a `Command Timeout` matching the API's deadline, and a lower `Connection Lifetime` (3,600 seconds by default) so connections recycle.
-2. **Flush the pool, don't trickle.** On the first connection-level failure, call `NpgsqlDataSource.Clear()`. That is an `NpgsqlException` that isn't a `PostgresException`. Npgsql documents that Clear closes idle connections and flags busy ones to close when they return to the pool. Every new open then resolves DNS afresh.
+1. **Find dead connections quickly.** Set Npgsql `Keepalive`, so idle connections are tested. Set a short connect `Timeout`. Set a `Command Timeout` that matches the API's deadline. Lower `Connection Lifetime` (3,600 seconds by default), so connections are replaced.
+2. **Empty the pool at once, not bit by bit.** On the first failure at connection level, call `NpgsqlDataSource.Clear()`. That means an `NpgsqlException` that is not a `PostgresException`. Npgsql documents that Clear closes idle connections, and marks busy ones to close when they return to the pool. Every new connection then looks up DNS again.
 3. **Retry politely.**
-   - Exponential backoff with jitter inside a per-request deadline, plus a circuit breaker that returns 503 with Retry-After instead of queueing threads.
-   - Learn's reconnect guidance (wait 5 seconds, back off exponentially to 60) suits background workers; a quote API needs shorter, capped, jittered delays.
-   - With EF Core, `EnableRetryOnFailure` relies on `NpgsqlException.IsTransient`. Explicit transactions must run inside the execution strategy ([Q462](#sa-m10/h-q462-retrying-strategy-rejects-explicit-transactions)).
-   - For writes, use Learn's client-generated unique ID pattern, so a retried quote isn't stored twice ([Q215](#sa-m05/h-q215-idempotency-keys-for-a-timed-out-debit)).
-4. **Fix DNS end to end.** Connect by FQDN, never IP. Audit every caching layer so none caches beyond the record's TTL, and measure the TTL you are actually served.
-5. **Keep liveness probes off the database,** or a failover triggers mass restarts.
-6. **Drill it.** Use Learn's forced failover in staging and in production at a quiet time, measure downtime from the application's view as Learn advises, and wait 15–20 minutes between failovers. Target, say, recovery within 30 seconds of the database being writable (illustrative).
+   - Wait longer after each try (exponential backoff), add randomness, and stay inside a deadline for each request. Also use a circuit breaker (stops calls for a while) that returns 503 with Retry-After and does not queue threads.
+   - Learn's reconnect advice (wait 5 seconds, then wait longer each time, up to 60) suits background workers. A price quote API needs shorter waits, with a limit and randomness.
+   - With EF Core, `EnableRetryOnFailure` depends on `NpgsqlException.IsTransient`. Your own transactions must run inside the execution strategy ([Q462](#sa-m10/h-q462-retrying-strategy-rejects-explicit-transactions)).
+   - For writes, use Learn's pattern of a unique ID created by the client, so a retried quote is not saved twice ([Q215](#sa-m05/h-q215-idempotency-keys-for-a-timed-out-debit)).
+4. **Fix DNS from end to end.** Connect by the full server name (FQDN), never by IP. Check every caching layer, so that none caches longer than the record's TTL. Measure the TTL that you really get.
+5. **Keep liveness probes (the "is this pod alive?" checks) away from the database.** If not, a failover restarts all pods.
+6. **Practise it.** Use Learn's forced failover in staging, and in production at a quiet time. Measure downtime as the application sees it, as Learn advises. Wait 15–20 minutes between failovers. Set a target, for example recovery within 30 seconds after the database accepts writes (illustrative).
 
 ```csharp
 // Clear() and IsTransient checked on npgsql.org; builder properties and Polly v8 are shape only.
@@ -2702,41 +2871,48 @@ var pipeline = new ResiliencePipelineBuilder()
 
 **3. Key trade-offs**
 
-- **Short command timeouts** surface dead connections fast, but they can kill legitimately slow queries. Give reporting endpoints their own data source with its own timeout.
-- **Clearing the pool** costs a wave of handshakes; jitter spreads it. Keepalives add trivial idle traffic.
-- **Circuit breakers** fail fast but turn requests away. Pair them with a degraded mode, such as indicative quotes from cache, if the business accepts it.
+- **Short command timeouts** find dead connections quickly. But they can also stop real slow queries. Give report endpoints their own data source with its own timeout.
+- **Emptying the pool** causes many handshakes at once. Randomness spreads them out. Keepalives add very little traffic.
+- **Circuit breakers** fail fast but reject requests. Combine them with a reduced mode, such as approximate quotes from a cache, if the business accepts it.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** You use the built-in PgBouncer on port 6432. Doesn't it hide the failover from the application?
+> **Follow-up:** You use the built-in PgBouncer on port 6432. Does it not hide the failover from the application?
 >
-> **Quick answer:** No. Learn says PgBouncer runs on the server's VM and restarts on the promoted standby, so the hostname and port stay the same. But every client connection drops and must be re-established. The same rules apply: fast detection, a pool flush and jittered reconnects, because a reconnect herd can hit PgBouncer just as hard.
+> **Quick answer:** No. Learn says PgBouncer runs on the server's virtual machine and restarts on the new primary, so the host name and port stay the same. But every client connection drops and must be made again. The same rules apply: detect fast, empty the pool and reconnect with random waits, because a flood of reconnects can hit PgBouncer just as hard.
 
 > 🔗 **Go deeper:** [Retries done right](#services-resilience/h-retries-done-right) · [Static HttpClient pinned to a drained primary](#sa-m10/h-q466-static-httpclient-pinned-to-a-drained-primary) · [DNS TTL choices](#sd-networking/h-dns-ttl-choices)
 
 ### Q636. HA standby versus one replica for everything
 
-> **Scenario.** A fashion retailer's CFO asks why the company pays for an HA standby that serves no traffic, and proposes one read replica as both reporting copy and failover target, with a second region on the roadmap. Compare HA standby, in-region replica and cross-region replica on RPO, RTO, cost and operations, and recommend a design.
+> **Scenario.** A clothing shop's CFO asks why the company pays for an HA standby that serves no traffic. They propose one read replica for both reports and failover, with a second region planned. Compare HA standby, same-region replica and other-region replica on data loss (RPO), recovery time (RTO), cost and daily work, and advise a design.
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The three copies differ in how a commit completes, who triggers failover, and what they may do while they wait.
+The three kinds of copy are different in how a commit finishes, who starts the failover, and what you may do with them while they wait.
 
-- **HA standby.** Learn says the service "synchronously commits data to both the primary and standby". Zone-redundant HA fails over automatically, with zero data loss, in 60–120 seconds. You can't use the standby for reads. It has the same vCores, storage and network as the primary. The idle capacity is what buys RPO 0 with no human in the loop. Minor-version maintenance also patches the standby first, then fails over, which cuts planned downtime.
-- **Read replica.** It uses asynchronous physical replication through a replication slot. Learn puts lag at "a few seconds to minutes", and it can stretch to hours under heavy writes. Promotion "isn't automatic": a person must decide. A forced promotion loses whatever lag existed. Replicas support neither HA nor backups. Promoting one also turns off HA on the old primary.
-- **One replica for both jobs pulls two ways.** Reporting wants long queries. On a hot standby, those either get cancelled by replay conflicts or, with hot standby feedback on, hold back vacuum on the primary. Lag peaks just when month-end reporting is heaviest, which is exactly when your RPO is worst. And "promote to primary server" needs the replica to match the primary's tier and storage exactly, so it can't be sized down for BI anyway.
+- **HA standby.** Learn says the service "synchronously commits data to both the primary and standby". So a commit waits for both. Zone-redundant HA (high availability) fails over automatically, with no data loss, in 60–120 seconds. You cannot use the standby for reads. It has the same vCores, storage and network as the primary. You pay for idle capacity, and you get RPO 0 (no data lost) with no person involved. Minor version maintenance also updates the standby first and then fails over, which reduces planned downtime.
+- **Read replica.** It uses asynchronous physical replication (the primary does not wait) through a replication slot. Learn says lag is "a few seconds to minutes". It can grow to hours under heavy writes. Promotion (making it the primary) "isn't automatic": a person must decide. A forced promotion loses whatever had not arrived yet. Replicas support neither HA nor backups. Promoting one also turns off HA on the old primary.
+- **One replica for two jobs pulls in two directions.** Reports need long queries. On a hot standby, those queries either get cancelled by replay conflicts, or, with hot standby feedback on, hold back vacuum on the primary. Lag is highest when month-end reporting is heaviest, which is exactly when your RPO (possible data loss) is worst. Also, "promote to primary server" needs the replica to have exactly the same tier and storage as the primary. So you cannot make it smaller for reports.
 
-**How to prove it:** chart the Read Replica Lag metric across a full month, month-end included. Its maximum is the RPO you would really have. Then time a rehearsed promotion, decision time included, and compare it with a forced HA failover measured from the client.
+**How to prove it:** chart the Read Replica Lag metric over a full month, including month-end. Its highest value is the RPO you would really have. Then time a practice promotion, including the time to decide. Compare it with a forced HA failover, measured from the client.
 
 **2. Production architectural fix**
 
-1. **Write down targets per failure.** Zone or node failure: RPO 0, RTO about 2 minutes, automatic. Region failure: RPO equals replica lag, and RTO is the decision plus promotion. Learn quotes about 1–3 minutes for a planned promotion, before DNS and app reconnects. Get the business to sign these.
-2. **Keep zone-redundant HA on the primary.** Test it with a forced failover in a quiet window.
-3. **Move BI to its own in-region replica, sized for reporting.** It isn't a failover target, so it can be larger or smaller than the primary. BI connects to its hostname directly.
-4. **Add the DR replica when the second region arrives.** Match the primary's tier, storage and shared-memory parameters. Create the writer and read-only **virtual endpoints**, with the read-only one on the DR replica, because promotion needs it there. There is only one read-only endpoint, which is why BI must not use it. Promotion doesn't carry over built-in PgBouncer, Entra authentication or HA. Turn the first two on in advance, and put "enable HA" in the runbook.
-5. **Guardrails.** Alert on lag above the agreed RPO and on HA health status. Run a quarterly regional drill. [Q594](#sa-m12/h-q594-half-size-geo-secondary-throttles-the-primary) shows the Azure SQL version of the sizing trap.
+1. **Write down targets for each kind of failure.**
+   - Zone or server failure: RPO 0, RTO (time to recover) about 2 minutes, automatic.
+   - Region failure: RPO equals the replica lag. RTO is the time to decide plus the promotion. Learn quotes about 1–3 minutes for a planned promotion, before DNS and app reconnects.
+
+   Get the business to approve these.
+2. **Keep zone-redundant HA on the primary.** Test it with a forced failover at a quiet time.
+3. **Move reports (BI) to their own replica in the same region, sized for reporting.** It is not a failover target, so it can be larger or smaller than the primary. The report tools connect to its host name directly.
+4. **Add the disaster recovery (DR) replica when the second region arrives.**
+   - Give it the same tier, storage and shared memory settings as the primary.
+   - Create the writer and read-only **virtual endpoints** (fixed names that follow the roles). Put the read-only one on the DR replica, because promotion needs it there. There is only one read-only endpoint, so the report tools must not use it.
+   - Promotion does not carry over the built-in PgBouncer, Entra authentication or HA. Turn the first two on in advance. Put "enable HA" in the runbook.
+5. **Safety checks.** Alert when lag is above the agreed RPO, and on HA health status. Practise a region failover every quarter. [Q594](#sa-m12/h-q594-half-size-geo-secondary-throttles-the-primary) shows the Azure SQL version of the sizing trap.
 
 ```mermaid
 flowchart LR
@@ -2759,47 +2935,55 @@ FROM pg_stat_replication;
 
 | Copy | RPO / RTO | Capacity cost | Operations |
 |---|---|---|---|
-| HA standby | 0 / about 1–2 min, automatic | A second server, same size | Little: self-healing, test yearly |
-| Reporting replica | Not a DR copy | One server, sized for BI | Query cancels, vacuum interplay |
-| Cross-region replica | Lag / decision plus promotion | A full-size server plus cross-region transfer | Runbook, drills, re-enable HA |
+| HA standby | 0 / about 1–2 min, automatic | A second server, same size | Little: repairs itself, test once a year |
+| Report replica | Not a DR copy | One server, sized for reports | Cancelled queries, effects on vacuum |
+| Replica in another region | Lag / decision plus promotion | A full-size server plus data transfer between regions | Runbook, practice runs, turn HA on again |
 
-If a regional outage of a few hours is acceptable, geo-redundant backup with geo-restore is the cheaper DR rung. It gives a longer RTO, and no server sits waiting.
+If an outage of a region for a few hours is acceptable, geo-redundant backup with geo-restore is the cheaper DR step. It takes longer to recover, but no server sits waiting.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Promotion takes 1–3 minutes. Why not drop HA and rely on the DR replica?
+> **Follow-up:** Promotion takes 1–3 minutes. Why not remove HA and depend on the DR replica?
 >
-> **Quick answer:** The 1–3 minutes starts only after a human decides, and at 03:00 that decision takes far longer. Asynchronous replication also loses the lag on a forced promotion, so RPO is never 0. You would trade an automatic, lossless zone failover for a manual, lossy regional one, and every routine node failure would become a DR event.
+> **Quick answer:** The 1–3 minutes starts only after a person decides, and at 03:00 that decision takes much longer. Asynchronous replication also loses the lag in a forced promotion, so RPO is never 0. You would swap an automatic zone failover with no data loss for a manual region failover with data loss, and every normal server failure would become a disaster event.
 
 > 🔗 **Go deeper:** [RPO and RTO](#sd-multi-region/h-rpo-and-rto-the-two-numbers-that-design-everything) · [Read replicas](#db-postgres-scale/h-read-replicas-take-the-reading-elsewhere)
 
 ### Q637. Weekly reindex, lagging geo-replica, permanent storage growth
 
-> **Scenario.** A wealth manager rebuilds large indexes every Sunday, and its cross-region read replica falls six hours behind. Those nights primary storage autogrows by 800 GB, and finance asks why the bill stays high after the lag clears. What links replica lag to primary storage, and how do you change both the maintenance and the replica design?
+> **Scenario.** A wealth manager rebuilds large indexes every Sunday, and its replica in another region falls six hours behind. Those nights, main storage grows by itself by 800 GB, and finance asks why the bill stays high after the lag clears. What links replica lag to main storage? How do you change both maintenance and replica design?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Four mechanisms are chained together.
+Four steps are linked in a chain.
 
-1. **A rebuild is a WAL firehose.** REINDEX writes the whole new index into WAL. REINDEX CONCURRENTLY also keeps the old and new copies on disk until it swaps them. Rebuilding several large indexes in one night produces as much WAL as a week of trading.
-2. **The slot pins that WAL.** Flexible server replicas use replication slots. Learn says WAL files "are only deleted once received at the replica". The cross-region link and the replica's single replay process can't keep up, so lag climbs to six hours and the primary keeps every segment in the meantime.
-3. **Storage grows and never shrinks.** The disk grows by the next Premium SSD size, which Learn says is "always double in both size and cost". Learn is equally clear that storage scales "only up, not down". The replica must have storage at least equal to the primary's, and autogrow must be on for the replicas too. So the replica's disk grows as well, and the bill doubles twice.
-4. **No cap is available.** On flexible server, `max_slot_wal_keep_size` is read-only at -1. If storage nears the 95% read-only threshold, the service itself may drop the slot and fall back to file-based log shipping.
+1. **A rebuild writes a very large amount of WAL** (change log). REINDEX writes the whole new index into WAL. REINDEX CONCURRENTLY also keeps the old and new copies on disk until it swaps them. Rebuilding several large indexes in one night makes as much WAL as a week of business.
+2. **The slot holds that WAL.** Flexible server replicas use replication slots. Learn says WAL files "are only deleted once received at the replica". The link between regions and the replica's single replay process cannot keep up. So lag rises to six hours, and the primary (main server) keeps every WAL file during that time.
+3. **Storage grows and never shrinks.** The disk grows to the next Premium SSD size. Learn says that is "always double in both size and cost". Learn is also clear that storage can change "only up, not down". The replica must have at least as much storage as the primary, and autogrow must be on for replicas too. So the replica's disk grows as well, and the bill doubles twice.
+4. **No limit can be set.** On flexible server, `max_slot_wal_keep_size` is read-only at -1. If storage gets close to the 95% read-only limit, the service itself may drop the slot and go back to shipping log files.
 
-When the lag clears, the WAL is recycled but the disk stays: finance pays for the peak.
+When the lag clears, the WAL is reused but the disk size stays. So finance pays for the peak.
 
-**How to prove it:** overlay Transaction Log Storage Used and Max Physical Replication Lag for Sunday night, and measure WAL per rebuild with LSN differences. Check the Activity Log for who or what scaled storage: Learn says autogrow isn't triggered under high WAL usage, so it may have been a manual scale.
+**How to prove it:**
+
+- Put the Transaction Log Storage Used and Max Physical Replication Lag charts for Sunday night on top of each other.
+- Measure the WAL for each rebuild using the difference between LSNs (positions in the WAL).
+- Check the Activity Log to see who or what made the storage bigger. Learn says autogrow does not start during high WAL use, so it may have been a manual change.
 
 **2. Production architectural fix**
 
-1. **Rebuild only what is bloated.** Measure leaf density with `pgstatindex` (pgstattuple), and confirm the extension is on your allow list. Rebuild only indexes below an agreed threshold. B-tree deduplication in 13 and later makes many "weekly" rebuilds pointless.
-2. **Spread and gate the work.** Rebuild one index per night with REINDEX INDEX CONCURRENTLY. Before the next one starts, a job checks that replica lag and retained WAL are under budget.
-3. **Size storage on purpose.** Peak retained WAL is roughly WAL per hour multiplied by the worst lag hours. Provision for that once, rather than letting autogrow double the disk at 02:00.
-4. **Fix the replica itself.** Give it IOPS headroom: replay is one process, so latency matters. Premium SSD v2 lets you tune IOPS separately, but moving to it means a point-in-time restore or a replica promotion, not an online switch. If the RPO allows hours, geo-redundant backup is cheaper than a replica that is six hours behind. Learn's own fix for sustained heavy writes, dropping and recreating the replica, leaves a DR gap while the geo base backup copies.
-5. **Get the money back, if it's worth it.** A smaller disk means a new, right-sized server loaded by logical replication, followed by a cutover. Price that cutover against the storage you would save. Check the current docs on what size a restore lets you choose.
-6. **Guardrails.** Alert on storage above 80% and lag above 5 minutes, Learn's own examples. Add a FinOps alert on storage-scale events in the Activity Log.
+1. **Rebuild only the bloated indexes** (the ones with much wasted space). Measure how full the leaf pages are with `pgstatindex` (pgstattuple), and check that the extension is on your allow list. Rebuild only indexes below an agreed limit. B-tree deduplication (storing repeated keys once) in version 13 and later makes many "weekly" rebuilds useless.
+2. **Spread the work and add a check.** Rebuild one index per night with REINDEX INDEX CONCURRENTLY. Before the next one starts, a job checks that replica lag and kept WAL are within their limits.
+3. **Choose the storage size on purpose.** The highest amount of kept WAL is about WAL per hour times the worst number of lag hours. Buy that space once. Do not let autogrow double the disk at 02:00.
+4. **Fix the replica itself.**
+   - Give it spare IOPS (disk operations per second). Replay uses one process, so disk delay matters.
+   - Premium SSD v2 lets you tune IOPS separately. But moving to it needs a point-in-time restore or a replica promotion, not an online switch.
+   - If the business accepts hours of data loss (RPO), a geo-redundant backup is cheaper than a replica that is six hours behind.
+   - Learn's own fix for long heavy writes is to drop and create the replica again. That leaves no disaster recovery (DR) while the geo base backup copies.
+5. **Get the money back, if it is worth it.** A smaller disk means a new server of the right size, filled by logical replication, and then a switch over. Compare the cost of that switch with the storage you would save. Check the current docs for which size a restore lets you choose.
+6. **Safety checks.** Alert on storage above 80% and lag above 5 minutes. These are Learn's own examples. Add a cost (FinOps) alert on storage scaling events in the Activity Log.
 
 ```sql
 -- Shape only — check the current docs.
@@ -2816,60 +3000,63 @@ REINDEX INDEX CONCURRENTLY app.ix_trades_account_date;  -- one per night, gated 
 
 **3. Key trade-offs**
 
-- **Targeted rebuilds** keep a little bloat for far less WAL, IOPS and lag, and need a measurement job.
-- **Pre-sized storage** costs more on quiet weeks, but it is a decision, not a surprise.
-- **A replica rebuilt after maintenance** clears lag fast, at the cost of a DR gap of hours.
-- **A geo-backup instead of a replica** is cheaper and has no slot, but RPO and RTO rise to hours.
-- **Migrating to shrink** saves storage forever, at the cost of one cutover. It's worth it only when the waste is large and long-lived. Compare [Q576](#sa-m12/h-q576-nightly-rebuild-everything-job-on-business-critical) for the same habit on Azure SQL.
+- **Rebuilding only some indexes** keeps a little bloat, for much less WAL, IOPS and lag. It needs a measurement job.
+- **Storage bought in advance** costs more in quiet weeks. But it is a decision, not a surprise.
+- **A replica created again after maintenance** clears lag fast, but leaves hours with no DR.
+- **A geo backup instead of a replica** is cheaper and has no slot. But RPO and RTO (data lost and recovery time) rise to hours.
+- **Moving to a new server to shrink** saves storage for ever, for the cost of one switch. It is worth it only when the waste is large and will last. See [Q576](#sa-m12/h-q576-nightly-rebuild-everything-job-on-business-critical) for the same habit on Azure SQL.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Why not cap slot retention so the primary stops hoarding WAL?
+> **Follow-up:** Why not limit how much WAL the slot keeps, so the primary stops storing so much?
 >
-> **Quick answer:** On flexible server `max_slot_wal_keep_size` is read-only. Even where you can set it, a slot invalidated by the cap forces a full replica rebuild, which takes hours for a geo base backup. You would swap a storage bill for a DR gap. Cut the WAL at the source and gate maintenance on lag instead.
+> **Quick answer:** On flexible server `max_slot_wal_keep_size` is read-only. Even where you can set it, a slot cancelled by the limit means a full rebuild of the replica, which takes hours for a geo base backup. You would swap a storage bill for a time with no DR, so reduce the WAL at the source and make maintenance wait when lag is high.
 
 > 🔗 **Go deeper:** [The write-ahead log](#db-postgres-mvcc/h-the-write-ahead-log-write-the-diary-first) · [Bloat and how to measure it](#db-postgres-mvcc/h-bloat-what-it-is-and-how-to-measure-it)
 
 ### Q638. Five-minute write spikes at the IOPS ceiling
 
-> **Scenario.** A sports-streaming app's live-score backend shows write latency jumping from 3 ms to 300 ms every five minutes while CPU stays at 40%. Storage metrics show IOPS pinned at the provisioned ceiling during each spike. What is the database doing on that cycle, and do you tune it, buy more IOPS, or both?
+> **Scenario.** A sports app's live score backend sees write time jump from 3 ms to 300 ms every five minutes while CPU stays at 40%. Storage figures show disk operations (IOPS) stuck at the paid limit during each jump. What does the database do on that cycle? Do you tune it, buy more IOPS or both?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The database is **checkpointing**. Two effects land on the disk together.
+The database is **checkpointing** (saving all changed data to disk). Two effects hit the disk together.
 
-1. **Dirty-page flush.** The checkpointer writes every buffer changed since the last checkpoint. `checkpoint_completion_target` spreads that work across the interval, but an fsync still comes at the end.
-2. **Full-page writes.** PostgreSQL docs: "the first modification of a data page after each checkpoint results in logging the entire page content". Live scores hammer the same hot pages. Each checkpoint therefore starts a burst of 8 KB page images in WAL. Commit flushes queue behind that burst, which is how 3 ms becomes 300 ms. CPU sits at 40% because the work is I/O, not compute.
+1. **Writing the changed pages.** The checkpointer process writes every buffer (memory page) changed since the last checkpoint. `checkpoint_completion_target` spreads that work over the time between checkpoints. But a final forced save (fsync) still comes at the end.
+2. **Full-page writes.** The PostgreSQL docs say "the first modification of a data page after each checkpoint results in logging the entire page content". Live scores change the same busy pages again and again. So each checkpoint starts a burst of 8 KB page copies in WAL (change log). Commit saves wait behind that burst. That is how 3 ms becomes 300 ms. CPU stays at 40% because the work is waiting on the disk, not calculating.
 
-**Why exactly five minutes is a clue.** Azure's default `checkpoint_timeout` is **600 s**, not the community's 300 s. A five-minute cycle therefore means one of two things. Someone set 300 s, often carried over from on-premises. Or checkpoints are being *requested* because `max_wal_size` fills every five minutes. Learn notes that the default `max_wal_size` is calculated at provisioning and isn't updated when the disk grows.
+**Why the exact five minutes is a clue.** Azure's default `checkpoint_timeout` is **600 s**, not the community default of 300 s. So a five-minute cycle means one of two things:
+
+- Someone set 300 s, often copied from an on-premises server.
+- Or checkpoints are *requested* because `max_wal_size` fills up every five minutes. Learn notes that the default `max_wal_size` is calculated when the server is created, and is not updated when the disk grows.
 
 **How to prove it:**
 
-- In `pg_stat_checkpointer` (PostgreSQL 17 and later; `pg_stat_bgwriter` before that), compare `num_timed` with `num_requested`.
+- In `pg_stat_checkpointer` (PostgreSQL 17 and later, `pg_stat_bgwriter` before that), compare `num_timed` (started by time) with `num_requested` (started by need).
 - Look in the server log for "checkpoints are occurring too frequently".
-- Measure WAL per interval from LSN differences.
-- Check which ceiling you are hitting. Learn says the compute size sets the maximum IOPS, so the VM limit may bite before the disk does.
+- Measure WAL per period using LSN (WAL position) differences.
+- Check which limit you are hitting. Learn says the compute size sets the maximum IOPS (disk operations per second). So the machine's limit may apply before the disk's limit.
 
 **2. Production architectural fix**
 
-Do both, in this order: tuning removes the self-inflicted part, then you buy IOPS for what's left.
+Do both, in this order. Tuning removes the part you caused yourself. Then you buy IOPS for what is left.
 
-1. **Make checkpoints timed and less frequent.**
-   - If most are requested, raise `max_wal_size` using Learn's LSN-difference method until at least 90% are timed.
+1. **Make checkpoints start by time, and less often.**
+   - If most are requested, raise `max_wal_size`. Use Learn's LSN difference method, until at least 90% are started by time.
    - If the timeout is 300 s, raise it to 900 s (an illustrative value).
    - Keep `checkpoint_completion_target` at 0.9, the Azure default.
-   - All three parameters are dynamic, so no restart is needed.
-2. **Re-measure for a full match day.** Fewer checkpoints mean fewer full-page images. Hot pages also get written once per interval rather than repeatedly. Expect the spike to shrink, not just move.
-3. **Then buy IOPS if headroom is still thin.**
-   - On Premium SSD, IOPS scaling lets you provision IOPS above the complimentary level and change them later, within the compute size's limits.
-   - Premium SSD v2 gives 12,000 IOPS free at 400 GiB or more, up to 80,000. You can adjust IOPS up to four times in 24 hours.
-   - Moving to v2 means a point-in-time restore or a replica promotion, not an online switch.
-4. **Guardrails.**
+   - All three settings can change without a restart.
+2. **Measure again for a full match day.** Fewer checkpoints mean fewer full-page copies. Busy pages are also written once per period, not again and again. Expect the spike to get smaller, not only to move.
+3. **Then buy IOPS if there is still little spare.**
+   - On Premium SSD, IOPS scaling lets you set IOPS above the free level and change it later, within the limits of the compute size.
+   - Premium SSD v2 gives 12,000 IOPS free at 400 GiB or more, up to 80,000. You can change IOPS up to four times in 24 hours.
+   - Moving to v2 needs a point-in-time restore or a replica promotion, not an online switch.
+4. **Safety checks.**
    - Turn on checkpoint logging.
-   - Alert on sustained IO percentage.
-   - Re-size `max_wal_size` whenever storage is resized.
+   - Alert on a long high IO percentage.
+   - Set `max_wal_size` again each time you change the storage size.
 
 ```sql
 -- PostgreSQL 17+: are checkpoints timed or forced by WAL volume?
@@ -2894,61 +3081,61 @@ az postgres flexible-server parameter set -g rg-scores -s pg-live-scores \
 
 **3. Key trade-offs**
 
-| Lever | Gain | Cost |
+| Change | Gain | Cost |
 |---|---|---|
-| Longer `checkpoint_timeout` | Fewer page images and flushes | Longer crash recovery (Learn warns about this); more WAL kept on disk |
-| Bigger `max_wal_size` | Timed, evenly paced checkpoints | Disk space for WAL between checkpoints |
-| Extra IOPS on Premium SSD | Quick and reversible | Recurring cost; capped by the compute size |
-| Premium SSD v2 | Independent, high IOPS | A migration; at most four adjustments a day |
+| Longer `checkpoint_timeout` | Fewer page copies and saves | Longer recovery after a crash (Learn warns about this). More WAL kept on disk |
+| Bigger `max_wal_size` | Checkpoints start by time and are spread evenly | Disk space for WAL between checkpoints |
+| Extra IOPS on Premium SSD | Quick, and you can undo it | A cost every month. Limited by the compute size |
+| Premium SSD v2 | High IOPS, set separately from size | A migration. At most four changes a day |
 
-Buying IOPS alone just pays for a cycle you created yourself. Tuning alone fails if the steady-state write rate already exceeds the disk.
+If you only buy IOPS, you pay for a cycle that you created yourself. If you only tune, it fails when the normal write rate is already more than the disk can do.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** After tuning, checkpoints come every 15 minutes, but the last minute of each still shows a smaller spike. What is it?
 >
-> **Quick answer:** That's the fsync at the end of the checkpoint. Pages written earlier sat in the OS cache and are now forced to disk. `checkpoint_flush_after` would smooth this, but it's read-only on flexible server. If the spike still reaches the ceiling, your sustained write rate needs more IOPS, which is the honest reason to buy them.
+> **Quick answer:** That is the forced save (fsync) at the end of the checkpoint, when pages written earlier and still in the operating system cache are pushed to disk. `checkpoint_flush_after` would make this smoother, but it is read-only on flexible server. If the spike still reaches the limit, your normal write rate needs more IOPS, and that is a good reason to buy them.
 
 > 🔗 **Go deeper:** [The write-ahead log](#db-postgres-mvcc/h-the-write-ahead-log-write-the-diary-first) · [Server parameters on flexible server](#db-postgres-mvcc/h-6-server-parameters-on-flexible-server)
 
 ### Q639. PostgreSQL 13 to 18 in 30 minutes
 
-> **Scenario.** A remittance provider runs a 4 TB, 24x7 database on PostgreSQL 13, now in paid Extended Support, and must reach 18 with at most 30 minutes of downtime. Compare an in-place major-version upgrade with a logical-replication blue-green cutover, including what happens to read replicas, CDC slots, extensions and planner statistics.
+> **Scenario.** A money transfer company runs a 4 TB, 24x7 database on PostgreSQL 13, now in paid Extended Support. It must reach 18 with at most 30 minutes of downtime. Compare an upgrade in place with a blue-green switch using logical replication. Include replicas, CDC slots, extensions and planner statistics.
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The premise checks out: Learn says servers on 13 were enrolled in Extended Support automatically on 1 August 2026, with billing from 1 September 2026. The trap is the 30-minute budget, because what happens around the switch matters as much as the downtime.
+The facts in the question are correct. Learn says servers on 13 were moved into Extended Support (paid support after the normal end) automatically on 1 August 2026, with billing from 1 September 2026. The hard part is the 30-minute limit, because the work around the switch matters as much as the downtime.
 
-- **In place.** This uses `pg_upgrade`. It can go from 13 straight to 18, because Learn says you can skip versions. Its downtime is set by catalogue size (objects, large objects, extensions) and by long transactions at shutdown, not mainly by the 4 TB. Learn gives no figure.
-- **Blue-green.** You build a new 18 server and copy the data over with native logical replication. The cutover takes minutes, but the copy runs for days and has its own restrictions.
+- **In place.** This uses `pg_upgrade`. It can go from 13 straight to 18, because Learn says you can skip versions. Its downtime depends mainly on the size of the catalogue (objects, large objects, extensions) and on long transactions at shutdown, not mainly on the 4 TB. Learn gives no figure.
+- **Blue-green.** You build a new version 18 server (green) next to the old one (blue). You copy the data with native logical replication. The switch takes minutes, but the copy runs for days and has its own limits.
 
-**How to prove it:** run Upgrade Validation Checks, which don't cause downtime. Then upgrade a point-in-time-restored clone and time it, end to end.
+**How to prove it:** run Upgrade Validation Checks, which cause no downtime. Then upgrade a copy made by point-in-time restore, and time it from start to end.
 
 **2. Production architectural fix**
 
 | Concern | In-place upgrade | Logical blue-green |
 |---|---|---|
-| Downtime | Shutdown, implicit backup, pg_upgrade, restart: rehearse it | Freeze writes, drain lag, sync sequences, repoint: minutes |
-| Read replicas | Must be deleted first, cross-region ones too. A geo base backup of 4 TB then takes hours, leaving a DR gap | Build them on green before cutover |
-| HA | Turned off during the upgrade, re-enabled after (needs capacity) | Enabled on green in advance |
-| CDC slots | Validation flags them. pg_upgrade copies slots only from 17 onwards, so the connector restarts on a new slot | New slot on green at the freeze point |
-| Extensions | Drop pg_repack, hypopg, pg_partman. orafce is blocked from source 13. pg_failover_slots is blocked for target 18, so use native slot sync | Install target versions ahead of time |
-| Statistics | Learn says run ANALYZE after. Postgres 18's pg_upgrade carries most statistics but not CREATE STATISTICS objects: check Azure's behaviour | ANALYZE green before cutover |
-| Rollback | None after success. PITR to a new server loses later writes | Reverse replication from 18 to 13 |
-| Blockers | Few | Every table needs a primary key or replica identity. DDL, sequences and large objects aren't replicated |
+| Downtime | Shutdown, automatic backup, pg_upgrade, restart. Practise it | Stop writes, wait for lag to reach zero, sync sequences, point the apps to green: minutes |
+| Read replicas | Must be deleted first, also those in other regions. A geo base backup of 4 TB then takes hours, with no disaster recovery during that time | Build them on green before the switch |
+| HA | Turned off during the upgrade, turned on again after (needs capacity) | Turned on for green in advance |
+| CDC slots | The validation check reports them. pg_upgrade copies slots only from version 17 onwards, so the connector starts again on a new slot | A new slot on green at the moment writes stop |
+| Extensions | Drop pg_repack, hypopg, pg_partman. orafce is blocked from source 13. pg_failover_slots is blocked for target 18, so use the built-in slot sync | Install the target versions in advance |
+| Statistics | Learn says run ANALYZE after. Postgres 18's pg_upgrade keeps most statistics but not CREATE STATISTICS objects. Check what Azure does | ANALYZE green before the switch |
+| Way back | None after success. Point-in-time restore to a new server loses later writes | Reverse replication from 18 to 13 |
+| Blockers | Few | Every table needs a primary key or replica identity. Schema changes, sequences and large objects are not copied |
 
-**The blue-green runbook:**
+**The blue-green runbook (steps):**
 
-1. Set `wal_level=logical` on blue; it needs a restart, so book a short window.
-2. Load the schema-only dump onto green, which can use Premium SSD v2 (v2 doesn't support 13).
-3. Publish all tables and subscribe. The 4 TB copy runs for hours or days while the slot holds WAL: budget storage.
-4. Freeze DDL until cutover.
-5. Build HA and replicas on green, then ANALYZE.
-6. At cutover: block writes, wait for lag to reach 0, run `setval` for every sequence, and let Debezium drain to the freeze LSN.
-7. Repoint apps and start the connector on green without a fresh snapshot. Check its snapshot modes.
-8. Start reverse replication, and keep blue for a week.
+1. Set `wal_level=logical` on blue. It needs a restart, so book a short window.
+2. Load a schema-only dump into green. Green can use Premium SSD v2 (v2 does not support version 13).
+3. Publish all tables and subscribe. The 4 TB copy runs for hours or days while the slot holds WAL (change log). So plan the storage.
+4. Stop all schema changes until the switch.
+5. Build HA and replicas on green, then run ANALYZE.
+6. At the switch: block writes, wait for lag to reach 0, run `setval` for every sequence (number generator), and let Debezium read up to the last LSN (WAL position).
+7. Point the apps to green. Start the connector on green without a new full copy. Check its snapshot modes.
+8. Start reverse replication, and keep blue for one week.
 
 ```mermaid
 flowchart LR
@@ -2970,74 +3157,74 @@ WHERE c.relkind = 'r' AND c.relreplident = 'd'
                   WHERE i.indrelid = c.oid AND i.indisprimary);
 ```
 
-**Recommendation:** use blue-green for a 24x7 payments system, and rehearse it twice. Choose in place only if the rehearsed clone finishes well inside 30 minutes and you accept the gap while the replicas and CDC rebuild.
+**Recommendation:** use blue-green for a 24x7 payments system, and practise it twice. Choose in place only if the practice copy finishes well inside 30 minutes, and you accept the time without replicas and CDC (change data capture) while they are rebuilt.
 
 **3. Key trade-offs**
 
-- **In place** is simple and needs no second server. The downtime risk is real, and you lose DR coverage while the replicas rebuild.
-- **Blue-green** gives minutes of downtime, a rollback path and warm stats. It costs two servers for weeks, a DDL freeze, and primary-key and large-object work.
-- Every week on 13 still pays Extended Support: moving early beats moving perfectly.
+- **In place** is simple and needs no second server. But the downtime risk is real, and you have no disaster recovery while the replicas are rebuilt.
+- **Blue-green** gives minutes of downtime, a way back and statistics that are ready. It costs two servers for weeks, a stop on schema changes, and work on primary keys and large objects.
+- Every week on 13 still costs Extended Support. Moving early is better than moving perfectly.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Twelve tables have no primary key. Do you set REPLICA IDENTITY FULL?
 >
-> **Quick answer:** Only for small tables. With FULL, every update and delete logs the whole old row and is matched on the subscriber by scanning, so a large table falls behind. For the large ones, add a primary key first. Build the unique index CONCURRENTLY, then attach it as the key. Treat it as an expand step weeks before the copy starts.
+> **Quick answer:** Only for small tables. With FULL, every update and delete logs the whole old row, and the subscriber finds the row by scanning the table, so a large table falls behind. For large tables, add a primary key first: build the unique index CONCURRENTLY, then attach it as the key, weeks before the copy starts.
 
 > 🔗 **Go deeper:** [The cutover runbook](#db-cloud-migrations/h-step-6-the-cutover-runbook) · [Rollback with reverse replication](#db-cloud-migrations/h-step-7-instant-rollback-with-reverse-replication)
 
 ### Q640. PostgreSQL 14 end of life under PCI
 
-> **Scenario.** A UK pensions administrator has 30 PCI-scoped flexible servers on PostgreSQL 14. Community support ended in November 2026, but Azure still lists 14 as supported, so the product owner sees no need to upgrade this year. What do you tell the risk committee, and how do you build a version policy that survives the next end-of-life?
+> **Scenario.** A UK pension administrator has 30 flexible servers on PostgreSQL 14 that handle card data (PCI). Community support ended in November 2026, but Azure still lists 14 as supported, so the product owner sees no need to upgrade this year. What do you tell the risk committee? How do you set a version rule that works at the next end of life?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The product owner is treating "listed" as if it meant "patched". The dates are all published:
+The product owner thinks that "listed" means "patched" (still getting fixes). All the dates are published:
 
 | Date | Event | Source |
 |---|---|---|
-| 12 Nov 2026 | Final community release of 14. It is now end-of-life | postgresql.org |
+| 12 Nov 2026 | Last community release of 14. It has now reached end of life | postgresql.org |
 | 31 Jan 2027 | Azure standard support for 14 ends | Learn |
 | 1 Feb 2027 | Automatic, paid Extended Support starts. It runs to 11 Nov 2029 | Learn |
 
 What changes after these dates:
 
-- **Extended Support is narrow.** It covers security patches, critical bug fixes and technical support. It excludes general bug fixes and minor-version upgrades. Learn lists a billing grace month only for 11–13, so check whether 14 gets one.
-- **One Learn page goes further.** Its section on retired versions says that once the community retires a version, Azure "stops applying bug or security patches to the database engine". Azure still patches the host and OS.
-- **Other limits.** Azure may stop a server exposed to a critical vulnerability, uptime SLAs exclude engine-bug downtime, and no new extensions arrive.
+- **Extended Support covers little.** It covers security patches, critical bug fixes and technical support. It does not cover general bug fixes or minor version upgrades. Learn lists a free billing month only for versions 11–13, so check if 14 gets one.
+- **One Learn page says more.** Its section on retired versions says that once the community retires a version, Azure "stops applying bug or security patches to the database engine". Azure still patches the host and operating system.
+- **Other limits.** Azure may stop a server that is exposed to a critical vulnerability. Uptime SLAs do not cover downtime caused by engine bugs. No new extensions arrive.
 
-The two Learn pages pull in different directions for the window between the community's end-of-life and Extended Support. The committee needs Microsoft's written position on that window, not an assumption.
+The two Learn pages disagree about the time between the community end of life and Extended Support. The committee needs Microsoft's written answer about that time, not a guess.
 
-**The compliance angle.** PCI DSS v4.0.1 expects critical security patches installed promptly (requirement 6.3.3). It also expects an annual review of technologies that covers vendor end-of-life plans (requirement 12.3.4). Confirm the exact wording with your QSA. "The engine vendor no longer ships fixes" is a finding waiting to happen.
+**The compliance side.** PCI DSS v4.0.1 expects critical security patches to be installed quickly (requirement 6.3.3). It also expects a yearly review of technologies, including plans for vendor end of life (requirement 12.3.4). Confirm the exact wording with your QSA (PCI assessor). "The engine vendor no longer releases fixes" will probably become an audit finding.
 
-**How to prove the exposure:** list all 30 servers by version and owner with Resource Graph, then compare PostgreSQL security advisories since 12 November with what they run.
+**How to prove the risk:** list all 30 servers with version and owner using Resource Graph. Then compare the PostgreSQL security advisories since 12 November with what they run.
 
 **2. Production architectural fix**
 
-**What to tell the committee.** State it as a risk with dates:
+**What to tell the committee.** Present it as a risk with dates:
 
-- The community patch stream stopped on 12 November.
-- From 1 February 2027, any engine fixes come only through paid, security-only Extended Support.
-- Every server still on 14 then carries a recurring charge (see the pricing page; no figures here).
-- The recommendation: upgrade to 18, which has Azure standard support until 14 November 2030. Treat Extended Support as a dated, owned exception, not as the plan.
+- The community stopped releasing patches on 12 November.
+- From 1 February 2027, any engine fixes come only through paid Extended Support, which is security only.
+- Every server still on 14 then has a regular extra charge (see the pricing page. No figures here).
+- The recommendation: upgrade to 18, which has Azure standard support until 14 November 2030. Treat Extended Support as an exception with a date and an owner, not as the plan.
 
-**The upgrade programme for the 30:**
+**The upgrade programme for the 30 servers:**
 
 1. Run Upgrade Validation Checks on every server now. They cause no downtime.
-2. Clear the blockers. Extensions blocked for target 18 include azure_ai, azure_storage, pg_diskann and pgrouting. pg_repack, hypopg and pg_partman must be dropped and recreated.
-3. Upgrade in rings: dev, test, non-PCI production, then PCI.
-4. Use in-place upgrades (14 can go straight to 18) for most servers. Each one must first pass a timed rehearsal on a PITR clone.
-5. Use logical blue-green only where the downtime budget demands it. Replicas must be deleted and rebuilt either way.
+2. Remove the blockers. Extensions blocked for target 18 include azure_ai, azure_storage, pg_diskann and pgrouting. pg_repack, hypopg and pg_partman must be dropped and created again.
+3. Upgrade in stages: development, test, production without card data, then production with card data (PCI).
+4. Use in-place upgrades for most servers (14 can go straight to 18). Each one must first pass a timed practice run on a point-in-time restore copy.
+5. Use logical blue-green (a new server beside the old one) only where the downtime limit requires it. In both cases, replicas must be deleted and built again.
 
-**A policy that survives the next end-of-life:**
+**A rule that still works at the next end of life:**
 
-- **Allowed versions.** Production runs only on one of the two newest GA majors on Azure. Never run production on a preview; PostgreSQL 19 is in preview in limited regions.
-- **Clock.** Start 18 months before the community's final release; non-production done by 12 months, production by 6. An annual wave keeps every server within one major.
-- **Evidence.** A monthly Resource Graph report feeds the risk register and the 12.3.4 review.
-- **Upgrade-ready design rules.** Every table has a primary key, no large objects, extensions only from an approved list, and replica sizes kept in code.
-- **Exceptions.** Extended Support needs a named owner, an expiry date and committee sign-off.
+- **Allowed versions.** Production runs only on one of the two newest GA (fully released) major versions on Azure. Never run production on a preview. PostgreSQL 19 is in preview in a few regions.
+- **Time plan.** Start 18 months before the community's last release. Finish non-production by 12 months before, and production by 6 months before. A yearly round keeps every server within one major version.
+- **Proof.** A monthly Resource Graph report goes into the risk register and the 12.3.4 review.
+- **Design rules that make upgrades easy.** Every table has a primary key. No large objects. Extensions only from an approved list. Replica sizes are kept in code.
+- **Exceptions.** Extended Support needs a named owner, an end date and approval by the committee.
 
 ```kusto
 // Azure Resource Graph: shape only — check the current docs.
@@ -3051,16 +3238,16 @@ resources
 
 **3. Key trade-offs**
 
-- **Upgrade now.** Effort and downtime now; you keep engine fixes and pay no Extended Support.
-- **Ride Extended Support.** Time bought with a recurring charge for security-only coverage, and the same upgrade later with less runway.
-- **18 rather than 17.** A year more support; check your extensions on it first.
-- **An annual wave** costs a little every year instead of a large, risky effort every five.
+- **Upgrade now.** Work and downtime now. You keep engine fixes and pay no Extended Support.
+- **Stay on Extended Support.** You buy time with a regular charge for security fixes only, and do the same upgrade later with less time left.
+- **18 and not 17.** One more year of support. Check your extensions on it first.
+- **A yearly upgrade round** costs a little every year, not one large and risky job every five years.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Two servers depend on an extension that isn't yet supported on 18. What now?
+> **Follow-up:** Two servers depend on an extension that is not yet supported on 18. What now?
 >
-> **Quick answer:** Upgrade those two to the newest version the extension supports, 17 if it qualifies. That keeps them inside standard support, and you record a dated exception to reach 18. If no supported version works, they go into Extended Support with an owner and an expiry date, while the team replaces the extension.
+> **Quick answer:** Upgrade those two to the newest version the extension supports, 17 if it works there. That keeps them in standard support, and you record an exception with a date to reach 18. If no supported version works, they go into Extended Support with an owner and an end date, while the team replaces the extension.
 
 > 🔗 **Go deeper:** [Go/no-go criteria](#db-cloud-migrations/h-go-no-go-criteria) · [Patching](#az-ops-hybrid/h-patching)
 
@@ -3068,33 +3255,33 @@ resources
 
 ### Q641. Identity sequences left at 1 after cutover
 
-> **Scenario.** An online marketplace moved from PostgreSQL 14 to 18 by logical replication and cut over at 03:00. By 03:04, orders fail with duplicate-key errors on every table with an identity column, although row counts matched exactly. What did replication not carry, and what belongs in a logical-replication cutover runbook?
+> **Scenario.** An online marketplace moved from PostgreSQL 14 to 18 with logical replication and switched at 03:00. By 03:04, orders fail with duplicate key errors on every table with an identity column, though row counts matched exactly. What did replication not copy? What belongs in a switch checklist?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Logical replication copies **rows**, not **sequence state**. The PostgreSQL 18 docs say it plainly: sequence data is not replicated. The values in identity and serial columns arrive as part of each row, but the sequence itself still shows its start value on the subscriber. The docs add that before any switchover to the subscriber, you must move the sequences on yourself.
+Logical replication copies **rows**, not the **state of sequences** (number generators). The PostgreSQL 18 docs say it clearly: sequence data is not replicated. The values in identity and serial columns arrive as part of each row. But the sequence itself on the subscriber (the receiving server) still shows its start value. The docs add that before you switch to the subscriber, you must move the sequences forward yourself.
 
-So at 03:00 every identity sequence on the 18 server was still at 1. The first insert asked for `nextval()`, got 1, and hit the primary key. Row counts matched because the rows were all there. A row count cannot see a sequence.
+So at 03:00 every identity sequence on the version 18 server was still at 1. The first insert asked for `nextval()`, got 1, and clashed with the primary key. Row counts matched because all the rows were there. A row count cannot see a sequence.
 
 PostgreSQL 19 changes this. It was released on 19 November 2026 and is in preview on flexible server. Its release notes list logical replication of sequence values:
 
-- A publication can now publish `ALL SEQUENCES`.
-- `ALTER SUBSCRIPTION ... REFRESH SEQUENCES` brings the subscriber's values up to the publisher's.
+- A publication (the list of what to send) can now publish `ALL SEQUENCES`.
+- `ALTER SUBSCRIPTION ... REFRESH SEQUENCES` updates the subscriber's values to match the publisher's (the sending server).
 
-The 19 docs say the publisher must run 19 or later. They also say the sync runs only when you issue a command, so values drift again as the publisher moves on. A move from 14 to 18 can't use it at all. Even on 19, it would be a cutover step, not a background feature.
+The 19 docs say the publisher must run 19 or later. They also say the sync runs only when you run a command. So the values differ again as the publisher moves on. A move from 14 to 18 cannot use it at all. Even on 19, it would be a step in the switch, not a background feature.
 
 How to prove it:
 
 - The server logs show SQLSTATE 23505, "duplicate key value violates unique constraint".
-- On the target, `pg_sequences.last_value` is NULL or tiny, while `max(id)` in each table is in the millions.
+- On the target, `pg_sequences.last_value` is NULL or very small, while `max(id)` in each table is in the millions.
 
-The docs also list DDL, large objects and materialized views as not replicated.
+The docs also list schema changes (DDL), large objects and materialized views as not replicated.
 
 **2. Production architectural fix**
 
-1. **Unblock orders in minutes.** On 18, move every column-owned sequence past its table's maximum, with a margin. The statement generator below covers identity and serial columns, because `pg_get_serial_sequence` resolves both. Retry the 03:00–03:04 failures through the order API's idempotency keys.
+1. **Get orders working again in minutes.** On 18, move every sequence that belongs to a column past the table's highest value, with some extra margin. The script below creates the statements. It covers identity and serial columns, because `pg_get_serial_sequence` finds both. Send the failed requests from 03:00–03:04 again, using the order API's idempotency keys (keys that stop double processing).
 
 ```sql
 -- On the PostgreSQL 18 target. Shape only — check the current docs. Run with psql \gexec.
@@ -3110,68 +3297,76 @@ FROM (SELECT c.oid::regclass AS tbl, a.attname AS col,
 WHERE s.seq IS NOT NULL;
 ```
 
-2. **Check for reused IDs.** If a table had deleted rows at its tail, a post-cutover insert may have reused an ID that the source had already issued. It may still live in emails or downstream systems. Compare post-03:00 IDs with the source's `pg_sequences.last_value`, and reissue any collisions.
-3. **Catch free-standing sequences.** Sequences called by `nextval()` in code or defaults, but not owned by a column, escape the generator. Copy those from the source's `pg_sequences.last_value` plus a margin.
-4. **Write the runbook in this order.**
-   - **Weeks before:** freeze DDL, or apply each change to both sides, then diff the schemas. Move large objects to `bytea` or Blob Storage. List the materialized views to refresh, the roles and grants, and the tables without a replica identity (see [Q642](#sa-m13/h-q642-publication-for-all-tables-blocks-legacy-updates)).
-   - **Validation:** compare per-table checksums over key ranges, not just counts.
-   - **Cutover:** stop writes on 14. Wait until the subscriber's received LSN matches the source's current LSN. Then copy every sequence from the source plus a margin, run ANALYZE on the target and disable the subscription. Switch the connection strings, open writes, and smoke-test one insert on each identity table.
-   - **Rollback:** reverse replication from 18 to 14 needs its own sequence step before you fail back.
-5. **Guardrail.** A gate script fails the cutover if any sequence's `last_value` is below its column's `max()`. It runs in every rehearsal and blocks "open writes" in production.
+2. **Check for reused IDs.** Suppose a table had deleted its newest rows. Then an insert after the switch may reuse an ID that the source already gave out. That ID may still be in emails or other systems. Compare the IDs created after 03:00 with the source's `pg_sequences.last_value`, and give new IDs to any duplicates.
+3. **Find sequences that belong to no column.** Some sequences are called by `nextval()` in code or default values, but no column owns them. The script misses them. Copy those from the source's `pg_sequences.last_value` plus a margin.
+4. **Write the runbook (steps) in this order.**
+   - **Weeks before:**
+     - Stop schema changes, or apply each change to both sides, then compare the schemas.
+     - Move large objects to `bytea` or Blob Storage.
+     - List the materialized views to refresh, the roles and grants, and the tables without a replica identity (see [Q642](#sa-m13/h-q642-publication-for-all-tables-blocks-legacy-updates)).
+   - **Check the data:** compare checksums of each table over ranges of keys, not only row counts.
+   - **Switch:**
+     - Stop writes on version 14.
+     - Wait until the subscriber's received LSN (WAL position) equals the source's current LSN.
+     - Copy every sequence from the source, plus a margin.
+     - Run ANALYZE on the target and turn off the subscription.
+     - Change the connection strings, allow writes, and test one insert on each identity table.
+   - **Way back:** reverse replication from 18 to 14 needs its own sequence step before you go back.
+5. **Safety rule.** A check script fails the switch if any sequence's `last_value` is below its column's `max()`. It runs in every practice, and in production it blocks "allow writes".
 
 **3. Key trade-offs**
 
-- **Source value or target max:** the source's `last_value` covers IDs issued to rows that were later deleted, so prefer it. Then check it against the target's `max()`.
-- **Margin size:** a bigger margin is safer if writes were not fully stopped. It also leaves a visible jump in order numbers. On int columns, check the headroom first.
-- **Write freeze:** a freeze of a minute or two makes the copy exact. Cutting over without a freeze needs a large margin and a reconciliation step.
+- **Source value or target maximum:** the source's `last_value` also covers IDs given to rows that were later deleted, so prefer it. Then compare it with the target's `max()`.
+- **Margin size:** a bigger margin is safer if writes were not fully stopped. It also leaves a visible jump in order numbers. On int columns, check first how many numbers are left.
+- **Stopping writes:** a stop of one or two minutes makes the copy exact. Switching without a stop needs a large margin and a comparison step.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** In rehearsal, one table on the target already had a higher `max(id)` than the source's sequence. How?
+> **Follow-up:** In a practice run, one table on the target already had a higher `max(id)` than the source's sequence. How?
 >
-> **Quick answer:** Something wrote directly to the subscriber, such as a test job or an early app instance. That diverges the copy, and the apply worker stops on the first conflict it meets. Deny application roles write access to the target until cutover, and alert on subscription apply errors.
+> **Quick answer:** Something wrote directly to the subscriber, such as a test job or an early copy of the app. Then the copy is different from the source, and the apply process stops at the first conflict. Give application roles no write access to the target until the switch, and alert on errors when the subscription applies changes.
 
 > 🔗 **Go deeper:** [The cutover runbook](#db-cloud-migrations/h-step-6-the-cutover-runbook) · [Instant rollback with reverse replication](#db-cloud-migrations/h-step-7-instant-rollback-with-reverse-replication) · [Publications and slots](#de-oltp-ingestion/h-postgresql-logical-replication-wal-publications-and-slots)
 
 ### Q642. Publication for all tables blocks legacy updates
 
-> **Scenario.** A manufacturer's platform team creates a publication FOR ALL TABLES on its ERP database to feed a reporting copy. Minutes later the shop-floor application starts failing on updates and deletes to a dozen legacy tables, though no application code changed. What broke writes on the primary, and how do you roll out logical replication safely?
+> **Scenario.** A manufacturer's platform team creates a publication FOR ALL TABLES on its business database to feed a report copy. Minutes later, the factory app starts failing on updates and deletes to a dozen old tables, though no code changed. What broke writes on the main database, and how do you roll out logical replication safely?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-A publication is not a passive tap. It changes what every write to a published table must log.
+A publication (the list of tables to send) does more than listen. It changes what every write to a published table must log.
 
-- **What the publication covers.** `FOR ALL TABLES` takes in every table in the database, including ones created later. By default it publishes INSERT, UPDATE, DELETE and TRUNCATE.
-- **What UPDATE and DELETE need.** To publish them, a table needs a **replica identity**, so the subscriber can find the row. By default that is the primary key.
-- **What happens without one.** The PostgreSQL docs say a table with replica identity `NOTHING`, or `DEFAULT` with no primary key, cannot support UPDATE or DELETE in such a publication. Attempting one "will result in an error on the publisher".
-- **What the application sees.** The error reads "cannot update table ... because it does not have a replica identity and publishes updates", with a hint to set REPLICA IDENTITY. INSERTs still work, because they need no identity.
+- **What the publication covers.** `FOR ALL TABLES` includes every table in the database, also tables created later. By default it publishes INSERT, UPDATE, DELETE and TRUNCATE.
+- **What UPDATE and DELETE need.** To publish them, a table needs a **replica identity** (the column that identifies a row), so the subscriber can find the row. By default that is the primary key.
+- **What happens without one.** The PostgreSQL docs say that a table with replica identity `NOTHING`, or `DEFAULT` with no primary key, cannot support UPDATE or DELETE in such a publication. Trying one "will result in an error on the publisher".
+- **What the application sees.** The error says "cannot update table ... because it does not have a replica identity and publishes updates", with a hint to set REPLICA IDENTITY. INSERTs still work, because they need no identity.
 
-So the shop floor half-works: it can create work orders but can't amend or delete lines on the keyless legacy tables. One catalogue change rewrote the write contract for every session.
+So the factory floor half works. It can create work orders, but cannot change or delete lines in the old tables that have no key. One change to the database settings changed the write rules for every session.
 
 How to prove it:
 
-- The server logs (PGSQLServerLogs) show that error text from the moment the publication was created.
-- The inventory query below lists the same dozen tables.
+- The server logs (PGSQLServerLogs) show that error message from the moment the publication was created.
+- The query below lists the same dozen tables.
 
-Watch out: Debezium's `publication.autocreate.mode` defaults to `all_tables`. A connector started with a privileged role sets the same trap without anyone typing `CREATE PUBLICATION`.
+Be careful: Debezium's `publication.autocreate.mode` is `all_tables` by default. A connector that starts with a powerful role creates the same trap, without anyone typing `CREATE PUBLICATION`.
 
 **2. Production architectural fix**
 
-1. **Restore writes now.** Run `DROP PUBLICATION`. It is a catalogue change, so writes recover at once. Then drop the reporting subscription's slot, or it retains WAL (see [Q643](#sa-m13/h-q643-orphaned-slot-fills-storage-to-read-only)). Changing the publication to `publish = 'insert'` also unblocks writes. But the reporting copy then drifts silently, so prefer the drop.
-2. **List the tables that can't publish updates.**
-3. **Decide per table.**
-   - **Has a natural unique key with NOT NULL columns:** build a unique index `CONCURRENTLY`, then set `REPLICA IDENTITY USING INDEX`. The docs require that index to be unique, not partial, not deferrable, and on NOT NULL columns only. Or promote it with `ADD PRIMARY KEY USING INDEX`. Note that if a column is nullable, this scans the table to set it NOT NULL.
-   - **Has no key at all:** add a bigint identity column in a window. It rewrites the table.
-   - **Must replicate and can't be keyed:** use `REPLICA IDENTITY FULL` as a fallback. See the trade-offs.
-   - **Append-only logs:** put them in an insert-only publication.
-   - **Not needed for reporting:** leave them out.
-4. **Publish deliberately.** List tables explicitly rather than use `FOR ALL TABLES`. Tables added later then stay out until someone reviews them.
-5. **Make publications a schema change.**
-   - Only the migration pipeline's role creates or alters publications.
-   - A pre-deployment check fails if any table in an update/delete publication lacks a usable identity.
-   - A CI lint requires a primary key on every new table.
+1. **Restore writes now.** Run `DROP PUBLICATION`. It only changes the catalogue, so writes work again at once. Then drop the reporting subscription's slot, or it keeps WAL (see [Q643](#sa-m13/h-q643-orphaned-slot-fills-storage-to-read-only)). Changing the publication to `publish = 'insert'` also lets writes work. But then the report copy becomes wrong with no warning. So dropping is better.
+2. **List the tables that cannot publish updates.**
+3. **Decide for each table.**
+   - **It has a natural unique key with NOT NULL columns:** build a unique index `CONCURRENTLY`, then set `REPLICA IDENTITY USING INDEX`. The docs require the index to be unique, not partial, not deferrable, and only on NOT NULL columns. Or make it the key with `ADD PRIMARY KEY USING INDEX`. If a column allows NULL, this scans the table to set it NOT NULL.
+   - **It has no key at all:** add a bigint identity column in a planned window. This rewrites the table.
+   - **It must be replicated and cannot get a key:** use `REPLICA IDENTITY FULL` as a last choice. See the trade-offs.
+   - **Logs that only get new rows:** put them in a publication for inserts only.
+   - **Not needed for reports:** leave them out.
+4. **Publish on purpose.** List the tables one by one, and do not use `FOR ALL TABLES`. Then tables added later stay out until someone reviews them.
+5. **Treat publications as schema changes.**
+   - Only the migration pipeline's role can create or change publications.
+   - A check before deployment fails if any table in a publication for updates and deletes has no usable identity.
+   - A CI (build pipeline) check requires a primary key on every new table.
    - Set Debezium connectors to `filtered` or `disabled`.
 
 ```sql
@@ -3198,36 +3393,36 @@ CREATE PUBLICATION erp_reporting_append FOR TABLE erp.machine_log
 
 | Option | Gain | Cost |
 |---|---|---|
-| Primary key or unique index identity | Smallest WAL overhead and fast subscriber lookups | Index build; NOT NULL scan; may need a key-design decision |
-| REPLICA IDENTITY FULL | Works on any table today | Old row logged on every update and delete; the docs warn subscriber lookups can be "very inefficient" without a suitable index |
-| Insert-only publication | No identity needed | The copy misses corrections and deletes |
-| Read replica instead | No publications or identities at all | Whole server, read-only, no reshaping or filtering |
+| Primary key or unique index identity | Least extra WAL, and the subscriber finds rows fast | Index build and NOT NULL scan. May need a decision on the key design |
+| REPLICA IDENTITY FULL | Works on any table today | The old row is logged on every update and delete. The docs warn that finding rows on the subscriber can be "very inefficient" without a suitable index |
+| Publication for inserts only | No identity needed | The copy misses corrections and deletes |
+| Read replica instead | No publications or identities at all | The whole server is copied, read-only, with no changing or filtering |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Why not set REPLICA IDENTITY FULL on all twelve tables and recreate FOR ALL TABLES?
+> **Follow-up:** Why not set REPLICA IDENTITY FULL on all twelve tables and create FOR ALL TABLES again?
 >
-> **Quick answer:** It unblocks writes today. But every update and delete then logs the whole old row, and each subscriber apply on a big keyless table becomes a scan, so lag grows. The next keyless table someone creates breaks writes again. Fix the keys and publish by list.
+> **Quick answer:** It lets writes work today. But then every update and delete logs the whole old row, and each change applied on a large table with no key needs a scan, so lag grows. The next table without a key that someone creates breaks writes again, so fix the keys and publish from a list.
 
 > 🔗 **Go deeper:** [Publications and slots](#de-oltp-ingestion/h-postgresql-logical-replication-wal-publications-and-slots) · [Zero-downtime schema changes](#db-schema-migrations)
 
 ### Q643. Orphaned slot fills storage to read-only
 
-> **Scenario.** A retail group decommissioned a Debezium connector that streamed to Event Hubs but never dropped its logical replication slot. Over five weeks, storage autogrew from 1 TB to 4 TB, and at 02:10 on a Saturday the server went read-only. How do you recover quickly, and which guardrails stop an orphaned slot doing this again?
+> **Scenario.** A shop group removed a Debezium connector that streamed to Event Hubs but never dropped its replication slot. Over five weeks, storage grew from 1 TB to 4 TB, and at 02:10 on a Saturday the server became read-only. How do you recover quickly, and which safety rules stop an abandoned slot doing this again?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-A logical slot is a promise to a reader that hasn't come back yet. PostgreSQL keeps every WAL segment from the slot's `restart_lsn` onwards. It also holds the slot's `catalog_xmin`, so vacuum cannot clean dead system-catalogue rows. Five weeks of WAL piled up.
+A logical slot (a saved read position) is a promise to a reader that has not come back yet. PostgreSQL keeps every WAL (change log) file from the slot's `restart_lsn` position onwards. It also keeps the slot's `catalog_xmin`, so vacuum cannot clean dead rows in the system catalogue. Five weeks of WAL built up.
 
-Three Azure details turned slow growth into an outage.
+Three Azure facts turned slow growth into an outage.
 
-1. **No WAL cap.** `max_slot_wal_keep_size` is read-only at -1 on flexible server, per Learn's parameter table, so retention is unlimited.
-2. **Autogrow hits a wall.** On Premium SSD, autogrow always doubles the disk: 1 TiB, then 2, then 4. Learn says autogrow does not trigger when the disk would cross the 4,096 GiB boundary. That move is a manual, offline scale.
-3. **Read-only at 95%.** The server switches to read-only at 95% used, or when less than 5 GiB is free.
+1. **No limit on WAL.** Learn's settings table says `max_slot_wal_keep_size` is read-only at -1 on flexible server. So there is no limit on what is kept.
+2. **Autogrow reaches a wall.** On Premium SSD, autogrow always doubles the disk: 1 TiB, then 2, then 4. Learn says autogrow does not start when the disk would pass the 4,096 GiB limit. Passing it is a manual change that takes the server offline.
+3. **Read-only at 95%.** The server becomes read-only at 95% used, or when less than 5 GiB is free.
 
-Learn also says the service may drop an unused logical slot once storage passes an unstated threshold. It didn't save this server, so treat it as a last resort, not a control. Learn further warns that unconsumed slots raise the risk of transaction ID wraparound.
+Learn also says the service may drop an unused logical slot when storage passes a limit that it does not state. It did not save this server. So treat it as a last chance, not as a control. Learn also warns that slots that nobody reads raise the risk of transaction ID wraparound (running out of IDs).
 
 ```mermaid
 flowchart LR
@@ -3241,16 +3436,16 @@ flowchart LR
 How to prove it:
 
 - The **Transaction Log Storage Used** metric is about 3 TB.
-- **Max Logical Replication Lag**, a default metric, has climbed for five weeks.
+- **Max Logical Replication Lag**, a default metric, has risen for five weeks.
 - `pg_replication_slots` shows the slot with `active = false`.
 
 **2. Production architectural fix**
 
 1. **Recover (minutes).**
-   - Confirm the slot is truly orphaned: no Kafka Connect config, consumer group or pipeline references it.
-   - Learn's documented route out of read-only is `SET SESSION CHARACTERISTICS AS TRANSACTION READ WRITE` in your session. Then drop the slot and Debezium's publication.
-   - The WAL becomes removable at the next checkpoint. Watch Transaction Log Storage Used fall.
-   - Confirm `default_transaction_read_only` is off again. Learn doesn't spell out the automatic return, so open a support case if it sticks.
+   - Confirm that nobody owns the slot any more: no Kafka Connect config, consumer group or pipeline uses it.
+   - Learn's documented way out of read-only is to run `SET SESSION CHARACTERISTICS AS TRANSACTION READ WRITE` in your session. Then drop the slot and Debezium's publication.
+   - The WAL can be removed at the next checkpoint. Watch Transaction Log Storage Used fall.
+   - Confirm that `default_transaction_read_only` is off again. Learn does not say clearly that this happens automatically, so open a support case if it stays on.
 
 ```sql
 -- Shape only — check the current docs.
@@ -3264,52 +3459,52 @@ SELECT pg_drop_replication_slot('dbz_orders');            -- the orphan, by name
 DROP PUBLICATION IF EXISTS dbz_publication;
 ```
 
-2. **Don't scale to 8 TiB as the first move.** Crossing 4,096 GiB is offline, and Learn says storage scales up only, never down. You already pay for 4 TiB until you move to a new server with dump and restore or replication. Make that a separate cost decision.
-3. **After recovery,** check the age of datfrozenxid and catalogue bloat. Autovacuum can now clean what the held `catalog_xmin` blocked.
-4. **Guardrails.**
+2. **Do not grow to 8 TiB as the first step.** Passing 4,096 GiB takes the server offline, and Learn says storage only grows, never shrinks. You already pay for 4 TiB until you move to a new server with dump and restore or replication. Decide that cost separately.
+3. **After recovery,** check the age of datfrozenxid and the bloat (wasted space) in the catalogue. Autovacuum can now clean what the held `catalog_xmin` blocked.
+4. **Safety checks.**
    - **Alerts:**
-     - Max Logical Replication Lag above a WAL budget, such as 50 GB for 30 minutes (illustrative).
+     - Max Logical Replication Lag above a WAL limit, such as 50 GB for 30 minutes (illustrative).
      - Transaction Log Storage Used.
      - Storage percent at 80%.
      - Maximum Used Transaction IDs.
-   - **Slot inventory job:** a scheduled query pages when any slot is inactive and retaining more than the budget. It names the owner from a slot naming convention (team, system, ticket).
-   - **Decommission runbook:** stop the connector, drop the slot, drop the publication and the signal or heartbeat tables, and verify that the lag metric falls. Debezium's docs say `slot.drop.on.stop` is for testing only, so drop the slot explicitly.
-   - **Engine caps:** PostgreSQL 18's `idle_replication_slot_timeout` would invalidate idle slots. It isn't in flexible server's published replication parameters, so check before relying on it. Meanwhile automation and paging must do the job.
-   - **Quiet live connectors:** Debezium heartbeats keep the slot advancing.
-   - **Autogrow ceiling:** a preview REST setting caps autogrow. It bounds cost but brings read-only sooner, so the alert must fire first.
+   - **Slot list job:** a scheduled query pages when any slot is inactive and keeps more than the limit. It finds the owner from a naming rule for slots (team, system, ticket).
+   - **Shutdown procedure for a connector:** stop the connector, drop the slot, drop the publication and the signal or heartbeat tables, and check that the lag metric falls. Debezium's docs say `slot.drop.on.stop` is only for testing, so drop the slot yourself.
+   - **Database limits:** PostgreSQL 18's `idle_replication_slot_timeout` would cancel idle slots. It is not in flexible server's published replication settings, so check before you depend on it. Until then, automation and paging must do the job.
+   - **Quiet live connectors:** Debezium heartbeats keep the slot moving forward.
+   - **Autogrow upper limit:** a preview REST setting limits autogrow. It limits cost but brings read-only sooner, so the alert must fire first.
 
 **3. Key trade-offs**
 
-- **Drop or advance:** dropping is instant and final. A connector that does return needs a new snapshot.
-- **Auto-dropping inactive slots:** it prevents outages but can silently break a paused consumer. Auto-drop only slots tagged non-critical, and page for the rest.
-- **Keeping 4 TiB:** it costs money every month. Migrating to a smaller server costs a project.
+- **Drop or move forward:** dropping is instant and permanent. A connector that does come back needs a new full copy.
+- **Dropping inactive slots automatically:** it prevents outages, but can break a paused reader with no warning. Drop automatically only slots tagged as not critical, and page for the others.
+- **Keeping 4 TiB:** it costs money every month. Moving to a smaller server is a full project.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Why not advance the slot instead of dropping it?
+> **Follow-up:** Why not move the slot forward instead of dropping it?
 >
-> **Quick answer:** `pg_replication_slot_advance` frees the WAL and keeps the slot. That suits a consumer that will return and can tolerate, or backfill, the skipped changes. For a decommissioned connector it only keeps the trap armed, so drop it.
+> **Quick answer:** `pg_replication_slot_advance` frees the WAL and keeps the slot. That suits a reader that will come back and can accept, or fill in later, the skipped changes. For a connector that is shut down, it only keeps the trap ready, so drop it.
 
 > 🔗 **Go deeper:** [The slot that filled the disk](#de-oltp-ingestion/h-the-slot-that-filled-the-disk) · [Who is holding the horizon?](#db-postgres-mvcc/h-1-who-is-holding-the-horizon-one-query-four-suspects)
 
 ### Q644. CDC slot lost on HA failover
 
-> **Scenario.** A fintech's CDC pipeline from flexible server to Kafka goes silent after a zone-redundant HA failover, and the connector reports its logical slot missing on the new primary. Recreating it means a full re-snapshot of 3 TB or a gap in ledger events. What happened, and how do you make CDC survive failover?
+> **Scenario.** A finance company sends data changes (CDC) from flexible server to Kafka. The stream stops after a zone-redundant failover. The connector says its slot is missing on the new main server. Recreating it means copying 3 TB again or losing ledger events. What happened, and how do you make CDC survive failover?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-HA keeps your **data**, not your **slots**. The standby replays WAL synchronously, so no committed ledger row was lost; Learn says zone-redundant failover completes in 60–120 seconds with zero data loss. But a logical slot is server-local state: a position plus retained WAL. Learn's HA page is explicit:
+HA (high availability) keeps your **data**, not your **slots**. (A slot is a saved read position for a change stream.) The standby replays WAL synchronously, so no committed ledger row was lost. Learn says a zone-redundant failover finishes in 60–120 seconds with no data loss. But a logical slot is state that lives on one server: a position plus the kept WAL. Learn's HA page is clear:
 
-- **PostgreSQL 16 and earlier:** slots aren't preserved on failover unless you load **pg_failover_slots** and set `hot_standby_feedback = on`.
-- **PostgreSQL 17 and later:** slot sync is native. It needs `sync_replication_slots = on` and `hot_standby_feedback = on`. Only slots created with the **failover** option are synced.
+- **PostgreSQL 16 and earlier:** slots are not kept after a failover unless you load **pg_failover_slots** and set `hot_standby_feedback = on`.
+- **PostgreSQL 17 and later:** slot sync is built in. It needs `sync_replication_slots = on` and `hot_standby_feedback = on`. Only slots created with the **failover** option are copied to the standby.
 
-So either the server ran 16 or earlier without the module, or it ran 17+ and the slot was created without `failover = true`. Debezium's `slot.failover` defaults to false.
+So one of two things happened. The server ran 16 or earlier without the module. Or it ran 17+ and the slot was created without `failover = true`. Debezium's `slot.failover` is false by default.
 
-Learn adds a trap: `pg_replication_slots` on the primary can't tell you whether the standby has the slot. Only the metric **logical_replication_slot_sync_status** (1 or 0) can. It is emitted only when `metrics.collector_database_activity` is on.
+Learn adds a trap: `pg_replication_slots` on the primary cannot tell you whether the standby has the slot. Only the metric **logical_replication_slot_sync_status** (1 or 0) can. It is sent only when `metrics.collector_database_activity` is on.
 
-The gap risk is real. Debezium's docs say the connector creates a missing slot automatically. A new slot starts at the current LSN and cannot return to the old position, so events can be silently skipped. This one stopped instead, which is the better failure.
+The risk of a gap is real. Debezium's docs say the connector creates a missing slot automatically. A new slot starts at the current LSN (WAL position) and cannot go back to the old position. So events can be skipped with no warning. This connector stopped instead, which is the better failure.
 
 ```mermaid
 sequenceDiagram
@@ -3326,20 +3521,20 @@ sequenceDiagram
 
 **2. Production architectural fix**
 
-1. **Close the gap without re-reading 3 TB.**
-   - Note T0, the source timestamp of the last event in Kafka.
-   - Create the slot yourself with failover enabled, and restart the connector on its existing offsets.
-   - Then send an **incremental snapshot** signal filtered to T0 minus a safety margin up to T1, on an indexed `created_at`. Debezium's signalling docs confirm that streaming continues while an incremental snapshot runs.
-   - Snapshot rows arrive as read events. Consumers upsert by event ID, so overlap with streamed events is harmless.
-2. **Know what a snapshot can't give you.** It returns the current row state, not each change in between. For an append-only ledger that is complete. For mutable tables, such as balances, you get the final state only, so downstream logic must derive history from the ledger.
-3. **Reconcile independently.** Compare per-account counts and sums for the window, source against sink. Better, give each ledger event a per-account sequence number so consumers can detect gaps without trusting CDC. For the outbox side of this, see [Q212](#sa-m05/h-q212-outbox-relay-polling-a-90-million-row-table).
-4. **Make the next failover a non-event.**
-   - **PostgreSQL 17+:** set the two parameters above and Debezium's `slot.failover=true`. Debezium's docs also ask for `synchronized_standby_slots` on the primary; check whether flexible server exposes it for its managed standby.
-   - **16 or earlier:** load pg_failover_slots, or plan the major-version upgrade.
-5. **Guardrails.**
-   - Alert when the sync-status metric sits at 0, and hold planned maintenance until it reads 1.
-   - Page on any slot creation outside the pipeline.
-   - Run a forced failover in pre-production every quarter and assert zero missing ledger sequence numbers.
+1. **Close the gap without reading 3 TB again.**
+   - Note T0, the source time of the last event in Kafka.
+   - Create the slot yourself with failover enabled. Restart the connector from its saved offsets (positions).
+   - Then send a signal for an **incremental snapshot** (a partial copy done in pieces). Limit it from T0 minus a safety margin to T1, on an indexed `created_at`. Debezium's signalling docs confirm that streaming continues while an incremental snapshot runs.
+   - Snapshot rows arrive as read events. Consumers insert or update by event ID, so overlap with streamed events does no harm.
+2. **Know what a snapshot cannot give you.** It returns the current state of each row, not each change in between. For a ledger that only adds rows, that is complete. For tables that change, such as balances, you get only the final state. So later systems must work out the history from the ledger.
+3. **Compare independently.** For each account, compare counts and sums in that time window, source against target. Even better, give each ledger event a sequence number per account. Then consumers can find gaps without trusting CDC (change data capture). For the outbox side of this, see [Q212](#sa-m05/h-q212-outbox-relay-polling-a-90-million-row-table).
+4. **Make the next failover harmless.**
+   - **PostgreSQL 17+:** set the two settings above and Debezium's `slot.failover=true`. Debezium's docs also ask for `synchronized_standby_slots` on the primary. Check whether flexible server offers it for its managed standby.
+   - **16 or earlier:** load pg_failover_slots, or plan the major version upgrade.
+5. **Safety checks.**
+   - Alert when the sync status metric stays at 0, and delay planned maintenance until it shows 1.
+   - Page on any slot created outside the pipeline.
+   - Run a forced failover in pre-production every quarter, and check that no ledger sequence number is missing.
 
 ```sql
 -- Shape only — check the current docs (PostgreSQL 17+).
@@ -3357,55 +3552,55 @@ INSERT INTO debezium.signal (id, type, data) VALUES ('gap-20261211', 'execute-sn
 
 | Choice | Gain | Cost |
 |---|---|---|
-| Failover slots | CDC resumes after failover | Slot settings to manage; dead rows kept a little longer on the primary |
-| Waiting for the standby before sending (`synchronized_standby_slots`) | The consumer never runs ahead of the standby | Slightly higher CDC latency |
-| Filtered incremental snapshot | Minutes of rows, not 3 TB | Final state only; needs an indexed filter column |
-| Full re-snapshot | Simple and complete | Hours of source load and a topic flood |
+| Failover slots | CDC continues after a failover | Slot settings to manage. Dead rows are kept a little longer on the primary |
+| Waiting for the standby before sending (`synchronized_standby_slots`) | The consumer is never ahead of the standby | A little more CDC delay |
+| Filtered incremental snapshot | Minutes of rows, not 3 TB | Final state only. Needs an indexed filter column |
+| Full new snapshot | Simple and complete | Hours of load on the source and a flood of messages in the topic |
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** With slot sync on, the next failover produced a burst of duplicate events. Is that a bug?
 >
-> **Quick answer:** No. The standby's copy of the slot syncs periodically, so it can sit slightly behind the consumer's last confirmation, and the new primary resends from there. CDC is at-least-once, so consumers dedupe by event ID or LSN, as in [Q291](#sa-m06/h-q291-debezium-re-snapshot-after-uncompacted-connect-topics).
+> **Quick answer:** No. The standby's copy of the slot is updated from time to time, so it can be a little behind the consumer's last confirmation, and the new primary sends again from there. CDC delivers at least once, so consumers remove duplicates by event ID or LSN, as in [Q291](#sa-m06/h-q291-debezium-re-snapshot-after-uncompacted-connect-topics).
 
 > 🔗 **Go deeper:** [Debezium into Event Hubs](#de-oltp-ingestion/h-debezium-into-event-hubs-over-the-kafka-protocol) · [Debezium, Azure SQL CDC and Event Hubs](#messaging-outbox/h-7-variant-b-debezium-azure-sql-cdc-and-event-hubs)
 
 ### Q645. TOASTed synopsis missing from change events
 
-> **Scenario.** A media company streams its content catalogue through Debezium into a search index. After a release that updates only view counts, thousands of titles show a placeholder string instead of their synopsis, although the synopsis column never changed. What is PostgreSQL leaving out of the change events, and what does each fix cost in WAL?
+> **Scenario.** A media company streams its content list through Debezium into a search index. After a release that only updates view counts, thousands of titles show a placeholder text instead of their summary, though the summary never changed. What does PostgreSQL leave out of change events, and what does each fix cost in WAL?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-PostgreSQL leaves out **unchanged values that are stored out of line**.
+PostgreSQL leaves out **large values that are stored outside the row and have not changed**.
 
-- **TOAST.** When a row is wider than about 2 kB, TOAST compresses wide values and moves them out of line. Long synopses live in the TOAST table, and the row holds only a pointer.
-- **What an update logs.** The docs say an UPDATE that doesn't change an out-of-line value incurs no TOAST cost, so the value isn't rewritten.
-- **What logical decoding sends.** For that column, the pgoutput protocol sends a `'u'` marker: "unchanged TOASTed value (the actual value is not sent)".
-- **What Debezium does with it.** Under REPLICA IDENTITY DEFAULT, Debezium puts its `unavailable.value.placeholder` in the `after` image. The default placeholder is `__debezium_unavailable_value`.
-- **What the sink does.** It uploads the whole document, so it overwrote the real synopsis with the placeholder.
+- **TOAST (large value storage).** When a row is wider than about 2 kB, TOAST compresses the large values and moves them out of the row. Long summaries (synopses) are kept in the TOAST table, and the row holds only a pointer.
+- **What an update logs.** The docs say an UPDATE that does not change a value stored outside the row has no TOAST cost. So the value is not written again.
+- **What logical decoding sends** (the process that turns WAL, the change log, into events). For that column, the pgoutput protocol sends a `'u'` marker: "unchanged TOASTed value (the actual value is not sent)".
+- **What Debezium does with it.** With REPLICA IDENTITY DEFAULT, Debezium puts its `unavailable.value.placeholder` into the `after` part of the event. The default placeholder text is `__debezium_unavailable_value`.
+- **What the sink (the receiver) does.** It uploads the whole document. So it wrote the placeholder over the real synopsis.
 
-Only titles with long synopses broke, hence "thousands", not all. The release made the catalogue row update far more often for an unrelated column.
+Only titles with long synopses broke. That is why it was "thousands" and not all. The release made the catalogue rows update much more often, because of a column that has nothing to do with the synopsis.
 
 How to prove it:
 
-- Search the topic for the placeholder string.
-- Confirm the table's `relreplident` is `'d'` (DEFAULT).
+- Search the topic for the placeholder text.
+- Confirm that the table's `relreplident` is `'d'` (DEFAULT).
 - Check that the affected rows have `pg_column_size(synopsis)` well above 2 kB.
 
 **2. Production architectural fix**
 
-1. **Stop the damage in the sink.** Strip any field equal to the placeholder, and send partial updates, such as Azure AI Search's `merge` action, which updates only the fields supplied. Then backfill the affected titles from the database. A Debezium incremental snapshot filtered to those IDs does it while streaming continues.
-2. **Pick a durable fix by its cost.**
-   - **(a) Move the hot counter out.** Put `view_count` in a narrow `title_stats` table, keyed one-to-one. The catalogue row stops changing on every view, so no placeholder events and almost no extra WAL. Exclude `title_stats` from the search pipeline, or push counts to the index in batches.
-   - **(b) Reselect columns post processor.** Debezium re-queries the source for placeholder or null columns in its include list. It adds no WAL, but costs one primary-key read per affected event. The docs say it fetches the column's *current* state, which is fine for "latest wins" search and wrong for audit history.
-   - **(c) `REPLICA IDENTITY FULL` on the catalogue.** The docs say that when the old value is stored externally, it is always logged, changed or not. Every view-count update then writes the whole old row, synopsis included, into WAL. Illustrative: 20 kB × 30 million updates a day ≈ 600 GB of extra WAL a day.
-   - **(d) A stateful consumer.** A keyed state store, such as a Kafka Streams table, fills placeholders from the last known value. It adds no WAL, but needs a bootstrap and a store to run.
-3. **Guardrails.**
-   - A pipeline contract test updates a non-TOAST column on a row with a 50 kB synopsis, then asserts the search document is unchanged.
-   - Alert on any placeholder count above zero in the topic.
-   - In design review, keep hot counters out of wide rows.
+1. **Stop the damage in the sink.** Remove any field equal to the placeholder, and send partial updates. An example is the `merge` action of Azure AI Search, which updates only the fields you send. Then refill the affected titles from the database. A Debezium incremental snapshot (a partial copy) limited to those IDs does this while streaming continues.
+2. **Choose a lasting fix by its cost.**
+   - **(a) Move the busy counter out.** Put `view_count` in a narrow `title_stats` table, one row for each title. The catalogue row then stops changing on every view. So there are no placeholder events and almost no extra WAL. Leave `title_stats` out of the search pipeline, or send counts to the index in batches.
+   - **(b) The "reselect columns" post processor.** Debezium asks the source database again for placeholder or null columns on its include list. It adds no WAL. But it costs one primary key read for each affected event. The docs say it reads the column's *current* value. That is fine for search, where the latest value wins, and wrong for audit history.
+   - **(c) `REPLICA IDENTITY FULL` on the catalogue table.** The docs say that when the old value is stored outside the row, it is always logged, changed or not. Then every view count update writes the whole old row, with the synopsis, into WAL. Illustrative: 20 kB × 30 million updates a day ≈ 600 GB of extra WAL a day.
+   - **(d) A consumer that keeps state.** A store organised by key, such as a Kafka Streams table, fills placeholders from the last known value. It adds no WAL. But it needs a first load and a store to run.
+3. **Safety checks.**
+   - A test of the pipeline updates a column that is not in TOAST, on a row with a 50 kB synopsis. It then checks that the search document has not changed.
+   - Alert when the count of placeholders in the topic is above zero.
+   - In design reviews, keep busy counters out of wide rows.
 
 ```sql
 -- Shape only — check the current docs.
@@ -3432,36 +3627,40 @@ post.processors.reselector.reselect.columns.include.list=catalogue.title:synopsi
 
 | Fix | WAL cost | Other cost |
 |---|---|---|
-| Split the counter out | Lower than today | Schema and app change; a join or a second index-update path |
-| Reselect post processor | None | Source reads per event; current value, not historical |
-| REPLICA IDENTITY FULL | Whole old row, synopsis included, on every update and delete | Replica lag, larger backups, slower decoding |
-| Stateful consumer merge | None | State store to bootstrap, run and recover |
+| Move the counter out | Lower than today | Schema and app change. A join, or a second way to update the index |
+| Reselect post processor | None | A source read for each event. Gives the current value, not the old one |
+| REPLICA IDENTITY FULL | The whole old row, with the synopsis, on every update and delete | Replica lag, larger backups, slower decoding |
+| Consumer that keeps state and merges | None | A state store to load, run and recover |
 
-Choose (a) if you own the schema, (b) if you can't change it, (c) only for small or rarely updated tables.
+Choose (a) if you own the schema, (b) if you cannot change it, and (c) only for small or rarely updated tables.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Why not set the synopsis column to STORAGE MAIN so it stays inline and is always sent?
+> **Follow-up:** Why not set the synopsis column to STORAGE MAIN, so it stays inside the row and is always sent?
 >
-> **Quick answer:** The docs say MAIN still moves values out of line as a last resort, so long synopses still drop out. Values that do stay inline widen every catalogue row, slow scans, and go into WAL on every update anyway. Splitting the counter out fixes the cause; MAIN only moves the cost.
+> **Quick answer:** The docs say MAIN still moves values out of the row as a last choice, so long synopses still drop out. Values that do stay in the row make every catalogue row wider, slow down scans, and go into WAL on every update anyway. Moving the counter out fixes the cause, but MAIN only moves the cost.
 
 > 🔗 **Go deeper:** [HOT updates and fillfactor](#db-postgres-mvcc/h-hot-updates-and-fillfactor-the-update-that-skips-the-indexes) · [Debezium into Event Hubs](#de-oltp-ingestion/h-debezium-into-event-hubs-over-the-kafka-protocol)
 
 ### Q646. Cross-region copy of 40 tables with weekly DDL
 
-> **Scenario.** A ports operator needs a near-real-time copy of 40 operational tables in a second region for a partner portal, and the schema changes most weeks. Do you use native logical replication between two flexible servers, Debezium through the Event Hubs Kafka endpoint, or a cross-region read replica, and how does each handle DDL?
+> **Scenario.** A port company needs an almost live copy of 40 tables in a second region for a partner website. The table designs change most weeks. Do you use logical replication between two flexible servers, Debezium through the Event Hubs Kafka endpoint or a cross-region read replica? How does each handle schema changes (DDL)?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The three options treat DDL in three different ways, and the weekly schema change is what decides between them.
+The three options handle schema changes (DDL) in three different ways. The weekly schema change decides between them.
 
-1. **Native logical replication.** Learn says it doesn't replicate DDL. PostgreSQL matches tables by qualified name and columns by name. Extra subscriber columns get their defaults, but data that "does not fit into the table schema" makes replication error until fixed. Meanwhile the slot keeps WAL on the primary, so a missed migration becomes storage growth in region A.
-2. **Debezium.** The connector cannot report DDL events; it learns new columns from decoded events. The JDBC sink with `schema.evolution=basic` adds nullable or defaulted columns only, and never drops columns, changes types or alters keys. You run the Kafka Connect workers yourself: Event Hubs hosts only the topics, whose Connect internal topics must be compacted.
-3. **Cross-region read replica.** Asynchronous physical replication, so DDL arrives automatically. But it copies the *whole server*, every database and every user account, and it is read-only, so the portal gets no indexes or tables of its own.
+1. **Native logical replication** (built into PostgreSQL, copies row changes). Learn says it does not copy schema changes. PostgreSQL matches tables by full name and columns by name. Extra columns on the subscriber (receiving side) get their default values. But data that "does not fit into the table schema" makes replication fail until you fix it. Meanwhile the slot keeps WAL (change log) on the primary. So a missed migration becomes storage growth in region A.
+2. **Debezium.** The connector cannot report schema change events. It learns new columns from the decoded data events. The JDBC sink with `schema.evolution=basic` only adds columns that allow NULL or have a default. It never drops columns, changes types or changes keys. You run the Kafka Connect workers yourself. Event Hubs only holds the topics, and the internal Connect topics there must be compacted (only the latest value per key is kept).
+3. **Cross-region read replica.** It is an asynchronous physical copy, so schema changes arrive automatically. But it copies the *whole server*: every database and every user account. It is also read-only, so the partner website cannot have its own indexes or tables.
 
-How to prove which fits: classify last quarter's migrations (additive, drop, rename, type change), measure the 40 tables' share of the database, and list portal indexes the primary lacks.
+How to prove which fits:
+
+- sort last quarter's migrations by type (add, drop, rename, type change);
+- measure how much of the database the 40 tables are;
+- list the indexes the website needs that the primary does not have.
 
 ```mermaid
 sequenceDiagram
@@ -3477,24 +3676,24 @@ sequenceDiagram
 
 **2. Production architectural fix**
 
-I'd choose **native logical replication** for a 40-table partner copy with weekly DDL. Pick Debezium only if other consumers need the same stream. Pick the replica only if partners need nearly the whole database.
+I would choose **native logical replication** for a 40-table copy for partners with weekly schema changes. Choose Debezium only if other readers need the same stream. Choose the replica only if partners need almost the whole database.
 
-1. **Prepare the publisher.**
+1. **Prepare the publisher (the sending side).**
    - Set `wal_level=logical` (needs a restart) and `max_worker_processes` to at least 16, as Learn advises.
-   - Create a dedicated replication role.
-2. **Publish an explicit list.** Name the 40 tables, never `FOR ALL TABLES`, which also takes future tables. Add column lists (PostgreSQL 15+) where partners should see only some columns.
-3. **Build a portal-owned subscriber in region B.**
-   - Copy the schema with `pg_dump --schema-only`, then add the portal's own indexes, views and roles. Partners connect only here, through a private endpoint.
-4. **Make one migration pipeline own both sides, in order.**
-   - Additive changes go to the subscriber first.
+   - Create a separate role only for replication.
+2. **Publish a clear list.** Name the 40 tables. Never use `FOR ALL TABLES`, which also takes future tables. Add column lists (PostgreSQL 15+) where partners should see only some columns.
+3. **Build a subscriber in region B that the website team owns.**
+   - Copy the schema with `pg_dump --schema-only`. Then add the website's own indexes, views and roles. Partners connect only here, through a private endpoint.
+4. **One migration pipeline changes both sides, in order.**
+   - Additions go to the subscriber first.
    - Drops go to the publisher first.
-   - Renames and type changes use expand–contract: add the new column on both sides, backfill, switch readers, then drop the old column later.
+   - Renames and type changes use expand and contract: add the new column on both sides, fill it, move readers to it, then drop the old column later.
    - New tables need `ALTER PUBLICATION ... ADD TABLE`, then `REFRESH PUBLICATION`.
-5. **Survive HA failover.** On PostgreSQL 17 and later, Learn says slot synchronisation preserves only slots created with the failover option. So create the subscription with `failover = true` and set `sync_replication_slots` and `hot_standby_feedback`.
-6. **Guardrails.**
-   - Alert on the Max Logical Replication Lag metric, Storage Used and Transaction Log Storage Used.
+5. **Survive an HA failover.** On PostgreSQL 17 and later, Learn says slot synchronisation keeps only slots created with the failover option. So create the subscription with `failover = true`, and set `sync_replication_slots` and `hot_standby_feedback`.
+6. **Safety checks.**
+   - Alert on the metrics Max Logical Replication Lag, Storage Used and Transaction Log Storage Used.
    - Alert on `apply_error_count` in `pg_stat_subscription_stats`.
-   - A CI rule rejects any migration that renames or retypes a published column in one step.
+   - A CI (build pipeline) rule rejects any migration that renames or changes the type of a published column in one step.
 
 ```sql
 -- Shape only — check the current docs. Publisher, region A.
@@ -3513,64 +3712,69 @@ ALTER SUBSCRIPTION portal_sub REFRESH PUBLICATION;          -- region B
 
 **3. Key trade-offs**
 
-| Option | DDL handling | Scope and exposure | Moving parts |
+| Option | How schema changes are handled | What is copied and seen | Parts to run |
 |---|---|---|---|
-| Native logical replication | Manual and ordered; a mismatch stops apply | Exactly 40 tables and chosen columns | Slot, subscription, migration discipline |
-| Debezium via Event Hubs | Sink adds columns; drops, renames and types are manual | Filtered tables, plus a replayable stream | Connect cluster, compacted topics, sink, retention |
-| Cross-region read replica | Automatic | Whole server and all roles, read-only | Fewest, but no portal-only indexes |
+| Native logical replication | By hand, in order. A mismatch stops the apply | Exactly 40 tables and the chosen columns | Slot, subscription, strict migration rules |
+| Debezium through Event Hubs | The sink adds columns. Drops, renames and types are done by hand | Selected tables, plus a stream you can replay | Connect cluster, compacted topics, sink, keeping time |
+| Cross-region read replica | Automatic | The whole server and all roles, read-only | Fewest, but no indexes only for the website |
 
-Choose the replica when the 40 tables are most of the database, exposed through a restricted role and views created on the primary.
+Choose the replica when the 40 tables are most of the database. Then give access through a limited role and views created on the primary.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** A developer renames `berth_slot.eta` to `estimated_arrival` in one migration. What happens at 02:00?
 >
-> **Quick answer:** The publisher sends a column the subscriber lacks, so apply stops and the slot keeps WAL on the primary. Roll forward by adding the column in region B, then enforce expand–contract in CI.
+> **Quick answer:** The publisher sends a column that the subscriber does not have, so applying stops and the slot keeps WAL on the primary. Fix it forward by adding the column in region B, then enforce expand and contract in CI.
 
 > 🔗 **Go deeper:** [PostgreSQL logical replication: WAL, publications and slots](#de-oltp-ingestion/h-postgresql-logical-replication-wal-publications-and-slots) · [Debezium into Event Hubs over the Kafka protocol](#de-oltp-ingestion/h-debezium-into-event-hubs-over-the-kafka-protocol) · [Q291](#sa-m06/h-q291-debezium-re-snapshot-after-uncompacted-connect-topics)
 
 ### Q647. National insurance numbers in a 30-day CDC stream
 
-> **Scenario.** A bank streams customer tables to Event Hubs for analytics with 30 days of retention, and a new national insurance number column flows into the publication automatically. Privacy also asks how erasure requests are honoured while old values sit in the stream. How do you scope publications, column lists and retention to stay compliant?
+> **Scenario.** A bank streams customer tables to Event Hubs for analysis, kept 30 days, and a new national insurance number column joins the stream automatically. The privacy team also asks how deletion requests work while old values stay in the stream. How do you limit tables, columns and keeping time to follow the law?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Nothing malfunctioned. The publication did exactly what PostgreSQL documents.
+Nothing failed. The publication did exactly what PostgreSQL documents.
 
-- **Why the column flowed.** If a table is published without a column list, "the publication will replicate all non-generated columns (including any added in the future)". And `FOR ALL TABLES` includes tables created in the future. Debezium makes this the default: `publication.autocreate.mode` defaults to `all_tables`, which creates a publication covering every table.
-- **The path it took.** Each customer update after the migration carried the value through WAL, the slot and Debezium into Event Hubs, then to every consumer group and any Capture files.
-- **Why stopping it is not enough.** Event Hubs has no single-event delete; events leave only when retention expires. Thirty days implies Premium or Dedicated (Learn: Standard maximum 7 days, Premium and Dedicated 90).
-- **Why compaction doesn't help.** It keeps the latest event per key, with tombstones, but Learn says it runs "non-deterministically" on the service's schedule. It is a cleanup policy, not a purge tool.
+- **Why the column was sent.** If a table is published without a column list, "the publication will replicate all non-generated columns (including any added in the future)". And `FOR ALL TABLES` includes tables created in the future. Debezium does this by default: `publication.autocreate.mode` is `all_tables`, which creates a publication for every table.
+- **The path it took.** Every customer update after the migration carried the value through WAL (change log), the slot and Debezium into Event Hubs. Then it went to every consumer group and any Capture files.
+- **Why stopping it is not enough.** Event Hubs cannot delete a single event. Events leave only when their keeping time ends. Thirty days means the Premium or Dedicated tier (Learn: Standard allows at most 7 days, Premium and Dedicated 90).
+- **Why compaction does not help.** It keeps the latest event for each key, using tombstones (delete markers). But Learn says it runs "non-deterministically", at times the service chooses. It is a rule for tidying up, not a tool for erasing data.
 
 How to prove it:
 
 - `pg_publication.puballtables` shows whether the publication covers all tables.
 - `pg_publication_tables.attnames` shows the published columns (PostgreSQL 15+).
 - Check the connector's `publication.*` settings.
-- List the consumer groups and Capture destinations on the event hub.
+- List the consumer groups and Capture destinations of the event hub.
 
 **2. Production architectural fix**
 
 1. **Contain it today.**
    - Pause the connector. Create a new publication that lists tables *and* columns.
-   - Point Debezium at it with `publication.name` and set `publication.autocreate.mode=disabled`, so the connector can never widen it again.
+   - Point Debezium at it with `publication.name`, and set `publication.autocreate.mode=disabled`. Then the connector can never make it wider again.
    - Add `column.exclude.list` as a second layer.
-   - Include the replica identity columns (needed for updates and deletes), and rehearse the switch on a clone.
-2. **Treat the 30 days already in the stream as an incident.** The DPO decides whether it is reportable.
-   - Because events can't be deleted individually, re-snapshot into a **new, clean event hub**. Move the consumers over, then delete the old event hub and its Capture files.
-   - Purge or rebuild the downstream tables that stored the column.
-3. **Make the allow-list the control.** Every column on a published table gets a classification in the repo. CI fails a migration that adds a column to a published table without one. A daily job compares `information_schema.columns` with `attnames` and alerts on drift. The PostgreSQL docs warn that column lists are not a security mechanism, so the CDC role's privileges and network path must also be locked down.
-4. **Design the stream for erasure.**
-   - **Minimise.** Analytics gets a surrogate customer key, not direct identifiers.
-   - **Crypto-shred.** Any field that must flow is encrypted with a per-customer key held in a protected key store. Deleting the key puts every copy in the stream, Capture and the lake "beyond use", which is the ICO's test for backups.
-   - **Shorten retention** to what consumers need to catch up, such as 7 days; replay longer history from the lakehouse.
-5. **Erasure runbook.**
-   - Delete the row at source; the delete event flows downstream.
-   - Shred the key.
-   - Add the customer to a suppression list that every replay applies.
-   - Purge the lake copies within the ICO's one-month response deadline.
+   - Include the replica identity columns (needed for updates and deletes), and practise the switch on a copy.
+2. **Treat the 30 days already in the stream as an incident.** The DPO (data protection officer) decides if it must be reported.
+   - Events cannot be deleted one by one. So copy the data again (a new snapshot) into a **new, clean event hub**. Move the consumers over. Then delete the old event hub and its Capture files.
+   - Clean or rebuild the later tables that stored the column.
+3. **Make the allow list the control.**
+   - Every column of a published table gets a data class in the code repository.
+   - CI (the build pipeline) fails a migration that adds such a column without a class.
+   - A daily job compares `information_schema.columns` with `attnames` and alerts on differences.
+
+   The PostgreSQL docs warn that column lists are not a security feature. So also lock down the rights and network path of the CDC (change data capture) role.
+4. **Design the stream so data can be erased.**
+   - **Send less.** The analytics side gets a replacement customer key, not direct identifiers.
+   - **Crypto-shred** (erase by destroying the key). Encrypt any field that must be sent with a key for each customer, held in a protected key store. Deleting the key puts every copy in the stream, Capture and the data lake "beyond use". That is the test the ICO (the UK data regulator) applies to backups.
+   - **Keep events for a shorter time**, only as long as consumers need to catch up, such as 7 days. Replay longer history from the lakehouse.
+5. **Erasure procedure.**
+   - Delete the row at the source. The delete event flows to later systems.
+   - Destroy the key.
+   - Add the customer to a block list that every replay applies.
+   - Remove the copies in the data lake within the ICO's one month deadline for a reply.
 
 ```sql
 -- Shape only — check the current docs.
@@ -3592,64 +3796,69 @@ WHERE p.pubname = 'cdc_analytics_pub' AND NOT (c.column_name = ANY (p.attnames))
 
 **3. Key trade-offs**
 
-- **Column-listed publication.** Data never leaves the database. Every new column needs a deliberate change.
-- **Debezium hashing (`column.mask.hash`).** This is pseudonymisation, not anonymisation. A national insurance number has a small, enumerable space, so a salted hash can be brute-forced.
-- **Crypto-shredding.** Erasure becomes deleting one key. The cost is key management and decrypting in every consumer that is allowed to read the field.
-- **Short retention.** Narrower exposure, less replay headroom.
-- **PostgreSQL 19's `FOR ALL TABLES EXCEPT`.** Still a deny-list: new tables flow in. Prefer an allow-list.
-- **Legal advice.** UK GDPR interpretation (whether this was a breach, and whether shredded ciphertext counts as erased) needs the DPO and counsel, not the platform team.
+- **Publication with column list.** The data never leaves the database. Every new column needs a planned change.
+- **Debezium hashing (`column.mask.hash`).** This hides the identity only partly (pseudonymisation), and does not make data anonymous. There are not many possible national insurance numbers, so even a salted hash can be broken by trying them all.
+- **Crypto-shredding.** Erasing becomes deleting one key. The cost is managing keys, and every consumer that may read the field must decrypt it.
+- **Short keeping time.** Less data is exposed, but you have less history to replay.
+- **PostgreSQL 19's `FOR ALL TABLES EXCEPT`.** It is still a block list: new tables are sent. An allow list is better.
+- **Legal advice.** How to read UK GDPR (was this a breach, and does destroyed-key data count as erased) needs the DPO and lawyers, not the platform team.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not just drop the column in a stream processor before analytics sees it?
 >
-> **Quick answer:** By then the value already sits in the broker for 30 days. Filtering after the broker controls who reads it, not where it is stored. Stop it at the publication.
+> **Quick answer:** By then the value is already stored in the broker for 30 days. Filtering after the broker controls who reads it, not where it is stored. Stop it at the publication.
 
 > 🔗 **Go deeper:** [Design erasure across CDC, lakehouse and backups](#de-interview-tier3/h-q42-a-uk-loyalty-member-asks-omniretail-to-erase-their-personal-data-it-s-in-postgresql-the-cdc-stream-bronze-silver-dimcustomer-history-gold-power-bi-extracts-chatbot-transcripts-delta-time-travel-and-backups-design-erasure) · [Audit snapshots, history and erasure](#de-delta-streaming/h-7-audit-snapshots-history-and-erasure) · [Debezium into Event Hubs over the Kafka protocol](#de-oltp-ingestion/h-debezium-into-event-hubs-over-the-kafka-protocol)
 
 ### Q648. Scale up, replicas or Elastic clusters for 2,000 tenants
 
-> **Scenario.** A B2B field-service SaaS runs one 64-vCore flexible server at 85% CPU for 2,000 tenants, and growth will double load within a year. Do you scale up again, offload reads to replicas, or move to Elastic clusters with tenant_id as the distribution column, and what must change in the schema and queries first?
+> **Scenario.** A B2B field service software runs one 64 vCore flexible server at 85% CPU for 2,000 customers, and load will double within a year. Do you scale up again, move reads to replicas or move to Elastic clusters, split by tenant_id? What must change in tables and queries first?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The arithmetic first. 85% of 64 vCores is about 54 busy vCores. Doubled, that is about 109.
+The maths first.
 
-- **Scale up.** Learn lists 96, 128 and 192 vCores (192 only on v6 SKUs). Straight-line (illustrative), 192 vCores runs at about 57%: **one** doubling, not two. Learn's SKU table also caps IOPS at 80,000 from the mid sizes up, and there is still one WAL stream, one vacuum workload and one lock manager.
-- **Read replicas.** Learn says they "don't directly reduce write-capacity burdens", and they lag. They help only by the share of CPU that is lag-tolerant reads.
-- **Elastic clusters.** Managed Citus, GA since November 2025. It scales writes too, but only if queries route by `tenant_id`: Learn requires the column "in each table, and in primary keys, foreign keys", and in joins and filters.
+- 85% of 64 vCores is about 54 busy vCores.
+- Doubled, that is about 109.
+
+Your options:
+
+- **Scale up.** Learn lists 96, 128 and 192 vCores (192 only on v6 sizes). In a simple straight-line estimate (illustrative), 192 vCores runs at about 57%. That gives room for **one** doubling, not two. Learn's size table also limits IOPS to 80,000 from the middle sizes up. And there is still one WAL stream, one vacuum workload and one lock manager.
+- **Read replicas.** Learn says they "don't directly reduce write-capacity burdens", and they lag behind. They only help with the share of CPU used by reads that can accept old data.
+- **Elastic clusters.** This is managed Citus, fully released (GA) since November 2025. It scales writes too, but only if queries are routed by `tenant_id` (customer ID). Learn requires the column "in each table, and in primary keys, foreign keys", and in joins and filters.
 
 How to prove which path fits:
 
-- Split CPU in `pg_stat_statements` into writes, lag-tolerant reads and read-your-writes reads.
-- Tag telemetry with the tenant ID; one tenant at 30% changes the answer (see [Q649](#sa-m13/h-q649-whale-tenant-pins-one-node-despite-rebalancing)).
-- Count queries that don't filter by tenant.
+- Split the CPU in `pg_stat_statements` into writes, reads that can accept old data, and reads that must see your own latest writes.
+- Tag telemetry with the customer ID. One customer with 30% of the load changes the answer (see [Q649](#sa-m13/h-q649-whale-tenant-pins-one-node-despite-rebalancing)).
+- Count the queries that do not filter by customer.
 
 **2. Production architectural fix**
 
-1. **Buy headroom now.** Scale to 96 or 128 vCores; Learn documents near-zero-downtime scaling for HA servers. If reads are 40% or more and tolerate lag, move reporting, exports and search to a read replica behind a virtual endpoint.
-2. **Start the tenant-key work on today's server.** It is needed for Elastic clusters, and it also makes the current system safer.
-   - Add `tenant_id` to every tenant-owned table and backfill it.
-   - Make primary keys, unique constraints and foreign keys composite, such as `(tenant_id, id)`.
+1. **Buy spare capacity now.** Scale to 96 or 128 vCores. Learn documents near-zero-downtime scaling for HA servers. If 40% or more of the load is reads that can accept old data, move reports, exports and search to a read replica behind a virtual endpoint (a fixed name).
+2. **Start the customer key work on today's server.** Elastic clusters need it, and it also makes the current system safer.
+   - Add `tenant_id` to every table with customer data, and fill it.
+   - Make primary keys, unique constraints and foreign keys composite (more than one column), such as `(tenant_id, id)`.
    - Every join includes `tenant_id = tenant_id`.
-   - In EF Core, add a global query filter plus an analyser or test that fails on unfiltered queries. Q476 shows how a filter can be bypassed: [Q476](#sa-m10/h-q476-one-query-filter-for-tenant-and-soft-delete-leaks-leavers).
-3. **Classify every table.**
-   - Tenant data is distributed by `tenant_id` and colocated.
-   - Shared lookup data (job types, SLAs, postcodes) becomes reference tables.
-   - Cross-tenant admin and billing queries move to the replica, because they fan out to every node.
+   - In EF Core, add a global query filter, plus an analyser or test that fails on queries without it. Q476 shows how a filter can be skipped: [Q476](#sa-m10/h-q476-one-query-filter-for-tenant-and-soft-delete-leaks-leavers).
+3. **Put every table in a class.**
+   - Customer data is distributed (split across nodes) by `tenant_id` and colocated (related rows on the same node).
+   - Shared lookup data (job types, SLAs, postcodes) becomes reference tables (a copy on every node).
+   - Admin and billing queries across customers move to the replica, because otherwise they go to every node.
 4. **Check the platform limits before you commit.** Learn lists:
    - PostgreSQL 17 and 18 only, and no major version upgrades yet;
-   - up to 20 nodes through the portal, and no scale-in;
-   - one database per cluster, and no storage autoscale;
+   - up to 20 nodes through the portal, and no scale-in (removing nodes);
+   - one database per cluster, and no automatic storage growth;
    - no Query Store, Query Performance Insight or automatic index tuning;
    - a single read replica;
    - migration by `pg_dump`/`pg_restore` or `pgcopydb`.
 
-   Capture your baselines before you move.
-5. **Migrate and cut over.**
-   - Rehearse on a full-size copy. DDL goes to port 5432 (the coordinator); the application uses 7432 or the load-balanced PgBouncer on 8432. Run `citus_rebalance_start()` after any scale-out.
+   Record your current performance figures before you move.
+5. **Migrate and switch over.**
+   - Practise on a full-size copy. Schema changes go to port 5432 (the coordinator node). The application uses 7432, or the load-balanced PgBouncer on 8432. Run `citus_rebalance_start()` after you add nodes.
 
 ```sql
 -- Shape only — check the current docs. Expand on today's server:
@@ -3670,41 +3879,41 @@ WHERE v.tenant_id = 812 AND v.scheduled_on = current_date;
 
 **3. Key trade-offs**
 
-| Option | Buys | Costs |
+| Option | What you get | What it costs |
 |---|---|---|
-| Scale up to 128–192 vCores | One doubling, no code change | Single-node limits stay; the next step doesn't exist |
-| Read replicas | Offloads lag-tolerant reads | Writes untouched; lag; read-your-writes routing |
-| Elastic clusters, row-based | Write and read scale-out, room to 20+ nodes | Schema and query changes; Citus feature limits; more nodes to pay for |
+| Scale up to 128–192 vCores | One doubling, no code change | The limits of one server stay. There is no next step after that |
+| Read replicas | Moves reads that can accept old data away | Writes are not helped. Lag. You must route reads that need your own latest writes |
+| Elastic clusters, split by rows | Writes and reads scale out, room to 20+ nodes | Schema and query changes. Citus feature limits. More nodes to pay for |
 
-Recommendation: scale up plus a replica now, tenant-key work now, and move once nearly all queries are single-tenant and the rehearsal is clean.
+Advice: scale up and add a replica now, do the customer key work now, and move once nearly all queries use a single customer and the practice run is clean.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** A third of your queries are admin screens that list all tenants' overdue jobs. What happens on Elastic clusters?
+> **Follow-up:** A third of your queries are admin screens that list overdue jobs of all customers. What happens on Elastic clusters?
 >
-> **Quick answer:** Each one fans out to every shard, which is fine occasionally but expensive at volume. Serve them from a summary table maintained by the application, or from the read replica or analytics copy. Never put them on the OLTP hot path.
+> **Quick answer:** Each one goes to every shard (data piece), which is fine now and then but costly in large numbers. Serve them from a summary table that the application keeps up to date, or from the read replica or reporting copy. Never put them on the busy live transaction path.
 
 > 🔗 **Go deeper:** [Elastic clusters: when one server isn't enough](#db-postgres-scale/h-elastic-clusters-when-one-server-isn-t-enough) · [Choosing a shard key](#sd-replication-sharding/h-choosing-a-shard-key) · [Read replicas: take the reading elsewhere](#db-postgres-scale/h-read-replicas-take-the-reading-elsewhere)
 
 ### Q649. Whale tenant pins one node despite rebalancing
 
-> **Scenario.** On an Elastic cluster sharded by tenant_id, one customer of a commerce-platform SaaS now drives 40% of all queries, and the node holding its shard runs at 95% CPU while the others idle. Online rebalancing did not help. Why not, and how do you isolate that tenant without a re-architecture?
+> **Scenario.** An Elastic cluster is split by tenant_id. One customer of a shop platform software now sends 40% of all queries, and its node runs at 95% CPU while others sit idle. Online rebalancing did not help. Why not, and how do you separate that customer without a full redesign?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The shard is the unit of placement. One tenant ID can never be in more than one shard.
+A shard (a slice of the data) is the smallest unit that can be placed on a node. One tenant (customer) ID can never be in more than one shard. A "whale" is one very large customer.
 
-1. **The tenant can't be split.** Rows hash on the distribution column, so all the whale's rows land in one shard range, along with every tenant that hashes into it.
-2. **Colocated shards move together.** Citus moves a shard "and shards co-located with it": orders, lines and payments move as one block.
-3. **The rebalancer balances size, not CPU.** Strategies balance by disk size or shard count, plus custom cost functions. A group small on disk but hot on CPU already looks balanced. Had it moved, the 95% would have followed it.
+1. **The customer cannot be split.** Rows are placed by a hash of the distribution column (the column used to split data). So all the whale's rows go to one shard range, together with every other customer whose hash falls in it.
+2. **Colocated shards (related shards kept together) move together.** Citus moves a shard "and shards co-located with it": orders, lines and payments move as one block.
+3. **The rebalancer balances size, not CPU.** Its strategies balance by disk size or shard count, plus your own cost functions. A group that is small on disk but heavy on CPU already looks balanced. If it had moved, the 95% would have moved with it.
 
 How to prove it:
 
-- Set `citus.stat_tenants_track = 'all'` and read `citus_stat_tenants`. It reports query counts and CPU seconds per tenant per period.
-- Map the tenant to its shard with `get_shard_id_for_distribution_column`, then find the node in `citus_shards`.
-- Per-node CPU in Azure Monitor should line up with that placement.
+- Set `citus.stat_tenants_track = 'all'` and read `citus_stat_tenants`. It reports query counts and CPU seconds for each customer in each period.
+- Find the customer's shard with `get_shard_id_for_distribution_column`, then find its node in `citus_shards`.
+- CPU for each node in Azure Monitor should match that placement.
 
 ```mermaid
 flowchart LR
@@ -3724,17 +3933,17 @@ flowchart LR
 
 **2. Production architectural fix**
 
-1. **Relieve the node today.** Find the whale's top statements (often one polling integration or a missing index), add a per-tenant rate limit at the API, and cache its hottest reads.
-2. **Isolate the tenant.** Learn's sharding table lists this for row-based sharding: "Can give specific tenant IDs their own shard group via `isolate_tenant_to_new_shard`". Use `CASCADE` so the colocated tables split too. The Citus docs say the new shard is created **on the same node**, so isolation alone changes nothing yet.
+1. **Relieve the node today.** Find the whale's heaviest statements (often one integration that asks again and again, or a missing index). Add a rate limit for this customer at the API, and cache its most used reads.
+2. **Isolate the customer.** Learn's sharding table lists this for row-based sharding: "Can give specific tenant IDs their own shard group via `isolate_tenant_to_new_shard`". Use `CASCADE`, so the colocated tables split too. The Citus docs say the new shard is created **on the same node**. So isolation alone changes nothing yet.
 3. **Give it a node of its own.**
-   - Scale out by one node. Learn says nodes must share the same compute tier.
-   - Move the whale's shard group there with `citus_move_shard_placement`, which moves the colocated shards with it. Learn describes rebalancing, which moves shards the same way, as online. Even so, rehearse it on a clone and watch replication lag.
-4. **Keep it there.** Stop later rebalances putting neighbours on that node or moving the whale back. Use a custom strategy through `citus_add_rebalance_strategy`, with a function that decides which shards may live on which node. Shape only — check what Elastic clusters exposes.
-5. **If the whale alone exceeds one node.** Scale every node up (nodes are uniform) and offload its reporting to the cluster's single read replica. A dedicated cluster for that customer is the re-architecture you are deferring, not avoiding.
-6. **Guardrails.**
-   - Alert when one tenant exceeds a set share of a node's CPU in `citus_stat_tenants`.
-   - Isolate tenants proactively when they reach a usage tier.
-   - Keep per-tenant limits in the product.
+   - Add one node. Learn says all nodes must use the same compute tier.
+   - Move the whale's shard group there with `citus_move_shard_placement`, which moves the colocated shards with it. Learn describes rebalancing, which moves shards the same way, as online. Even so, practise it on a copy and watch replication lag.
+4. **Keep it there.** Stop later rebalances from putting other customers on that node, or moving the whale back. Use a custom strategy through `citus_add_rebalance_strategy`, with a function that decides which shards may be on which node. Shape only — check what Elastic clusters exposes.
+5. **If the whale alone is too big for one node.** Make every node bigger (all nodes are the same size). Move its reports to the cluster's single read replica. A separate cluster for that customer is the redesign that you are only delaying, not avoiding.
+6. **Safety checks.**
+   - Alert when one customer uses more than a set share of a node's CPU in `citus_stat_tenants`.
+   - Isolate customers early, when they reach a usage level.
+   - Keep limits for each customer in the product.
 
 ```sql
 -- Shape only — check the current docs.
@@ -3750,67 +3959,67 @@ SELECT citus_move_shard_placement(102399, '10.7.0.254', 7001, '10.7.0.254', 7004
 
 **3. Key trade-offs**
 
-- **Query fixes and rate limits.** Cheapest and fastest; need the customer's cooperation or a contract term.
-- **Isolate and move.** No schema change; you pay for a node serving one customer.
-- **Scale all nodes up.** Simple, but every node grows to fix one tenant, and there is no scale-in to undo it.
-- **Dedicated server or cluster.** Full isolation, but it adds a second routing target, separate migrations and cross-customer reporting across systems.
-- **A different distribution column** (orders by order ID) spreads the whale but loses colocation: a re-architecture.
+- **Query fixes and rate limits.** Cheapest and fastest. They need the customer to cooperate, or a term in the contract.
+- **Isolate and move.** No schema change. You pay for a node that serves one customer.
+- **Make all nodes bigger.** Simple. But every node grows to fix one customer, and you cannot remove nodes (no scale-in) to undo it.
+- **Its own server or cluster.** Full separation. But you add a second place to route to, separate migrations, and reports across customers on two systems.
+- **A different distribution column** (orders by order ID) spreads the whale, but related rows are no longer together. That is a redesign.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Could you have prevented this when choosing the shard count?
+> **Follow-up:** Could you have prevented this when you chose the shard count?
 >
-> **Quick answer:** Not by shard count: a single tenant ID always maps to one shard. What helps is planning for whales from day one. Track per-tenant usage, isolate tenants at a size threshold, and keep a spare node or a dedicated-tier option in the product and the price list.
+> **Quick answer:** Not with the shard count, because one tenant ID always goes to one shard. What helps is planning for very large customers from the first day. Track usage for each customer, isolate customers above a size limit, and keep a spare node or a dedicated tier option in the product and the price list.
 
 > 🔗 **Go deeper:** [Hotspots and the celebrity problem](#sd-replication-sharding/h-hotspots-and-the-celebrity-problem) · [Rebalancing strategies](#sd-replication-sharding/h-rebalancing-strategies) · [Q551](#sa-m12/h-q551-month-end-grocery-tenant-swamps-a-260-database-pool)
 
 ### Q650. Schema-based or row-based sharding for 9,000 schools
 
-> **Scenario.** A schools-management SaaS with a schema-per-tenant design wants to move 9,000 school schemas onto Elastic clusters. One camp wants schema-based sharding to avoid code changes; the other wants row-based sharding with tenant_id added everywhere. Which do you choose, and how do cross-tenant reporting and the largest tenants decide it?
+> **Scenario.** A school management software with one schema per school wants to move 9,000 school schemas to Elastic clusters. One group wants sharding by schema to avoid code changes. The other wants sharding by row, adding tenant_id everywhere. Which do you choose, and how do reports across schools and the largest schools decide it?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-"Avoid code changes" is a real benefit, but three facts decide this, and Learn's sharding comparison states all of them.
+"No code changes" is a real benefit. But three facts decide this question, and Learn's comparison of sharding (splitting data across nodes) states all of them.
 
-1. **Tenant count.** Learn gives schema-based sharding a range of 1–10k tenants and row-based 1–1M+. At 9,000 schools with growth, you start near the top of the schema-based range.
-2. **Cross-tenant reporting.** "Parallel cross-tenant queries" is *No* for schema-based and *Yes* for row-based. A report across 9,000 schemas is 9,000 separate single-shard reads stitched together. Schema-based also forbids foreign keys across distributed schemas, so shared data must sit in a separate schema as reference tables.
-3. **The largest tenants.** Both models keep one tenant on one node. Schema-based gives every tenant its own shard group by definition. Row-based can do the same for chosen tenants with `isolate_tenant_to_new_shard`. So the question is whether your largest school or trust fits on one node, not which model.
+1. **Number of tenants (customers).** Learn gives schema-based sharding (one schema per customer) a range of 1–10k tenants. It gives row-based sharding (split by a column) 1–1M+. With 9,000 schools and growth, you start near the top of the schema-based range.
+2. **Reports across tenants.** "Parallel cross-tenant queries" is *No* for schema-based and *Yes* for row-based. A report over 9,000 schemas is 9,000 separate reads, each on one shard, joined together afterwards. Schema-based also does not allow foreign keys across distributed schemas. So shared data must be in a separate schema as reference tables (copied to every node).
+3. **The largest tenants.** Both models keep one tenant on one node. Schema-based gives every tenant its own shard group by design. Row-based can do the same for chosen tenants with `isolate_tenant_to_new_shard`. So the question is whether your largest school or school group (trust) fits on one node, not which model you use.
 
-A fourth fact is catalog size. At an illustrative 150 tables per school, that is 1.35 million single-shard distributed tables with metadata on the nodes, and every migration runs 9,000 times through the coordinator: schema-per-tenant catalog bloat, spread across nodes.
+A fourth fact is the size of the catalogue (the list of all tables). At an illustrative 150 tables per school, that is 1.35 million distributed tables of one shard each, with information about them on the nodes. And every migration runs 9,000 times through the coordinator (main node). This is the catalogue bloat of one schema per customer, spread across nodes.
 
 How to prove it:
 
-- Hash each schema's column definitions to see how many distinct shapes exist.
-- Measure the size distribution of schools and trusts.
+- Make a hash of each schema's column definitions, to see how many different designs exist.
+- Measure how large the schools and trusts are.
 - List every report that reads more than one school.
 
 **2. Production architectural fix**
 
-My choice is **row-based as the target**, delivered in phases. Schema-based is the fallback if the evidence says otherwise.
+My choice is **row-based as the target**, done in phases. Schema-based is the backup if the evidence says something else.
 
-1. **Phase 0: evidence (weeks).**
-   - Run the drift query below. Many shapes favour schema-based; row-based must converge them first.
-   - Size the top 1% of tenants against one node, and inventory cross-school reports.
-2. **Phase 1: make the code tenant-aware on today's server.**
-   - Add `school_id` to every table, defaulted per schema, in keys and joins, with an EF Core global query filter and a test that fails on any query without it. This is the expensive part, testable before data moves.
+1. **Phase 0: collect evidence (weeks).**
+   - Run the query below that finds schema differences. Many different designs favour schema-based. Row-based would need to make them the same first.
+   - Compare the size of the largest 1% of customers with one node, and list the reports across schools.
+2. **Phase 1: make the code aware of customers, on today's server.**
+   - Add `school_id` to every table, with a default value per schema, and use it in keys and joins. Add an EF Core global query filter, and a test that fails on any query without it. This is the expensive part, and you can test it before any data moves.
 3. **Phase 2: move in waves.**
-   - Build the cluster (Learn lists PostgreSQL 17 and 18) with shared tables distributed by `school_id`, and lookup data as reference tables.
-   - Copy schools in batches in holidays and nights. An application routing table sends each school to the old server or the cluster, so each wave can roll back.
-4. **Phase 3: the largest tenants and reporting.**
-   - Isolate big trusts onto their own shard groups and nodes as in [Q649](#sa-m13/h-q649-whale-tenant-pins-one-node-despite-rebalancing).
-   - Cross-school reports run as parallel distributed queries, or on the cluster's read replica.
+   - Build the cluster (Learn lists PostgreSQL 17 and 18). Shared tables are distributed by `school_id`, and lookup data is in reference tables.
+   - Copy schools in batches, in holidays and at night. A routing table in the application sends each school to the old server or the cluster. So each wave can go back.
+4. **Phase 3: the largest tenants and reports.**
+   - Give big trusts their own shard groups and nodes, as in [Q649](#sa-m13/h-q649-whale-tenant-pins-one-node-despite-rebalancing).
+   - Reports across schools run as parallel distributed queries, or on the cluster's read replica.
 5. **When schema-based is the right answer instead:**
-   - schemas genuinely differ per school;
-   - reporting is already served by a warehouse;
-   - the tenant count is stable well under 10k;
-   - the code budget is zero.
+   - schemas really differ between schools;
+   - a data warehouse already produces the reports;
+   - the number of customers is stable and well below 10k;
+   - there is no budget for code changes.
 
    Then:
-   - Enable `citus.enable_schema_based_sharding` or call `citus_schema_distribute` per schema.
-   - Batch migrations across schemas.
-   - Set `search_path` per transaction. A session-level `SET` doesn't travel safely under PgBouncer transaction pooling, and here a leaked `search_path` shows one school another school's data.
+   - Turn on `citus.enable_schema_based_sharding`, or call `citus_schema_distribute` for each schema.
+   - Run migrations across schemas in batches.
+   - Set `search_path` (which schema to use) in each transaction. A `SET` for the whole session is not safe with PgBouncer transaction pooling. Here, a leaked `search_path` shows one school the data of another school.
 
 ```sql
 -- Shape only. How many distinct table shapes across the school schemas?
@@ -3834,20 +4043,20 @@ GROUP BY n.nspname ORDER BY sum(pg_total_relation_size(c.oid)) DESC LIMIT 20;
 
 | Factor | Schema-based | Row-based |
 |---|---|---|
-| Code change | `search_path` only | `school_id` in every table, key and query |
+| Code change | Only `search_path` | `school_id` in every table, key and query |
 | Tenant range (Learn) | 1–10k | 1–1M+ |
-| Cross-school reports | No parallel cross-tenant queries | Parallel across nodes |
-| Catalog and migrations | 9,000 copies of every table | One copy of each table |
-| Largest tenants | Own shard group by default | Isolate on demand |
-| Divergent schemas | Supported | Must converge first |
+| Reports across schools | No parallel queries across tenants | Parallel across nodes |
+| Catalogue and migrations | 9,000 copies of every table | One copy of each table |
+| Largest tenants | Own shard group by default | Isolate when needed |
+| Different schemas | Supported | Must be made the same first |
 
-Schema-based starts faster but likely means a second migration later.
+Schema-based starts faster, but will probably mean a second migration later.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** The board wants the move done this term and the code budget is small. Can you start schema-based and convert later?
+> **Follow-up:** The board wants the move done this school term, and the budget for code is small. Can you start schema-based and convert later?
 >
-> **Quick answer:** Yes, but budget for two data moves. Use the schema-based move to get off the single server, and start the `school_id` work in parallel. Then consolidate schemas into shared tables in waves, using the same routing table. Set a trigger in advance: either a school count or the latency of a key report.
+> **Quick answer:** Yes, but plan the budget for two data moves. Use the schema-based move to leave the single server, start the `school_id` work at the same time, then combine the schemas into shared tables in waves, using the same routing table. Decide the trigger in advance: either a number of schools or the response time of an important report.
 
 > 🔗 **Go deeper:** [Elastic clusters: when one server isn't enough](#db-postgres-scale/h-elastic-clusters-when-one-server-isn-t-enough) · [Transaction pooling pitfalls: session state doesn't travel](#db-postgres-scale/h-transaction-pooling-pitfalls-session-state-doesn-t-travel) · [Q555](#sa-m12/h-q555-pools-serverless-or-shared-schema-for-1-500-hr-databases)
 
