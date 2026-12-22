@@ -13,7 +13,7 @@ import json, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NOTES = os.path.join(HERE, "notes")
-SKIP = {"sources", "how each answer is built"}
+SKIP = {"sources", "how each answer is built", "learning objectives", "check your knowledge", "next steps"}
 TERM = re.compile(
     r"\b[A-Za-z][A-Za-z0-9]*(?:[._][A-Za-z0-9]+)+\b"      # dotted or snake: System.Text.Json, TIME_WAIT
     r"|\b[a-z]+[A-Z][A-Za-z0-9]*\b"                        # camelCase: refreshInterval
@@ -62,6 +62,7 @@ def main():
         src = open(path, encoding="utf-8").read()
         src = re.sub(r"\A---\r?\n.*?\r?\n---\r?\n?", "", src, flags=re.S)
         src = re.sub(r"```mermaid.*?```", "", src, flags=re.S)
+        src = re.sub(r"^> \[!\w+\][ \t]*\n", "", src, flags=re.M)
         pi = len(pages)
         pages.append(slug)
         # Split on h2/h3 lines that are not inside code fences

@@ -475,3 +475,54 @@ a.stat-link b { font-family: var(--display); font-size: 1.3rem; margin-right: 6p
 .prose details.reveal[open] > summary[data-hint]::after { content: ""; }
 .prose details.reveal[open] { border-style: solid; padding-bottom: 4px; }
 [data-theme="light"] .prose details.reveal > summary { color: #6d28d9; }
+
+/* ---------- Reading theme: soft colours, clear structure (Microsoft Learn feel) ---------- */
+body.lab {
+  --bg: #141b29; --bg-2: #1a2233; --text: #e3e9f3; --soft: #ccd5e4; --muted: #9daabe; --dim: #8b99ae;
+  --line: rgba(160, 178, 205, .18); --c1: #7cc4f0; --c2: #b7a8f2; --c3: #f0a3c4; --sky: #1f2c49;
+  --h0: #7cc4f0; --h1: #6fd0bf; --h2: #b7a8f2; --h3: #efc07a; --h4: #f0a3c4;
+}
+[data-theme="light"] body.lab {
+  --bg: #faf9f6; --bg-2: #ffffff; --text: #1f2a3d; --soft: #2d394e; --strong: #101a2c; --muted: #55627a; --dim: #5c6980;
+  --line: rgba(40, 60, 90, .14); --panel: #ffffff; --panel-2: #eef2f8; --c1: #1b62ad; --c2: #5a49b8; --c3: #a53868; --sky: #e6effb;
+  --glass: rgba(255, 255, 255, .78); --glass-2: rgba(255, 255, 255, .94);
+  --h0: #2b6cb0; --h1: #0f766e; --h2: #6a55c4; --h3: #9c600a; --h4: #ac3d6c;
+}
+.prose { font-size: 1.07rem; line-height: 1.75; }
+.hue-0 { --hc: var(--h0); } .hue-1 { --hc: var(--h1); } .hue-2 { --hc: var(--h2); } .hue-3 { --hc: var(--h3); } .hue-4 { --hc: var(--h4); }
+.prose h2[class*="hue-"] { position: relative; padding: 0 0 7px 16px; border-bottom: 2px solid color-mix(in srgb, var(--hc) 30%, transparent); }
+.prose h2[class*="hue-"]::before { content: ""; position: absolute; left: 0; top: .15em; bottom: 11px; width: 5px; border-radius: 3px; background: var(--hc); }
+.prose h3[class*="hue-"] { color: color-mix(in srgb, var(--hc) 72%, var(--text)); }
+.prose li::marker { color: var(--c1); }
+.prose th { background: color-mix(in srgb, var(--c1) 16%, transparent); }
+.prose tr:nth-child(even) td { background: color-mix(in srgb, var(--c1) 5%, transparent); }
+.prose :not(pre) > code { color: var(--c2); background: color-mix(in srgb, var(--c2) 11%, transparent); }
+.note-head .crumb { color: var(--c2); }
+.grp:nth-of-type(5n+1) > summary .ic { color: var(--h0); } .grp:nth-of-type(5n+2) > summary .ic { color: var(--h1); }
+.grp:nth-of-type(5n+3) > summary .ic { color: var(--h2); } .grp:nth-of-type(5n+4) > summary .ic { color: var(--h3); }
+.grp:nth-of-type(5n+5) > summary .ic { color: var(--h4); }
+
+/* Special sections get their own soft box */
+.prose .box { margin-top: 0 !important; padding: 7px 22px; background: color-mix(in srgb, var(--bc) 9%, transparent); border-left: 4px solid var(--bc); }
+.prose .box:is(ul, ol) { padding-left: calc(22px + 1.4em); }
+.prose .box:is(pre, .figure) { background: none; border-left: 0; padding-inline: 0; }
+.prose .box.box-first { margin-top: 1.8em !important; padding-top: 16px; border-radius: 4px 14px 0 0; }
+.prose .box.box-last { padding-bottom: 18px; border-radius: 0 0 14px 4px; }
+.prose h2.box { color: color-mix(in srgb, var(--bc) 70%, var(--text)); font-size: 1.3rem; }
+.box-goals { --bc: var(--h0); } .box-quiz { --bc: var(--h2); } .box-sum { --bc: var(--h1); }
+.box-next { --bc: var(--h0); } .box-words { --bc: var(--h3); } .box-short { --bc: var(--h1); }
+.prose .box details.reveal { background: var(--bg-2); }
+
+/* Note, Tip, Important, Caution, Warning */
+.prose blockquote.alert { border-left: 4px solid var(--a); background: color-mix(in srgb, var(--a) 11%, transparent); }
+.prose blockquote.alert > * + * { margin-top: .4em; }
+.prose .alert-t { font-weight: 700; color: color-mix(in srgb, var(--a) 75%, var(--text)); }
+.alert-note { --a: #3b82c4; } .alert-tip { --a: #2f9e6e; } .alert-important { --a: #7c63c9; }
+.alert-caution { --a: #c98a1b; } .alert-warning { --a: #c4503f; }
+
+/* Diagrams: four soft colours in turn */
+.prose .mermaid .node:nth-of-type(4n+2) :is(rect, circle, polygon) { fill: var(--d1) !important; stroke: var(--h1) !important; }
+.prose .mermaid .node:nth-of-type(4n+3) :is(rect, circle, polygon) { fill: var(--d2) !important; stroke: var(--h2) !important; }
+.prose .mermaid .node:nth-of-type(4n+4) :is(rect, circle, polygon) { fill: var(--d3) !important; stroke: var(--h3) !important; }
+body.lab { --d1: #1d3a3a; --d2: #2d2a4d; --d3: #3d3222; }
+[data-theme="light"] body.lab { --d1: #e1f3ee; --d2: #ece8fb; --d3: #fbf0dc; }

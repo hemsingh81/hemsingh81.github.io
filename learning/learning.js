@@ -751,7 +751,7 @@ const OVERLAPS = [
 ];
 
 (() => {
-  const V = "20261226z";
+  const V = "20261227a";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
@@ -1724,6 +1724,7 @@ const OVERLAPS = [
     const pane = detail.querySelector(".pane");
     pageNav(x, pane, prose);
     searchBar(pane, prose, query, section);
+    colourSections(prose);
     callouts(prose);
     learnLayer(x, pane, prose);
     jump();
@@ -1733,7 +1734,7 @@ const OVERLAPS = [
       const draw = async () => {
         if (!diagrams[0].isConnected) return;
         const light = document.documentElement.dataset.theme === "light";
-        mermaid.initialize({ startOnLoad: false, theme: light ? "default" : "dark", securityLevel: "strict", themeVariables: { fontSize: "16px" }, flowchart: { useMaxWidth: true, padding: 12 } });
+        mermaid.initialize({ startOnLoad: false, theme: "base", securityLevel: "strict", themeVariables: diagramColours(light), flowchart: { useMaxWidth: true, padding: 12 } });
         diagrams.forEach((d) => { d.removeAttribute("data-processed"); d.textContent = d.dataset.src; });
         await mermaid.run({ nodes: diagrams });
       };
@@ -1754,6 +1755,57 @@ const OVERLAPS = [
     ["challenge", "🧩", "Your turn", /mini-challenge|^try this|^quick check|^interview check|^your turn|^puzzle|^predict|^spot the bug/i],
     ["tip", "💡", "Tip", /^rule of thumb|tip$|^how to choose|^why it works|^remember|^key idea|^the rule\b|^use it when|^when to use/i],
   ];
+  // Special sections get a soft box; other headings take a colour in turn
+  const BOXES = { "h-learning-objectives": "goals", "h-check-your-knowledge": "quiz", "h-summary": "sum", "h-next-steps": "next", "h-words-you-need": "words", "h-in-short": "short" };
+  const ALERTS = { note: "ℹ️ Note", tip: "💡 Tip", important: "📌 Important", caution: "⚠️ Caution", warning: "🛑 Warning" };
+  const colourSections = (prose) => {
+    let n = -1;
+    prose.querySelectorAll(":scope > h2").forEach((h) => {
+      const els = [];
+      for (let e = h.nextElementSibling; e && e.tagName !== "H2"; e = e.nextElementSibling) els.push(e);
+      const box = BOXES[h.id];
+      if (box) {
+        els.unshift(h);
+        els.forEach((e) => e.classList.add("box", "box-" + box));
+        h.classList.add("box-first");
+        els[els.length - 1].classList.add("box-last");
+      } else {
+        const hue = "hue-" + (++n % 5);
+        [h, ...els.filter((e) => e.tagName === "H3")].forEach((e) => e.classList.add(hue));
+      }
+    });
+    // > [!NOTE] and friends
+    prose.querySelectorAll("blockquote").forEach((bq) => {
+      const p = bq.querySelector("p");
+      const t = p && p.firstChild && p.firstChild.nodeType === 3 ? p.firstChild : null;
+      const m = t && t.data.match(/^\[!(NOTE|TIP|IMPORTANT|CAUTION|WARNING)\]\s*/);
+      if (!m) return;
+      const kind = m[1].toLowerCase();
+      t.data = t.data.slice(m[0].length);
+      if (!p.textContent.trim() && !p.children.length) p.remove();
+      bq.classList.add("alert", "alert-" + kind);
+      const title = document.createElement("p");
+      title.className = "alert-t";
+      title.textContent = ALERTS[kind];
+      bq.prepend(title);
+    });
+  };
+  const diagramColours = (light) => {
+    const soft = light ? ["#e3effc", "#e1f3ee", "#ece8fb", "#fbf0dc", "#fbe7ef", "#e5f2fa", "#eef4e2", "#f3eaf7"]
+      : ["#23344f", "#1d3a3a", "#2d2a4d", "#3d3222", "#43283a", "#1f3547", "#2b3a25", "#382a48"];
+    const ink = light ? "#1f2a3d" : "#e6ecf5", line = light ? "#66758f" : "#93a3bd", paper = light ? "#faf9f6" : "#141b29";
+    const v = {
+      fontSize: "16px", darkMode: !light, background: paper, textColor: ink, lineColor: line,
+      primaryColor: soft[0], primaryBorderColor: light ? "#5b93cf" : "#7cc4f0", primaryTextColor: ink,
+      secondaryColor: soft[1], secondaryBorderColor: light ? "#3f9c87" : "#6fd0bf", secondaryTextColor: ink,
+      tertiaryColor: light ? "#f3f6fb" : "#1b2538", tertiaryBorderColor: light ? "#b4c2d8" : "#47597a", tertiaryTextColor: ink,
+      noteBkgColor: soft[3], noteBorderColor: light ? "#cf9a45" : "#efc07a", noteTextColor: ink,
+      actorBkg: soft[2], actorBorder: light ? "#8a77d1" : "#b7a8f2", actorTextColor: ink,
+      edgeLabelBackground: paper, labelBoxBkgColor: soft[0], activationBkgColor: soft[1],
+    };
+    soft.forEach((c, i) => { v["cScale" + i] = c; v["cScaleLabel" + i] = ink; v["pie" + (i + 1)] = light ? c : line; });
+    return v;
+  };
   const callouts = (prose) => {
     const kindOf = (el) => {
       const b = el.firstElementChild;
