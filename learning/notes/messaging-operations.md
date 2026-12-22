@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: QuickCart's Black Friday war room meets climbing lag, a dead-letter queue that filled silently for three weeks, a failover that lost in-flight messages and a Kafka disk running out, and comes out with the alerts, runbooks and habits that make 3 AM boring.
 ---
 
+Building a messaging system is only half the job. This chapter shows how to run it, spot trouble early and recover.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Choose alerts that show a problem early
+- Explain the shapes of consumer lag and their fixes
+- Plan capacity, SLOs and disaster recovery
+- Write runbooks and blameless reviews
+
 ## In short
 
 Building a messaging system is half the job. **Running it at 3 AM** is the other half. The rules are simple:
@@ -38,6 +49,8 @@ Know what your disaster recovery (your plan for losing a whole region) **really 
 | Outbox | A database table that holds messages before sending |
 
 ## The production crisis
+
+This busy Black Friday night shows several problems, some obvious and some well hidden.
 
 **Black Friday, year 4. The war room (incident room) is a meeting room with three screens, a whiteboard and far too much coffee.**
 
@@ -98,6 +111,11 @@ timeline
 This chapter shows how QuickCart stopped needing luck.
 
 ## The core concept in plain English
+
+**Lag** means how far consumers are behind. Here you learn what to watch, what to page on and what recovery really copies.
+
+> [!IMPORTANT]
+> Alert on the trend. Time to drain tells you more than queue depth.
 
 ### Operating is a different job from building
 
@@ -426,6 +444,8 @@ The first version gives you one careful engineer. The second gives you a system 
 
 ## How Service Bus, Kafka and RabbitMQ handle it
 
+Each product shows you different things. This section lists what you can see and the metrics that matter.
+
 ### What you can see, and what you can't
 
 | | **Azure Service Bus** | **Kafka (self-managed)** | **RabbitMQ** |
@@ -610,6 +630,11 @@ customMetrics
 - **Empty results that mean "not turned on".** A KQL query that returns nothing may mean "no problem" or "diagnostic settings were never turned on". Keep one query that always returns rows (for example a count of any operational log) to prove the data is arriving.
 
 ## The Azure and C# implementation
+
+You add telemetry, monitors, alerts, a dashboard, runbooks and drills.
+
+> [!CAUTION]
+> Geo-DR does not keep the messages that are waiting. Know this before you need it.
 
 ### Azure architecture at a glance
 
@@ -1297,6 +1322,8 @@ flowchart LR
 
 ## Hands-on lab
 
+This is your chance to try the ideas yourself. Run the steps and watch what happens.
+
 **Lab 1: watch lag shapes on Kafka (30 minutes).**
 
 1. Start a one-node Kafka in Docker (for example the `apache/kafka` image) and create a topic with 6 partitions.
@@ -1318,6 +1345,8 @@ flowchart LR
 > **Try this yourself:** after Lab 3, add `x-max-length` and `x-overflow: reject-publish` to the queue. Repeat with a slow consumer instead of a tiny watermark. Now only **that** queue's publisher gets rejections, and everyone else keeps going.
 
 ## Production war stories
+
+These short incidents show what happens when this chapter's ideas are missed, and what they teach.
 
 ### The gallery of thirty
 
@@ -1434,6 +1463,8 @@ How did we find out? How long after it started? What would have found it sooner?
 
 ## Interview corner
 
+Use this section to practise. Read each question, try your own answer, then compare.
+
 **Q: What is consumer lag, and how should you alert on it?**
 It is the gap between what has been published and what has been processed. Alert on its **trend**, as **time to drain** (backlog ÷ drain rate) and age of the oldest message, not its level. 50,000 and falling is fine. 5,000 and rising is an incident. More in the [foundational bank](#messaging-interview-foundational).
 
@@ -1518,6 +1549,8 @@ Page. Early warnings need two limits: a ticket when there is about a week left, 
 
 ## Epilogue: QuickCart, a year later
 
+This closing part looks back at how the QuickCart story turned out.
+
 On the next Black Friday, the war room has two screens and much less coffee.
 
 At 00:38 the payments time-to-drain alert fires. It goes straight to Pallavi's team, with a runbook link. KEDA is already at its maximum. The runbook says to check PayGate's limits, which were raised in advance this year. It is solved in nine minutes, and Chetan does not need to organise anything.
@@ -1533,6 +1566,12 @@ Naina walks in at 07:00 with pastries again.
 > **Naina:** "Good. That's the whole point."
 
 That is the end of QuickCart's journey, from a lunchtime crash in [Chapter 1](#messaging-why) to a boring Black Friday. You have seen every idea in this section fail in production and get fixed. The last step is to show you can explain it under pressure. Go to the interview bank. Start with the [foundational questions](#messaging-interview-foundational), then [intermediate and production](#messaging-interview-production), and last the [principal and system design](#messaging-interview-principal) cases.
+
+## Next steps
+
+- [The QuickCart story](#messaging-story)
+- [Chapter 7 · Choosing a broker](#messaging-choosing)
+- [Chapter 8 · Poison messages, DLQs and sagas](#messaging-failures)
 
 ## Sources
 

@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: A deep dive into Azure Service Bus told through QuickCart's move to Premium, covering queues, topics, filters, PeekLock and lock renewal, settlement, sessions, scheduling, TTL, duplicate detection, transactions, geo options, security, monitoring and cost, with C# and Bicep for each.
 ---
 
+Azure Service Bus gives each message, a piece of work, to one worker. This chapter shows how to use its features without losing or repeating work.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain how PeekLock and message settlement work
+- Fix lock expiry problems caused by slow work and prefetch
+- Choose sessions, filters and duplicate detection where they fit
+- Plan security, monitoring and geo-recovery for a namespace
+
 ## In short
 
 Azure Service Bus is a **job board with leases** (time-limited claims), not a log (a permanent record). A message is a piece of work. The broker (the message server) gives it to one worker and **locks** it for a short time. It deletes the message only when that worker says "done".
@@ -44,6 +55,8 @@ You will see how Kafka and RabbitMQ handle the same problems. You also get the C
 ---
 
 ## The production crisis
+
+This incident starts with one customer receiving four invoices.
 
 ### "Why did Ishita get four invoices?"
 
@@ -105,6 +118,11 @@ This chapter is that new design.
 ---
 
 ## The core concept in plain English
+
+A **lock** here is a time-limited claim on a message. Here you learn the building blocks and the features built on them.
+
+> [!WARNING]
+> The lock ends after a time. If your work takes longer and you don't renew it, another worker can get the message.
 
 ### A message is a job, not a fact
 
@@ -545,6 +563,8 @@ In year four, QuickCart learns the Geo-DR lesson the hard way ([Chapter 11](#mes
 
 ## How Service Bus, Kafka and RabbitMQ handle it
 
+This section says when Service Bus fits, and how Kafka and RabbitMQ handle the same needs.
+
 All the ideas above exist in some form in all three brokers, but they are built very differently. Keep this table. [Chapter 7](#messaging-choosing) gives the full decision.
 
 | Concept | Azure Service Bus | Apache Kafka / Event Hubs | RabbitMQ |
@@ -597,6 +617,11 @@ All the ideas above exist in some form in all three brokers, but they are built 
 ---
 
 ## The Azure and C# implementation
+
+You set up the service with Bicep and write the senders and receivers in C#.
+
+> [!CAUTION]
+> A new subscription has a `$Default` rule that matches everything. Delete it when you add your own filters.
 
 ### Azure architecture at a glance
 
@@ -1543,6 +1568,8 @@ flowchart TB
 
 ## Hands-on lab
 
+This is your chance to try the ideas yourself. Run the steps and watch what happens.
+
 **Goal:** watch the lease model fail, and then fix it.
 
 **Setup.** Use the **Service Bus emulator** (a local copy for testing) for development. Microsoft publishes it as a Docker installer that runs next to a SQL container. Check its current status, supported features and config format. You define entities in a JSON config file. You connect with the emulator's documented development connection string (it uses `UseDevelopmentEmulator=true`). If the emulator does not support a feature you need, use a small **Standard** development namespace. Sessions need Standard or higher.
@@ -1595,6 +1622,8 @@ flowchart LR
 
 ## Production war stories
 
+These short incidents show what happens when this chapter's ideas are missed, and what they teach.
+
 ### "Finance found it, three months late"
 
 A team ran a clickstream on **Standard**: about 8,000 events a second into a topic with six subscriptions. Every event was 13 paid operations. The bill went up by thousands a month, with no change in traffic. The namespace was also throttling all the time. The finance team found it in a cost review. **Lesson:** calculate *operations*, put a cost alert on every messaging resource, and move very high streams to Event Hubs. QuickCart does exactly this with its clickstream in [Chapter 5](#messaging-kafka).
@@ -1614,6 +1643,8 @@ A shop sized its Premium namespace for **average** load: 4 messaging units. The 
 ---
 
 ## Interview corner
+
+Use this section to practise. Read each question, try your own answer, then compare.
 
 **Q: What's the difference between PeekLock and ReceiveAndDelete, and which do you use?**
 PeekLock locks the message and deletes it only when you complete it, which gives at-least-once delivery. ReceiveAndDelete deletes at delivery, which gives at-most-once: a crash loses the message with no record. Use PeekLock for anything that matters, and make consumers idempotent. More in the [foundational bank](#messaging-interview-foundational).
@@ -1700,6 +1731,12 @@ Geo-Replication on Premium (or separate regional namespaces with an outbox). Geo
 Next: [Chapter 5 · Kafka and Event Hubs](#messaging-kafka). There QuickCart needs the one thing that Service Bus can never give: the ability to go back in time.
 
 ---
+
+## Next steps
+
+- [Chapter 5 · Kafka and Event Hubs, the replayable firehose](#messaging-kafka)
+- [Chapter 8 · Poison messages, DLQs and sagas](#messaging-failures)
+- [Chapter 11 · Operations and 3 AM war stories](#messaging-operations)
 
 ## Sources
 

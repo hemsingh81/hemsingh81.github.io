@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: How a slow email provider took QuickCart's checkout down, why synchronous call chains cascade, the difference between queues, topics and event streams, when not to use a broker, and the C# and Bicep to move work off the critical path with Azure Service Bus.
 ---
 
+This chapter explains why services send messages instead of always calling each other. It shows how one slow service can stop your whole system.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain how a slow dependency causes a cascade of failures
+- Choose between a queue, a topic and an event stream
+- Compare commands, events and queries
+- Decide when you don't need a broker at all
+
 ## In short
 
 One service *calls* another and waits. Then, when the other service has a bad day, you have one too. A slow dependency (a service you rely on) keeps your threads, connections and memory busy until everything stops.
@@ -39,6 +50,8 @@ This chapter shows:
 | Publish | Send a message to a broker |
 
 ## The production crisis
+
+This is a real-style incident. A slow email service stops customers from checking out.
 
 ### Lunchtime, year one
 
@@ -125,6 +138,11 @@ Tarun sighs. "So the fix is a timeout?"
 This chapter is about that.
 
 ## The core concept in plain English
+
+A **broker** is a server that accepts, holds and delivers messages. Here you learn why it helps, what shapes it takes, and when to skip it.
+
+> [!IMPORTANT]
+> Ask first whether you need a broker. At low volume, a database table can be a good queue.
 
 ### Why one slow service takes everything down
 
@@ -476,6 +494,8 @@ stateDiagram-v2
 
 ## How Service Bus, Kafka and RabbitMQ handle it
 
+The three products build the same shapes in different ways. This section compares them and states QuickCart's choice.
+
 The crisis needs one thing: **take the email (and analytics) out of checkout, safely, so that a slow provider can only cause a delay.** All three brokers can do that. They just do it in different ways, and Azure offers three more services.
 
 ### How each one models the three shapes
@@ -558,6 +578,11 @@ Revisit when: Another team needs history/replay, or
 (A hint about later: [Chapter 5](#messaging-kafka) is exactly the day when "another team needs replay".)
 
 ## The Azure and C# implementation
+
+You move the confirmation email out of checkout, step by step, in C# and Bicep.
+
+> [!NOTE]
+> Publishing right after a database save is a known gap here. Chapter 3 closes it.
 
 ### Step 1: decide what leaves the critical path
 
@@ -1000,6 +1025,8 @@ Before this goes live, check every box:
 
 ## Hands-on lab
 
+This is your chance to try the ideas yourself. Run the steps and watch what happens.
+
 ### Lab A: watch a queue absorb a lunch rush (RabbitMQ, 15 minutes)
 
 You will see load levelling with your own eyes. Start RabbitMQ from the [lab kit](#messaging-story):
@@ -1069,6 +1096,8 @@ In the Azure portal, open the namespace, then **Topics → order-placed → Subs
 
 ## Production war stories
 
+These short incidents show what happens when this chapter's ideas are missed, and what they teach.
+
 > **Production war story:** *The queue that became a storage place.* A team could not decide what to do with "maybe later" messages, so they left them in a queue. In eighteen months it grew to **40 million** messages. On RabbitMQ, that meant memory pressure, and writing to disk. Finally the memory alarm **blocked every publisher in the cluster**, even services with no link to that queue. **Lesson:** a queue holds *work in progress*. It is not storage. If you need to keep messages, use a log ([Chapter 5](#messaging-kafka)) or a database. Put a length limit on every queue, so a failure stays small and is easy to see.
 
 > **Production war story:** *The broker for thirty messages a minute.* A small internal admin process had one producer and one consumer, both in the same service and database. It got its own broker "for scalability". The team spent more time on broker upgrades, passwords and DLQ alerts than on the feature itself. In one afternoon they replaced it with a table and a `READPAST` query. **Lesson:** always ask question zero. A broker you do not need is only extra work and cost.
@@ -1076,6 +1105,8 @@ In the Azure portal, open the namespace, then **Topics → order-placed → Subs
 > **Production war story:** *Twenty-seven calls for one tap.* A mobile app retried three times. The API gateway retried three times. The order service retried its payment provider three times. A two-minute slowdown at the provider became **27×** the traffic, and the provider limited the whole company's requests for forty minutes. **Lesson:** retry in one layer only, with exponential backoff (each wait much longer) and a budget. Even better, put work that can wait onto a queue, where "retry" just means "the message waits a bit longer".
 
 ## Interview corner
+
+Use this section to practise. Read each question, try your own answer, then compare.
 
 **Q: What's the difference between a queue and a topic?**
 A queue is point-to-point: each message goes to exactly one of the competing consumers. That makes it right for jobs. A topic is publish/subscribe: each subscription gets its own copy. That makes it right for telling several services. Also say that "topic" means different things in Service Bus (copies to subscriptions), Kafka (a partitioned log with consumer groups) and RabbitMQ (an exchange type). The full answer is in the [foundational bank](#messaging-interview-foundational).
@@ -1169,6 +1200,12 @@ A table with `READPAST` (or `SKIP LOCKED` on PostgreSQL). It is in the same tran
 9. **Publishing just after a database save is a dual write.** It is a known gap here. [Chapter 3](#messaging-outbox) closes it.
 
 Next: QuickCart's queue works very well for a year. Then a short network failure loses 1,100 orders and charges Ishita twice. Go to [Chapter 2: Delivery, ordering and idempotency](#messaging-delivery).
+
+## Next steps
+
+- [Chapter 2 · Delivery, ordering and idempotency](#messaging-delivery)
+- [Chapter 3 · The dual-write trap and the outbox](#messaging-outbox)
+- [Chapter 7 · Choosing a broker](#messaging-choosing)
 
 ## Sources
 

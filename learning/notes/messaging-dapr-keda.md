@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: How QuickCart stopped scaling forty consumers by spreadsheet, using Dapr as a sidecar abstraction over Service Bus, Kafka and RabbitMQ (and what that abstraction costs), and KEDA to scale consumers from zero to a thousand replicas on Azure Container Apps and AKS without melting the database.
 ---
 
+Dapr gives your services one way to publish and subscribe. KEDA adds or removes consumers based on the waiting work. This chapter shows what you gain and lose.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what Dapr adds and what it takes away
+- Set KEDA to scale on queue depth or lag
+- Find the real limit when you add more consumers
+- Fix scale-in so work is not cut off
+
 ## In short
 
 **Dapr** is a sidecar (a helper program that runs next to your service). It gives every service one publish/subscribe API (a way to send and receive events). A YAML file says which real broker to use.
@@ -38,6 +49,8 @@ Together they turn "forty services, three brokers, one spreadsheet" into a platf
 | Idempotency key | An ID that shows a repeat is the same message |
 
 ## The production crisis
+
+This story shows a platform with many consumers and several brokers, and the trouble that brought.
 
 ### Year 4: forty consumers, three brokers, one spreadsheet
 
@@ -108,6 +121,11 @@ Naina says slowly, "So the autoscaler scaled us into an outage."
 "It did exactly what we told it," Chetan says. "We told it the wrong thing."
 
 ## The core concept in plain English
+
+A **sidecar** is a helper program that runs next to your service. You learn Dapr first, then KEDA and its limits.
+
+> [!WARNING]
+> More replicas can use up your database connections. Size the maximum and limit the pools.
 
 ### Dapr: the universal travel adapter
 
@@ -491,6 +509,8 @@ A payment capture waiting behind all of this waits much longer than any buyer wi
 
 ## How Service Bus, Kafka and RabbitMQ handle it
 
+Dapr and KEDA behave differently with each broker. This section shows what you lose and where the ceilings are.
+
 ### Under Dapr: one component each, different losses
 
 | | Azure Service Bus | Kafka and Event Hubs | RabbitMQ |
@@ -570,6 +590,11 @@ QuickCart judged this honestly. **Most** services are .NET, but the recommendati
 > </details>
 
 ## The Azure and C# implementation
+
+You configure components, publish and subscribe in .NET, and set up scaling on Azure.
+
+> [!IMPORTANT]
+> Don't let an error escape a Dapr handler. Return SUCCESS, RETRY or DROP on purpose.
 
 > All code is **the general shape only: check names against the version you install** (`Dapr.Client`, `Dapr.AspNetCore`, KEDA scaler metadata, Container Apps API versions).
 
@@ -1273,6 +1298,8 @@ sequenceDiagram
 
 ## Hands-on lab
 
+This is your chance to try the ideas yourself. Run the steps and watch what happens.
+
 **Part 1: one app, two brokers, no code changes.** About 45 minutes.
 
 1. Install the Dapr CLI and run `dapr init`. It starts a local placement service (used by actors) and a few helper containers in Docker.
@@ -1307,6 +1334,8 @@ sequenceDiagram
 
 ## Production war stories
 
+These short incidents show what happens when this chapter's ideas are missed, and what they teach.
+
 ### The sidecar that wasn't ready
 
 After moving to Dapr, some order-api pods failed their **first** publish after every deploy. The app started faster than `daprd`, so the first `PublishEventAsync` reached a sidecar that was not listening yet. The failure happened in fire-and-forget code (nobody waited for the result). So a few `OrderConfirmed` events were lost without any sign on each rollout. **The fix:** wait for the sidecar to be healthy at startup (section 2), send publishes through the outbox, and retry the first publishes.
@@ -1324,6 +1353,8 @@ Chetan's pre-warm rule for Black Friday kept payments at 40 replicas from 17:00 
 A normal Dapr upgrade on AKS restarted the control plane. Then, as teams deployed again over two days, every pod got a new sidecar. Two services hit a changed component default. **The lesson:** a Dapr upgrade changes the **whole platform**, not just a version number. Test it in a staging cluster with every component you use, and release it in stages (rings).
 
 ## Interview corner
+
+Use this section to practise. Read each question, try your own answer, then compare.
 
 **Why shouldn't you autoscale message consumers on CPU?**
 Because consumers waiting on slow I/O use little CPU while the backlog grows. Scale on queue length or lag. See the [foundational interview bank](#messaging-interview-foundational).
@@ -1399,6 +1430,12 @@ Slowest handler, `ShutdownTimeout`, Dapr block-shutdown duration, `terminationGr
 - **KEDA scales on the work waiting**, from zero to many, on Container Apps and AKS.
 - **Autoscaling moves the slow point.** Partitions, sessions, broker capacity and, above all, **database connections** are the real limits. Size with Little's Law and limit pools in code.
 - **Scale up fast, scale down slowly, pre-warm known peaks, and shut down gracefully.**
+
+## Next steps
+
+- [Chapter 10 · Schemas, testing and migration](#messaging-schemas)
+- [Chapter 11 · Operations and 3 AM war stories](#messaging-operations)
+- [Chapter 8 · Poison messages, DLQs and sagas](#messaging-failures)
 
 ## Sources
 

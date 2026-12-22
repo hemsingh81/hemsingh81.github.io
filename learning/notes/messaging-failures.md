@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: How to stop one bad message from eating a CPU, wedging a partition or half-finishing a checkout, with error classification, backoff, consumer circuit breakers, dead-letter triage and replay, and choreography vs orchestration sagas on Service Bus, Kafka, RabbitMQ and Durable Functions.
 ---
 
+Some messages can never be processed. This chapter shows how to stop them blocking your system, and how to undo a half-finished business action.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Compare transient and permanent failures
+- Choose a retry strategy that doesn't make things worse
+- Use a dead-letter queue with a safe way to replay
+- Explain how a saga undoes earlier steps
+
 ## In short
 
 A messaging system will sooner or later get a message it can never process.
@@ -43,6 +54,8 @@ One business action can span several services and fail halfway. Then you need a 
 | Idempotent | Safe to repeat. Twice gives the same result as once. |
 
 ## The production crisis
+
+This Black Friday incident shows several failures in one evening.
 
 ### 18:42, Black Friday, year 3: the warehouse consumer that would not die
 
@@ -115,6 +128,11 @@ She turns to you. "I want a design where a bad message costs us one message. It 
 Let's build it.
 
 ## The core concept in plain English
+
+A **poison message** is one that fails every time you try it. A **saga** is a plan that undoes earlier steps when a later one fails.
+
+> [!IMPORTANT]
+> When a dependency is down, stop receiving. Messages are safer waiting in the broker.
 
 ### What makes a message "poison"
 
@@ -651,6 +669,8 @@ The orchestra example has one limit. A human conductor cannot fall ill in the mi
 
 ## How Service Bus, Kafka and RabbitMQ handle it
 
+The products differ a lot here. This section compares counting, delayed retry, dead-lettering and sagas.
+
 The three brokers give very different amounts of help. Here is an honest comparison.
 
 ### Counting attempts and stopping the loop
@@ -713,6 +733,11 @@ The three brokers give very different amounts of help. Here is an honest compari
 | Warehouse (NorthStar RabbitMQ) | `requeue: false` everywhere. TTL retry tiers. DLX to a parking queue. `x-delivery-limit` as a safety net | The warehouse sends pick confirmation back to the checkout orchestrator as an event |
 
 ## The Azure and C# implementation
+
+You classify errors, settle messages, pause consumers, replay safely and build a checkout saga.
+
+> [!WARNING]
+> Replay dead-letter messages at a limited speed. A fast replay can cause a second outage.
 
 ### Azure architecture at a glance
 
@@ -1575,6 +1600,8 @@ resource dlqAlert 'Microsoft.Insights/metricAlerts@2018-03-01' = {
 
 ## Hands-on lab
 
+This is your chance to try the ideas yourself. Run the steps and watch what happens.
+
 Put a poison message into each broker and watch what each one does. Allow about an hour.
 
 **RabbitMQ: build the loop, then break it.**
@@ -1613,6 +1640,8 @@ docker exec -it kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhos
 
 ## Production war stories
 
+These short incidents show what happens when this chapter's ideas are missed, and what they teach.
+
 ### The filter that dead-lettered everything
 
 A Service Bus subscription for EU inventory used a SQL filter on `[customer-tier]`. A producer team "cleaned up" the property name to `[customerTier]`. The filter then failed on every message. `deadLetteringOnFilterEvaluationExceptions` was on, so every message went to the subscription's DLQ with reason `FilterEvaluationExceptionOccurred`.
@@ -1632,6 +1661,8 @@ After fixing a bug in reading messages, an engineer replayed **48,000** dead-let
 **The lesson:** a replay is a traffic spike that you start yourself. Limit its speed, as the replay job does with its token bucket (a simple rate limiter). Replay large groups in batches and watch the dashboards of the services behind.
 
 ## Interview corner
+
+Use this section to practise. Read each question, try your own answer, then compare.
 
 **What is a poison message, and how do you stop it hurting you?**
 A message that fails every time. Classify failures. Dead-letter permanent ones at once. Retry transient ones with backoff, and stop after a limit. Never put a message back at the head without a limit. More in the [foundational interview bank](#messaging-interview-foundational).
@@ -1708,6 +1739,12 @@ Run only after the fix. Keep the business idempotency key (with a new `MessageId
 - **A DLQ needs an alert at depth > 0, an owner, a reason on every message and a tested, speed-limited replay path.**
 - **Kafka gives you nothing ready-made here.** You must build DLQ topics, retry topics and parking by key.
 - **Sagas replace transactions with compensations.** Put the pivot last, and orchestrate anything with money.
+
+## Next steps
+
+- [Chapter 9 · Dapr, KEDA and cloud-native consumers](#messaging-dapr-keda)
+- [Chapter 11 · Operations and 3 AM war stories](#messaging-operations)
+- [Chapter 2 · Delivery, ordering and idempotency](#messaging-delivery)
 
 ## Sources
 

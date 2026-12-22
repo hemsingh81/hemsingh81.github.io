@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: Why an append-only log changes everything — partitions, consumer groups, offsets, rebalancing, retention and replay — and how to run it on Azure with Event Hubs, Confluent Cloud or Strimzi on AKS, in C#.
 ---
 
+Kafka keeps every event in a log that many readers can read, even again later. This chapter covers Kafka and Azure Event Hubs.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain topics, partitions, offsets and consumer groups
+- Choose a key and a partition count
+- Set producers and consumers so data is not lost
+- Compare Kafka, Event Hubs and Service Bus for a workload
+
 ## In short
 
 A queue is a to-do list: you take a job, you finish it, and it is gone. **Kafka is a logbook**. Every event is written down once, in order, and kept. Every reader keeps its own bookmark.
@@ -40,6 +51,8 @@ On Azure you can get the log in three ways: **Event Hubs** (Kafka protocol as a 
 | Idempotent | Safe to repeat. Doing it twice gives the same result as once |
 
 ## The production crisis
+
+This incident shows a need that a normal queue can't meet: going back to read past events.
 
 **Year 3. A Thursday in October. 10:42.**
 
@@ -92,6 +105,11 @@ timeline
 This chapter is about what Naina asked for: what you are really buying.
 
 ## The core concept in plain English
+
+An **offset** is a reader's position in the log, like a bookmark. You learn how data is stored, kept safe, read and replayed.
+
+> [!WARNING]
+> You can't reduce the number of partitions later. Choose it with care.
 
 ### The ship's logbook
 
@@ -644,6 +662,8 @@ It is new. It arrived as early access in Kafka 4.0 and has improved since then. 
 
 ## How Service Bus, Kafka and RabbitMQ handle it
 
+This section maps the ideas across products, and shows the ways to run a log on Azure.
+
 ### Concept by concept
 
 | Concept | Kafka / Event Hubs | Azure Service Bus | RabbitMQ |
@@ -799,6 +819,11 @@ flowchart TB
 ```
 
 ## The Azure and C# implementation
+
+You create Event Hubs, write safe producers and consumers, and replay old events.
+
+> [!IMPORTANT]
+> Turn auto-commit off. Commit only after your work is done.
 
 Everything below shows **shape only, so check the names against the package version that you install** (`Confluent.Kafka`, `Azure.Messaging.EventHubs`, `Azure.Messaging.EventHubs.Processor`, `Azure.Identity`, `Azure.Storage.Blobs`).
 
@@ -1418,6 +1443,8 @@ The short list of alerts (more in [Chapter 11](#messaging-operations)):
 
 ## Hands-on lab
 
+This is your chance to try the ideas yourself. Run the steps and watch what happens.
+
 Run Kafka on one node (KRaft mode, no ZooKeeper) and watch how the log behaves.
 
 ```bash
@@ -1458,6 +1485,8 @@ Start the `recs` consumer again (without `--from-beginning`) and watch every mes
 
 ## Production war stories
 
+These short incidents show what happens when this chapter's ideas are missed, and what they teach.
+
 > **Production war story — K2, disk full, broker down.** Retention was set to 30 days when the cluster was quiet. Traffic became three times bigger over eight months, and nobody watched the disk graph. One broker filled its disk and crashed again and again, and the number of under-replicated partitions grew. The team noticed only **after** the failure, from the pod crash alert. To recover, they reduced retention on the biggest topic for a while, let the cleaner run, and then made the disk bigger. **Never delete `.log` files by hand.** The broker keeps these files open and keeps data about them, so you will damage the partition. To prevent it, alert on "days until the disk is full", not on "disk at 90%".
 
 > **Production war story — K7, liveness probes killing healthy consumers.** Consumer pods restarted every few minutes. The liveness check ran on the same thread pool as the message processing. Under load, the check timed out, so Kubernetes stopped a healthy pod. The group rebalanced, the other pods got more work and became slower, and then their checks timed out too. A chain of failures made completely from good intentions. Fix: run the check on its own thread, and let liveness test the **broker connection**, not the processing health. Never let readiness (ready for work) and liveness measure the same thing.
@@ -1479,6 +1508,8 @@ flowchart TB
 > **Production war story — K9, rebalance storm on every deploy.** Every deployment of a consumer with 20 instances caused a 4-minute gap in processing. Eager rebalancing meant twenty full stops to share everything again. The team changed to **cooperative-sticky** plus **static membership** on a StatefulSet. The gap at deployment fell from about 4 minutes to **under 10 seconds**.
 
 ## Interview corner
+
+Use this section to practise. Read each question, try your own answer, then compare.
 
 **Q: What is a partition, and why does the count matter so much?**
 A partition is one ordered part of a topic. It sets the limit of both order (strict inside one, none between them) and parallel work (one consumer per partition per group). You can increase the number but never reduce it. Increasing it moves keys, which breaks order for keys with waiting messages. Size it for the peak at the start. → [Foundational bank](#messaging-interview-foundational)
@@ -1555,6 +1586,12 @@ Service Bus. It is job-queue work: lock renewal, settlement for each message and
 - Increase **offset retention** to 14+ days, or a long weekend will replay your whole topic.
 - On Azure: **Event Hubs** for a managed Kafka protocol (check the features of each tier), **Confluent Cloud** for all the tools, **Strimzi on AKS** if you have a platform team. Use **Capture** to replay beyond retention.
 - Use logs for **events that many teams need**, and queues for **jobs that one worker must finish**. Most serious platforms, QuickCart too, run both.
+
+## Next steps
+
+- [Chapter 6 · RabbitMQ, the smart router](#messaging-rabbitmq)
+- [Chapter 7 · Choosing a broker](#messaging-choosing)
+- [Chapter 2 · Delivery, ordering and idempotency](#messaging-delivery)
 
 ## Sources
 

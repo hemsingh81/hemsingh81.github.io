@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: Why "save to the database, then publish" silently loses or invents events, why distributed transactions will not save you, and how the transactional outbox, the inbox and change data capture make it impossible on Azure SQL, Cosmos DB and Kafka.
 ---
 
+Saving to a database and publishing a message are two separate writes. This chapter shows why that can lose data, and how the outbox pattern fixes it.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain the dual-write problem
+- Explain how a transactional outbox turns two writes into one
+- Choose between polling and change data capture
+- Monitor an outbox so problems don't stay hidden
+
 ## In short
 
 Almost every service writes these two steps on day one: save the order, then publish `OrderPlaced`. The two steps touch **two different systems**, and no transaction covers both. So sometimes the first works and the second does not. The order exists, and no later service ever hears about it. If you swap the two steps, later services hear about an order that does not exist.
@@ -37,6 +48,8 @@ You will build it with EF Core and Service Bus, then with Cosmos DB's change fee
 | Ghost event | A message about something that never really happened |
 
 ## The production crisis
+
+This incident shows orders that were saved but never passed on.
 
 **Year 2. The Spring Sale Saturday.** At 09:58 Tarun is watching the live order counter and eating a bacon roll. The counter passes 400 a minute and he smiles. QuickCart's marketing team has emailed 3 million customers. Traffic is 6 times a normal Saturday. Tarun's checkout code has not changed since the move to async (not waiting) in Chapter 1. It looks perfectly reasonable:
 
@@ -75,6 +88,11 @@ He releases it on Thursday.
 > **Aha!** This is the Chapter 2 pattern again: no crash, no alert, no error state. Dual-write bugs are **silent by their nature**. Customers and accountants find them, days later.
 
 ## The core concept in plain English
+
+An **outbox** is a database table that holds messages waiting to be sent. You write the message and the business data in one transaction.
+
+> [!IMPORTANT]
+> The outbox can send a message more than once. Your consumers still need to handle duplicates.
 
 ### Two systems, one promise
 
@@ -404,6 +422,8 @@ The relay can find new outbox rows in two ways.
 
 ## How Service Bus, Kafka and RabbitMQ handle it
 
+Brokers don't join your database transaction. This section shows what each product can and can't do for you.
+
 None of the three can join a transaction with your database. That is the point of this chapter. But each has its own *internal* transaction features and its own way of confirming, which the relay must wait for. Each also helps (or does not help) with the duplicate you cannot avoid.
 
 | | Azure Service Bus | Apache Kafka / Event Hubs | RabbitMQ |
@@ -434,6 +454,11 @@ None of the three can join a transaction with your database. That is the point o
 > **Aha!** The outbox pattern works with any broker. The table, the transaction and the idempotent consumer are the same for all three. Only the relay's "did it really arrive?" check changes.
 
 ## The Azure and C# implementation
+
+You build the outbox table, the relay (a sender program) and the inbox. Then you see other versions on Azure.
+
+> [!TIP]
+> Watch the outbox like a queue. Old unsent rows mean that news is not getting out.
 
 QuickCart's planned design for checkout:
 
@@ -1005,6 +1030,8 @@ customMetrics
 
 ## Hands-on lab
 
+This is your chance to try the ideas yourself. Run the steps and watch what happens.
+
 **Goal:** prove that the outbox survives a broker outage and that the relay's duplicate is harmless.
 
 ```bash
@@ -1025,6 +1052,8 @@ Use a Service Bus dev namespace, or the Service Bus emulator (check its current 
 
 ## Production war stories
 
+These short incidents show what happens when this chapter's ideas are missed, and what they teach.
+
 > **Production war story: `acks=all` that guaranteed nothing (incident K3).** A Kafka cluster lost a broker, and about 4,000 acknowledged order events disappeared. Producers had logged success for every one. `acks=all` was set, but `min.insync.replicas` was 1. So "all" meant "one", and that one died. The data was recovered only because an **outbox table existed**: the team replayed the affected time period from it. **Lesson:** `acks=all` needs `min.insync.replicas=2`, and the outbox is also your source for disaster recovery.
 
 > **Production war story: the region failover that lost messages in progress (incident A8).** A Service Bus Geo-Disaster Recovery drill switched to the paired region, and about 3,000 messages in progress disappeared. Geo-DR copies **metadata only** (settings and names), not messages. The team had thought otherwise. Again the outbox saved them: unsent and recently sent rows were published again to the new primary. **Lesson:** know what your disaster recovery copies (Service Bus Premium **Geo-Replication** copies data too; Geo-DR does not). Keep processed outbox rows long enough to send again.
@@ -1034,6 +1063,8 @@ Use a Service Bus dev namespace, or the Service Bus emulator (check its current 
 > **Production war story: the relay that marked dropped messages "sent" (a form of incident R5).** NorthStar's RabbitMQ relay waited for publisher confirms but did not set `mandatory`. A typing mistake in a binding meant the exchange sent `order.eu.placed` to no queue. RabbitMQ confirmed (the exchange accepted it), the relay marked six hours of rows as sent, and the messages were silently dropped. **Lesson:** for RabbitMQ, a confirm does not prove delivery to a queue. Publish with `mandatory: true`, handle `basic.return`, and treat a return as a failure that keeps the row unsent.
 
 ## Interview corner
+
+Use this section to practise. Read each question, try your own answer, then compare.
 
 **Q: What is the dual-write problem?**
 Writing to a database and publishing to a broker are two actions on two systems with no shared transaction. So one can work while the other fails: lost events (save then publish) or ghost events (publish then save). Retries cannot fix it, because the process can die between the two. (More in [Interview bank · Foundational](#messaging-interview-foundational).)
@@ -1101,6 +1132,12 @@ A poison row: the broker keeps rejecting it (too large, a bad property, a missin
 - **Keep the order** with a sequence column, one active relay for each group of aggregates, and the aggregate ID as session or partition key.
 - **On Azure:** EF Core + polling relay + Service Bus for most services. Cosmos DB transactional batch + change feed where the data is in Cosmos. Debezium + Azure SQL CDC + Event Hubs for high-volume streams.
 - **Monitor the outbox like a queue,** and keep processed rows so you can replay. Design so that a broker outage delays the news and never stops checkout.
+
+## Next steps
+
+- [Chapter 4 · Azure Service Bus, the enterprise workhorse](#messaging-service-bus)
+- [Chapter 5 · Kafka and Event Hubs, the replayable firehose](#messaging-kafka)
+- [Chapter 2 · Delivery, ordering and idempotency](#messaging-delivery)
 
 ## Sources
 

@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: QuickCart's board asks why the company runs three message brokers, nine weeks before a 100,000-events-a-second Black Friday, and the architecture review that follows shows how to choose honestly between Service Bus, Kafka, Event Hubs, RabbitMQ and their Azure cousins.
 ---
 
+No broker is best at everything. This chapter gives you a way to choose one, or two, and to explain your choice.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Compare a log, a queue and a router
+- Use the five questions to choose a broker
+- Decide when you don't need a broker
+- Write down a decision, including what you give up
+
 ## In short
 
 There is no best broker. There is only the right broker **for one kind of traffic**.
@@ -39,6 +50,8 @@ Most large systems have **two kinds of traffic**: a very large stream of events 
 ---
 
 ## The production crisis
+
+QuickCart now runs more brokers than it wants. Someone has to decide what stays.
 
 ### Monday, 07:30 — the slide nobody wanted
 
@@ -79,6 +92,11 @@ You did not start from zero. Every chapter until now had taught a painful lesson
 ---
 
 ## The core concept in plain English
+
+Each product makes a different promise. This section gives you the questions to ask, in order.
+
+> [!TIP]
+> Name the promise you need, a log, a queue or a router, before you name a product.
 
 ### Three products, three promises
 
@@ -278,6 +296,8 @@ The test is simple: **does the reason still sound right when you write it down?*
 
 ## How Service Bus, Kafka and RabbitMQ handle it
 
+Here the three products are compared side by side, with other Azure services where they fit.
+
 ### The side-by-side table
 
 The delay and speed numbers are **rough planning numbers from load tests in the source material, not promises from the vendors**. Measure your own load before you depend on them.
@@ -452,6 +472,11 @@ Find the row that matches what you are building, and **read the "why" column**. 
 ---
 
 ## The Azure and C# implementation
+
+You follow a real review: three designs, a score, a recommendation and a written record.
+
+> [!IMPORTANT]
+> Remove options that break a hard limit first. Score only the ones that are left.
 
 ### QuickCart's architecture review
 
@@ -1042,6 +1067,8 @@ Vinod had one more question. "And if we need Kafka later?"
 
 ## Hands-on lab
 
+This is your chance to try the ideas yourself. Run the steps and watch what happens.
+
 **Score your own system.** Take thirty minutes with a whiteboard or an empty page, and one real system that you work on.
 
 1. **Question zero.** Tick the five "do you need a broker" statements for your system. If you tick fewer than two, write down what you would use.
@@ -1062,6 +1089,8 @@ Vinod had one more question. "And if we need Kafka later?"
 ---
 
 ## Production war stories
+
+These short incidents show what happens when this chapter's ideas are missed, and what they teach.
 
 ### The bill nobody saw coming
 
@@ -1091,6 +1120,8 @@ Before the review, QuickCart already had a "mixed design": three brokers, no wri
 ---
 
 ## Interview corner
+
+Use this section to practise. Read each question, try your own answer, then compare.
 
 **Q: Compare fan-out in Kafka, RabbitMQ and Service Bus.**
 Kafka keeps one copy on disk, and each consumer group reads it with its own offset. So the eleventh reader is almost free. RabbitMQ writes a full copy into every bound queue, and Service Bus keeps a separate copy for each subscription. With those two, "we may add consumers later" is a real capacity decision. More in the [foundational bank](#messaging-interview-foundational).
@@ -1172,6 +1203,12 @@ It reads again from the last checkpoint and sends the same commands with the sam
 - QuickCart's answer: **from three brokers to two, on purpose**, with what it gave up written down.
 
 ---
+
+## Next steps
+
+- [Chapter 4 · Azure Service Bus, the enterprise workhorse](#messaging-service-bus)
+- [Chapter 5 · Kafka and Event Hubs, the replayable firehose](#messaging-kafka)
+- [Chapter 6 · RabbitMQ, the smart router](#messaging-rabbitmq)
 
 ## Sources
 

@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: Twenty-two messaging interview questions from production work (Q19–Q40) on exactly-once, ordering, the outbox, Kafka durability, prefetch, locks, sessions, scaling, poison messages, DLQ replay, schemas, migration, alerting, Dapr and KEDA, each with follow-ups.
 ---
 
+This page has intermediate messaging interview questions, with answers. They focus on what goes wrong in production.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain where exactly-once and ordering guarantees stop
+- Fix common consumer problems with prefetch, locks and rebalances
+- Handle poison messages and replay them safely
+- Choose brokers, metrics and scaling for real workloads
+
 ## In short
 
 This is where messaging interviews become serious. These 22 questions are for mid-level and senior engineers and SREs (people who keep systems running) who will be on call for the system.
@@ -40,6 +51,8 @@ Practise the same way: answer out loud first, then read. The follow-ups are the 
 ## Delivery guarantees
 
 ### Q19. Explain exactly-once semantics. Is it real?
+
+> **The idea:** A guarantee only covers the system that makes it. Once your database or an API is involved, you must handle repeats yourself.
 
 **Short answer:** Partly. An honest answer says where the guarantee stops.
 
@@ -139,6 +152,8 @@ sequenceDiagram
 
 ### Q20. How do you guarantee message ordering?
 
+> **The idea:** Order has a price, because ordered messages can't all run in parallel. So keep order only for the items that need it.
+
 **Short answer:** First ask what really needs ordering. It is almost always ordering per item (per order, per account), not across everything.
 
 - Kafka orders by key cheaply (same key, same partition).
@@ -190,6 +205,8 @@ Add a state machine (a set of allowed steps) that rejects impossible changes. Yo
 ---
 
 ### Q21. What is the outbox pattern, and what problem does it solve?
+
+> **The idea:** A database save and a publish are separate actions. Writing the message into the same database transaction joins them.
 
 **Short answer:** It solves the **dual write** problem. Saving to the database and publishing to the broker are two separate actions, and one can succeed while the other fails. So you write the business row **and** an outbox row in one database transaction. A relay (a small forwarder) sends outbox rows to the broker, and only then marks them as sent. This can create duplicates, and idempotent consumers ignore them.
 
@@ -272,6 +289,8 @@ There are other forms:
 
 ### Q22. How does Service Bus duplicate detection work, and what are its limits?
 
+> **The idea:** The broker remembers message IDs for a while and drops repeats. It can't help outside that memory.
+
 **Short answer:** When `RequiresDuplicateDetection` is on, Service Bus remembers every `MessageId` it receives for a period of time. It drops any repeat sent in that period, with no error. It only catches duplicates from the **producer** (sender), only inside the time window, and only if your `MessageId` is deterministic.
 
 **Full answer:**
@@ -326,6 +345,8 @@ resource ordersQueue 'Microsoft.ServiceBus/namespaces/queues@2022-10-01-preview'
 ## Durability and Kafka internals
 
 ### Q23. How does Kafka achieve durability?
+
+> **The idea:** Data is safe when several brokers hold a copy. The settings decide how many must have it before you're told it's saved.
 
 **Short answer:** Through replication (copies), not through forcing writes to disk (fsync). Each partition has replicas (copies) on different brokers. A write is safe when enough in-sync (up to date) replicas have it. You need:
 
@@ -390,6 +411,8 @@ On Azure, if you run Kafka yourself on AKS, spread the brokers across availabili
 
 ### Q24. Explain Kafka's `acks` settings.
 
+> **The idea:** This setting says who must confirm a write. Waiting for more copies is safer and can be slower.
+
 **Short answer:** `acks=0` waits for nothing. `acks=1` waits for the leader only. `acks=all` waits for all in-sync replicas. It is only safe together with `min.insync.replicas` of at least 2.
 
 **Full answer:**
@@ -430,6 +453,8 @@ var config = new ProducerConfig
 ---
 
 ### Q25. What is a rebalance, and why is it a problem?
+
+> **The idea:** A rebalance moves partitions between members of a group. Work can pause, and slow consumers can cause it again and again.
 
 **Short answer:** A rebalance is when Kafka shares out the partitions again in a consumer group, because a member joins, leaves or is judged dead. Eager rebalancing stops the whole group. Cooperative-sticky rebalancing moves only what must move. The classic failure is the **rebalance loop**, when processing takes longer than `max.poll.interval.ms`.
 
@@ -495,6 +520,8 @@ Together these make a deploy almost invisible to the group.
 
 ### Q26. What is log compaction, and when would you use it?
 
+> **The idea:** Compaction keeps the latest value for each key. So it suits current state, not a history of events.
+
 **Short answer:** A Kafka retention (keeping) rule, `cleanup.policy=compact`, that keeps only the newest value for each key. Use it for **state** (the current situation), such as current stock levels or the latest price per SKU (product code). Then new services can rebuild that state by reading the topic. Do not use it for event streams.
 
 **Full answer:**
@@ -530,6 +557,8 @@ Details that matter:
 ## Consumer tuning
 
 ### Q27. What is prefetch, and why is the default dangerous?
+
+> **The idea:** Prefetch hands a consumer messages before it asks. Too many can starve other consumers or let locks expire.
 
 **Short answer:** Prefetch is how many unconfirmed messages the broker gives a consumer in advance. RabbitMQ's default is **no limit**: one consumer takes the whole queue, and the others get nothing. On Service Bus, prefetch can cause **wrong results**, because the lock time of prefetched messages starts before your code even sees them.
 
@@ -582,6 +611,8 @@ sequenceDiagram
 ---
 
 ### Q28. How do Service Bus lock renewal and lock-lost errors work?
+
+> **The idea:** A lock is a time limit on your claim to a message. If it runs out, another consumer may get the same work.
 
 **Short answer:** The processor renews (extends) the message lock in the background until `MaxAutoLockRenewalDuration` (5 minutes by default). If renewal fails or the time runs out, the lock is lost. The message is given to another consumer, and your `Complete` fails with `MessageLockLost`. Your work may then run twice, so it must be idempotent.
 
@@ -639,6 +670,8 @@ Check container CPU limits and throttling metrics. Look for `.Result` and `.Wait
 ---
 
 ### Q29. How do Service Bus sessions work, and how do they affect concurrency?
+
+> **The idea:** A session groups related messages so one receiver handles them in order. That limits how many can run at once.
 
 **Short answer:** Messages with the same `SessionId` form an ordered line, and only one receiver can hold a session at a time. This gives you first in, first out inside each session. So the amount of work at once is limited by the number of **active sessions**, not by the number of messages or pods.
 
@@ -707,6 +740,8 @@ flowchart LR
 
 ### Q30. How do you scale consumers, and what limits you?
 
+> **The idea:** More consumers help only until you hit another limit. Find that limit before you add copies.
+
 **Short answer:** Add consumers based on the backlog (waiting messages: queue depth or lag), never on CPU. The limits are:
 
 - the partition count on Kafka and Event Hubs;
@@ -750,6 +785,8 @@ max replicas ≤ downstream concurrency budget ÷ concurrency per replica
 ---
 
 ### Q31. What is backpressure, and how does each broker handle it?
+
+> **The idea:** Backpressure is how a system says "slow down". Each broker says it differently, so your producers must be ready.
 
 **Short answer:** It is the system telling producers to slow down.
 
@@ -811,6 +848,8 @@ The **outbox** absorbs backpressure naturally, because the database is the buffe
 ## Failure handling
 
 ### Q32. How do you handle a poison message?
+
+> **The idea:** Some failures pass if you wait, and some never will. Treat them differently.
 
 **Short answer:** First decide what kind of failure it is. A poison message is one that always fails.
 
@@ -886,6 +925,8 @@ Never skip a record without recording it.
 
 ### Q33. How do you replay a dead-letter queue safely?
 
+> **The idea:** Replaying is sending failed work again. Without a fix and a speed limit, it can fail or do harm a second time.
+
 **Short answer:** Find and fix the cause first. Replay a small sample. Then replay in controlled batches through the normal path, with idempotent consumers and a business check that the work is still wanted. Record what you replayed and who approved it.
 
 **Full answer:**
@@ -955,6 +996,8 @@ A safer way is often this: start a **new** consumer group that builds a fresh re
 
 ### Q34. Compare fan-out on Kafka, RabbitMQ and Service Bus.
 
+> **The idea:** Fan-out gives one message to many readers. The cost differs between a shared log and separate copies.
+
 **Short answer:** Fan-out means one message goes to many readers. Kafka stores one copy of each message, and each consumer group reads it separately, so an extra consumer is almost free. RabbitMQ and Service Bus copy each message into every bound queue or subscription, so each new consumer adds storage and broker work.
 
 **Full answer:**
@@ -1005,6 +1048,8 @@ flowchart LR
 
 ### Q35. When would you choose Service Bus over Kafka or Event Hubs?
 
+> **The idea:** Choose by the kind of work. Business commands and large event streams need different things.
+
 **Short answer:**
 - **Service Bus** for business processes on Azure: commands, sessions, scheduling, TTL per message, a built-in DLQ, transactions and broker filters, at medium traffic, with no brokers to run.
 - **Kafka or Event Hubs** for very busy streams, many readers and replay.
@@ -1050,6 +1095,8 @@ Kafka on Azure comes in three forms:
 ---
 
 ### Q36. How do you evolve message schemas without breaking consumers?
+
+> **The idea:** Old and new programs read the same messages. So a change must not break anyone who hasn't updated yet.
 
 **Short answer:** Only add fields, and make them optional. Never rename, remove or reuse a field in place. Put a version number in the message, use a schema registry (a store of message shapes) where you have one, and run breaking changes as separate v1 and v2 streams side by side.
 
@@ -1110,6 +1157,8 @@ var evt = version switch
 
 ### Q37. How would you migrate from RabbitMQ to Service Bus or Kafka?
 
+> **The idea:** Old messages are hard to move safely. Move the programs that send and read them, step by step.
+
 **Short answer:** Move the producers and consumers, never the stored messages. The steps are:
 
 1. Prepare (idempotent consumers, broker setup written as code, a feature map).
@@ -1166,6 +1215,8 @@ flowchart TB
 
 ### Q38. What metrics would you alert on?
 
+> **The idea:** An alert should show that users or data are at risk. Failed messages and growing delay are the key signs.
+
 **Short answer:** On every broker: dead-letter count above zero, and lag (how far behind) or the age of the oldest message, compared with the business promise. Then broker health: Kafka under-replicated and offline partitions; RabbitMQ blocked connections and memory alarms; Service Bus throttling, server errors, and namespace CPU and memory on Premium.
 
 **Full answer:**
@@ -1216,6 +1267,8 @@ These ideas matter more than any single metric:
 ---
 
 ### Q39. What do you gain and lose with Dapr pub/sub?
+
+> **The idea:** A common interface makes brokers easy to swap. The price is that it offers only what they share.
 
 **Short answer:** Dapr is a helper process that gives your app a common interface to services.
 
@@ -1271,6 +1324,8 @@ Dapr is built into Azure Container Apps, and there is a Dapr extension for AKS. 
 ---
 
 ### Q40. How does KEDA scale message consumers, and what are its limits?
+
+> **The idea:** KEDA adds pods when work is waiting. More pods don't remove limits in the broker or behind it.
 
 **Short answer:** KEDA is a Kubernetes add-on that watches the broker (queue length, lag) and sets the number of pods between zero and a maximum. Azure Container Apps scale rules use KEDA inside. The limits are:
 
@@ -1394,6 +1449,19 @@ Anything not completed is delivered again. That is fine if sending the email is 
 | 8 | Compacted topic: events or state? | State |
 | 9 | KEDA's default polling interval? | 30 seconds |
 | 10 | Is Dapr's CloudEvents `id` a good idempotency key? | No, it changes on every publish |
+
+## Summary
+
+- Say where each guarantee stops.
+- Duplicates still happen, so keep consumers idempotent.
+- Treat transient and permanent failures differently, and replay with care.
+- Scale on backlog, and watch the limits behind the consumers.
+
+## Next steps
+
+- [Interview bank · Principal and system design](#messaging-interview-principal)
+- [Chapter 8 · Poison messages, DLQs and sagas](#messaging-failures)
+- [Chapter 11 · Operations and 3 AM war stories](#messaging-operations)
 
 ## Sources
 

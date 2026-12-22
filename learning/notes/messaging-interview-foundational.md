@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: Eighteen basic messaging interview questions (Q1–Q18) with short answers, full answers, follow-ups and red flags, explained through QuickCart on Azure Service Bus, Kafka, Event Hubs and RabbitMQ.
 ---
 
+This page has basic messaging interview questions, with answers. Use it to check the core ideas before an interview.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what a broker does and when you don't need one
+- Compare queues, topics and streams
+- Explain acknowledgement, delivery guarantees and idempotency
+- Explain partitions, consumer groups, lag and dead-letter queues
+
 ## In short
 
 Almost every messaging interview starts with these questions, for graduate roles and for architect panels. There are 18 of them.
@@ -74,6 +85,8 @@ If a senior candidate struggles with these questions, that is a warning sign. If
 
 ### Q1. What is a message broker, and why use one instead of a direct API call?
 
+> **The idea:** A broker sits between two programs and holds messages. So the sender doesn't have to wait for the receiver.
+
 **Short answer:** A broker is a server between two programs that holds messages for them. The sender leaves the message and continues its work. The receiver takes it when it is ready. Use a broker for decoupling (the two sides do not depend on each other), buffering, fan-out (one message to many receivers) and retry. Use a direct call when you need the answer now before you can continue.
 
 **Full answer:**
@@ -130,6 +143,8 @@ flowchart TB
 ---
 
 ### Q2. What is the difference between a queue, a topic and an event stream?
+
+> **The idea:** The difference is who gets each message and whether it can be read again. One worker, every subscriber, or a kept log.
 
 **Short answer:** A **queue** gives each message to exactly one worker (it shares out the work). A **topic** gives every subscriber its own copy (it informs them). A **stream** is a log where new records are only added at the end. Consumers read it from their own position and can read it again later (replay).
 
@@ -197,6 +212,8 @@ Kafka's newer share groups ("queues for Kafka", KIP-932) add confirmation for ea
 
 ### Q3. When would you NOT use a message broker?
 
+> **The idea:** A broker is one more thing to run and own. It's only worth it when something simpler can't do the job.
+
 **Short answer:** Do not use one:
 - when the caller needs the answer at once;
 - when there is little traffic and only one consumer (a database table is simpler and supports transactions);
@@ -258,6 +275,8 @@ Then keep the table as an outbox, and let a relay send to a real broker.
 
 ### Q4. What is the difference between push and pull delivery?
 
+> **The idea:** The question is who starts the transfer. Either the broker sends messages, or the consumer asks for them.
+
 **Short answer:** With **push**, the broker sends messages to the consumer as they arrive (RabbitMQ, Event Grid webhooks; the Service Bus processor also looks like this to your code). With **pull**, the consumer asks when it is ready (Kafka, Event Hubs, Storage Queues). Push needs flow control (a limit on how much is sent). Pull needs rules to check that the consumer is still alive.
 
 **Full answer:**
@@ -288,6 +307,8 @@ The Service Bus SDK is between the two. Inside, it uses AMQP links with credit (
 ## Delivery and acknowledgement
 
 ### Q5. Why do we need message acknowledgement?
+
+> **The idea:** The broker can't know your work succeeded unless you tell it. An acknowledgement is that signal.
 
 **Short answer:** The acknowledgement (ack) tells the broker that the work really happened. Until then, the broker keeps the message and assumes you may fail. Acknowledge **after** the work, never before.
 
@@ -343,6 +364,8 @@ processor.ProcessMessageAsync += async args =>
 
 ### Q6. What does at-least-once delivery mean, and how is it different from at-most-once?
 
+> **The idea:** The difference is when you confirm. Confirm before the work and you may lose a message; confirm after and you may repeat it.
+
 **Short answer:** **At-least-once** means a message is never lost, but it may arrive more than once, because you acknowledge after the work. **At-most-once** means it never arrives twice, but it may be lost, because you acknowledge before the work. In practice all three brokers are at-least-once. So duplicates are normal. They are not a bug.
 
 **Full answer:**
@@ -395,6 +418,8 @@ You will repeat this formula all through this question bank:
 ---
 
 ### Q7. What is the difference between PeekLock and ReceiveAndDelete in Service Bus?
+
+> **The idea:** One mode lends you the message until you say you're done. The other removes it as soon as you receive it.
 
 **Short answer:** **PeekLock** locks the message for you. You process it, then you settle it (Complete, Abandon, DeadLetter or Defer). That is at-least-once. **ReceiveAndDelete** deletes the message as soon as you receive it. That is at-most-once. Use PeekLock for anything that matters.
 
@@ -461,6 +486,8 @@ var receiver = client.CreateReceiver("invoices", new ServiceBusReceiverOptions
 ---
 
 ### Q8. What is idempotency, and why does it matter in messaging?
+
+> **The idea:** Messages can arrive twice. So doing the work twice must give the same result as doing it once.
 
 **Short answer:** An operation is idempotent if doing it twice has the same effect as doing it once. Every broker delivers at-least-once, so duplicates will happen. Without idempotent consumers, customers are charged twice and stock is reserved twice.
 
@@ -536,6 +563,8 @@ Delete old rows with a scheduled job, or split the table by date and drop old pa
 
 ### Q9. What does "durable" mean for a queue or a message?
 
+> **The idea:** A broker can restart at any time. Durable means the message was saved, not only held in memory.
+
 **Short answer:** It survives a broker restart, because it was written to disk and not only kept in memory. RabbitMQ needs two separate settings (a durable queue and a persistent message). Kafka writes to disk first and gets durability from copies (replication). Service Bus saves everything for you.
 
 **Full answer:**
@@ -576,6 +605,8 @@ await channel.BasicPublishAsync("warehouse", "pick.eu.standard",
 
 ### Q10. What is TTL on a message?
 
+> **The idea:** Some messages are useless if they arrive late. TTL says how long a message stays valid.
+
 **Short answer:** Time to live: how long a message stays valid before it is thrown away or moved to the dead-letter queue. Service Bus and RabbitMQ support TTL per message and per queue. Kafka and Event Hubs only have **retention** (storage time) for a whole topic, which is a different thing.
 
 **Full answer:**
@@ -610,6 +641,8 @@ var msg = new ServiceBusMessage(body) { TimeToLive = TimeSpan.FromMinutes(2) };
 ## Failure basics
 
 ### Q11. What is a dead-letter queue?
+
+> **The idea:** Some messages can't be processed. They need a separate place, so they stop blocking the others.
 
 **Short answer:** A place for messages that failed too many times, expired, or were rejected because they cannot be processed. Then they stop blocking the messages behind them and wait for a person. Service Bus has one built in for every queue and subscription. RabbitMQ uses a dead-letter exchange that you set up. Kafka has none, so you create a DLQ topic yourself.
 
@@ -662,6 +695,8 @@ catch (OrderValidationException ex)
 
 ### Q12. What happens when a consumer is slower than the producer?
 
+> **The idea:** The extra messages have to wait somewhere. Each broker fails in its own way when that space fills up.
+
 **Short answer:** Messages pile up. On Kafka and Event Hubs, lag grows until retention deletes data you never read. On RabbitMQ, memory use grows until the broker **blocks every publisher in the cluster**. On Service Bus, the queue grows to its size limit, and then sends are rejected.
 
 **Full answer:**
@@ -707,6 +742,8 @@ Compare it with the business promise for that flow, for example "receipts within
 ## Kafka and RabbitMQ basics
 
 ### Q13. What is a partition in Kafka and Event Hubs?
+
+> **The idea:** A partition is one ordered part of a topic. More parts allow more parallel work, but order holds only inside each one.
 
 **Short answer:** One ordered slice of a topic. A topic with 12 partitions is 12 separate logs that only grow at the end. Partitions give you **parallelism** (in each group, one consumer reads each partition) and **ordering** (strict inside a partition, none across partitions). Messages with the same key always go to the same partition.
 
@@ -761,6 +798,8 @@ To choose a partition count, divide the throughput you want by what one consumer
 
 ### Q14. What is the difference between a consumer group and a single consumer?
 
+> **The idea:** A group shares the work among its members. A different group gets its own full copy of the messages.
+
 **Short answer:** A consumer group is a named team that shares the partitions: each partition goes to exactly one member. Two consumers in the **same** group split the work. Two consumers in **different** groups each get **every** message, and each keeps its own position. This is how Kafka and Event Hubs do fan-out.
 
 **Full answer:**
@@ -806,6 +845,8 @@ flowchart TB
 ---
 
 ### Q15. What is consumer lag?
+
+> **The idea:** Lag is how far behind a consumer is. Whether it grows or shrinks matters more than one number.
 
 **Short answer:** How far behind a consumer is: the gap between the newest message and the last one it processed. In Kafka it is the log-end offset minus the committed offset, for each partition. Look at the **trend** and the **time to drain** (to catch up), not at one number.
 
@@ -855,6 +896,8 @@ Measure **end-to-end** delay (from start to finish) using the event's original t
 
 ### Q16. What is a routing key in RabbitMQ?
 
+> **The idea:** The publisher only labels the message. The broker's rules decide which queues get it.
+
 **Short answer:** A label that the publisher puts on a message. The exchange (the router) compares it with the binding patterns (routing rules) to decide which queues get a copy. The publisher never names a queue. This is why RabbitMQ is such a flexible router.
 
 **Full answer:**
@@ -897,6 +940,8 @@ A message published with `pick.eu.priority` arrives in all three queues. To add 
 ## Azure and tracing basics
 
 ### Q17. What is a correlation ID in an asynchronous flow?
+
+> **The idea:** One business action crosses many services. A shared ID lets you find all its parts again.
 
 **Short answer:** An ID that is carried on every message and log line of one business process. With it you can join the story again across services and across time. In .NET on Azure, use W3C trace context (`traceparent`, a standard tracing ID) for tracing, plus a business correlation ID such as the order number.
 
@@ -967,6 +1012,8 @@ Where the ID travels on each broker:
 ---
 
 ### Q18. When do you choose a Service Bus queue, a Storage Queue, Event Hubs or Event Grid?
+
+> **The idea:** Start from the kind of message and how it is read. Each Azure service fits a different shape.
 
 **Short answer:**
 - **Service Bus** for business messaging: commands and workflows that need ordering, DLQs, transactions and scheduling.
@@ -1040,6 +1087,19 @@ flowchart TB
 | 8 | Scope of ordering in Kafka? | Within one partition |
 | 9 | Is acknowledging before the work at-least-once? | No, it is at-most-once |
 | 10 | What makes a good idempotency key? | A deterministic ID from the business event, like `QC-20417:PaymentRequested` |
+
+## Summary
+
+- A broker lets the sender carry on without waiting.
+- Queues share work, topics copy it, and streams keep it.
+- Expect duplicates and make consumers idempotent.
+- Give failed messages a dead-letter queue and watch lag.
+
+## Next steps
+
+- [Interview bank · Intermediate and production](#messaging-interview-production)
+- [Chapter 1 · Why messaging](#messaging-why)
+- [Chapter 2 · Delivery, ordering and idempotency](#messaging-delivery)
 
 ## Sources
 

@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: A field renamed at 2 AM breaks 14 consumers, so QuickCart learns to treat every message as a contract, test the system it cannot see, and move NorthStar from RabbitMQ to Service Bus without losing a single order.
 ---
 
+Other teams read your messages, sometimes years later. This chapter shows how to change message formats safely, test them and move to another broker.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Compare safe changes and breaking changes
+- Use a schema registry and version headers
+- Test duplicates, ordering and poison messages
+- Plan a broker migration that you can roll back
+
 ## In short
 
 A message is a **contract (an agreement) with strangers**. You do not know who reads it, when they deploy, or if they will read it again in two years. So:
@@ -40,6 +51,8 @@ When you move between brokers, **never move messages. Move producers and consume
 | Cutover | Switching real work to the new system |
 
 ## The production crisis
+
+This incident shows what one change to a message can do to readers.
 
 **Year 4. Tuesday, 02:04. QuickCart is handling about 300,000 orders a day.**
 
@@ -121,6 +134,11 @@ So this chapter has two halves. They need the same skill: **changing a running s
 > **Aha!** A rename is not one change. It is **two**: remove the old field and add a new one. A change of *meaning* is worse than both, because no tool can find it.
 
 ## The core concept in plain English
+
+A **schema** describes the shape of a message. You learn what you can change, how to check it, and how to test it.
+
+> [!IMPORTANT]
+> Add optional fields only. Never rename or reuse a field.
 
 ### A message is a contract with strangers
 
@@ -516,6 +534,8 @@ flowchart TB
 
 ## How Service Bus, Kafka and RabbitMQ handle it
 
+Each product handles schemas and versions its own way. Moving between them has its own traps.
+
 ### Schemas and versions per broker
 
 | | **Azure Service Bus** | **Kafka / Event Hubs** | **RabbitMQ** |
@@ -559,6 +579,11 @@ What this means in practice:
 > **Boundary check:** this table lists what the brokers do differently, not what your code silently depends on. NorthStar's consumers turned out to depend on RabbitMQ's 30-second TTL retry timing (shadow bug 3 below) and on header byte arrays (bug 1). Only shadow mode finds this kind of hidden link.
 
 ## The Azure and C# implementation
+
+You build shared contracts, tolerant readers, registry checks and tests. Then you migrate from RabbitMQ to Service Bus.
+
+> [!TIP]
+> Don't move messages between brokers. Move producers and consumers, and keep a way back.
 
 ### Azure architecture at a glance
 
@@ -1306,6 +1331,8 @@ AzureMetrics
 
 ## Hands-on lab
 
+This is your chance to try the ideas yourself. Run the steps and watch what happens.
+
 **Lab 1: break a consumer with a rename, then make it tolerant (30 minutes).**
 
 1. Start RabbitMQ: `docker run -d --name rabbit -p 5672:5672 -p 15672:15672 rabbitmq:4-management`.
@@ -1323,6 +1350,8 @@ AzureMetrics
 
 ## Production war stories
 
+These short incidents show what happens when this chapter's ideas are missed, and what they teach.
+
 > **Production war story: the enum that became free text.** A team changed `OrderStatus` from an enum (`Placed`, `Paid`, `Shipped`) to a free-text string, so a new market could add `"Paid (pending review)"`. JSON Schema said it was still a string, so every check passed. Six consumers compared it with `"Paid"` exactly. Orders in the new market were never shipped. **Lesson:** a change of meaning passes every schema check. The next one was caught by contract tests with real values, and a rule that enums only get new values through a reviewed change.
 
 > **Production war story: the reader nobody mentioned.** During NorthStar's Phase 3, the old RabbitMQ cluster was switched off a week early "because everything is on Service Bus now". A finance month-end job had been reading a `stats` queue with a shovel into a spreadsheet macro. The month-end reports came out blank. **Lesson:** find every reader before you retire anything. There is always one nobody mentioned. The 30-day read-only period exists for this.
@@ -1330,6 +1359,8 @@ AzureMetrics
 > **Production war story: the upcaster that was deleted too soon.** Meghna's team removed an upcaster for `InventoryChanged` v1 because "nothing publishes v1 any more". Three weeks later, a new forecasting service created a consumer group and read the topic from the start of its 90-day retention. It crashed on the first v1 record. **Lesson:** "nothing publishes v1" is the wrong test. "No v1 record exists inside retention" is the right one. Remove upcasters by **date**, after the retention time has passed.
 
 ## Interview corner
+
+Use this section to practise. Read each question, try your own answer, then compare.
 
 **Q: What is the difference between backward and forward compatibility?**
 Backward means new consumers can read old messages (upgrade consumers first). Forward means old consumers can read new messages (upgrade producers first). Full means both. On a log that can be replayed, "old messages" means everything inside retention. More in the [production interview bank](#messaging-interview-production).
@@ -1411,6 +1442,12 @@ When no v1 record is left inside retention. That is 90 days after the last v1 wa
 4. On Kafka and Event Hubs, **retention is a compatibility window**. Use a **registry**, transitive compatibility and a **CI gate**.
 5. **Test the gaps**: duplicates, order, poison messages, consumers dying mid-message, slow dependencies, and the runbook itself.
 6. **Never migrate messages. Migrate producers and consumers.** Bridge (copy, do not move), shadow, cut over by type and key, keep rollback under 15 minutes, delete the temporary code.
+
+## Next steps
+
+- [Chapter 11 · Operations and 3 AM war stories](#messaging-operations)
+- [Chapter 8 · Poison messages, DLQs and sagas](#messaging-failures)
+- [Chapter 7 · Choosing a broker](#messaging-choosing)
 
 ## Sources
 

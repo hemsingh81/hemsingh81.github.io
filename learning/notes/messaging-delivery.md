@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: The three ideas every messaging system rests on, at-least-once delivery, per-key ordering and idempotent consumers, taught through the day QuickCart lost 1,100 orders, charged Ishita twice and shipped a cancelled order.
 ---
 
+Messages can arrive twice or out of order. This chapter shows you how to build services that stay correct when that happens.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain at-most-once, at-least-once and effectively-once delivery
+- Choose a key that keeps the right messages in order
+- Make a consumer safe against repeated messages
+- Follow one request across services with correlation IDs
+
 ## In short
 
 Every broker makes the same deal with you: **"I will not lose your message, but I might give it to you twice. I might also give it to you out of order."**
@@ -39,6 +50,8 @@ These are the three main ideas. Everything in chapters 3 to 11 is built on them.
 | Trace | A record of one request's path across services |
 
 ## The production crisis
+
+This incident shows lost orders and a customer who is charged twice.
 
 **Year 2. QuickCart now handles 200,000 orders a day.** After the lunchtime failure in [Chapter 1](#messaging-why), Tarun changed checkout to work asynchronously (without waiting). The API saves the order and puts an `OrderPlaced` message on an Azure Service Bus queue. Worker services (background programs) pick it up. Checkout response times fell from 4 seconds to 180 milliseconds. Everyone celebrated. Naina bought cake.
 
@@ -82,6 +95,11 @@ Naina: "Then teach us the rules. All of them."
 > **Aha!** Notice that nothing crashed and no alert fired. Lost messages, duplicates and wrong order are **silent** failures. They appear days later as customer emails and money records that do not match. That is why you design for them at the start, not debug them later.
 
 ## The core concept in plain English
+
+One choice sits under every delivery promise: confirm before the work, or after it. **Idempotent** means doing something twice has the same effect as once.
+
+> [!IMPORTANT]
+> Expect duplicates. Business messages use at-least-once, so your consumer must be idempotent.
 
 ### The one decision underneath everything
 
@@ -494,6 +512,8 @@ With these four IDs, one query in Application Insights shows Ishita's whole chec
 
 ## How Service Bus, Kafka and RabbitMQ handle it
 
+Each product offers its own tools for delivery, order, duplicates and tracing. This section sets them side by side.
+
 The same problem, three different sets of tools.
 
 ### Delivery semantics
@@ -552,6 +572,11 @@ The same problem, three different sets of tools.
 > </details>
 
 ## The Azure and C# implementation
+
+Here the ideas become C#: stable IDs, an inbox, ordered processing and tracing.
+
+> [!TIP]
+> Build the idempotency key from the business data, and save it in the same transaction as the work.
 
 QuickCart's fix had several parts. For each one you get the steps in plain English, then the code. All code is **shape only — check names against the package version you install** (`Azure.Messaging.ServiceBus`, `Azure.Identity`, `Confluent.Kafka`, EF Core 8+).
 
@@ -973,6 +998,8 @@ For **Kafka-to-Kafka** steps, use the transactional producer: begin a transactio
 
 ## Hands-on lab
 
+This is your chance to try the ideas yourself. Run the steps and watch what happens.
+
 **Goal:** see at-most-once lose a message, at-least-once repeat one, and an inbox catch the repeat. RabbitMQ is the fastest way to *see* this.
 
 ```bash
@@ -998,6 +1025,8 @@ docker run -d --name rabbit -p 5672:5672 -p 15672:15672 rabbitmq:4-management
 
 ## Production war stories
 
+These short incidents show what happens when this chapter's ideas are missed, and what they teach.
+
 > **Production war story: adding partitions (incident K10).** In year 4, the analytics team increased the `orders.v1` topic from 60 to 120 partitions on a Wednesday afternoon. Two days later, support reported orders shown as "shipped" before "paid". Adding partitions changes `hash(key) % partitions`. So keys moved to new partitions while their earlier events were still waiting in the old ones. Two consumers handled the same order at the same time. **Lesson:** choose enough partitions for peak load at the start. If you must add more, finish the waiting events first. Also add a sequence number per key that the consumer checks. It would have found the problem in minutes, not days.
 
 > **Production war story: 60 pods, 8 sessions (incident A3).** This was a load test before the first Black Friday. KEDA scaled the payments workers to 60 pods, but the speed did not change. The test data used 8 orders, so there were only 8 sessions, and sessions limit the parallel work. 52 pods had nothing to do. **Lesson:** use a realistic number of sessions in load tests, and set the autoscaler's maximum near the real number of orders active at once.
@@ -1005,6 +1034,8 @@ docker run -d --name rabbit -p 5672:5672 -p 15672:15672 rabbitmq:4-management
 > **Production war story: the holiday reset (incident K5).** A Kafka consumer group did nothing over a long weekend. Its saved offsets expired after the default retention time. Then `auto.offset.reset=earliest` sent it back to the beginning: 40 million duplicate messages on Tuesday morning. Idempotent consumers absorbed every one of them. **Lesson:** keep offsets for at least 14 days, raise an alert when a group's saved offset disappears, and be glad you have an inbox table.
 
 ## Interview corner
+
+Use this section to practise. Read each question, try your own answer, then compare.
 
 **Q: What does at-least-once delivery mean, and why is it the default?**
 The broker promises that the message arrives, but it may deliver it more than once. This is because the consumer acks after the work, and an ack can be lost. It is the default because the other choice, at-most-once, loses messages silently. Duplicates are normal, so consumers must be idempotent. (More in [Interview bank · Foundational](#messaging-interview-foundational).)
@@ -1084,6 +1115,12 @@ Yes. The inbox stops the same message being handled twice. It does nothing about
 - **Defend yourself against wrong order in several layers:** versions, one-way state machines and tombstones.
 - **Idempotency keys are deterministic, saved in the same transaction as the work, and passed on** to outside APIs.
 - **Correlation IDs, causation IDs and trace information travel inside every message.** If not, your traces end at the first queue.
+
+## Next steps
+
+- [Chapter 3 · The dual-write trap and the outbox](#messaging-outbox)
+- [Chapter 8 · Poison messages, DLQs and sagas](#messaging-failures)
+- [Chapter 4 · Azure Service Bus, the enterprise workhorse](#messaging-service-bus)
 
 ## Sources
 

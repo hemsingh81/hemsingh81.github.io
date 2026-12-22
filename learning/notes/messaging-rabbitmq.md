@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: QuickCart inherits a RabbitMQ estate and learns why RabbitMQ is the best router and task queue of the three brokers, and exactly how it hurts you when prefetch, unbounded queues and silent drops are left on their defaults.
 ---
 
+RabbitMQ is good at deciding which queue gets each message. This chapter shows how to use that strength and avoid its common traps.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain exchanges, bindings and queues
+- Choose the right exchange type and queue type
+- Fix problems caused by unlimited prefetch and unbounded queues
+- Set up retries, dead-lettering and alerts
+
 ## In short
 
 RabbitMQ is like a **post office with a sorting room**. Publishers (senders) give letters to an **exchange**. The exchange's rules (**bindings**) decide which mailboxes (**queues**) get a copy.
@@ -42,6 +53,8 @@ This chapter is about using the strength and closing the traps.
 ---
 
 ## The production crisis
+
+Two incidents show the traps: more workers that changed nothing, and publishing that stopped everywhere.
 
 ### Tuesday, 09:40 — "We scaled to twenty. Nothing changed."
 
@@ -107,6 +120,11 @@ Naina asked for a full review of NorthStar's setup before anything else used it.
 ---
 
 ## The core concept in plain English
+
+An **exchange** is the part that receives a message and sends copies to queues. You learn routing first, then safety, limits and clustering.
+
+> [!WARNING]
+> Give every queue a size limit. One forgotten backlog can block every publisher in the cluster.
 
 ### The post office with a sorting room
 
@@ -654,6 +672,8 @@ The real cause of Thursday was not a missing setting. It was a **design mistake*
 
 ## How Service Bus, Kafka and RabbitMQ handle it
 
+This section says when RabbitMQ is the right choice, and when it isn't.
+
 All the ideas above exist in some form in all three brokers, but each makes a different choice.
 
 **One request, three brokers.** Fraud wants "expensive EU shipments" without changing Shipping:
@@ -732,6 +752,11 @@ quadrantChart
 > </details>
 
 ## The Azure and C# implementation
+
+You define queues as code, write the publisher and consumer, and add security and monitoring.
+
+> [!CAUTION]
+> A message with no matching queue can vanish silently. Publish with the `mandatory` flag.
 
 ### Azure architecture at a glance
 
@@ -1332,6 +1357,8 @@ Metric names change between plugin versions. Check each expression against your 
 
 ## Hands-on lab
 
+This is your chance to try the ideas yourself. Run the steps and watch what happens.
+
 You need Docker and the .NET SDK. Fifteen minutes.
 
 ```bash
@@ -1361,6 +1388,8 @@ docker run -d --name rabbit -p 5672:5672 -p 15672:15672 rabbitmq:4-management
 
 ## Production war stories
 
+These short incidents show what happens when this chapter's ideas are missed, and what they teach.
+
 ### The partition that ate 8,000 messages
 
 A short network problem split a five-node cluster into 3 and 2. When it was fixed, about **8,000 messages had disappeared**. The queues were **classic mirrored queues**. Both halves accepted writes during the split, and afterwards one half's messages were thrown away. This is documented behaviour. The team found the loss only by comparing with the sending system. All durable queues moved to **quorum queues** that quarter. With Raft, the smaller side refuses writes and the larger side keeps working: slower, but the two sides never differ.
@@ -1376,6 +1405,8 @@ For weeks, a service logged some "unknown delivery tag" errors, and the team ign
 ---
 
 ## Interview corner
+
+Use this section to practise. Read each question, try your own answer, then compare.
 
 **Q: What is a routing key, and why does RabbitMQ's exchange model matter?**
 It is a label on the message that the exchange compares with binding patterns. With a topic exchange, `shipment.eu.allocated` matches `shipment.*.allocated`, `shipment.eu.*` and `#`. Publishers never name queues. So new consumers subscribe by adding bindings, with no change and no new deployment of the producer. Full answer in the [foundational bank](#messaging-interview-foundational).
@@ -1457,6 +1488,12 @@ No queue has a majority, so no queue can choose a leader. They are not available
 - RabbitMQ is the best router and task queue of the three, and it is **not a log**. [Chapter 7](#messaging-choosing) compares all three.
 
 ---
+
+## Next steps
+
+- [Chapter 7 · Choosing a broker](#messaging-choosing)
+- [Chapter 8 · Poison messages, DLQs and sagas](#messaging-failures)
+- [Chapter 11 · Operations and 3 AM war stories](#messaging-operations)
 
 ## Sources
 

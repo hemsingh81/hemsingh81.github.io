@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: The premise, the cast, the crises and the map of a story-driven masterclass on messaging with Azure Service Bus, Kafka, Event Hubs, RabbitMQ and Dapr, plus a hands-on lab kit.
 ---
 
+This page starts the messaging track with a story about QuickCart, an online shop. It's also your map to every chapter.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why a slow email service can stop checkout
+- Use the five questions to start choosing a broker
+- Find the chapter that solves each problem
+- Choose a reading path and set up a lab on your laptop
+
 ## In short
 
 This section teaches messaging systems (software that passes messages between programs). It covers:
@@ -44,6 +55,11 @@ Every chapter:
 | Saga | One business task done in several steps, with undo steps |
 
 ## Launch week
+
+The story starts with a checkout that stops working. Read it to see why messaging matters.
+
+> [!TIP]
+> Don't try to learn every term now. Each chapter explains its own.
 
 It is 11:52 on a Wednesday morning. QuickCart's whole engineering team is three people around one desk.
 
@@ -111,6 +127,8 @@ You will learn every lesson the way real teams learn it: at the worst possible t
 
 ## The premise
 
+This section explains why the track starts with problems, not products.
+
 Most messaging courses start with the products: "Here is Kafka. Here is RabbitMQ. Here is a feature table." That is the wrong order, for one simple reason:
 
 > **Aha!** You cannot really compare three things you do not understand yet. If you read a feature table too early, you just see what you already believed.
@@ -129,6 +147,8 @@ Every page makes three promises:
 3. **Honest trade-offs.** No broker is best at everything. Each chapter shows what you *give up* with each choice, not only what you get.
 
 ## Meet the cast
+
+These are the people and companies you'll meet again in later chapters.
 
 | Character | Role | What they care about |
 |---|---|---|
@@ -151,6 +171,8 @@ Some other names come up often:
 
 ## The growth timeline and crisis map
 
+QuickCart grows, and each stage breaks something new. This map shows what and when.
+
 QuickCart sells electronics and home goods. It starts in one city. Then it grows into the EU, the US and APAC. Each stage brings more traffic, and each stage breaks something new.
 
 | Stage | Volume | Brokers in use | The crisis | Chapter |
@@ -170,6 +192,8 @@ QuickCart sells electronics and home goods. It starts in one city. Then it grows
 > **Watch out!** The volumes and timings in this story are illustrative. They are realistic for a shop of this size, but your numbers will be different. Measure your own.
 
 ## How the architecture evolves
+
+The system grows one step at a time. Each step fixes one real problem.
 
 This picture shows the whole journey. A crisis forces each step, never a blog post.
 
@@ -191,6 +215,8 @@ flowchart TB
 Notice what *does not* happen. QuickCart never decides in a meeting to "adopt event-driven architecture". It adds one thing at a time, and each thing fixes one real pain. This is the healthiest way to grow a messaging platform. It is the main habit this section wants you to learn.
 
 ## The destination: Black Friday at 100,000 events a second
+
+This is where the story ends up. You don't need to understand all of it yet.
 
 At the end of the story, QuickCart's messaging system looks like this. Do not worry if half the boxes mean nothing yet. Each chapter adds one piece.
 
@@ -238,6 +264,8 @@ And NorthStar's RabbitMQ? For a while it is very useful, because it routes messa
 
 ## The three brokers in one sentence each
 
+Here is a first short look at the three products.
+
 | Broker | In one sentence |
 |---|---|
 | **Apache Kafka** (and **Azure Event Hubs**, which speaks the Kafka protocol) | A log you can rewind. Reading does not delete anything, so many teams read the same event on their own and you can replay last Tuesday. |
@@ -284,6 +312,8 @@ Four facts are true for all three. The whole section is built on them:
 4. **Ordering always reduces parallel work.** Choose the *smallest* unit that needs order. Usually it is one order or one customer, almost never "everything" ([Chapter 2](#messaging-delivery)).
 
 ## The five questions
+
+These questions help you choose a broker. The first one asks whether you need one.
 
 Someone asks, "Which broker should we use?" Do not start with the feature table. Ask these five questions, in order. For most systems, the first three decide it.
 
@@ -339,6 +369,8 @@ flowchart TB
 
 ## The master table of contents
 
+This is the list of all the pages in the track.
+
 | Page | The crisis | What you will know afterwards |
 |---|---|---|
 | [The QuickCart story](#messaging-story) | (this page) | The map, the cast, the five questions and a lab kit |
@@ -358,6 +390,8 @@ flowchart TB
 | [Interview · Principal and system design](#messaging-interview-principal) | | 18 principal-level questions and full design exercises |
 
 ## How every chapter works
+
+Every chapter has the same parts. Knowing them helps you find things fast.
 
 Every chapter from 1 to 11 has the same parts. Once you know them, you can find anything quickly.
 
@@ -385,6 +419,8 @@ Look for these boxes:
 
 ## Choose your reading path
 
+You can read in order or follow a path that fits your goal.
+
 | You are | Read | Time |
 |---|---|---|
 | **New to messaging** | This page → Ch 1 → Ch 2 → Ch 3, then **one** broker chapter carefully, then the rest in order | About 2 weeks of evenings |
@@ -405,6 +441,8 @@ Which broker should you learn first?
 | **Kafka** | Your job needs it, or streams and replay are your real problem. |
 
 ## Your hands-on lab kit
+
+You can try most ideas on your own laptop. This section sets that up.
 
 You do not need a big budget. Everything below runs on a laptop with Docker. Add one small Azure resource if you want the real Service Bus.
 
@@ -538,6 +576,8 @@ You need about thirty words. Here are honest meanings, not sales language, with 
 
 ## A promise before you begin
 
+This section says what you'll be able to do at the end.
+
 People say messaging is hard. It is not, really. It is a few simple ideas:
 
 - *ack before or after* the work;
@@ -554,6 +594,46 @@ That is why this section is a story. You will see each idea fail before you see 
 - answer the interview questions that separate a mid-level engineer from a principal engineer.
 
 Ready? It is 12:14 on a Wednesday, and checkout is down. Let's go to [Chapter 1](#messaging-why).
+
+## Check your knowledge
+
+**1. Why did checkout stop working at QuickCart?**
+
+<details><summary>Show answer</summary>
+
+Checkout called the email provider and waited for it. The provider became very slow, so checkout stopped too.
+
+</details>
+
+**2. What is question zero when you choose a broker?**
+
+<details><summary>Show answer</summary>
+
+Do you need a broker at all? A synchronous call, a database table or a batch job may be enough.
+
+</details>
+
+**3. Why does a dead-letter queue need an owner and an alert?**
+
+<details><summary>Show answer</summary>
+
+If nobody reads it, you slowly lose data. So alert when its depth is above zero.
+
+</details>
+
+## Summary
+
+- Don't make customers wait for work that can happen later: tell, don't wait.
+- Duplicates are normal, so build for effectively once.
+- Saving and then publishing can fail halfway. Use the outbox pattern.
+- Past-tense facts go to the log, and commands go to the queue.
+- Ordering reduces parallel work, so order the smallest unit that needs it.
+
+## Next steps
+
+- [Chapter 1 · Why messaging](#messaging-why)
+- [Chapter 2 · Delivery, ordering and idempotency](#messaging-delivery)
+- [Chapter 7 · Choosing a broker](#messaging-choosing)
 
 ## Sources
 
