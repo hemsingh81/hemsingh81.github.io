@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: How HorizonCloud chooses and sets up its databases. It covers Azure SQL Database (DTU and vCore, serverless, Hyperscale), SQL Managed Instance, SQL Server on Azure VMs, PostgreSQL flexible server with PgBouncer and elastic clusters, MySQL, Cosmos DB and Azure Managed Redis, which replaces the retiring Azure Cache for Redis.
 ---
 
+This chapter helps you pick a database or cache on Azure and set it up for real use. Data is hard to move later, so this choice matters a lot.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Choose a database by data shape, team skills and control.
+- Compare Azure SQL Database, Managed Instance and SQL Server on VMs.
+- Set up PostgreSQL with connection pooling.
+- Explain why the Cosmos DB partition key matters.
+- Say when to add Azure Managed Redis.
+
 ## In short
 
 Azure has more databases than any one team needs, and the list keeps changing. This chapter gives you a way to choose, and the basic production settings for each choice.
@@ -58,6 +70,8 @@ Remember three facts through this chapter:
 | TTL (time to live) | How long an item stays before it expires |
 
 ## The business problem
+
+This story shows a database that struggled during a big sale. It sets up the choices in this chapter.
 
 It is **month 5** at HorizonCloud. The spring sale has just ended. It was the company's best weekend for income and its worst for the database.
 
@@ -119,6 +133,11 @@ flowchart LR
 ```
 
 ## Choosing a database family
+
+This section gives one diagram for the first five minutes of a design review.
+
+> [!IMPORTANT]
+> Decide how the data is shaped and used before you pick a product.
 
 Before the service sections, here is one decision diagram for the first five minutes of any design review. It shows the **normal** choice. Each service section below covers the exceptions.
 
@@ -204,6 +223,11 @@ quadrantChart
 > </details>
 
 ## Relational: the SQL Server family
+
+This section compares three ways to run SQL Server in Azure. They differ in how much you manage.
+
+> [!CAUTION]
+> Moving to Hyperscale is a big step. You can't move back to the DTU model.
 
 ### Azure SQL Database
 
@@ -827,6 +851,8 @@ The team moves tempdb to the VM's local temporary SSD, with a startup script tha
 
 ## Relational: the open-source family
 
+This section covers the managed PostgreSQL and MySQL services.
+
 ### Azure Database for PostgreSQL flexible server
 
 #### What it is and the problem it solves
@@ -1170,6 +1196,8 @@ Putting **Azure Front Door caching** in front of the CMS helps more than any dat
 
 ## NoSQL
 
+This section explains Azure Cosmos DB, which stores documents and spreads them by a key you choose.
+
 ### Azure Cosmos DB
 
 #### What it is and the problem it solves
@@ -1446,6 +1474,8 @@ They moved to the hierarchical key `/tenantId` then `/learnerId`. This spread th
 
 ## Caching
 
+This section covers Azure Managed Redis, a very fast memory that your app copies share.
+
 ### Azure Managed Redis
 
 #### What it is and the problem it solves
@@ -1679,6 +1709,8 @@ Every learner was signed out once, which the team had agreed to accept. The heal
 
 ## Decision matrix for this chapter
 
+This table names a first choice and a second choice for common needs.
+
 | You need… | Choose | Runner-up | Why |
 |---|---|---|---|
 | A new app database built like SQL Server | Azure SQL Database, vCore General Purpose | Hyperscale | Fully managed. vCore lets you see and scale each resource |
@@ -1779,6 +1811,12 @@ A relational database (Azure SQL Database or PostgreSQL), with a `json` column f
 - **Cosmos DB** rewards a good partition key and punishes a bad one: **20 GB** and about **10,000 RU/s** per logical partition. Use hierarchical keys (up to 3 levels) for big customers and Session consistency by default. Use multi-region writes only with a clear conflict rule.
 - **Azure Cache for Redis is being retired** (Enterprise tiers 2027-03-31; Basic, Standard and Premium 2028-09-30). Move to **Azure Managed Redis**, and keep vector and semantic caches off **Flash Optimized**.
 - Every database gets Entra-only identity, private networking, zone redundancy, a tested restore and a named owner.
+
+## Next steps
+
+- [Chapter 5: Messaging, events, APIs and workflows](#azs-integration)
+- [Which Azure service should I pick?](#azs-chooser)
+- [Interview bank, Tier 1](#azs-interview-tier1)
 
 ## Sources
 

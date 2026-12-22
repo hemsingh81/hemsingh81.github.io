@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: Thirteen Azure networking services, from VNets and NAT Gateway to Front Door and ExpressRoute. For each one you get when to use it, a production checklist, an example design and the config to build it.
 ---
 
+This chapter explains how Azure resources talk to each other and to the internet. It matters because network mistakes are slow and costly to change later.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Plan address ranges, subnets and a way out to the internet.
+- Choose a load balancer using two questions.
+- Explain what NSGs, Azure Firewall and private endpoints each do.
+- Choose between VPN Gateway and ExpressRoute.
+
 ## In short
 
 Networking is the part of Azure that is expensive to change later. Suppose you pick a wrong address range, forget a way out, or choose a load balancer at the wrong layer. When real traffic depends on it, fixing it costs a weekend. This chapter lists the thirteen networking services that HorizonCloud uses. Each one has the same six points.
@@ -38,6 +49,8 @@ The chapter ends with two decision matrices, one for load balancing and one for 
 | On-premises | In your own building, not in the cloud |
 
 ## The business problem
+
+This story shows a first network built without a plan. It explains which choices are hard to undo.
 
 It is month 2 at HorizonCloud. Horizon Shop has a launch date. Horizon Learn has its first paying customers in Germany and the Netherlands. Horizon Insights is still only a plan on slides.
 
@@ -120,6 +133,11 @@ Every VNet on this list peers to its regional hub. So no two may use the same ad
 ---
 
 ## The private network
+
+This section covers the basic building blocks: the virtual network, its rules and its ways in and out.
+
+> [!IMPORTANT]
+> New subnets are private by default since 31 March 2026. If one needs the internet, set up that path yourself.
 
 ### Virtual Network and subnets
 
@@ -762,6 +780,8 @@ resource bastion 'Microsoft.Network/bastionHosts@2024-05-01' = {
 ---
 
 ## Load balancing and the edge
+
+This section explains four services that share out traffic. Ask where each one runs and what it understands.
 
 Azure has four load balancing services. Two questions make them easy to remember: **where** does it run (one region or worldwide), and **what** does it understand (packets at layer 4, or HTTP at layer 7)?
 
@@ -1408,6 +1428,8 @@ resource tm 'Microsoft.Network/trafficmanagerprofiles@2022-04-01' = {
 
 ## Control, privacy and name resolution
 
+This section covers how to filter traffic, keep services private and resolve their names.
+
 ### Azure Firewall
 
 #### What it is and the problem it solves
@@ -1899,6 +1921,8 @@ resource sqlZone 'Microsoft.Network/privateDnsZones@2020-06-01' = {
 
 ## Hybrid connectivity
 
+This section shows how to connect Azure to your own sites, such as a warehouse.
+
 Milton Keynes runs the warehouse management system. Every Horizon Shop order ends up there, and stock levels come back. In month 2, the link was a set of public HTTPS calls with an IP allow-list. By month 4, order numbers were growing, and Sanika asked why order data crossed the internet at all. HorizonCloud needed a private path. There are two services for this, and the right answer was to use both.
 
 ### VPN Gateway
@@ -2218,6 +2242,11 @@ resource erConn 'Microsoft.Network/connections@2024-05-01' = {
 
 ## Decision matrix for this chapter
 
+These tables help you pick a load balancer and a hybrid link.
+
+> [!CAUTION]
+> Never reuse an address range that overlaps your other networks or your own sites.
+
 The chapter ends with two decision tables. The first answers "which load balancer?", the second "which hybrid link?". The more detailed exam-style versions live in the [AZ-305 cheat sheet's load-balancing section](#az-cheatsheet/h-load-balancing) and [hybrid section](#az-cheatsheet/h-hybrid-connectivity).
 
 ### Load-balancing decision matrix
@@ -2396,6 +2425,12 @@ A site-to-site VPN now (active-active, BGP), because it only needs an internet c
 > **Interview tip:** If an interviewer asks you to "design the network", answer the three questions from the top of this chapter in order: where traffic comes in, where it goes out, and how names resolve. Then name the services for each.
 
 Next, [Chapter 3](#azs-storage) covers storage accounts and managed disks, including how their private endpoints use everything in this chapter. The compute services that sit inside these subnets are in [Chapter 1](#azs-compute), and the full lookup table is in [Which Azure service should I pick?](#azs-chooser).
+
+## Next steps
+
+- [Chapter 3: Storage accounts and managed disks](#azs-storage)
+- [Which Azure service should I pick?](#azs-chooser)
+- [Interview bank, Tier 2](#azs-interview-tier2)
 
 ## Sources
 

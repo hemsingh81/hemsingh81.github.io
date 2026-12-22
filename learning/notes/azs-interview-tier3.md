@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: Eighteen real situations at principal (most senior) level, from a 20× Black Friday traffic peak and a private-by-default Azure setup to payments with zero data loss, two service retirements, an AI gateway and an EU data residency design. Each is answered with HorizonCloud designs, key settings, red flags and hard follow-up questions.
 ---
 
+This page holds the hardest Azure services interview questions. Each one is a real production scenario that needs several services working together.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Design a system for a big traffic peak or the loss of a region.
+- Make services private and remove secrets.
+- Design order processing that has exactly one effect.
+- Plan migrations, cost cuts and retiring services.
+- Plan AI, data and security for strict requirements.
+
 ## In short
 
 Tier 1 checked that you know what each Azure service is for. Tier 2 checked that you can choose between two services and explain what you gain and lose. Tier 3 checks something bigger. **Can you join eight services into one system that survives its worst day?** Can you also say what it costs, what it cannot do and how you would move to it without an outage?
@@ -72,6 +84,8 @@ Each question below has a **Short answer** and a **Full answer** with HorizonClo
 ## Part A · Scale, the private network and identity
 
 ### Q39. Black Friday is in ten weeks. Horizon Shop normally peaks at 2,000 requests a second, and marketing expects 20 times that for six hours. Design the platform: Front Door, Container Apps or AKS, Azure SQL Hyperscale or Cosmos DB, Redis and Service Bus.
+
+> **The idea:** Don't let the full peak reach every layer. Cache, scale the stateless parts and use a queue to smooth sudden bursts.
 
 **Short answer:** Take the peak in layers, so that no layer sees 20×.
 
@@ -235,6 +249,8 @@ The first action is always to protect checkout. Then find the cause.
 
 ### Q40. Sanika Barve wants every PaaS service in the estate to be private by default: no public endpoints, no surprise internet egress. Design it, including DNS and outbound traffic.
 
+> **The idea:** Private means handling three paths together: traffic coming in, name lookup and traffic going out.
+
 **Short answer:** Solve three problems together.
 
 - **Traffic into PaaS (managed services):** private endpoints for every data service, with public network access off.
@@ -348,6 +364,8 @@ The query result goes to a workbook, and each finding opens a ticket automatical
 
 ### Q41. Pushpa wants Horizon Shop to stay up through the loss of a whole region. Design multi-region active-active for the web tier and the data.
 
+> **The idea:** Running in two regions is easy for stateless web servers and hard for data. Decide for each data store what you can afford to lose.
+
 **Short answer:** Active-active (both regions serve users) is easy for stateless compute and hard for data. So start the design with the data. Run identical **stamps** (full copies of the system) in UK South and West Europe behind **Azure Front Door**, with health checks and routing by lowest delay. Decide for each data store:
 
 - **Cosmos DB** carts can accept writes in both regions, where the last write wins, because losing one cart change is acceptable.
@@ -454,6 +472,8 @@ az cosmosdb update -g rg-horizon-shop-prod-uks -n cosmos-horizon-shop \
 ---
 
 ### Q42. After a connection string turned up in a public repository, Kaustubh wants "zero secrets everywhere". Design it for apps, pipelines, data services and the few third-party APIs that only accept keys.
+
+> **The idea:** The safest secret is one that doesn't exist. Use identities where you can, and lock away only what you must keep.
 
 **Short answer:** Replace secrets with **identities** everywhere Azure supports Entra login. Keep secrets only where an outside company forces you.
 
@@ -574,6 +594,8 @@ resource st 'Microsoft.Storage/storageAccounts@2024-01-01' = {
 
 ### Q43. Design Horizon Shop's order processing so that every order has exactly one effect: one charge, one stock reservation, one confirmation email, even when messages are delivered twice.
 
+> **The idea:** You can't stop a message arriving twice. You can make sure the second copy changes nothing.
+
 **Short answer:** No Azure message broker can promise that each message is delivered exactly once from start to end. So you build exactly-once **effects**: messages may arrive more than once, and the handlers are safe to repeat (idempotent).
 
 1. The producer writes the order and an **outbox** row (a "to send" record) in one SQL transaction.
@@ -668,6 +690,8 @@ stateDiagram-v2
 ---
 
 ### Q44. Horizon Learn is launching: instructors upload lecture videos, learners stream them on any device across the UK and EU. Design storage, transcoding and delivery.
+
+> **The idea:** Video has separate jobs: take it in, convert it, store it and send it out. Choose a service for each stage.
 
 **Short answer:** Split the work into four stages.
 
@@ -778,6 +802,8 @@ How you protect segment addresses at the edge depends on what Front Door support
 
 ### Q45. Jeevan reports the Azure bill grew 70% in a year. Pushpa asks you to cut it by 40% without breaking any SLA. How?
 
+> **The idea:** Make costs visible before you cut them. Start with safe savings, and check that service targets still hold.
+
 **Short answer:** Treat it as an engineering programme with a safety rule: no change goes live unless its service targets (SLOs) stay green. First, make costs **visible** (tags, cost for each product and environment). Then take actions in order of risk:
 
 - **waste:** unused resources, idle development, SKUs that are too big;
@@ -881,6 +907,8 @@ Usage
 
 ### Q46. HorizonCloud bought a smaller retailer with 120 VMs in a colocation facility: web servers, SQL Server, a few batch servers and a file share. The contract ends in nine months. Plan the move to Azure PaaS in waves.
 
+> **The idea:** A large move is many small moves. Check what you have, choose a path for each system, then move in waves.
+
 **Short answer:** First check everything (assess). Then decide for each workload with the "R" options:
 
 - **rehost:** move it as VMs;
@@ -980,6 +1008,8 @@ az network vnet subnet update -g rg-horizon-acq-prod-uks \
 
 ### Q47. Manasi wants a Horizon Insights assistant that answers staff questions from contracts, HR policies and finance reports in SharePoint and ADLS. Each person must only see answers from documents they're allowed to open. Design it on Microsoft Foundry and Foundry IQ (Azure AI Search).
 
+> **The idea:** An assistant must not read what the user can't open. So check permissions when it searches, not in the prompt.
+
 **Short answer:** Make permissions part of the search step (retrieval), not part of the prompt. Index the sources into **Foundry IQ (Azure AI Search)** with **access control per document**. This is GA in REST API `2026-10-01` for ADLS Gen2 ACLs (access lists), Blob RBAC, SharePoint ACLs and pushed ACLs. At search time, send the user's own Entra token (delegated) in `x-ms-query-source-authorization`, so Search returns only what that user can read. Then write the answer with a current model (GPT-6.x or GPT-5.6) using the **Responses API** through an **API Management AI gateway**. Add Prompt Shields (protection from tricky instructions), private endpoints and managed identities. Then say clearly what is missing: the ACLs are copies taken at index time, not live checks.
 
 **Full answer:**
@@ -1069,6 +1099,8 @@ sequenceDiagram
 
 ### Q48. Manasi must choose a data platform for Horizon Insights: Microsoft Fabric or Azure Databricks. The sources are Azure SQL, Cosmos DB and clickstream events. Users are analysts in Power BI and three data scientists. Recommend one, or both.
 
+> **The idea:** Choose by who uses the platform and what work they do. If you use both, keep one copy of the data.
+
 **Short answer:** For HorizonCloud today, **Fabric** is the better main platform. The reasons:
 
 - the users are Power BI analysts;
@@ -1152,6 +1184,8 @@ flowchart LR
 ## Part D · Retirements and shared platforms
 
 ### Q49. HorizonCloud has five Azure Cache for Redis instances: three Premium, one per product, and two Standard dev caches. Microsoft is retiring the service, and Manasi needs a semantic cache. Write the plan.
+
+> **The idea:** A retirement is a move with a deadline. List what you have, build the new one beside it, then switch.
 
 **Short answer:** Know the dates and start with the first one. **Enterprise and Enterprise Flash** retire on **2027-03-31** (turned off from 2027-04-01). **Basic, Standard and Premium** retire on **2028-09-30** (turned off from 2028-10-01). The replacement is **Azure Managed Redis**. It has Memory Optimized, Balanced and Compute Optimized tiers, plus Flash Optimized in preview. The plan:
 
@@ -1252,6 +1286,8 @@ The second line of the filter matters. Azure Managed Redis uses the same `redisE
 
 ### Q50. HorizonCloud adopted Microsoft Purview for data governance in month 4: scanning, a glossary, lineage and data quality. Microsoft has now announced that Purview data governance is retiring. What do you do?
 
+> **The idea:** Only one part of Purview is retiring. Keep what stays, and move governance to where the data lives.
+
 **Short answer:** First separate what is retiring from what is not. On 2026-11-12, Microsoft announced the retirement of Purview **data governance**: Unified Catalog, Data Map, Workflows and classic governance. **End of support is 2027-11-12**, and no new governance accounts are allowed. Purview **data security and compliance** (sensitivity labels, DLP, audit, DSPM for AI) is not affected. So:
 
 - stop new investment in governance;
@@ -1330,6 +1366,8 @@ git add exports && git commit -m "Purview glossary export"
 ---
 
 ### Q51. Five HorizonCloud teams now call Foundry models directly, each with its own deployment and key. Design an API Management AI gateway they all share.
+
+> **The idea:** A gateway gives many teams one front door to the models. Limits, keys and cost tracking then live in one place.
 
 **Short answer:** Put **API Management** (Standard v2 or Premium v2) between every app and every model. Each team calls the gateway with its own **Entra identity**. The gateway calls Foundry with its **managed identity**, so no team has a model key. Policies (rules in the gateway) do the shared work:
 
@@ -1440,6 +1478,8 @@ sequenceDiagram
 
 ### Q52. HorizonCloud has 30 services across Container Apps, AKS and Functions, each instrumented differently. Define an observability baseline every service must meet.
 
+> **The idea:** If every service reports data differently, you can't follow a problem across them. Agree one standard and enforce it.
+
 **Short answer:** Use one standard, forced by templates and policy.
 
 - **Traces, metrics and logs** through OpenTelemetry (an open monitoring standard): the **Microsoft OpenTelemetry Distro** for .NET, Node.js and Python, and the Azure Monitor OpenTelemetry Distro for Java. All send to workspace-based **Application Insights**.
@@ -1537,6 +1577,8 @@ print burnLong = long / (1 - slo), burnShort = short / (1 - slo)
 
 ### Q53. The Horizon Shop payments API records payment intents and their outcomes. The risk committee says "RPO zero". Design disaster recovery for it.
 
+> **The idea:** "No data loss" is a strong promise with a cost. Say what it covers for each kind of failure, and prove it.
+
 **Short answer:** First ask: **RPO zero for which failure?** (RPO is how much data you can lose.) For a zone failure, this is standard. Zone-redundant Azure SQL (Business Critical or Hyperscale with zone-redundant HA) saves across zones at the same time (synchronously). For a **region** failure, copying to another region later (asynchronous) cannot give zero. You need a save that waits for both regions. Use **Cosmos DB for NoSQL with Strong consistency** across HorizonCloud's two regions, UK South and West Europe, for the payment intent record (the plan to take a payment). The price is slower writes. Then add the safety net that real payment systems use. The payment provider is a second record, and a **reconciliation** (matching) job rebuilds anything lost. Write down the RPO and RTO (time to recover) for each type of failure, and practise both.
 
 **Full answer:**
@@ -1622,6 +1664,8 @@ az cosmosdb create -g rg-horizon-shop-prod-uks -n cosmos-horizon-payments-prod-u
 
 ### Q54. A logistics partner will push delivery updates into Horizon Shop and requires mutual TLS. HorizonCloud must also call the partner's API with a client certificate. Design both directions.
 
+> **The idea:** With mutual TLS, both sides prove who they are with a certificate. Design the incoming and outgoing calls separately.
+
 **Short answer:**
 
 - **Inbound (partner calls us):** give the partner its own host name on **Application Gateway v2** with **mutual authentication** (both sides show a certificate). Upload the partner's CA (certificate issuer) as trusted and require a client certificate. Turn WAF on. Send the checked certificate details to an internal **API Management**. It compares the thumbprint (certificate fingerprint) with the partner's record, and checks an OAuth token from the partner's app registration.
@@ -1700,6 +1744,8 @@ flowchart LR
 ---
 
 ### Q55. A large EU customer will only buy Horizon Insights if its data is stored and processed in the EU, including the AI assistant, logs and backups. HorizonCloud's platform is UK-centred. Design it.
+
+> **The idea:** Keeping data in one area covers more than the database. Logs, backups, AI processing and global services count too.
 
 **Short answer:** Build an **EU stamp** (a full separate copy of the system for the EU).
 
@@ -1805,6 +1851,8 @@ The definition ID above is the one usually quoted for the built-in "Allowed loca
 ---
 
 ### Q56. HorizonCloud is launching a fourth product line, Horizon Pay, a B2B invoicing and payments service that will need PCI DSS. Design its landing zone.
+
+> **The idea:** A landing zone is a prepared, governed home for a workload. Payment data needs that home to be tighter and well proven.
 
 **Short answer:** Use the **Azure landing zone** design, not a new subscription that someone creates in the portal. A landing zone is a standard, ready Azure setup. Horizon Pay gets its own child management group under Landing zones (for example `mg-horizon-pay` under Online). It has the platform policies from above, plus a **set of policies for PCI scope** (PCI DSS is the card payment security standard). Subscriptions come from **subscription vending** (creating them automatically). There is one for each environment, all from code, with:
 
@@ -1949,6 +1997,14 @@ Use these as one-minute warm-ups before a practice interview.
 - More detail on each service by chapter: [compute](#azs-compute), [networking](#azs-networking), [storage](#azs-storage), [databases](#azs-databases), [integration](#azs-integration), [security](#azs-security), [observability and DevOps](#azs-observability-devops) and [AI and data](#azs-ai-data).
 - Warm up with [Tier 1](#azs-interview-tier1) and [Tier 2](#azs-interview-tier2). Then come back here to practise with a timer: 20 minutes for each situation, speaking aloud, with a whiteboard.
 - For deeper architecture study beyond this track: [AZ-305 architect scenarios](#az-interview-tier3), [principal messaging design](#messaging-interview-principal) and [RAG system design](#rag-interview-tier3).
+
+## Summary
+
+- Protect each layer, so the whole peak never reaches the database.
+- Make handlers safe to repeat, because messages can arrive twice.
+- State honest recovery targets, and practise them.
+- Turn off the old way in after you add the safer one.
+- Give each plan a way back.
 
 ## Sources
 

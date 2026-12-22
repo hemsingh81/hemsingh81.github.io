@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: How HorizonCloud chooses and sets up Microsoft Foundry, Azure OpenAI, Foundry IQ (Azure AI Search), Azure AI Content Safety, Document Intelligence and Content Understanding, Microsoft Fabric and Azure Databricks. It gives the current model and API status, production checklists, reference designs and Bicep for each one.
 ---
 
+This chapter covers the Azure services that turn your data into answers. You'll see how to run AI models, find the right text for them and analyse data.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what Microsoft Foundry does.
+- Describe how retrieval gives a model the right text.
+- Compare Document Intelligence with Content Understanding.
+- Choose between Microsoft Fabric and Azure Databricks.
+
 ## In short
 
 This chapter covers the services that turn HorizonCloud's data into answers. There are four groups:
@@ -50,6 +61,8 @@ These things changed in 2026, and you must get them right:
 | Catalogue | The list of data, with owners and permissions |
 
 ## The business problem
+
+This story shows an AI assistant giving an answer it shouldn't have. It explains why a prototype isn't ready for production.
 
 It is 08:40 on a Tuesday in month 11. Manasi Gore, the data and AI lead, puts her laptop on your desk without a word. The screen shows the Horizon Insights assistant. A Horizon Learn instructor asked it a harmless question. It answered with a table of business discounts from a finance spreadsheet.
 
@@ -108,6 +121,11 @@ flowchart LR
 > **Watch out!** Many names changed in 2025–26. "Azure AI Studio" became "Azure AI Foundry" and then **Microsoft Foundry**. "Azure Cognitive Search" became "Azure AI Search" and is now **Foundry IQ (Azure AI Search)**. "Delta Live Tables" became **Lakeflow Spark Declarative Pipelines**. In interviews, use the new name, then say the old one once so everyone follows.
 
 ## AI platform services
+
+This section covers the platform for your models and agents.
+
+> [!NOTE]
+> Model names and APIs change quickly. Name each deployment by its job, so a model change is only a settings change.
 
 ### Microsoft Foundry
 
@@ -577,6 +595,8 @@ The deployment name hides the change from the code. That is its purpose, but it 
 
 ## Retrieval and safety services
 
+This section covers how to find the right passages and how to check for unsafe content.
+
 ### Foundry IQ (Azure AI Search)
 
 #### What it is and the problem it solves
@@ -1012,6 +1032,8 @@ Change the query to **hybrid**. The keyword half finds the exact number. RRF mov
 </details>
 
 ## Document and data platform services
+
+This section covers reading documents and analysing data at scale.
 
 ### Azure AI Document Intelligence vs Content Understanding
 
@@ -1636,6 +1658,11 @@ Databricks Structured Streaming can give exactly-once into Delta. But choosing a
 
 ## Decision matrix for this chapter
 
+This table gives a first and second choice for common AI and data needs.
+
+> [!IMPORTANT]
+> Groundedness detection retires on 2027-04-30. Plan to use evaluations instead.
+
 | Scenario | First choice | Runner-up | Why |
 |---|---|---|---|
 | New AI app or agent on Azure | **Microsoft Foundry** project, v1 API, Responses | Copilot Studio for low-code M365 agents | Models, evals, tracing, guardrails and retrieval managed in one place |
@@ -1810,6 +1837,12 @@ Separate capacities for workloads that must not block each other, plus an alert 
 5. **Content Safety** Prompt Shields protect against direct and indirect attacks. **Groundedness detection retires on 2027-04-30**, so use evaluations instead.
 6. **Document Intelligence** extracts. **Content Understanding** extracts, classifies and generates. Both are supported, so choose for each workload.
 7. **Fabric** is the SaaS platform on OneLake, led by reporting. **Databricks** is the engineering and machine learning platform on Unity Catalog. Connect them with mirroring, and plan for **Purview governance retiring** in favour of the OneLake catalog.
+
+## Next steps
+
+- [Which Azure service should I pick?](#azs-chooser)
+- [Interview bank, Tier 3](#azs-interview-tier3)
+- [The HorizonCloud story and Azure service map](#azs-story)
 
 ## Sources
 

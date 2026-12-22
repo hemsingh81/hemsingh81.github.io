@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: Sixteen questions on core Azure services, from VM vs App Service and Functions plans to Private Endpoint, Blob tiers, Azure SQL, Cosmos DB, Key Vault, managed identity, Azure Monitor, Policy, Front Door and Azure Managed Redis. Each has a HorizonCloud answer, the important production settings, red flags and follow-up questions from the interviewer.
 ---
 
+This page holds the first set of Azure services interview questions. It covers the core services for compute, networking, data, messaging, security and operations.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Say when to use each main compute service.
+- Explain VNets, NSGs and private endpoints.
+- Describe blob tiers, Azure SQL models and Cosmos DB basics.
+- Set up Key Vault and managed identities safely.
+- Explain what Azure Monitor, App Configuration and Azure Policy do.
+
 ## In short
 
 This is part 1 of the interview questions for the Azure Services Field Guide. It has **Q1–Q16, one core service per question**. Each question asks two things. Do you know **what the service is for**? And do you know **how to set it up for production** (real live use), not only for a demo?
@@ -83,6 +95,8 @@ quadrantChart
 ## Compute
 
 ### Q1. When would you run HorizonCloud's web app on a virtual machine instead of App Service, and how would you configure each for production?
+
+> **The idea:** The less you manage, the less work you have. Move to a virtual machine only when you need control that App Service can't give.
 
 **Short answer:** Use **App Service** for a standard web app or API (.NET, Node.js, Python, Java, PHP or a container). Then Microsoft runs the OS (operating system), patching (software updates), scaling, TLS (encryption in transit) and deployment slots (extra copies of the app for releases). Use a **virtual machine** (a computer you manage in the cloud) only when App Service cannot give you what you need. For example: control of the OS, unusual software or drivers, a licensed product that you must install, or an old app you move as it is and cannot change yet. For App Service in production, use:
 
@@ -215,6 +229,8 @@ resource app 'Microsoft.Web/sites@2024-04-01' = {
 
 ### Q2. What are the Azure Functions hosting plans, and which would you choose for HorizonCloud's order-processing functions?
 
+> **The idea:** A hosting plan decides how your function scales, what it can connect to and how you pay. Pick it from what the work needs.
+
 **Short answer:** There are four ways to host Functions (small pieces of code that run when something happens):
 
 - **Flex Consumption:** the recommended serverless plan (you do not manage servers). It is GA since November 2024 and runs on Linux only. It scales each function separately, has VNet integration, and can keep instances always ready.
@@ -342,6 +358,8 @@ resource orders 'Microsoft.Web/sites@2024-04-01' = {
 
 ### Q3. What is Azure Container Apps, and how would you configure it for production?
 
+> **The idea:** Container Apps runs your containers and hides Kubernetes from you. You get scaling and versions without looking after a cluster.
+
 **Short answer:** Azure Container Apps (ACA) is a **serverless platform for containers, built on Kubernetes**. You do not get the Kubernetes API. You deploy container images (packaged apps) as apps or jobs into an **environment** (a shared boundary for apps). You get:
 
 - HTTP ingress (incoming web traffic);
@@ -460,6 +478,8 @@ resource worker 'Microsoft.App/containerApps@2025-01-01' = {   // shape only: ch
 
 ### Q4. Explain VNets and network security groups. How would you lay out HorizonCloud's first production VNet?
 
+> **The idea:** A VNet is your private network in Azure. An NSG is the filter that says which traffic may pass.
+
 **Short answer:** A **virtual network (VNet)** is your own private range of IP addresses in an Azure region, split into **subnets** (smaller ranges). Resources in a VNet talk to each other privately. You connect VNets with peering (a direct link) or through a hub (a central network). A **network security group (NSG)** is a filter that allows or blocks network traffic. It works on layers 3 and 4: source, destination, port and protocol. It is stateful (it remembers connections) and is attached to a subnet or a NIC (network card). Rules are checked by **priority** (lowest number first). Every NSG has default rules. They allow traffic inside the VNet and from the Azure load balancer, and block all other incoming traffic. For production:
 
 - plan an IP range (CIDR) for each spoke (branch network) that does not overlap any other;
@@ -576,6 +596,8 @@ resource vnet 'Microsoft.Network/virtualNetworks@2024-05-01' = {
 
 ### Q5. What is a Private Endpoint, and what do you have to configure for it to actually work?
 
+> **The idea:** A private endpoint gives a managed service a private address in your network. Names must also point to that address.
+
 **Short answer:** A **Private Endpoint** is a network card with a **private IP in your subnet**. It connects to one specific PaaS (managed service) resource over **Azure Private Link**. Examples are an Azure SQL server, the blob service of a storage account, or a Key Vault. Traffic stays on the Microsoft network. Then you can **turn off public network access** on the resource. Three things must be correct:
 
 - the **endpoint**: the right sub-resource (the part of the service), such as `blob` or `sqlServer`;
@@ -686,6 +708,8 @@ resource zoneGroup 'Microsoft.Network/privateEndpoints/privateDnsZoneGroups@2024
 ## Storage and data
 
 ### Q6. Explain the Blob Storage access tiers. How would you configure Horizon Learn's video storage?
+
+> **The idea:** Tiers trade storage price against reading price. Data you rarely open can live in a cheaper tier, if you keep it long enough.
 
 **Short answer:** Block blobs (files in Blob Storage) have four access tiers:
 
@@ -798,6 +822,8 @@ resource lifecycle 'Microsoft.Storage/storageAccounts/managementPolicies@2023-05
 
 ### Q7. Explain the Azure SQL Database purchasing models and service tiers. What would you choose for Horizon Shop's orders database?
 
+> **The idea:** The purchasing model decides how you buy power for the database. One model mixes resources into a single number, and one lets you choose them.
+
 **Short answer:** There are two purchasing models.
 
 - **DTU** puts CPU, memory and IO (disk reads and writes) into one number (Basic, Standard, Premium).
@@ -888,6 +914,8 @@ resource orders 'Microsoft.Sql/servers/databases@2023-08-01' = {
 ---
 
 ### Q8. What are the basics of Azure Cosmos DB, and how would you configure Horizon Insights' learner activity and chat store?
+
+> **The idea:** Cosmos DB spreads items by a partition key. A good key spreads the work evenly, and you can't think of it as an afterthought.
 
 **Short answer:** Azure Cosmos DB is a NoSQL (not table-based) database. It can spread data around the world and supports several data models. You store JSON items in **containers**, split by a **partition key** (the field that decides where an item goes). You pay for speed in **request units (RU/s)**, either **provisioned** (manual or autoscale) or **serverless**. Limits to remember:
 
@@ -994,6 +1022,8 @@ resource history 'Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers@
 
 ### Q9. Service Bus or Queue Storage? When would you use each at HorizonCloud?
 
+> **The idea:** Both hold messages until something processes them. The choice depends on how much the business cares about each message.
+
 **Short answer:** **Queue Storage** is a simple, cheap and very large queue inside a storage account. Messages are small (64 KB, check the current docs). Each message is delivered at least once. There is no guaranteed order, no dead-letter queue and no topics. **Service Bus** is a message broker (a service that passes messages between apps) for business use. It has:
 
 - queues, and **topics with subscriptions** (one message to many receivers);
@@ -1092,6 +1122,8 @@ resource ns 'Microsoft.ServiceBus/namespaces@2024-01-01' = {
 
 ### Q10. How would you configure Key Vault for production at HorizonCloud, and what changed recently?
 
+> **The idea:** Key Vault keeps secrets, keys and certificates. Production use means controlling who can reach them and making deletion recoverable.
+
 **Short answer:** Key Vault stores **secrets** (such as passwords), **keys** (for encryption) and **certificates**. It controls access through Entra ID (Microsoft's login service). For production, use:
 
 - the **Azure RBAC** permission model (access by role). It is now the default for new vaults created with control-plane API (management API) version 2026-02-01 or later;
@@ -1187,6 +1219,8 @@ resource kv 'Microsoft.KeyVault/vaults@2026-02-01' = {   // shape only: check th
 
 ### Q11. What is a managed identity, and how would HorizonCloud use system-assigned and user-assigned identities?
 
+> **The idea:** A managed identity is an account that Azure looks after for your resource. There's no password for you to leak.
+
 **Short answer:** A **managed identity** is a login for an Azure resource. Azure creates and manages it (in Entra ID it is a service principal, an app account). The resource gets tokens (short-lived proof of login) from a local address. On VMs this is IMDS at `169.254.169.254`. App Service, Functions and Container Apps have an identity endpoint. So there is **no secret to store or change**. There are two kinds:
 
 - a **system-assigned** identity belongs to one resource and is deleted with it;
@@ -1279,6 +1313,8 @@ var blobs = new BlobServiceClient(new Uri("https://sthorizonshopproduks.blob.cor
 
 ### Q12. What are the building blocks of Azure Monitor, and what's the minimum you'd set up for a new HorizonCloud app?
 
+> **The idea:** Metrics tell you quickly that something changed. Logs help you find out why.
+
 **Short answer:** Azure Monitor collects two main kinds of data. **Metrics** are small numbers over time. They are kept for a short time and are very good for fast alerts. **Logs** are detailed records in a **Log Analytics workspace** (a log store), searched with KQL (its query language). **Application Insights** is the part for your app (requests, calls to other services, errors, traces). It now always uses a workspace (classic resources were retired in February 2024). For new .NET, Node.js and Python apps, Microsoft now recommends the **Microsoft OpenTelemetry Distro** (a package based on the open standard for app monitoring). Java stays on the Azure Monitor OpenTelemetry Distro. The minimum for a new app is:
 
 - a shared workspace for each environment;
@@ -1345,6 +1381,8 @@ az monitor diagnostic-settings create -n to-log --resource "$KV_ID" --workspace 
 
 ### Q13. What is Azure App Configuration, and how does it fit alongside Key Vault?
 
+> **The idea:** App Configuration holds settings and switches. Secrets stay in Key Vault, and the two work together.
+
 **Short answer:** App Configuration is a managed, central store for **settings and feature flags** (switches that turn a feature on or off). Apps read key-values, with **labels** for environments or versions. They can refresh them while running, without a new deployment. They check feature flags to release a feature step by step. Secrets stay in Key Vault. App Configuration holds **Key Vault references** (links), and the client reads the real secret with the app's identity. The tiers are **Free, Developer, Standard and Premium**. Free and Developer have **no SLA** (no promised uptime). So production uses Standard or Premium, which also add Private Link, your own encryption keys, soft delete and geo-replication (copies in other regions). Every tier has feature flags and snapshots.
 
 **Full answer:**
@@ -1402,6 +1440,8 @@ az appconfig kv set-keyvault -n appcs-horizon-prod-uks --key Shop:PaymentPartner
 ---
 
 ### Q14. What is Azure Policy, and how would you use it to keep HorizonCloud's standards enforced?
+
+> **The idea:** A policy is a rule that Azure checks for you. Its effect decides whether it only reports, blocks or fixes.
 
 **Short answer:** Azure Policy checks resources against **rules** (policy definitions). Rules are grouped into **initiatives** (sets of policies). You **assign** them to a management group (a folder of subscriptions), a subscription or a resource group. Each rule has an **effect** (what it does). There are 11: `addToNetworkGroup`, `append`, `audit`, `auditIfNotExists`, `deny`, `denyAction`, `deployIfNotExists`, `disabled`, `manual`, `modify` and `mutate`. `deny` blocks deployments that break the rule, and `audit` reports them. `deployIfNotExists` and `modify` fix them, using a managed identity and **remediation tasks** (repair jobs). HorizonCloud assigns initiatives at management group level: allowed regions (UK South and West Europe), no public network access on data services, diagnostic settings everywhere, local login off, and Private DNS zone groups for Private Endpoints.
 
@@ -1463,6 +1503,8 @@ az policy state summarize --management-group mg-horizon-landingzones
 ## Edge and caching
 
 ### Q15. What is Azure Front Door, and how would you configure it in front of Horizon Shop?
+
+> **The idea:** Front Door is one worldwide front entrance. It meets users close to home and sends them to a healthy server.
 
 **Short answer:** Azure Front Door is Microsoft's **single worldwide entry point** for web traffic (layer 7, HTTP). It has sites around the world, called the edge. DNS sends each user to a nearby one (point of presence). There, Front Door:
 
@@ -1533,6 +1575,8 @@ az afd origin-group create -g rg-horizon-edge-prod --profile-name afd-horizon-pr
 ---
 
 ### Q16. What is Azure Managed Redis, which tier would you choose, and why does it matter now?
+
+> **The idea:** Redis keeps data in memory for speed. The retirement of the older service means the choice of product matters now.
 
 **Short answer:** Azure Managed Redis is Microsoft's current managed Redis service (a fast in-memory data store), built on Redis Enterprise. It has four tiers, set by the ratio of **memory to vCPU**:
 
@@ -1635,6 +1679,14 @@ az redisenterprise create -g rg-horizon-shared-prod-uks -n amr-horizon-cache-pro
 - Start of the track: [the HorizonCloud story and Azure service map](#azs-story) and [the master chooser](#azs-chooser).
 - Chapters: [compute](#azs-compute), [networking](#azs-networking), [storage](#azs-storage), [databases](#azs-databases), [integration](#azs-integration), [security](#azs-security), [observability and DevOps](#azs-observability-devops), [AI and data](#azs-ai-data).
 - Related tracks: [Services: where do services live?](#services-compute), [Azure: hub-and-spoke](#az-hub-spoke), [Azure: private endpoints and DNS](#az-private-endpoints-dns), [Security: managed identities and Key Vault](#sec-managed-identity), [Messaging: Service Bus](#messaging-service-bus), [Databases: Cosmos DB partitioning](#db-cosmos-partitioning), [AKS vs Azure Container Apps](#k8s-aks-vs-aca).
+
+## Summary
+
+- Use the managed service unless it can't give you what you need.
+- A private endpoint also needs name lookup and access settings to work.
+- Choose tiers for how often data is read and how long you keep it.
+- Managed identities remove secrets you would have to store and change.
+- Azure Cache for Redis is retiring, so plan on Azure Managed Redis.
 
 ## Sources
 

@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: Twenty-two Azure choice questions, from load balancer choice, SNAT exhaustion and NAT Gateway, Private Link DNS, VPN vs ExpressRoute and Firewall vs NSG to Blob immutability, Premium SSD v2, SQL and PostgreSQL choices, the Azure Cache for Redis migration, messaging, APIM tiers, Fabric Data Factory, External ID, Defender, Purview, Grafana, Foundry deployment types, AI Search tiers and ACA vs AKS. Each has a HorizonCloud answer and follow-up questions from the interviewer.
 ---
 
+This page holds the second set of Azure services interview questions. It asks you to compare similar services and explain the trade-offs.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Choose a load balancer and a hybrid link.
+- Explain SNAT port exhaustion and private DNS.
+- Compare storage, database and messaging services.
+- Choose tiers for API Management, AI models and search.
+- Explain recent changes to Redis, Purview and Data Factory.
+
 ## In short
 
 This is part 2 of the interview questions for the Azure Services Field Guide: **Q17–Q38**. Tier 1 asked "do you know this service and how to set it up?" Tier 2 asks a harder question: **can you choose between services, and explain your choice when something breaks?**
@@ -82,6 +94,8 @@ Every answer comes from a story. To read it, open [the HorizonCloud story and Az
 
 ### Q17. Load Balancer, Application Gateway, Front Door or Traffic Manager: how do you choose?
 
+> **The idea:** Two questions sort these four: is it worldwide or one region, and is it web traffic or something else?
+
 **Short answer:** Ask two questions: **worldwide (global) or one region?** and **HTTP(S) or any TCP/UDP?**
 
 - **Front Door** is global and HTTP(S). It works at layer 7 (web requests) at edge sites (points of presence) that DNS sends users to. It has WAF (web application firewall), caching and Private Link origins (private backends).
@@ -154,6 +168,8 @@ If not, you pay for two WAFs and get double the delay.
 ---
 
 ### Q18. Your App Service starts failing with intermittent `SocketException` errors at 15% CPU. What limit did you hit, and how does NAT Gateway fix it?
+
+> **The idea:** Each outgoing connection needs a port, and ports can run out. NAT Gateway gives you many more of them.
 
 The interviewer asked it like this:
 
@@ -446,6 +462,8 @@ A prefix bigger than you need today (a /28 holds 16 addresses) means you can add
 
 ### Q19. HorizonCloud's on-premises site can't resolve private endpoints, and two spokes get different answers. How should Private Link DNS work across hub, spokes and on-premises?
 
+> **The idea:** A private endpoint only helps if its name resolves to the private address. Keep those DNS records in one central place.
+
 **Short answer:** Use **one central set of `privatelink.*` private DNS zones** in the platform hub. Link them to the hub VNet, and also to the spokes or let the spokes use the hub's resolver (the DNS lookup service). Every private endpoint adds its record to these central zones through a **DNS zone group**. It is best to do this with Azure Policy `deployIfNotExists`. The DNS servers in your own buildings (on-premises) use **conditional forwarders** (rules for one domain) for the **public** zone names, such as `database.windows.net` or `blob.core.windows.net`. These point to the **inbound endpoint** of an **Azure DNS Private Resolver** in the hub. When Azure needs on-premises names, the request goes out through the resolver's **outbound endpoint** and a set of forwarding rules. Never make a second copy of a `privatelink` zone in a spoke.
 
 **Full answer:**
@@ -514,6 +532,8 @@ az dns-resolver inbound-endpoint create -g rg-horizon-hub-prod-uks --dns-resolve
 
 ### Q20. Site-to-site VPN or ExpressRoute for HorizonCloud's link to the Milton Keynes fulfilment centre?
 
+> **The idea:** One option is a tunnel over the internet, and the other is a private line. You trade cost and set-up time for steadiness.
+
 **Short answer:** **Site-to-site VPN** is an encrypted (IPsec) tunnel over the internet. It is quick to set up and cheap. But the delay changes with the internet, and speed is limited by the gateway SKU. **ExpressRoute** is a private line through a network provider into Microsoft's network. It gives steady delay, more bandwidth and an SLA (promised uptime). But it takes weeks to set up, costs more, and is **not encrypted by default**. For encryption, use MACsec on ExpressRoute Direct, or IPsec over ExpressRoute. Many companies use **ExpressRoute as the main link with VPN as backup**. Useful newer features:
 
 - **FastPath** (GA in all public regions): data traffic skips the gateway;
@@ -572,6 +592,8 @@ flowchart LR
 
 ### Q21. Azure Firewall or NSGs? Why does HorizonCloud need both?
 
+> **The idea:** NSGs filter by address and port near each resource. A central firewall can also filter by server name and log it.
+
 **Short answer:** **NSGs** are free filters on subnets and NICs (network cards). They work at layers 3 and 4, remember connections (stateful), and use IP, port, protocol, service tags and ASGs. **Azure Firewall** is a managed central firewall in the hub. It works from layer 3 to 7 and can filter outgoing traffic by **FQDN** (full server name). It also has threat intelligence (known bad addresses), central logging and DNAT (forwarding incoming traffic). Its SKUs:
 
 - **Basic:** about 250 Mbps, a fixed 2 instances, threat intelligence only alerts;
@@ -627,6 +649,8 @@ flowchart LR
 ## Storage
 
 ### Q22. Horizon Shop must keep payment audit records unchangeable for seven years. How does Blob immutability work, and how would you configure it?
+
+> **The idea:** Immutable storage means nobody can change or delete the data until the policy allows. That protects records you must keep.
 
 **Short answer:** Blob **immutable storage** gives you **WORM** (write once, read many). You can create and read data, but you cannot change or delete it until the policy allows. There are two policy types:
 
@@ -703,6 +727,8 @@ az storage container immutability-policy lock -g rg-horizon-shop-prod-uks \
 
 ### Q23. Azure Files, Blob Storage or managed disks: how do you choose for each HorizonCloud workload?
 
+> **The idea:** Ask how the app reaches the data: as a disk, as a shared drive or as files over HTTP.
+
 **Short answer:**
 
 - **Managed disks** are **block storage** (a virtual hard drive) attached to one VM, or shared by a few with shared disks. They hold the VM's operating system and data.
@@ -762,6 +788,8 @@ flowchart TB
 
 ### Q24. When would you use Premium SSD v2, and what can't it do?
 
+> **The idea:** This disk lets you set size and speed separately. That helps when you need speed but not more space.
+
 **Short answer:** **Premium SSD v2** is a managed disk where you set **size, IOPS (operations per second) and throughput (data per second) separately**, in small steps. You can change speed without changing size. It suits databases and other data disks with heavy reading and writing. There, Premium SSD's fixed size and speed steps waste money. Limits to remember:
 
 - it **cannot be an OS disk**;
@@ -813,6 +841,8 @@ az disk update -g rg-horizon-finance-prod-uks -n disk-horizon-finrpt01-sqllog-pr
 ## Data
 
 ### Q25. Azure SQL Database, SQL Managed Instance or SQL Server on a VM: how do you decide?
+
+> **The idea:** The three differ in how much of SQL Server you get and how much you must run yourself.
 
 **Short answer:** **Azure SQL Database** is a fully managed **database** (PaaS, a service Microsoft runs for you). It is the best choice for new apps and anything that does not need features of a whole SQL server (instance). **SQL Managed Instance** is a managed **instance**. It works almost the same as SQL Server (SQL Agent jobs, queries across databases, CLR code, Service Broker, linked servers). It sits inside your VNet, and suits moving an old system as it is (lift-and-shift). **SQL Server on a VM** gives you the whole operating system and database engine. Use it for features that neither managed service supports, for certain versions, or for other software on the same machine. Decide by **compatibility first, management work second, cost third**.
 
@@ -877,6 +907,8 @@ Until then, MI is the right place.
 
 ### Q26. Azure Database for PostgreSQL or Cosmos DB for Horizon Insights' new product catalogue service?
 
+> **The idea:** Choose by the shape of the data and how you use it. Linked tables point one way, and worldwide distribution points another.
+
 **Short answer:** Choose **PostgreSQL** (flexible server) when the data is **relational** (linked tables). That means joins, rules on the data, changes to many rows that succeed or fail together, and free-form SQL. The size must also fit one primary server (with read replicas, or elastic clusters for sharding, which splits data over servers). Choose **Cosmos DB** when you need:
 
 - **data spread around the world**;
@@ -937,6 +969,8 @@ quadrantChart
 ---
 
 ### Q27. Azure Cache for Redis is retiring. How would you plan HorizonCloud's migration to Azure Managed Redis?
+
+> **The idea:** A retirement gives you a deadline. Learn the dates, choose a new tier, then plan the move and a way back.
 
 **Short answer:** Know the dates. **Enterprise and Enterprise Flash retire on 31 March 2027** (turned off from 1 April 2027). **Basic, Standard and Premium retire on 30 September 2028** (turned off from 1 October 2028). Move to **Azure Managed Redis**. Choose a tier by the ratio of memory to vCPU: Memory Optimized 8:1, Balanced 4:1, Compute Optimized 2:1, or Flash Optimized (preview), which has **no vector search**. The plan is:
 
@@ -1001,6 +1035,8 @@ flowchart TB
 
 ### Q28. Service Bus, Event Grid or Event Hubs: how do you choose, and where does each fit at HorizonCloud?
 
+> **The idea:** Ask what the message is. A command, a notice and a stream of data each need a different service.
+
 **Short answer:** They solve different problems.
 
 - **Service Bus** carries **commands and business messages** that must be processed. It has queues, topics, sessions, dead-lettering and transactions.
@@ -1059,6 +1095,8 @@ flowchart LR
 ---
 
 ### Q29. Which API Management tier would you choose for HorizonCloud, and what changed with the v2 tiers?
+
+> **The idea:** An API gateway tier decides your features, scale and network options. The newer tiers work differently from the classic ones.
 
 **Short answer:** APIM (API Management, a gateway in front of your APIs) has **classic tiers** (Consumption, Developer, Basic, Standard, Premium) and **v2 tiers** (Basic v2, Standard v2, Premium v2). All are GA. **Premium v2** became GA in **November 2025** and is in 35 regions as of November 2026. v2 tiers deploy faster and scale faster. **Basic v2 and Standard v2 scale to 10 units, and Premium v2 to 30.** Usually the need for network isolation and several regions decides the tier:
 
@@ -1121,6 +1159,8 @@ flowchart LR
 
 ### Q30. Logic Apps or Azure Functions for HorizonCloud's supplier onboarding workflow?
 
+> **The idea:** One is mostly linking ready-made connectors, and the other is writing code. Choose by what the workflow really does.
+
 **Short answer:** **Logic Apps** is a **low-code workflow** service (you build steps visually, with little code). It has hundreds of managed **connectors** (ready links to Office 365, SAP, Salesforce, SFTP and many more), a visual designer, built-in retries and run history. **Functions** is **code**: you write the logic, with full control, unit tests and any library. Choose Logic Apps when the work is mostly **linking connectors** and business users gain from seeing the flow. Choose Functions (or Durable Functions) when the work is mostly **your own logic**, heavy calculation, or speed matters. Logic Apps has two plans:
 
 - **Consumption:** shared (multitenant), one workflow per resource, pay per action;
@@ -1172,6 +1212,8 @@ flowchart LR
 ---
 
 ### Q31. Azure Data Factory or Fabric Data Factory for Horizon Insights' new pipelines?
+
+> **The idea:** A tool can be supported and still not be the best place for new work. Separate new pipelines from the ones you already run.
 
 **Short answer:** **ADF (Azure Data Factory, a tool that moves and prepares data) is still supported** and has no retirement date. But Microsoft calls **Fabric Data Factory** the next generation and recommends it for **new** work. Fabric Data Factory includes:
 
@@ -1242,6 +1284,8 @@ flowchart LR
 
 ### Q32. Microsoft Entra ID or Entra External ID for HorizonCloud's staff, shoppers and suppliers?
 
+> **The idea:** Staff and customers are different kinds of users. Keep them in separate directories.
+
 **Short answer:**
 
 - **Microsoft Entra ID (workforce tenant)**, Microsoft's login service for your organisation, is for **staff** and the apps they use. It has Conditional Access (login rules), PIM (temporary admin rights) and device compliance (checks on the device).
@@ -1300,6 +1344,8 @@ flowchart TB
 
 ### Q33. Which Microsoft Defender for Cloud plans would you turn on for HorizonCloud, and why not all of them?
 
+> **The idea:** Free checks cover the basics everywhere. Paid plans are worth it where you have valuable things to protect.
+
 **Short answer:** Defender for Cloud (Microsoft's cloud security service) has two layers.
 
 **Posture management** (how well you are set up):
@@ -1352,6 +1398,8 @@ Turn on a plan where you have that kind of workload, and where its alerts would 
 
 ### Q34. What changed with Microsoft Purview in late 2026, and what should HorizonCloud do?
 
+> **The idea:** One part of Purview is retiring, not the whole product. Work out which parts you use.
+
 **Short answer:** On **12 November 2026**, Microsoft announced that **Purview data governance** will retire. Data governance means managing what data you have, who owns it and its quality. The retiring parts are **Unified Catalog, Data Map, Workflows and classic Azure Purview governance**. End of support is **12 November 2027**. No new governance accounts can be created, and the existing features only get basic fixes (maintenance mode). Governance and finding data move to the **Fabric OneLake catalog**. **Purview data security and compliance are not affected**: sensitivity labels, DLP (stopping data leaks), information protection, audit and **DSPM for AI** (checking data risks in AI use) continue. HorizonCloud should stop building on the governance features. It should plan its catalog and lineage (where data comes from) on the OneLake catalog, and keep investing in labels, DLP and DSPM for AI.
 
 **Full answer:**
@@ -1400,6 +1448,8 @@ timeline
 
 ### Q35. Azure Managed Grafana or Azure Workbooks for HorizonCloud's dashboards?
 
+> **The idea:** Ask what the dashboard must show. Mostly Azure data and reports point one way, and other sources point another.
+
 **Short answer:** **Workbooks** are built into Azure Monitor. They are interactive reports over metrics, logs and Azure Resource Graph (a search over your Azure resources). They are saved as Azure resources, with no extra service to run. They are best for reports and runbooks (step-by-step guides) that are **mainly about Azure**. **Azure Managed Grafana** is a managed copy of Grafana (a popular dashboard tool) for dashboards that use **many data sources**: Azure Monitor, managed Prometheus, Log Analytics, other clouds and more. It has Grafana's alerts and many add-ons. Grafana 12 is available for new and upgraded instances. Use the **Standard** tier. **Essential is deprecated** (being removed): no new Essential workspaces can be created, and it ends fully by **31 March 2027**. HorizonCloud uses Workbooks for health reports on Azure resources. It uses Managed Grafana for the AKS and Container Apps dashboards built on Prometheus.
 
 **Full answer:**
@@ -1446,6 +1496,8 @@ flowchart LR
 ---
 
 ### Q36. Explain the Microsoft Foundry model deployment types. Which would HorizonCloud use for its AI assistant?
+
+> **The idea:** A deployment type decides where your requests are processed and how you pay. Data location rules may decide for you.
 
 **Short answer:** A deployment type decides **where requests are processed** and **how you pay for capacity**.
 
@@ -1511,6 +1563,8 @@ flowchart LR
 
 ### Q37. Which Azure AI Search tier and capacity would you choose for Horizon Learn's course search and the assistant's retrieval?
 
+> **The idea:** Search capacity grows in two directions: more copies and more space. Size each for a different need.
+
 **Short answer:** Azure AI Search (a search service) is now branded **Foundry IQ (Azure AI Search)**. It has two pricing models:
 
 - **Dedicated:** billed in **search units** (SU = replicas × partitions) on the tiers **Free, Basic, S1, S2, S3, S3 HD, L1 and L2**;
@@ -1563,6 +1617,8 @@ flowchart TB
 ---
 
 ### Q38. Azure Container Apps or AKS for Horizon Learn's growing set of services?
+
+> **The idea:** The question is whether you need Kubernetes itself. If you don't, you can skip the work of running it.
 
 **Short answer:** Choose **Container Apps** when you want to run containers without running Kubernetes yourself. You get HTTP and event-driven apps, jobs, scale to zero, revisions, Dapr and serverless GPUs, with no cluster upgrades to manage. Choose **AKS** (Azure Kubernetes Service) when you need the **Kubernetes API**. For example: custom operators and CRDs (your own Kubernetes extensions), DaemonSets (one copy on every node), a choice of service mesh, fine control of the machines (nodes), or a platform team that will run it. AKS has also changed:
 
@@ -1667,6 +1723,14 @@ Change your Ingress resources and NGINX annotations into Gateway and HTTPRoute r
 - Start of the track: [the HorizonCloud story and Azure service map](#azs-story) and [the master chooser](#azs-chooser).
 - Chapters: [compute](#azs-compute), [networking](#azs-networking), [storage](#azs-storage), [databases](#azs-databases), [integration](#azs-integration), [security](#azs-security), [observability and DevOps](#azs-observability-devops), [AI and data](#azs-ai-data).
 - Related tracks: [Azure: global and regional load balancing](#az-load-balancing), [Azure: private endpoints and DNS](#az-private-endpoints-dns), [Azure: hub-and-spoke](#az-hub-spoke), [Messaging: choosing a broker](#messaging-choosing), [Databases: cloud migrations](#db-cloud-migrations), [Security: Entra ID and External ID](#sec-entra-authz), [AKS vs Azure Container Apps](#k8s-aks-vs-aca), [Data Engineering: ADF and orchestration](#de-adf-orchestration), [Azure AI Playbook: models](#azure-models).
+
+## Summary
+
+- Start a comparison with one or two questions that split the choices.
+- Low CPU doesn't mean a healthy app. It can run out of outgoing ports.
+- NSGs filter close to the resource, and Azure Firewall controls traffic centrally.
+- Always name the second choice and why it lost.
+- Check retirement dates before you choose a service or tier.
 
 ## Sources
 

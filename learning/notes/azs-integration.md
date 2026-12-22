@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: How HorizonCloud chooses, sets up and secures Azure Service Bus, Event Grid, Event Hubs, API Management, Logic Apps and Data Factory. It has production checklists, reference designs, CLI and Bicep, and two decision tables for messaging and workflows.
 ---
 
+This chapter covers the services that carry messages, events and API calls between systems. They look alike in the portal, but they make very different promises.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Tell a command, a notice, a stream and a simple job apart.
+- Choose between Service Bus, Event Grid, Event Hubs and Queue Storage.
+- Handle messages that fail.
+- Choose between API Management, Logic Apps and Data Factory.
+
 ## In short
 
 Six Azure services carry almost every message, event, API call and timed job that moves between systems in a modern Azure setup. They look similar in the portal. They behave very differently in production.
@@ -53,6 +64,8 @@ It ends with two decision tables that you can paste into a design review: one fo
 | Workflow | A set of steps that run in order |
 
 ## The business problem
+
+This story shows five things going wrong in one week. Each one comes from how systems pass work to each other.
 
 It is month 6 at HorizonCloud. Horizon Shop is live in the UK and the EU. Horizon Learn has its first paying customers. Horizon Insights has a test (beta) AI assistant. Then, in one week, five things go wrong.
 
@@ -116,6 +129,11 @@ The six services, one job each:
 | Partner sign-up by email | A manual process | Logic Apps workflow with an approval step |
 
 ## Messaging and events
+
+This section compares three services that move messages and events. Start with what the message is.
+
+> [!IMPORTANT]
+> Pick the kind of service before the tier. Most failures here are a message in the wrong place.
 
 Three services move messages and events between HorizonCloud's systems. They seem to overlap in the portal, but they promise very different things. So read about them together.
 
@@ -937,6 +955,8 @@ Another common surprise: the bill does not go down after a traffic peak, because
 > </details>
 
 ## APIs and workflows
+
+This section covers the services that control API calls, join business steps and move data.
 
 The next three services sit above the messaging layer. API Management controls who may call what. Logic Apps joins business steps together. Data Factory moves large amounts of data.
 
@@ -1822,6 +1842,11 @@ A second common failure is a flood of backfill runs. Someone sets a tumbling-win
 
 ## Decision matrix for this chapter
 
+Use these tables in a design review, and name the reason for each choice.
+
+> [!WARNING]
+> Never set up an Event Grid push subscription without a dead-letter destination. Undelivered events can be lost.
+
 Two decision tables close the chapter. Paste them into a design review, and make every team name its choice and its reason.
 
 ### Messaging: Service Bus vs Event Grid vs Event Hubs vs Queue Storage
@@ -2013,6 +2038,12 @@ Fabric Data Factory: it is new work moving large data into OneLake. Logic Apps i
 On the Monday of the next sale, Pushpa's question has an answer. The orders queue grew to 38,000 messages at peak and emptied in eleven minutes. No order was lost and no customer was charged twice. The DLQ held nine messages, each with a reason, and all nine were sent again before lunch.
 
 > 🔗 **Deep dive:** for the identity, Key Vault and Private Endpoint patterns used in this chapter, see [Chapter 6](#azs-security). For monitoring these services, see [Chapter 7](#azs-observability-devops). To look up any scenario in the whole track, use [Which Azure service should I pick?](#azs-chooser).
+
+## Next steps
+
+- [Chapter 6: Identity, secrets, security posture and governance](#azs-security)
+- [Which Azure service should I pick?](#azs-chooser)
+- [Interview bank, Tier 2](#azs-interview-tier2)
 
 ## Sources
 

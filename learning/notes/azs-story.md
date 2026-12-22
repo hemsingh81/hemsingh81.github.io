@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: The story, the people and the problems behind a guide to about sixty Azure services. It has a quick-lookup table, a list of retirements, a six-point plan for each service and links to every deep-dive track.
 ---
 
+This page starts the Azure services track. You'll meet HorizonCloud, a start-up that built fast without standards, and see the problems that each chapter fixes.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Describe what the Azure services track covers.
+- Explain the problems HorizonCloud found in week 1.
+- Use the six-point blueprint to judge a production service.
+- Find the chapter or lookup table you need.
+
 ## In short
 
 This track is the site's **master catalogue (full list) of Azure services**. It covers about sixty of them, from virtual machines to Microsoft Foundry.
@@ -51,6 +62,8 @@ At the end you can pick the right service in a minute. You can defend the tier i
 | Estate | All the things a company runs in the cloud |
 
 ## Week 1: the invoice, the dead subnet and the scan
+
+This section tells what you found in your first week: a high bill, a subnet with no way out, a peering failure and a list of security gaps.
 
 ### Monday, 09:10: the first full invoice
 
@@ -168,6 +181,8 @@ timeline
 
 ## The premise
 
+This section explains who HorizonCloud is and why a list of services helps. It also says what the track doesn't cover.
+
 ### What HorizonCloud is
 
 HorizonCloud is a start-up with an office in Manchester and customers across the UK and the EU. Pushpa has promised investors three products by month 6, all on one shared platform:
@@ -212,6 +227,8 @@ Rasika will own the catalogue and run it like a product. This track is its text.
 
 ## Meet the cast
 
+Here you meet the people in the story. Each one has a fixed role on every page.
+
 Each person has one fixed role on every page of this track.
 
 | Who | Role | Where they help most | What they care about |
@@ -239,6 +256,8 @@ And the people outside HorizonCloud, all described by role:
 > **Watch out!** Mangesh appears at the start of most chapters, because his first choices are the "before" picture. He is never the bad person in the story. A design review should produce a standard, not a name to blame. If it produces a name, the same failure happens again with a different name.
 
 ## The crisis map
+
+This table shows each chapter's business problem and the choices it forces.
 
 Every chapter starts with a business problem. That problem forces the choices in the chapter. Here is the full list, in story order:
 
@@ -292,6 +311,8 @@ quadrantChart
 ```
 
 ## HorizonCloud's estate, before and after
+
+This section compares the first setup with the standard one. Read each weak point as something to fix.
 
 This is Friday's whiteboard, tidied up. Every weak point on it becomes a chapter.
 
@@ -442,6 +463,8 @@ journey
 > **Aha!** With the catalogue, Mangesh's first five minutes were a little slower. His first busy day was much calmer. Every platform standard makes this trade. If a standard makes the first five minutes *much* slower, people avoid it. So keep the Bicep code easy to copy and paste.
 
 ## The Master Azure Services Quick-Lookup Matrix
+
+This is the one-row-per-service catalogue. Use it to check what a service is for and what catches people out.
 
 This is the catalogue that Rasika keeps on the platform team's wiki. It has every service in the eight chapters, one row each. One row tells you:
 
@@ -638,6 +661,11 @@ mindmap
 
 ## The retirement watchlist
 
+Some services and tiers have end dates. Check this list before you choose one.
+
+> [!IMPORTANT]
+> A retirement date can change which service or tier you should pick today.
+
 Rasika's fourth whiteboard line became its own page. It lists retirements and end dates that change which service or tier you should pick in December 2026. The dates are from Microsoft Learn and Azure Updates, checked in early December 2026.
 
 | Date | What changes | What to do instead | Ch |
@@ -700,6 +728,8 @@ Not every service on the old list is retiring. People often think these two are:
 
 ## The six-point service blueprint
 
+Every service section in this track has the same six parts. Once you know them, you can jump to the one you need.
+
 Rasika's second rule was "every production service has a standard". This is the shape of that standard. Every service section in every chapter uses the same six headings, in the same order. So you can go straight to the part you need.
 
 ```mermaid
@@ -759,6 +789,8 @@ The **Watch** state puts Rasika's fourth line into practice. Microsoft announced
 
 ## Naming, tagging and the resource hierarchy
 
+Clear names and tags help you find what is running and who owns it.
+
 A catalogue only works if you can find what is running. HorizonCloud's naming standard is short:
 
 | Resource | Pattern | Example |
@@ -804,6 +836,8 @@ erDiagram
 The landing zone (the prepared base setup in Azure) is taught in the Azure Infrastructure track. That includes its management groups, subscriptions and policy groups. See its [landing zone reference architecture](#az-hierarchy-alz/h-the-azure-landing-zone-reference-architecture) and its [naming and tagging standard](#az-cheatsheet/h-naming-and-tagging-standard). This track assumes the landing zone exists and builds services inside it.
 
 ## The cross-link map
+
+This track covers many services and links to other tracks for deeper detail.
 
 This track has one main rule: **wide coverage here, deep detail there.** Sometimes a service needs a deep explanation that another track already gives. Then the chapter does three things:
 
@@ -900,6 +934,8 @@ The tables below list the detailed pages that each chapter links to most. If you
 
 ## Master table of contents
 
+This table lists every page in the track with one line about each.
+
 | # | Page | One line |
 |---|---|---|
 | — | [The HorizonCloud story and Azure service map](#azs-story) | The story, the people, the main table, the retirement list and every link out of this track (you are here) |
@@ -917,6 +953,8 @@ The tables below list the detailed pages that each chapter links to most. If you
 | III | [Interview bank · Tier 3](#azs-interview-tier3) | Multi-service production scenarios, Q39 to Q56 |
 
 ## Choose your reading path
+
+You don't need to read it all at once. Pick the path that matches what you need this month.
 
 Start from what you need this month:
 
@@ -960,6 +998,8 @@ flowchart TB
 
 ## Vocabulary
 
+These are the main words of the track, explained simply.
+
 | Term | Plain meaning | Taught in |
 |---|---|---|
 | **Tier or SKU** | The edition of a service you buy; it decides limits, SLA and features | Every chapter |
@@ -995,6 +1035,8 @@ flowchart TB
 
 ## A promise before you begin
 
+This section says what the track won't claim. No single service is right for everything.
+
 This track will not say that one service is right for everything. HorizonCloud runs App Service *and* Container Apps, SQL *and* Cosmos DB, Service Bus *and* Event Hubs. Each one is the best for a different job. You do not need to know every service. You need to know which question decides between two of them.
 
 HorizonCloud also does not get everything right after week 1:
@@ -1017,6 +1059,45 @@ You do not need to memorise sixty services. The goal is to look at any design an
 Back to week 1. There is an idle GPU, a storefront on a VM and seven prototypes in seven places. Let's start where Kaustubh asked: a compute standard by the end of the month.
 
 **Next:** [Chapter 1 · Choosing and configuring Azure compute](#azs-compute), or jump to [the chooser](#azs-chooser) if you have a decision to make today.
+
+## Check your knowledge
+
+**1. Why couldn't the new subnet reach the internet while the old one could?**
+
+<details><summary>Show answer</summary>
+
+Since 31 March 2026, new subnets are private by default. You have to set up a way out yourself, such as a NAT Gateway.
+
+</details>
+
+**2. Why did the VNet peering fail in week 1?**
+
+<details><summary>Show answer</summary>
+
+Both networks used the same address space, `10.0.0.0/16`. Changing an address plan later means rebuilding what uses it.
+
+</details>
+
+**3. Name the five rows that every production checklist must have.**
+
+<details><summary>Show answer</summary>
+
+Tier and SKU, network isolation, identity and security, scale with high availability and backup, and cost traps.
+
+</details>
+
+## Summary
+
+- HorizonCloud's problem was a missing standard, not one person's mistake.
+- Default settings often aren't safe enough for production.
+- Every production service needs checks for tier, network, identity, scale and cost.
+- Retirement dates affect which service you should choose.
+- This track gives wide coverage and links out for deep detail.
+
+## Next steps
+
+- [Which Azure service should I pick?](#azs-chooser)
+- [Chapter 1: Choosing and configuring Azure compute](#azs-compute)
 
 ## Sources
 

@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: How HorizonCloud chooses and sets up Azure Monitor, Log Analytics, Application Insights, Managed Grafana, managed Prometheus, Chaos Studio, App Configuration, Azure DevOps and GitHub Actions. It gives production checklists, reference designs and Bicep for each one.
 ---
 
+This chapter covers the services that watch your system, test its limits and release changes safely. Without them, you can't tell why something is slow or broken.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain logs, metrics and traces, and where each goes on Azure.
+- Control the cost of log data.
+- Use chaos testing and central configuration safely.
+- Release with Azure DevOps or GitHub Actions without stored secrets.
+
 ## In short
 
 Every service you have met so far in this track does work. The services in this chapter **watch the work, change the work safely and release the work**. There are three groups:
@@ -43,6 +54,8 @@ These facts changed recently, and interviewers now expect you to know them:
 | Chaos experiment | Breaking something on purpose to test the system |
 
 ## The business problem
+
+This story shows a team that couldn't tell which service was slow. It explains why you need good data before an incident.
 
 Thursday, 21:40, in the Manchester office. The load test (a test with a lot of fake traffic) graph on the big screen shows checkout at 6.1 seconds and still rising. Kaustubh has eleven people on a call. "Which service is slow?" he asks. Four people answer, and they name four different services. Nobody is exactly wrong. Each one is reading a different log in a different portal page, and no log mentions the others.
 
@@ -96,6 +109,11 @@ flowchart LR
 > **Watch out!** The names are confusing. A **Log Analytics workspace** stores logs, and you search it with KQL. An **Azure Monitor workspace** stores Prometheus metrics, and you search it with PromQL. They are different resources with different networking and different bills. In every design review, say which one you mean.
 
 ## Telemetry services
+
+This section covers the services that collect and show health data.
+
+> [!WARNING]
+> Log alerts don't work on Auxiliary / Lake tables. Keep any table that needs alerts on the Analytics plan.
 
 ### Azure Monitor and Log Analytics
 
@@ -941,6 +959,8 @@ The fix was to remove the label at the source and keep per-user detail in traces
 
 ## Resilience and configuration services
 
+This section covers testing failure on purpose and keeping settings in one place.
+
 ### Azure Chaos Studio
 
 #### What it is and the problem it solves
@@ -1423,6 +1443,8 @@ App Configuration returned the reference. The provider tried to follow it, and K
 
 ## Delivery platform services
 
+This section compares the two tools that take code from a change request to production.
+
 ### Azure DevOps vs GitHub Actions
 
 #### What it is and the problem it solves
@@ -1676,6 +1698,8 @@ Rasika's standard now says: production federated credentials name the **environm
 
 ## Decision matrix for this chapter
 
+This table matches each question to the service that can answer it.
+
 You rarely have to pick only one of these services. The skill is to know which question each one answers, and where each signal or change belongs.
 
 | Question you're asking | First choice | Runner-up | Why |
@@ -1835,6 +1859,12 @@ Only jobs in the `production` environment have passed its required reviewers. A 
 5. **Chaos Studio is still alive.** Workspaces and scenarios are now generally available, and classic experiments get critical fixes only. Registering targets and RBAC limit the damage.
 6. **App Configuration** holds settings and flags and **points to** Key Vault for secrets. You need **Standard or Premium** for Private Link, CMK, soft delete and geo-replication.
 7. **Azure DevOps vs GitHub Actions** depends on where code and planning live. The security model is the same: **OIDC federation, environments and approvals**, with one identity per environment.
+
+## Next steps
+
+- [Chapter 8: AI and data analytics services](#azs-ai-data)
+- [Which Azure service should I pick?](#azs-chooser)
+- [Interview bank, Tier 3](#azs-interview-tier3)
 
 ## Sources
 

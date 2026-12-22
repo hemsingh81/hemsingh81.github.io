@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: How HorizonCloud chooses, sets up and secures Azure storage. It covers the storage account, Blob Storage tiers and lifecycle rules, locked (WORM) storage, SAS and Entra RBAC, Azure Files, queues, Table Storage and VM disks (including Premium SSD v2 and Ultra Disk) and Elastic SAN.
 ---
 
+This chapter explains where Azure keeps your files and your virtual machine disks. Good choices here protect your data and stop your bill growing without notice.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what a storage account is and which settings it controls.
+- Choose a redundancy option and a blob tier.
+- Control access with Microsoft Entra ID and short-lived links.
+- Choose between Blob, Files, Queue, Table and disks.
+
 ## In short
 
 Azure storage comes in two shapes. Almost every mistake in this chapter comes from mixing them up.
@@ -67,6 +78,8 @@ Remember these two rules before you read more. **Premium SSD v2 cannot be an OS 
 | Poison message | A message that fails every time you try to process it |
 
 ## The business problem
+
+This story starts with a storage bill that doubled. It shows why the way you store data matters.
 
 It is Monday, 09:30, in the meeting room in Manchester. Jeevan's first slide is one bar chart. One bar is twice as tall as it was a month ago. "This," he says, pointing at it, "is mostly videos that nobody has opened since the day they were uploaded." Across the table, Sanika has a browser open. It plays a paid course video from a plain URL, with no sign-in at all. She turns her laptop round and says nothing.
 
@@ -140,6 +153,11 @@ flowchart LR
 ```
 
 ## The storage account: the foundation under every service
+
+This section covers the account that holds your data. Most safety and cost settings live here.
+
+> [!TIP]
+> Split storage accounts by purpose and by how sensitive the data is.
 
 Before you choose between Blob, Files, Queue and Table, you must understand the box that holds them all. Most settings for security, reliability and cost belong to the **account**, not to each service.
 
@@ -320,6 +338,11 @@ Each row differs from the others on something only the account can set: kind, re
 > </details>
 
 ## The storage services
+
+This section takes Blob, Files, Queue and Table Storage one at a time.
+
+> [!CAUTION]
+> A locked immutability policy can't be undone, even by an Owner. Test it unlocked first.
 
 ### Azure Blob Storage
 
@@ -1314,6 +1337,8 @@ Table Storage did nothing wrong. The key matched the report, not the most common
 
 ## Block storage for virtual machines
 
+Virtual machines need disks. This section covers managed disks and Azure Elastic SAN.
+
 So far, apps have used all the storage over the network, by name. Virtual machines also need **disks**: block devices that the operating system formats with a file system and uses as local drives. Azure gives you two ways to get them: managed disks, connected to one VM at a time, and Elastic SAN, a shared pool of block storage.
 
 ### Azure Managed Disks
@@ -1704,6 +1729,8 @@ The lesson: **block storage over a network is only as fast as the settings on th
 
 ## Decision matrix for this chapter
 
+Keep this table open while you design. It names a first choice, a second choice and the reason.
+
 Keep this one table open while you design:
 
 | You need… | Choose | Runner-up | Why |
@@ -1817,6 +1844,12 @@ It sets throughput and IOPS separately from size, so you do not buy terabytes to
 - **Table Storage** indexes only PartitionKey and RowKey. Design the keys for your most common query. Move to Cosmos DB for Table when you need more.
 - **Premium SSD v2 cannot be an OS disk.** It is the default for production data disks, because IOPS and throughput are set separately from size. Always check the **VM's** disk limits as well as the disk's.
 - **Elastic SAN** shares block storage between many servers, in steps of 1 TiB. It is now the storage under SQL Managed Instance next-gen General Purpose. Use it when sharing saves money, not by default.
+
+## Next steps
+
+- [Chapter 4: Relational, NoSQL and caching databases](#azs-databases)
+- [Which Azure service should I pick?](#azs-chooser)
+- [Interview bank, Tier 2](#azs-interview-tier2)
 
 ## Sources
 

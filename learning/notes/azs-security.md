@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: Horizon Learn's first large business buyer sends a 140-question security questionnaire. HorizonCloud then chooses and sets up its identity, secrets, security checking and governance services. It covers Microsoft Entra ID, Entra External ID and the end of sale of Azure AD B2C, managed identities (system-assigned and user-assigned) with workload identity federation, Azure Key Vault with RBAC by default from API 2026-02-01 and the 2027-02-27 retirement of older control-plane APIs, Managed HSM, Defender for Cloud plans, Azure Policy, and Microsoft Purview after its data governance features retire.
 ---
 
+This chapter shows how to control who gets in, protect secrets and prove that your setup is safe. Auditors, customers and attackers will all ask about these things.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Choose the right Entra product for staff and for customers.
+- Replace passwords and keys with managed identities.
+- Set up Key Vault safely.
+- Explain the difference between detecting problems and preventing them.
+
 ## In short
 
 This chapter covers seven services. They answer four questions about your Azure estate (everything you run in Azure). Every auditor, customer and attacker will ask them.
@@ -68,6 +79,8 @@ flowchart LR
 | Purge protection | Nobody can delete a deleted item forever before its wait ends |
 
 ## The business problem
+
+This story starts with a security questionnaire that asks for proof. The team has to show what protects its data.
 
 Tuesday, 08:50. Pushpa forwards an email. The subject says "Vendor security assessment: please complete within 15 working days". The attachment is a spreadsheet with 140 rows and a column called **Evidence** (proof). Her note on top says only: "This is the pilot. Can we answer it honestly?" Nobody in the Manchester office is sure. That is the honest answer, and this chapter starts there.
 
@@ -1808,6 +1821,11 @@ resource keepUntilExported 'Microsoft.Authorization/locks@2020-05-01' = {
 
 ## Decision matrix for this chapter
 
+Use this table when someone asks which service handles a security need.
+
+> [!TIP]
+> Remove secrets first, then protect the ones that are left.
+
 Use this when someone asks "which service handles this?". Each row is one question from the insurer's list.
 
 | Need | Service | Configure it as | Don't confuse it with |
@@ -2010,6 +2028,12 @@ Purview data governance retires: Unified Catalog, Data Map, Workflows and classi
 - **Every retirement date needs an owner.** Half of the work in this chapter came from dates, not features.
 
 Next, [Chapter 7](#azs-observability-devops) covers the services for monitoring, DevOps and developer tools. These carry the logs and alerts. The interview banks start at [Tier 1](#azs-interview-tier1). The full lookup table is in [the chooser](#azs-chooser).
+
+## Next steps
+
+- [Chapter 7: Observability, DevOps and developer platform services](#azs-observability-devops)
+- [Which Azure service should I pick?](#azs-chooser)
+- [Interview bank, Tier 3](#azs-interview-tier3)
 
 ## Sources
 

@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: How HorizonCloud chooses, sets up and secures every Azure compute service. It covers Spot scale sets, Premium v4 App Service plans, Flex Consumption Functions, Container Apps with serverless GPUs, AKS, Container Instances and Container Registry. It ends with a main decision table.
 ---
 
+This chapter helps you decide where your code should run on Azure. The choice sets how much you control, and how much work you have to do every week.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Compare Azure compute services from most control to most convenience.
+- Choose between App Service, Functions, Container Apps and AKS.
+- Run Spot virtual machines without losing work.
+- Set up a compute service for production.
+
 ## In short
 
 Azure gives you at least seven places to run code. Think of them as steps on a ladder. At the bottom, you rent a whole computer and do everything yourself. At the top, you give Azure a function (a small piece of code), and you write only your business logic. Every step up means less running work for you and less control.
@@ -51,6 +62,8 @@ The simple rules first:
 | Private endpoint | A private address for an Azure service, inside your network |
 
 ## The business problem
+
+This story shows what happens when each prototype picks its own home. It also introduces the ladder of compute choices.
 
 ### Month 2: seven prototypes, seven different homes
 
@@ -153,6 +166,11 @@ Near the right end: Container Apps with a minimum of zero (or Functions on Flex 
 </details>
 
 ## The compute services
+
+This section takes each service in turn. You'll see when to use it, when not to and how to set it up.
+
+> [!TIP]
+> Place each workload as high up the ladder as its real needs allow. Name the need that pushes it down.
 
 Each service below has the same six steps: what it is, when to use it and when not, a production checklist, a reference architecture, how to set it up, and field notes. The order is: virtual machines, then the code platforms (App Service and Functions), then the container platforms (Container Apps and AKS). The two helper services come last. Go to the one you need. The decision matrix at the end brings them together.
 
@@ -1890,6 +1908,11 @@ resource pull 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
 
 ## Decision matrix for this chapter
 
+Use these tables to compare services side by side.
+
+> [!NOTE]
+> Linux Consumption for Functions gets no new features. It retires after 30 September 2028.
+
 ### The Master Compute Decision Matrix
 
 This is the table Kaustubh asked for. It helps the team stop arguing. Read it by column when you're evaluating one service, and by row when you're deciding on one dimension. Where a cell says "check", the limit has changed often enough that you should look at the current docs.
@@ -2062,6 +2085,12 @@ So the bytes you ship are exactly the bytes you tested. A rebuild can pull diffe
 - **Container Apps** is the default for microservices and workers: **KEDA scale to zero**, **revisions with traffic weights**, optional **Dapr**, jobs, and **serverless GPUs** that bill per second and scale to zero.
 - **AKS** needs two "yes" answers: a real Kubernetes-only requirement and a team to run it. Start with **AKS Automatic**, move off ingress-nginx to **Gateway API**, and keep node images current.
 - **Container Instances** is for one-off and per-request containers; **standby pools** cut start time. **Container Registry Premium**, private and geo-replicated, sits under all of it.
+
+## Next steps
+
+- [Chapter 2: Core networking, load balancing and hybrid connectivity](#azs-networking)
+- [Which Azure service should I pick?](#azs-chooser)
+- [Interview bank, Tier 1](#azs-interview-tier1)
 
 ## Sources
 

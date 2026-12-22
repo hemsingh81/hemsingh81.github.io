@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: One page to help you pick an Azure service. It has 66 scenarios, each with the best service, the runner-up and why. It also has decision flowcharts for compute, data, messaging, networking, identity, observability, AI and analytics, and 36 rules of thumb.
 ---
 
+This page helps you choose an Azure service for a job, and explain why you didn't pick a similar one. Use it at the start of a design or before a review.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Ask five questions that narrow down your choices.
+- Find a best choice and a second choice for a common need.
+- Tell apart services that people often confuse.
+- Avoid services and tiers that are retiring.
+
 ## In short
 
 This page answers one question fast: **for this job, which Azure service, and why not a similar one?** Rasika Patwardhan is HorizonCloud's cloud platform lead. She wanted this page on the wall in week 1. Seven prototypes were then in seven different places, and nobody had chosen any of them on purpose.
@@ -20,6 +31,8 @@ It has three parts:
 This page tells you *which* service. The chapters tell you *how*: the tier, private networking, identity, scaling and cost traps for each service. Every row links to the chapter that sets it up. Statuses and dates were checked in early December 2026. Where something may have changed, the text says "check the current docs".
 
 ## How to use this page
+
+Start with your need in plain words. Then follow the path in the chart.
 
 ```mermaid
 flowchart LR
@@ -62,6 +75,8 @@ Two habits make this page work:
 - **Nothing fits.** Usually this means you have two jobs mixed together. Split the need and take each half through the page.
 
 ## The five questions that decide most choices
+
+Ask these before you open any table. They remove options quickly.
 
 Before you look at any table, ask these five questions. Most arguments in design reviews are really disagreements about one of them.
 
@@ -122,6 +137,8 @@ quadrantChart
 > **Aha!** Nothing should be in the top-left group: a lot of effort and little control. A team usually ends up there when it picks a service with much control and then uses none of it. The usual example is an AKS cluster that runs three stateless APIs with default settings.
 
 ## The master scenario table
+
+This table lists common needs with a best service and a second choice. Find the row closest to yours.
 
 Sixty-six scenarios, grouped by area. **Best** is HorizonCloud's standard answer. **Runner-up** is what you pick if the best is blocked or a stated condition changes.
 
@@ -226,6 +243,8 @@ Scenario 43, the **runner-up**: API Management Basic v2. Standard v2 assumes thr
 > **Interview tip:** When you answer from this table, say the "why" first and the service second. "We need ordering for each customer and a dead-letter queue, so Service Bus Premium with sessions" sounds like a decision. "Service Bus, because it's a queue" sounds like a guess.
 
 ## Decision flowcharts
+
+If no row fits, use these charts. Answer the questions from top to bottom.
 
 The table covers the scenarios that HorizonCloud met. If yours is not there, follow the flowchart for its area. Each chart asks questions in the order that removes the most options first. Diamonds are questions. Boxes are services, with their exact Azure names.
 
@@ -918,6 +937,8 @@ HorizonCloud's third trigger happened first, so production went straight to Prem
 
 ## Pairs people confuse
 
+Each row gives one question that separates two similar services.
+
 Interviews and design reviews often ask about the same pairs. This table has one question that separates each pair:
 
 | Pair | The deciding question | If yes | If no |
@@ -961,6 +982,11 @@ The jobs are swapped: **Policy denies, Defender detects** (rule 33). A deny poli
 
 ## Don't start here in December 2026
 
+Some services still appear in tutorials but are a poor start for new work. This table says what to use instead.
+
+> [!CAUTION]
+> Check for retirement dates before you build on a service or tier.
+
 Some services and tiers still appear in tutorials and quick-create pages. Do not pick them for new work:
 
 | Don't start with | Why | Start with instead |
@@ -1002,6 +1028,8 @@ All four. Use **Flex Consumption**, **Azure Managed Redis**, **Microsoft Entra I
 
 ## Mangesh's early choices, run through the chooser
 
+This table tests the chooser on the story's first choices and shows what changed.
+
 The best test of a chooser is the set of systems that made you write it. This table shows each of Mangesh's early choices, its scenario row, and what HorizonCloud runs by month 11:
 
 | Early choice | Chooser row | Now | What changed the answer |
@@ -1029,6 +1057,8 @@ The best test of a chooser is the set of systems that made you write it. This ta
 > **Aha!** About half of these were the wrong *service*. The other half were the right service with the wrong tier or settings, or a service that later went on a retirement list. The chooser fixes the first half. The production checklists in each chapter fix the second half. You need both.
 
 ## Rules of thumb
+
+These short rules help in a design review. You can break one, but say why.
 
 Thirty-six rules, grouped by area. Each is short enough to say in a design review.
 
@@ -1142,6 +1172,8 @@ mindmap
 
 ## Mini-challenges
 
+Try these small problems to practise choosing.
+
 > **Mini-challenge:** Horizon Learn wants to send a "your certificate is ready" email after a learner passes a course. The certificate service already writes to Learn's PostgreSQL flexible server. Which services do you use, and what's the runner-up?
 
 <details><summary>Answer</summary>
@@ -1232,6 +1264,14 @@ No. Cool's 30-day minimum means an early-deletion charge for the remaining 20 da
 - For the production checklist of any service named on this page, open its chapter: [compute](#azs-compute), [networking](#azs-networking), [storage](#azs-storage), [databases](#azs-databases), [integration](#azs-integration), [security](#azs-security), [observability and DevOps](#azs-observability-devops), or [AI and data](#azs-ai-data).
 - To practise saying these answers out loud, use the interview banks: [Tier 1](#azs-interview-tier1), [Tier 2](#azs-interview-tier2) and [Tier 3](#azs-interview-tier3).
 - For the AZ-305 view of the same decisions, see the [AZ-305 decision cheat sheet](#az-cheatsheet/h-rules-of-thumb).
+
+## Summary
+
+- Ask the five questions before you look at any table.
+- Always name the second choice and say why it lost.
+- Choose the tier at the same time as the service.
+- The page doesn't check quotas, region availability or your team's skills, so you must.
+- Don't start new work on a service that is retiring.
 
 ## Sources
 
