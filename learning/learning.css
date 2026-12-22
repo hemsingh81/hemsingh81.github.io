@@ -526,3 +526,8 @@ body.lab {
 .prose .mermaid .node:nth-of-type(4n+4) :is(rect, circle, polygon) { fill: var(--d3) !important; stroke: var(--h3) !important; }
 body.lab { --d1: #1d3a3a; --d2: #2d2a4d; --d3: #3d3222; }
 [data-theme="light"] body.lab { --d1: #e1f3ee; --d2: #ece8fb; --d3: #fbf0dc; }
+/* The main site hides ".reveal" until scrolled into view; answer cards must always show */
+.prose details.reveal { opacity: 1; transform: none; transition: none; }
+.prose details.reveal.box { margin: 0 0 0 !important; border: 0; border-left: 4px solid var(--bc); border-radius: 0; padding: 0 22px; background: color-mix(in srgb, var(--bc) 9%, transparent); }
+.prose details.reveal.box.box-last { border-radius: 0 0 14px 4px; padding-bottom: 14px; }
+.prose details.reveal.box > summary { padding: 6px 14px; border: 1px dashed color-mix(in srgb, var(--bc) 55%, transparent); border-radius: 10px; background: var(--bg-2); }
