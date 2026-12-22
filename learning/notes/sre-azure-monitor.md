@@ -7,19 +7,42 @@ summary: How PulsePay's Log Analytics bill tripled and a critical alert went sil
 
 ## In short
 
-Azure Monitor is not one product. It's a family of stores, collectors and rules that share a portal. Most cost surprises and most silent failures come from not knowing which part does what.
+Azure Monitor is not one product. It is a group of stores, collectors and rules that share one web portal. Most cost surprises and most silent failures happen because people do not know which part does what.
 
-- **Log Analytics workspaces** store logs, and Application Insights data, in **tables**. You pay mainly for what you **ingest**, and for how long you **retain** it beyond what's included.
-- The **Azure Monitor workspace** is a separate store for **Prometheus metrics**, with 18-month retention, billed on ingestion and query.
-- **Application Insights** is now always **workspace-based**: its data lands in `App*` tables in a Log Analytics workspace. Classic resources were retired on 29 February 2024.
-- **Data collection rules (DCRs)** describe what to collect, where to send it and how to **transform** it with KQL *before* it's stored. The **Azure Monitor Agent** reads them. Dropping data in a DCR is the cheapest byte you'll ever store.
-- **Table plans** decide what a table costs and what you can do with it. **Analytics** is full-featured. **Basic** has 30 days of interactive retention and charges you when you query. **Auxiliary / Lake** is the cheapest to ingest, but **moving a table to Auxiliary stops its alerts**. You can switch a table's plan **once a week**.
-- **Sampling** cuts trace volume, either in the SDK or in the OpenTelemetry Collector. Each has a cost and an accuracy trade-off.
-- **Cost investigation** starts with the `Usage` table and the `_BilledSize` column, and ends with a guardrail so the same surprise can't happen twice.
+- **Log Analytics workspaces** store logs, and Application Insights data, in **tables**. You mainly pay for what you **ingest** (take in), and for how long you **retain** (keep) it beyond the free period.
+- The **Azure Monitor workspace** is a separate store for **Prometheus metrics** (numbers over time). It keeps them for 18 months, and bills you for data taken in and for queries.
+- **Application Insights** is now always **workspace-based**: its data goes into `App*` tables in a Log Analytics workspace. The old classic resources were retired on 29 February 2024.
+- **Data collection rules (DCRs)** say what to collect, where to send it, and how to **transform** (change) it with KQL *before* it is stored. The **Azure Monitor Agent** reads them. Data that you drop in a DCR costs you nothing to store.
+- **Table plans** decide what a table costs and what you can do with it:
+  - **Analytics** has all features.
+  - **Basic** gives 30 days of fast (interactive) access and charges you when you query.
+  - **Auxiliary / Lake** is the cheapest to take in, but **moving a table to Auxiliary stops its alerts**.
+  - You can change a table's plan **once a week**.
+- **Sampling** (keeping only some traces) reduces trace volume. You can do it in the SDK or in the OpenTelemetry Collector. Each has a cost and an accuracy trade-off.
+- **Finding cost** starts with the `Usage` table and the `_BilledSize` column. It ends with a guardrail (safety check), so the same surprise cannot happen twice.
 
-The rule of thumb this chapter builds: **decide the value of every table before you decide its plan, and never change a plan without checking what reads it.**
+This chapter's main rule: **decide how much each table is worth before you choose its plan, and never change a plan without checking what reads it.**
 
-> 🔗 **Deep dive:** the operations-baseline view of Azure Monitor (one agent, one rule, one destination) and workspace design for a whole estate are in the Azure Infrastructure track's [Azure Monitor: one agent, one rule, one destination](#az-ops-hybrid/h-azure-monitor-one-agent-one-rule-one-destination) and [Log Analytics workspace design: central vs per team](#az-ops-hybrid/h-log-analytics-workspace-design-central-vs-per-team). The FinOps practice behind the bill is in [FinOps and cloud economics on Azure](#ea-finops). This chapter is the SRE's view: what the telemetry stack costs, what breaks when you cut it, and how to cut safely.
+> 🔗 **Deep dive:** the Azure Infrastructure track covers the operations view of Azure Monitor and workspace design for a whole company. See [Azure Monitor: one agent, one rule, one destination](#az-ops-hybrid/h-azure-monitor-one-agent-one-rule-one-destination) and [Log Analytics workspace design: central vs per team](#az-ops-hybrid/h-log-analytics-workspace-design-central-vs-per-team). The FinOps (managing cloud cost) practice behind the bill is in [FinOps and cloud economics on Azure](#ea-finops). This chapter is the SRE's view: what the telemetry (monitoring data) costs, what breaks when you cut it, and how to cut it safely.
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Telemetry | Data that systems send about themselves |
+| Ingest | Take data into the store. You pay for this. |
+| Retention | How long data is kept |
+| Workspace | A container that holds log tables |
+| Table plan | The price and feature level of one table |
+| DCR | A rule that says what to collect and how to change it |
+| Transformation | A KQL step that changes data before it is stored |
+| Agent | A small program that collects data on a machine |
+| Sampling | Keeping only some of the data |
+| Cardinality | The number of different label combinations |
+| KQL | The query language for logs |
+| Diagnostic settings | The switch that sends an Azure service's logs somewhere |
+| FinOps | The practice of managing cloud cost |
+| Guardrail | A check that stops a known mistake |
 
 ## The 3:00 AM outage
 
@@ -27,13 +50,19 @@ The rule of thumb this chapter builds: **decide the value of every table before 
 
 **Aparna Deo** is PulsePay's FinOps analyst, and she owns the Log Analytics bill. On Monday morning she sends you a message with one chart and one sentence: "Log Analytics for month 3 is **3.1 times** month 1. Can we talk before Sharad sees this?"
 
-You open the chart on your phone in the lift. The line is flat, then it bends, then it climbs like a ski jump. Traffic over the same three months grew by a few percent. Somewhere in PulsePay, telemetry has started growing on its own, and nobody has noticed except the person who pays for it.
+You open the chart on your phone in the lift. The line is flat, then it bends, then it goes up very steeply. Traffic in the same three months grew by only a few percent. Somewhere in PulsePay, monitoring data has started to grow by itself. Only the person who pays for it has noticed.
 
-The chart is daily ingestion into `law-pulsepay-prod`. It's flat for month 1, rises gently through month 2 as services adopt OpenTelemetry, then climbs steeply in month 3, exactly when everyone was debugging alerts and the 2% leak from [Chapter 5](#sre-burn-rate). (All numbers in this chapter are illustrative and relative. Prices change and depend on region and agreement, so check the Azure Monitor pricing page for real figures.)
+The chart shows daily data taken into `law-pulsepay-prod`.
+
+- It is flat in month 1.
+- It rises slowly in month 2, as services start to use OpenTelemetry.
+- It climbs steeply in month 3. This is exactly when everyone was debugging alerts and the 2% leak from [Chapter 5](#sre-burn-rate).
+
+(All numbers in this chapter are illustrative and relative. Prices change and depend on region and agreement, so check the Azure Monitor pricing page for real figures.)
 
 ### Monday 11:00: where the gigabytes came from
 
-You, Aparna, **Ninad Sapre** (platform) and **Sayali Jog** (SRE lead) spend an hour with one KQL query against the `Usage` table, which records billable ingestion per table per hour. The answer is uncomfortable but clear:
+You, Aparna, **Ninad Sapre** (platform) and **Sayali Jog** (SRE lead) spend an hour with one KQL query on the `Usage` table. This table records billable data per table per hour. The answer is uncomfortable but clear:
 
 ```mermaid
 pie title Billable ingestion by table, last week of month 3
@@ -46,31 +75,46 @@ pie title Billable ingestion by table, last week of month 3
   "Everything else" : 6
 ```
 
-*Percentages of billable volume. Two of the top three tables hold the same log lines twice.*
+*These are percentages of the billed volume. Two of the three biggest tables hold the same log lines twice.*
 
-What the hour uncovers:
+What the hour shows:
 
-- **Debug logging left on.** During the month-3 investigations, five teams switched their services to `Debug` "for a day". Nobody switched back. Debug lines from `checkout-api`, `payments-svc` and `fraud-svc` now make up most of `ContainerLogV2`.
-- **Every log line stored twice.** When teams adopted the OpenTelemetry log bridge in month 2, logs started flowing to Application Insights as `AppTraces`. But the services also still wrote to stdout, which Container insights collects into `ContainerLogV2`. Same lines, two tables, two bills.
-- **Health probes as requests.** Kubernetes liveness and readiness probes hit every pod every few seconds. Each one became a row in `AppRequests`.
-- **Diagnostics with every category on.** Azure SQL and Service Bus diagnostic settings were created with "all logs" during the blackout investigation in month 1. Some categories are verbose and nobody queries them.
-- **No transformations anywhere.** Not one DCR dropped or trimmed a single row before storage.
+- **Debug logging was left on.** During the month-3 investigations, five teams set their services to `Debug` "for a day". Nobody set them back. Debug lines from `checkout-api`, `payments-svc` and `fraud-svc` are now most of `ContainerLogV2`.
+- **Every log line is stored twice.** In month 2, teams added the OpenTelemetry log bridge, so logs started to go to Application Insights as `AppTraces`. But the services also still wrote to stdout (standard output), and Container insights collects that into `ContainerLogV2`. Same lines, two tables, two bills.
+- **Health probes counted as requests.** Kubernetes liveness and readiness probes (health checks) call every pod every few seconds. Each call became a row in `AppRequests`.
+- **All diagnostic categories on.** In month 1, during the blackout investigation, diagnostic settings for Azure SQL and Service Bus were created with "all logs". Some categories write a lot, and nobody queries them.
+- **No transformations anywhere.** No DCR dropped or shortened even one row before it was stored.
 
 ### Friday 17:30: the quick fix
 
-The meeting ends with a sensible plan: turn off debug logging, remove the duplicate path, filter health probes, add DCR transformations. That's a week of careful work across several teams.
+The meeting ends with a sensible plan: turn off debug logging, remove the second path, filter out health probes, add DCR transformations. That is a week of careful work across several teams.
 
-On Friday afternoon, under pressure to show something before the month-end report, Ninad looks for a faster win. `PayoutAudit_CL`, a custom table fed by `payout-worker` through the Logs Ingestion API, holds a row for every state change of every payout. It's high volume, and almost nobody queries it by hand. The portal offers the **Auxiliary / Lake** plan for custom tables, with much lower ingestion cost. Ninad switches the table to Auxiliary at 17:30, notes it in the platform channel, and goes home pleased.
+On Friday afternoon, Ninad feels pressure to show something before the month-end report. He looks for a faster win.
 
-Nothing in his path warns him that a log search alert reads that table.
+- `PayoutAudit_CL` is a custom table. `payout-worker` fills it through the Logs Ingestion API (a way to send your own data).
+- It has one row for every state change of every payout.
+- It is large, and almost nobody queries it by hand.
+- The portal offers the **Auxiliary / Lake** plan for custom tables, which is much cheaper to take data into.
+
+At 17:30, Ninad moves the table to Auxiliary, writes a note in the platform channel, and goes home pleased.
+
+Nothing he sees warns him that a log search alert reads that table.
 
 ### Tuesday 03:00: the alert that didn't fire
 
-The alert is called `payouts-bank-ack-missing`. It was written by the payments team in month 1 and it's one of the few cause alerts that survived the [Chapter 5](#sre-burn-rate) clean-up, because it watches something the payouts SLO can't see. `payout-worker` marks a payout "completed" when it hands the payment file to the bank. The bank then sends an acknowledgement. The alert fires if payouts sent to a bank have no acknowledgement within two hours.
+The alert is called `payouts-bank-ack-missing`. The payments team wrote it in month 1. It is one of the few cause alerts that stayed after the [Chapter 5](#sre-burn-rate) clean-up, because it watches something that the payouts SLO cannot see.
 
-At 01:10 on Tuesday a partner bank's file gateway rejects PulsePay's overnight batch because of an expired signing certificate on the bank's side. **312 payouts** sit unacknowledged. The payouts SLO is green, because from `payout-worker`'s point of view everything completed in seconds. The one alert designed for this failure reads `PayoutAudit_CL`. Since Friday, that table has been on the Auxiliary plan, and **Auxiliary tables don't support alerts**.
+- `payout-worker` marks a payout "completed" when it gives the payment file to the bank.
+- The bank then sends an acknowledgement (a "received" reply).
+- The alert fires if payouts sent to a bank have no acknowledgement within two hours.
 
-At 03:00 nobody is paged. At 07:40, merchants start emailing **Ashwini Kher**'s team asking where their money is. At 08:15 **Anjali Wagh**, on call, finds the rejected batch in the bank's portal. The payouts reach merchants on Tuesday afternoon, a day late.
+At 01:10 on Tuesday, a partner bank's file gateway rejects PulsePay's night batch, because a signing certificate on the bank's side has expired. **312 payouts** wait with no acknowledgement. The payouts SLO is green, because for `payout-worker` everything finished in seconds. The one alert made for this failure reads `PayoutAudit_CL`. Since Friday, that table has been on the Auxiliary plan, and **Auxiliary tables do not support alerts**.
+
+- At 03:00 nobody is paged.
+- At 07:40, merchants start to email **Ashwini Kher**'s team and ask where their money is.
+- At 08:15 **Anjali Wagh**, who is on call, finds the rejected batch in the bank's portal.
+
+The payouts reach merchants on Tuesday afternoon, one day late.
 
 ```mermaid
 timeline
@@ -90,27 +134,32 @@ timeline
     Week 3 : DCR split, guardrails and cleanup cut ingestion by about 60 percent
 ```
 
-*The cost problem and the reliability problem turn out to be the same problem: nobody knew what each table was for.*
+*The cost problem and the reliability problem are really the same problem: nobody knew what each table was for.*
 
 ### Why it couldn't simply be undone
 
-On Tuesday morning the obvious fix is "switch it back". Ninad tries. A table's plan can be switched **once a week**, and he used that switch on Friday. The table stays on Auxiliary until Friday evening.
+On Tuesday morning the simple fix is "change it back". Ninad tries. A table's plan can be changed **once a week**, and he used that change on Friday. The table stays on Auxiliary until Friday evening.
 
-The team needs a workaround for four days, and finds one in the DCR. The data collection rule behind `PayoutAudit_CL` is edited so the same incoming stream is sent to **two** tables: every row still goes to `PayoutAudit_CL` on Auxiliary, and a KQL transformation copies only the bank-submission and bank-acknowledgement events, a few percent of the volume, into a new small table, `PayoutBankEvents_CL`, on the Analytics plan. The alert is repointed to the new table by lunchtime. It's such a good design that it becomes the permanent one, and `PayoutAudit_CL` stays on Auxiliary on purpose.
+The team needs another way for four days, and finds it in the DCR. They change the data collection rule behind `PayoutAudit_CL`, so the same incoming data goes to **two** tables:
+
+- every row still goes to `PayoutAudit_CL` on Auxiliary;
+- a KQL transformation copies only the bank-submission and bank-acknowledgement events (a few percent of the volume) into a new small table. It is `PayoutBankEvents_CL`, on the Analytics plan.
+
+By lunchtime, the alert reads the new table. The design is so good that it becomes permanent, and `PayoutAudit_CL` stays on Auxiliary on purpose.
 
 ### What the review found
 
-Sayali runs the review blameless, and opens with the line that matters: "Ninad did exactly what the portal invited him to do, to solve a problem we asked him to solve. Nothing told him what depended on that table." Ninad, who had already written a long apology in the channel, is asked to delete it and co-author the fix instead.
+Sayali runs a blameless review and starts with the line that matters: "Ninad did exactly what the portal invited him to do, to solve a problem we asked him to solve. Nothing told him what depended on that table." Ninad had already written a long apology in the channel. She asks him to delete it and to write the fix with her instead.
 
-The findings:
+What they found:
 
-1. **No table had a declared purpose.** Nobody could say which tables fed alerts, which fed dashboards, which were kept for audit, and which were simply noise.
-2. **Plan changes had no guardrail.** The plan change was an ordinary write in the Activity log. No alert watched for it, and no check compared it with alert rules.
-3. **Cost controls were all after the fact.** The only cost signal was the monthly bill. No budget, no anomaly alert on ingestion, no daily review.
-4. **Data was cut at the wrong layer.** Teams reduced cost by changing plans after storage instead of by dropping and trimming data before storage.
-5. **Debug logging had no expiry.** "For a day" meant forever.
+1. **No table had a stated purpose.** Nobody could say which tables fed alerts, which fed dashboards, which were kept for audit, and which were just noise.
+2. **Plan changes had no guardrail.** The plan change was an ordinary write in the Activity log. No alert watched for it, and nothing compared it with the alert rules.
+3. **Cost controls only worked afterwards.** The only cost signal was the monthly bill. There was no budget, no alert on unusual data volume and no daily check.
+4. **Data was cut in the wrong place.** Teams cut cost by changing plans after storage, instead of dropping and shortening data before storage.
+5. **Debug logging had no end date.** "For a day" meant for ever.
 
-**Sharad Gharpure**'s ask is short: "Halve the bill without losing anything we use. And make sure no saving ever silences an alert again." Aparna adds the FinOps version: "And give me a daily number, not a monthly surprise."
+**Sharad Gharpure** asks for something short: "Halve the bill without losing anything we use. And make sure no saving ever silences an alert again." Aparna adds the FinOps version: "And give me a daily number, not a monthly surprise."
 
 ### The design goal for month 4
 
@@ -120,13 +169,19 @@ The findings:
 
 ### The big picture: a sorting office
 
-Think of Azure Monitor as a postal sorting office. Letters (telemetry) arrive from many senders: pods, VMs, Azure services, your application code. **Collectors** pick them up: the Azure Monitor Agent, Container insights, the OpenTelemetry SDKs and Collector. At the sorting desk, **data collection rules** read each letter's label, throw away junk mail, black out anything private, and decide which shelf it goes on. The **shelves** are the stores: tables in a Log Analytics workspace for logs and traces, and an Azure Monitor workspace for Prometheus metrics. **Readers** come to the shelves: KQL queries, alert rules, workbooks and Grafana.
+Think of Azure Monitor as a post office that sorts mail.
+
+- Letters (telemetry) arrive from many senders: pods, VMs, Azure services, your application code.
+- **Collectors** pick them up: the Azure Monitor Agent, Container insights, the OpenTelemetry SDKs and Collector.
+- At the sorting desk, **data collection rules** read each label. They throw away junk mail, cover private parts, and choose a shelf.
+- The **shelves** are the stores: tables in a Log Analytics workspace for logs and traces, and an Azure Monitor workspace for Prometheus metrics.
+- **Readers** come to the shelves: KQL queries, alert rules, workbooks (report pages) and Grafana.
 
 Every cost decision is about one of three things: how many letters you accept, which shelf they go on, and how long they stay there.
 
-**In plain English:** Azure Monitor collects telemetry from many places, can filter and reshape it on the way in, stores it in one of two kinds of store, and lets queries, alerts and dashboards read it back. You pay for what's stored, for how long, and sometimes for each read.
+**In plain English:** Azure Monitor collects data from many places. It can filter and reshape the data on the way in. It stores it in one of two kinds of store. Then queries, alerts and dashboards read it back. You pay for what is stored, for how long, and sometimes for each read.
 
-Where the analogy breaks: a sorting office returns undeliverable letters to the sender. A DCR that drops a record tells nobody, and the record is gone for good.
+The comparison is not perfect. A post office returns letters it cannot deliver. A DCR that drops a record tells nobody, and the record is gone for ever.
 
 ```mermaid
 flowchart LR
@@ -159,42 +214,48 @@ flowchart LR
   Amw --> Amg
 ```
 
-*Two stores, one lens, one routing layer. Application Insights is a view over tables in the Log Analytics workspace, not a separate store.*
+*Two stores, one way to view them, one routing layer. Application Insights is a view over tables in the Log Analytics workspace, not a separate store.*
 
-**A worked example: one log line's journey.** `payments-svc` logs `Payout po_8KQ2 queued` at `Information` level in month 3:
+**A worked example: the journey of one log line.** In month 3, `payments-svc` logs `Payout po_8KQ2 queued` at `Information` level:
 
 1. The OpenTelemetry log bridge sends it through the Collector to `appi-pulsepay`, which writes a row to `AppTraces`. **Bill 1.**
 2. The same line also goes to stdout. Container insights picks it up and, through its DCR, writes a row to `ContainerLogV2`. **Bill 2.**
 3. Neither path has a transformation, so both rows keep every column.
 4. A dashboard in `amg-pulsepay` queries `AppTraces`. Nobody queries the `ContainerLogV2` copy.
 
-One line, two stored copies, one reader. Multiply by every line from 40 services, and you have the second-biggest slice of Aparna's pie chart.
+One line, two stored copies, one reader. Now do this for every line from 40 services. You get the second-biggest slice of Aparna's pie chart.
 
-> **Boundary check:** this picture covers telemetry PulsePay sends. Azure's platform metrics (CPU on a VM, Service Bus message counts) are collected and kept for a limited period without you configuring anything; you pay only when you route them somewhere else, alert on them or query them at scale. Check the current docs for platform-metric retention before you rely on it for long-range trends.
+> **Boundary check:** this picture covers data that PulsePay sends. Azure's platform metrics (VM CPU, Service Bus message counts) are collected and kept for a limited time without any set-up. You pay only when you send them somewhere else, alert on them or query them in large amounts. Check the current docs for how long platform metrics are kept, before you use them for long-term trends.
 
 **Edge cases and exceptions:**
 
-- **Data with no DCR.** Some diagnostic settings data reaches the workspace without a standard DCR. Only the workspace transformation DCR can touch it; anything it doesn't cover is stored as sent.
-- **Two routes to one table.** If both the Azure Monitor Agent and a diagnostic setting send the same data, you get duplicate rows. Check the `_ResourceId` and source columns before assuming a service is unusually chatty.
+- **Data with no DCR.** Some diagnostic settings data reaches the workspace without a standard DCR. Only the workspace transformation DCR can change it. Anything it does not cover is stored as it was sent.
+- **Two routes to one table.** If both the Azure Monitor Agent and a diagnostic setting send the same data, you get the same rows twice. Check the `_ResourceId` and source columns before you decide that a service is very noisy.
 
 ### Log Analytics workspaces: one or many
 
-A **Log Analytics workspace** is a container for tables, with its own region, access model, retention defaults and billing. The general guidance, covered fully in the Azure Infrastructure track's [workspace design section](#az-ops-hybrid/h-log-analytics-workspace-design-central-vs-per-team), is **as few workspaces as you can**, splitting only for data residency, a separate security operations team, or a genuinely different cost or retention profile. Access control on its own is not a reason, because **resource-context access** and **table-level RBAC** let one workspace serve many teams.
+A **Log Analytics workspace** is a container for tables. It has its own region, access rules, retention defaults and bill. The Azure Infrastructure track covers the full advice in its [workspace design section](#az-ops-hybrid/h-log-analytics-workspace-design-central-vs-per-team): use **as few workspaces as you can**. Split only for:
 
-PulsePay's decision, recorded as an ADR in month 4:
+- data residency (rules about where data must be stored);
+- a separate security operations team;
+- a really different cost or retention need.
 
-- **`law-pulsepay-prod`** in UK South holds all production logs and Application Insights data. PulsePay's data protection lead accepted one region for operational logs on the condition that DCR transformations remove card data and personal identifiers before storage (PulsePay's decision, for illustration; your own residency rules may differ).
-- **`law-pulsepay-nonprod`** holds dev and test. It has shorter retention and a **daily cap**, so a runaway test can't produce a surprise bill.
-- Security event data goes to the security team's own workspace, with longer retention and SOC-only access.
-- No per-team workspaces. Teams query their own resources through resource-context access.
+Access control alone is not a reason. **Resource-context access** and **table-level RBAC** (role-based access for each table) let one workspace serve many teams.
 
-A single production workspace matters for SRE work in a way that's easy to miss: **cross-service KQL forensics** (joining `AppRequests` from `checkout-api` with `AppDependencies` from `payments-svc` and `AzureDiagnostics` from Azure SQL) is a simple query in one workspace and a slow, awkward one across several. [Chapter 7](#sre-kql) depends on it.
+PulsePay's decision, written as an ADR (decision record) in month 4:
 
-**In plain English:** a workspace is the box your log tables live in. Fewer boxes make investigation easy and commitments cheaper; you only split when a law, a separate security team or a very different budget forces you to.
+- **`law-pulsepay-prod`** in UK South holds all production logs and Application Insights data. PulsePay's data protection lead accepted one region for operational logs, on one condition: DCR transformations remove card data and personal IDs before storage. (This is PulsePay's decision, for illustration. Your own residency rules may differ.)
+- **`law-pulsepay-nonprod`** holds dev and test. It has shorter retention and a **daily cap** (a limit per day), so a test that goes wrong cannot make a surprise bill.
+- Security event data goes to the security team's own workspace, with longer retention and access only for the SOC (security operations centre).
+- No workspace for each team. Teams query their own resources through resource-context access.
 
-**The everyday analogy:** one central library versus a reading room in every department. The central library has one catalogue, so a researcher can follow a story across every subject in an afternoon. Departmental rooms feel convenient until the story crosses departments, and it always does. Where the analogy breaks: in Azure, the "reading room" convenience (each team seeing only its own data) is available inside one workspace, through resource-context access.
+For SRE work, one production workspace matters in a way that is easy to miss. **KQL investigation across services** is a simple query in one workspace. An example is joining `AppRequests` from `checkout-api` with `AppDependencies` from `payments-svc` and `AzureDiagnostics` from Azure SQL. Across several workspaces it is slow and awkward. [Chapter 7](#sre-kql) depends on this.
 
-**A worked example: one question, two estates.** "Show me checkout requests that failed while `payments-svc` waited more than a second on Azure SQL."
+**In plain English:** a workspace is the box that your log tables live in. Fewer boxes make investigation easy and volume discounts bigger. Split only when a law, a separate security team or a very different budget forces you.
+
+**The everyday analogy:** one central library, or a reading room in every department. The central library has one catalogue, so a researcher can follow a story across all subjects in an afternoon. Department rooms feel handy until the story crosses departments, and it always does. The comparison is not perfect. In Azure, you get the "reading room" benefit (each team sees only its own data) inside one workspace, through resource-context access.
+
+**A worked example: one question, two set-ups.** "Show me checkout requests that failed while `payments-svc` waited more than a second on Azure SQL."
 
 | | One workspace | One workspace per team |
 |---|---|---|
@@ -203,50 +264,50 @@ A single production workspace matters for SRE work in a way that's easy to miss:
 | Who can run it | Anyone with read access to the three resources | Only someone granted all three workspaces |
 | At 03:00 | Two minutes | Twenty minutes and a permissions request |
 
-> **Boundary check:** one workspace is a default, not a rule. Data residency, a SOC that needs separate access and retention, and a non-production estate with a daily cap are real reasons to split. And a single workspace concentrates risk: a bad workspace-level change (a retention default, a transformation, a cap) hits everything at once, which is why PulsePay manages its settings in Bicep.
+> **Boundary check:** one workspace is a default, not a rule. Real reasons to split are data residency, a SOC that needs separate access and retention, and a non-production system with a daily cap. Also, one workspace puts all the risk in one place. A bad change at workspace level (a retention default, a transformation, a cap) hits everything at once. That is why PulsePay manages its settings in Bicep.
 
 **Edge cases and exceptions:**
 
-- **Cross-region resources.** Resources in one region can send to a workspace in another, but you may pay for data transfer and accept a residency trade-off. Record that in the ADR.
-- **Table-level RBAC** restricts which tables a role can read, but a user with resource-context access to a resource sees all of that resource's rows. Test the combination before promising a team "they can't see payments data".
+- **Resources in other regions.** A resource in one region can send to a workspace in another. You may pay for moving the data, and you accept a residency trade-off. Write it in the ADR.
+- **Table-level RBAC** limits which tables a role can read. But a user with resource-context access to a resource sees all of that resource's rows. Test the two together before you promise a team "they cannot see payments data".
 
 ### The Azure Monitor workspace: a separate home for Prometheus
 
-Prometheus metrics don't go into Log Analytics. **Azure Monitor managed service for Prometheus** stores them in an **Azure Monitor workspace**, a different kind of resource that just happens to share the word "workspace". PulsePay's is `amw-pulsepay`.
+Prometheus metrics do not go into Log Analytics. **Azure Monitor managed service for Prometheus** stores them in an **Azure Monitor workspace**. This is a different kind of resource that just happens to use the word "workspace". PulsePay's is `amw-pulsepay`.
 
-What you need to know as an SRE:
+What an SRE needs to know:
 
-- It's a time-series store queried with **PromQL**, not KQL.
+- It is a time-series store (values over time). You query it with **PromQL**, not KQL.
 - Data is kept for **18 months**.
-- It's billed on **samples ingested and samples queried**, not on gigabytes. The cost driver is **cardinality**: the number of unique label combinations, multiplied by how often you scrape. A `merchant_id` label on a metric (the month-1 mistake from [Chapter 1](#sre-pillars)) multiplies samples by the number of merchants.
-- Sources are the AKS and Arc-enabled Kubernetes add-ons, plus **remote-write** from any Prometheus-compatible sender.
-- Rule groups (recording and alert rules) are evaluated by Azure, as you saw in [Chapter 5](#sre-burn-rate).
+- You pay for **samples (data points) taken in and samples queried**, not for gigabytes. The main cost driver is **cardinality**: the number of different label combinations, multiplied by how often you collect. A `merchant_id` label on a metric (the month-1 mistake from [Chapter 1](#sre-pillars)) multiplies samples by the number of merchants.
+- Data comes from the AKS and Arc-enabled Kubernetes add-ons, and from **remote-write** (sending data in) from any sender that speaks Prometheus.
+- Azure runs the rule groups (recording and alert rules), as you saw in [Chapter 5](#sre-burn-rate).
 
-The cost levers here are the scrape interval, dropping unused metrics at scrape time, and controlling labels. They're cheaper and safer than anything you can do after the data has landed.
+To control cost here, you can change the scrape interval (how often data is collected), drop unused metrics when they are collected, and control labels. These are cheaper and safer than anything you can do after the data has arrived.
 
-**In plain English:** Prometheus metrics live in their own store, the Azure Monitor workspace. You pay by the number of data points stored and read, so the question is never "how many gigabytes?" but "how many different series, how often?".
+**In plain English:** Prometheus metrics live in their own store, the Azure Monitor workspace. You pay for the number of data points stored and read. So the question is never "how many gigabytes?". It is "how many different series, how often?".
 
-**The everyday analogy:** a fleet of electricity meters read every 30 seconds. One meter per house is fine. Add a separate meter for every appliance in every house and the meter reader's round becomes a career, even though each reading is tiny. Labels are the appliances.
+**The everyday analogy:** many electricity meters, read every 30 seconds. One meter per house is fine. Add a meter for every machine in every house and reading them becomes a full career, even though each reading is tiny. Labels are like the machines.
 
-**A worked example: the cost of one label** (illustrative). `http_server_request_duration_seconds` is a histogram; with 12 buckets plus a sum and a count, each label combination is 14 series.
+**A worked example: the cost of one label** (illustrative). `http_server_request_duration_seconds` is a histogram. With 12 buckets plus a sum and a count, each label combination is 14 series.
 
 | Labels | Combinations | Series | Samples a day at a 30-second scrape |
 |---|---|---|---|
 | service (40) × route (10 on average) × status class (5) | up to 2,000 | up to 28,000 | about 80 million |
 | Add `merchant_id` with 5,000 active merchants | up to 10 million | up to 140 million | about 400 billion |
 
-Not every combination occurs, so real numbers are lower, but the multiplication is the point: one careless label can turn a rounding error into the largest line on the bill.
+Not every combination happens, so real numbers are lower. But the multiplication is the point. One careless label can turn a tiny cost into the biggest line on the bill.
 
-> **Boundary check:** the Azure Monitor workspace is a metrics store, not a log store. You can't put a merchant's payout story in it, and its PromQL can't join to KQL tables directly. Use it for fast, cheap aggregates and alerting, and keep high-cardinality detail in traces and logs.
+> **Boundary check:** the Azure Monitor workspace stores metrics, not logs. You cannot put a merchant's payout story in it, and its PromQL cannot join to KQL tables directly. Use it for fast, cheap totals and alerts. Keep detail with many values in traces and logs.
 
 **Edge cases and exceptions:**
 
-- **Series churn.** A label that changes on every deploy (a pod name, a version hash) creates new series each time while the old ones go stale. The store bills the new samples, and queries over long ranges touch many dead series.
-- **Recording rules cost samples too.** They save query time, but each one writes new series. Record what dashboards and alerts actually use.
+- **Series churn (series that keep changing).** A label that changes on every deploy (a pod name, a version hash) creates new series each time, and the old ones stop. The store bills the new samples, and long-range queries touch many dead series.
+- **Recording rules cost samples too.** They save query time, but each one writes new series. Record only what dashboards and alerts really use.
 
 ### Application Insights is a lens on a workspace
 
-Every Application Insights resource today is **workspace-based**. Classic, standalone resources were retired on 29 February 2024. `appi-pulsepay` is linked to `law-pulsepay-prod`, and everything it collects lands in Log Analytics tables:
+Every Application Insights resource today is **workspace-based**. Classic, separate resources were retired on 29 February 2024. `appi-pulsepay` is linked to `law-pulsepay-prod`, and everything it collects goes into Log Analytics tables:
 
 | Telemetry | Table in the workspace | Typical cost share at PulsePay |
 |---|---|---|
@@ -257,38 +318,45 @@ Every Application Insights resource today is **workspace-based**. Classic, stand
 | Custom events | `AppEvents` | Low to medium |
 | Availability tests | `AppAvailabilityResults` | Low |
 
-The Application Insights resource itself is the **lens**: the application map, transaction search, failures and performance views read those tables. So Application Insights cost *is* Log Analytics cost, governed by the same table plans, retention and transformations.
+The Application Insights resource itself is only a **lens** (a way to look). The application map, transaction search, failures and performance screens read those tables. So Application Insights cost *is* Log Analytics cost, controlled by the same table plans, retention and transformations.
 
-On the SDK side, two things changed recently, and both matter for cost because they decide *what* is sent:
+On the SDK side, two things changed recently. Both matter for cost, because they decide *what* is sent:
 
-- Microsoft now steers new .NET, Node.js and Python apps to the **Microsoft OpenTelemetry Distro** (packages `Microsoft.OpenTelemetry`, `@microsoft/opentelemetry` and `microsoft-opentelemetry`). Its GA status isn't confirmed on the page, so check the current docs. Teams already on the **Azure Monitor OpenTelemetry Distro** need no action, and Java stays on the Azure Monitor distro's agent (3.7.9 at the time of writing).
-- The **Application Insights .NET SDK 3.x** is now OpenTelemetry-based, OpenCensus is retired, and **direct OTLP ingestion** into Azure Monitor is GA (check the current docs for the date and the endpoint details). An OpenTelemetry Collector can therefore send straight to Azure Monitor over OTLP.
+- Microsoft now points new .NET, Node.js and Python apps to the **Microsoft OpenTelemetry Distro** (packages `Microsoft.OpenTelemetry`, `@microsoft/opentelemetry` and `microsoft-opentelemetry`). The page does not confirm its GA (generally available) status, so check the current docs. Teams already on the **Azure Monitor OpenTelemetry Distro** do not need to do anything, and Java stays on the Azure Monitor distro's agent (3.7.9 at the time of writing).
+- The **Application Insights .NET SDK 3.x** is now based on OpenTelemetry, and OpenCensus is retired. **Direct OTLP ingestion** (sending OpenTelemetry data straight in) into Azure Monitor is GA (check the current docs for the date and endpoint details). So an OpenTelemetry Collector can send straight to Azure Monitor over OTLP.
 
-[Chapter 2](#sre-otel) walks through the distros and the Collector. Here, just remember that the SDK and Collector settings are your first and cheapest cost control.
+[Chapter 2](#sre-otel) explains the distros and the Collector. Here, just remember that the SDK and Collector settings are your first and cheapest way to control cost.
 
-**In plain English:** Application Insights doesn't keep its own copy of anything. It's a set of screens that read `App*` tables in your workspace, so its cost is simply those tables' cost.
+**In plain English:** Application Insights does not keep its own copy of anything. It is a set of screens that read `App*` tables in your workspace. So its cost is just the cost of those tables.
 
-**The everyday analogy:** a pair of reading glasses. The glasses make the page easier to read, but the words are in the book. Buying a cheaper pair doesn't make the book shorter.
+**The everyday analogy:** reading glasses. The glasses make the page easier to read, but the words are in the book. Cheaper glasses do not make the book shorter.
 
-**A worked example: what one checkout writes.** One unsampled `POST /checkout` (illustrative) writes 1 row to `AppRequests` (the server span), about 6 rows to `AppDependencies` (fraud scoring, Redis, SQL and the call to `payments-svc`), 4 rows to `AppTraces` at `Information` level, and 0 rows to `AppExceptions` if all goes well. Dependencies and log lines, not requests, are where the volume is, which matches the cost-share column above.
+**A worked example: what one checkout writes.** One unsampled `POST /checkout` (illustrative) writes:
 
-> **Boundary check:** the lens is only as good as the tables behind it. Move `AppDependencies` to a plan with reduced KQL or short retention and the application map and transaction views can thin out or break for older data. Check what the portal experiences need before changing plans on `App*` tables.
+- 1 row to `AppRequests` (the server span);
+- about 6 rows to `AppDependencies` (fraud scoring, Redis, SQL and the call to `payments-svc`);
+- 4 rows to `AppTraces` at `Information` level;
+- 0 rows to `AppExceptions`, if all goes well.
+
+The volume comes from dependencies and log lines, not from requests. This matches the cost-share column above.
+
+> **Boundary check:** the lens is only as good as the tables behind it. If you move `AppDependencies` to a plan with less KQL or short retention, be careful. The application map and transaction views can become thin, or break for older data. Check what the portal screens need before you change plans on `App*` tables.
 
 **Edge cases and exceptions:**
 
-- **Two Application Insights resources, one workspace.** Both write to the same `App*` tables, told apart by `_ResourceId`. Queries in the workspace see both; queries in each resource see only their own.
-- **Local authentication.** Disable instrumentation-key-only ingestion and use Entra ID authentication where your SDK supports it (check the current docs), so a leaked connection string can't be used to flood your tables.
+- **Two Application Insights resources, one workspace.** Both write to the same `App*` tables, and `_ResourceId` tells them apart. A query in the workspace sees both. A query in one resource sees only its own.
+- **Local authentication.** Turn off sending with only an instrumentation key, and use Entra ID sign-in where your SDK supports it (check the current docs). Then a leaked connection string cannot be used to flood your tables.
 
 ### Data collection rules and the Azure Monitor Agent
 
-A **data collection rule (DCR)** is a small, declarative ETL definition. It says:
+A **data collection rule (DCR)** is a small, written rule for moving and changing data (ETL). It says:
 
 1. **What** to collect (streams: performance counters, Syslog, container logs, a custom stream from the Logs Ingestion API).
-2. **How to transform** it, with a KQL query that runs on each incoming record *before* storage.
+2. **How to change** it, with a KQL query that runs on each incoming record *before* storage.
 3. **Where** to send it (destinations: a Log Analytics workspace, an Azure Monitor workspace).
-4. **Which table** each transformed stream lands in (data flows).
+4. **Which table** each changed stream goes into (data flows).
 
-The **Azure Monitor Agent (AMA)** on VMs and the Container insights agent on AKS read their DCRs and send data accordingly. Applications and pipelines can push their own data through the **Logs Ingestion API**, which also goes through a DCR.
+The **Azure Monitor Agent (AMA)** on VMs and the Container insights agent on AKS read their DCRs and send data as told. Applications and pipelines can send their own data through the **Logs Ingestion API**, which also uses a DCR.
 
 ```mermaid
 sequenceDiagram
@@ -307,35 +375,35 @@ sequenceDiagram
   Note over A: Small, alertable, interactive
 ```
 
-*One incoming stream, two data flows, two tables, two plans. The month-4 workaround became the design.*
+*One incoming stream, two data flows, two tables, two plans. The month-4 quick fix became the design.*
 
-There are two kinds of DCR to know:
+There are two kinds of DCR:
 
 - **Standard DCRs**, used by the Azure Monitor Agent, Container insights, the Logs Ingestion API and others.
-- The **workspace transformation DCR**, one per workspace, which applies a transformation to supported tables for data that arrives *without* its own DCR, such as some diagnostic settings data. Check the current docs for which tables support it.
+- The **workspace transformation DCR**, one per workspace. It applies a transformation to supported tables for data that arrives *without* its own DCR, such as some diagnostic settings data. Check the current docs for which tables support it.
 
-**Multi-stage transformations** (chaining transformation steps) are in preview at the time of writing.
+**Multi-stage transformations** (several transformation steps in a chain) are in preview at the time of writing.
 
-**In plain English:** a DCR is a small recipe attached to a data source: collect this, reshape it like so, and put the result in that table. Agents and the Logs Ingestion API follow the recipe.
+**In plain English:** a DCR is a small recipe joined to a data source: collect this, reshape it like this, and put the result in that table. Agents and the Logs Ingestion API follow the recipe.
 
-**The everyday analogy:** a standing order at a print shop. "Every Monday: take our files, black out the phone numbers, print the summary in colour for the board and the full copy in greyscale for the archive." Nobody has to remember the instructions; they come with the order. Where the analogy breaks: change the standing order and every future job changes silently, with no proof copy to approve first.
+**The everyday analogy:** a standing order at a print shop. "Every Monday: take our files, cover the phone numbers, print the summary in colour for the board and the full copy in grey for the archive." Nobody has to remember the instructions, because they come with the order. The comparison is not perfect. If you change the standing order, every future job changes silently, with no test copy to approve first.
 
-> **Boundary check:** a DCR shapes data on the way in; it can't reach back. Rows stored before a DCR change keep their old shape and their old table, so after the month-4 split, `PayoutBankEvents_CL` started empty: the repointed alert couldn't see anything submitted before the split, and needed two hours of new data before it could fire at all.
+> **Boundary check:** a DCR shapes data on the way in; it cannot go back in time. Rows stored before a DCR change keep their old shape and their old table. So after the month-4 split, `PayoutBankEvents_CL` started empty. The moved alert could not see anything sent before the split. It needed two hours of new data before it could fire at all.
 
 **Edge cases and exceptions:**
 
-- **Schema drift.** If `payout-worker` starts sending a column the stream declaration doesn't list, the extra field is ignored. Add the column to the DCR first, then ship the sender.
-- **One DCR, many agents.** A DCR associated with every VM in a subscription changes all of them at once. Stage DCR changes on a small association first, as you would a canary.
+- **Schema drift (the data shape changes).** If `payout-worker` starts to send a column that the stream declaration does not list, the extra field is ignored. Add the column to the DCR first, then release the sender.
+- **One DCR, many agents.** A DCR linked to every VM in a subscription changes all of them at once. Test DCR changes on a few machines first, as you would with a canary.
 
 ### Transformations: the cheapest byte is the one you never store
 
-A transformation is a KQL query whose input is a virtual table called `source`, one incoming record at a time. Whatever the query outputs is stored; whatever it filters out is never ingested and never billed as ingestion. You can:
+A transformation is a KQL query. Its input is a virtual table called `source`, one incoming record at a time. Whatever the query returns is stored. Whatever it filters out is never taken in, and you do not pay to ingest it. You can:
 
 - **Drop rows**: debug-level logs, health-probe requests, known noise.
-- **Drop columns**: large payloads, duplicated fields, columns nobody queries.
-- **Mask or hash** personal data before it's stored.
-- **Parse and reshape**: extract fields from a JSON message into typed columns.
-- **Route**: send different subsets of the same stream to different tables (and therefore different plans).
+- **Drop columns**: large contents, repeated fields, columns that nobody queries.
+- **Hide or hash** (scramble) personal data before it is stored.
+- **Parse and reshape**: take fields out of a JSON message into typed columns.
+- **Route**: send different parts of the same stream to different tables (and so to different plans).
 
 ```kusto
 // ContainerLogV2 transformation: drop debug and trace lines, drop probe noise,
@@ -346,15 +414,15 @@ source
 | project-away LogSource
 ```
 
-The KQL inside a transformation is a **subset** of full KQL: row-by-row operations such as `where`, `extend`, `project`, `parse` and a limited set of functions. No joins across tables, no aggregation over many rows. Check the current docs for the supported operators.
+The KQL in a transformation is only a **part** of full KQL. It allows row-by-row steps such as `where`, `extend`, `project`, `parse` and a limited set of functions. You cannot join tables or add up over many rows. Check the current docs for the supported operators.
 
-> **Watch out!** A dropped row is gone forever. There's no "undo" for a transformation that was too aggressive, and no error when you filter out the very events an alert depends on. Treat DCR transformations like production code: in a repository, reviewed by the owners of every alert and dashboard that reads the table, and tested against a sample of real data first.
+> **Watch out!** A dropped row is gone for ever. You cannot undo a transformation that dropped too much. There is no error when you filter out the very events that an alert needs. Treat DCR transformations like production code: keep them in a repository. Have the owners of every alert and dashboard on that table review them. Test them on a sample of real data first.
 
-**In plain English:** a transformation is a filter and an editor at the door. Whatever it removes is never stored and never billed as ingestion.
+**In plain English:** a transformation is a filter and an editor at the door. What it removes is never stored, and you never pay to ingest it.
 
-**The everyday analogy:** a hotel doorman. He turns away people with no business inside, asks guests to leave their dripping umbrellas at the door, and directs wedding guests to one ballroom and conference delegates to another. What he turns away never reaches the lifts. Where the analogy breaks: a doorman can call a guest back; a dropped row can't be recalled.
+**The everyday analogy:** a doorman at a hotel. He turns away people who have no business inside. He asks guests to leave wet umbrellas at the door. He sends wedding guests to one hall and conference visitors to another. People he turns away never reach the lifts. The comparison is not perfect. A doorman can call a guest back; a dropped row cannot be brought back.
 
-**A worked example: the `ContainerLogV2` transformation, in numbers** (illustrative, relative to month 1 = 100 for the whole workspace). In month 3 the table contributed about 127 of the 310: 41% of the bill. The steps:
+**A worked example: the `ContainerLogV2` transformation, in numbers** (illustrative, compared with month 1 = 100 for the whole workspace). In month 3, this table added about 127 of the 310. That is 41% of the bill. The steps:
 
 | Step | Effect on `ContainerLogV2` |
 |---|---|
@@ -363,26 +431,36 @@ The KQL inside a transformation is a **subset** of full KQL: row-by-row operatio
 | Probe lines dropped, `LogSource` column removed | A few percent more |
 | Result | A small remainder from pods without the log bridge, on Basic |
 
-> **Boundary check:** a transformation adds processing to ingestion, and filtering a large share of rows can carry its own charge; check the current pricing for "data processed" by transformations. Dropping at the source (log level, SDK filter) is still cheaper than dropping at the door.
+> **Boundary check:** a transformation adds work during ingestion. Filtering a large share of rows can have its own charge; check the current price for "data processed" by transformations. Dropping at the source (log level, SDK filter) is still cheaper than dropping at the door.
 
 **Edge cases and exceptions:**
 
-- **Text filters catch real failures.** `has "timeout"` drops genuine timeout errors too (see the war story). Filter on structured fields such as level, category and source.
-- **Masking isn't encryption.** Hashing an IBAN with a plain hash still allows a lookup by anyone who can hash candidate IBANs. Drop the column unless someone genuinely needs to match on it.
+- **Text filters catch real failures.** `has "timeout"` also drops real timeout errors (see the war story). Filter on set fields such as level, category and source.
+- **Hiding is not encryption (locking with a key).** If you hash an IBAN with a plain hash, anyone who can hash possible IBANs can still find it. Drop the column unless someone really needs to match on it.
 
-> **Mini-challenge:** the payments team asks for a transformation on `AppTraces` that drops every line below `Warning` for `payout-worker`. The `payouts-stuck` alert counts `Information` lines saying `payout state changed to Queued`. What do you say?
+> **Mini-challenge:** the payments team asks for a transformation on `AppTraces` that drops every line below `Warning` for `payout-worker`. The `payouts-stuck` alert counts `Information` lines that say `payout state changed to Queued`. What do you say?
 >
 > <details><summary>Answer</summary>
 >
-> Not as written: the alert would go quiet, exactly like month 4. Either change the alert to use a metric or the payout events table first, or exempt those state-change lines from the filter by a structured property (an event name), not by message text. Then run the alert's query against a sample with the transformation applied before shipping it.
+> Not as written: the alert would go quiet, just like in month 4. First change the alert to use a metric or the payout events table. Or keep those state-change lines by filtering on a structured property (an event name), not on the message text. Then run the alert's query on a sample with the transformation applied, before you release it.
 >
 > </details>
 
 ### Table plans: three shelves in the warehouse
 
-Every table has a **plan**. The plan sets the ingestion price, how you can query the table, what it costs to query, and what features work on it. The plans today are **Analytics** (the default, available for all tables), **Basic**, and **Auxiliary / Lake** (labelled "Auxiliary / Lake" in the portal, with the REST value `Auxiliary`). All DCR-based custom tables support all three plans; built-in tables vary, so check the docs for each.
+Every table has a **plan**. The plan sets the price to ingest, how you can query the table, what a query costs, and which features work. Today there are three plans:
 
-Think of a warehouse. **Analytics** is the shop floor: everything on display, staff on hand, fully searchable, and the most expensive rent. **Basic** is the back room: cheaper rent, you can still go and look, but every visit costs you a fee. **Auxiliary / Lake** is the off-site store: very cheap per box, slower to search, and nothing there can set off the shop's alarms.
+- **Analytics** (the default, available for all tables);
+- **Basic**;
+- **Auxiliary / Lake** (shown as "Auxiliary / Lake" in the portal, with the REST value `Auxiliary`).
+
+All DCR-based custom tables support all three plans. Built-in tables differ, so check the docs for each one.
+
+Think of a warehouse.
+
+- **Analytics** is the shop floor: everything is on display, staff are there, you can search everything, and the rent is highest.
+- **Basic** is the back room: the rent is cheaper and you can still look, but each visit costs a fee.
+- **Auxiliary / Lake** is a store far away: each box is very cheap, searching is slower, and nothing there can set off the shop's alarms.
 
 | | Analytics | Basic | Auxiliary / Lake |
 |---|---|---|---|
@@ -395,7 +473,7 @@ Think of a warehouse. **Analytics** is the shop floor: everything on display, st
 | Commitment tier discount | Yes | Check the current docs | Check the current docs |
 | Typical PulsePay tables | `AppRequests`, `AppExceptions`, `PayoutBankEvents_CL`, `AzureDiagnostics` for SQL | `ContainerLogV2`, `AppDependencies` from non-critical services | `PayoutAudit_CL` |
 
-The billing model for the cheaper plans is the key idea: **you pay less to ingest, and more to look**. That's a great deal for data you rarely read, and a terrible one for data a dashboard queries every minute. A Grafana panel that refreshes every 30 seconds over a Basic table can cost more in query charges than the ingestion saving.
+The key idea of the cheaper plans: **you pay less to ingest, and more to look**. This is a great deal for data you rarely read. It is a terrible deal for data that a dashboard queries every minute. A Grafana panel that refreshes every 30 seconds on a Basic table can cost more in query charges than you save on ingestion.
 
 ```mermaid
 quadrantChart
@@ -415,9 +493,9 @@ quadrantChart
   AzureDiagnostics Service Bus: [0.35, 0.2]
 ```
 
-*High volume and constantly read is the expensive quadrant. The answer there isn't a cheaper plan; it's less data, through transformations and sampling.*
+*The expensive case is large and often read. The answer there is not a cheaper plan. It is less data, through transformations and sampling.*
 
-**In plain English:** each table sits on a plan. Cheaper plans charge less to store data and charge you each time you read it, and they give up features, including (on Auxiliary) alerts.
+**In plain English:** each table sits on a plan. Cheaper plans charge less to store data and charge you each time you read it. They also give up features, including (on Auxiliary) alerts.
 
 **A worked example: three tables, three plans.**
 
@@ -427,16 +505,16 @@ quadrantChart
 | `ContainerLogV2` after clean-up | Engineers, a few times a week | Basic | Large, read rarely, never alerted on |
 | `PayoutAudit_CL` | An auditor, a few times a year | Auxiliary | Huge, almost never read, no alerts by design |
 
-> **Boundary check:** the plan changes what reading costs and what features work, not the data's value. A table that's cheap to keep but needed in an incident at 03:00 must be on a plan whose query speed and features you've tested at 03:00 volumes. "Reduced KQL" on Basic and Auxiliary means some queries you rely on may not run there.
+> **Boundary check:** the plan changes the price of reading and which features work, not the value of the data. A table may be cheap to keep but needed during an incident at 03:00. Then it must be on a plan whose query speed and features you have tested with 03:00 amounts of data. "Reduced KQL" on Basic and Auxiliary means some queries you depend on may not run there.
 
 **Edge cases and exceptions:**
 
-- **Mixed readers.** A table with one alert and terabytes of noise doesn't need a compromise plan. Split the stream, as PulsePay did, and put each part on its own plan.
-- **Queries that cross plans.** Basic and Auxiliary tables support only a subset of KQL, and some cross-table operations may be restricted. Check the docs before building an investigation query that joins them to Analytics tables.
+- **Mixed readers.** A table with one alert and terabytes of noise does not need a middle plan. Split the stream, as PulsePay did, and put each part on its own plan.
+- **Queries across plans.** Basic and Auxiliary tables support only part of KQL, and some operations across tables may be limited. Check the docs before you build an investigation query that joins them to Analytics tables.
 
 ### The once-a-week switch
 
-A table's plan can be changed **once per week**. That constraint turns a plan change from a toggle into a decision, as Ninad found out.
+You can change a table's plan **once per week**. This limit turns a plan change from a simple switch into a decision, as Ninad found out.
 
 ```mermaid
 stateDiagram-v2
@@ -452,28 +530,35 @@ stateDiagram-v2
   end note
 ```
 
-*Shown as a simplified model of the weekly limit. Check the current docs for the exact rules on which tables can move between which plans.*
+*This is a simple picture of the weekly limit. Check the current docs for the exact rules on which tables can move between which plans.*
 
-Practical consequences:
+What this means in practice:
 
 - **Plan changes are change requests**, not experiments. Check what reads the table first.
-- **Never switch a table on a Friday** that feeds anything you'd need over a weekend.
-- If you need part of a table to stay alertable, **split the stream in the DCR** rather than toggling plans.
+- **Never change a table on a Friday** if it feeds anything you might need over the weekend.
+- If part of a table must still allow alerts, **split the stream in the DCR** instead of changing plans.
 
-**In plain English:** once you've changed a table's plan, the next change has to wait a week. A mistake therefore lasts at least seven days.
+**In plain English:** after you change a table's plan, the next change must wait a week. So a mistake lasts at least seven days.
 
-**The everyday analogy:** a fixed-rate mortgage switch. You can move to the cheaper deal, but you can't move back the next morning when you notice the small print. Where the analogy breaks: a mortgage costs you money for the lock-in; here, the lock-in can cost you your alerts.
+**The everyday analogy:** moving to a fixed home loan deal. You can move to the cheaper deal, but you cannot move back the next morning when you notice the small print. The comparison is not perfect. A home loan lock-in costs money; here it can cost you your alerts.
 
-**A worked example: the month-4 week.** Friday 17:30: switch to Auxiliary. Tuesday 01:10: the bank rejects the batch; the alert reading the table stays silent. Tuesday morning: the switch back is refused. Earliest switch back: Friday 17:30. The DCR split bridged the gap by Tuesday lunchtime, without touching the table's plan at all.
+**A worked example: the month-4 week.**
 
-> **Boundary check:** the weekly limit applies per table, not per workspace, and Bicep can't bypass it. A pipeline that redeploys a plan flip fails on the second attempt, which is a feature: it forces the decision back to a person.
+- Friday 17:30: the table moves to Auxiliary.
+- Tuesday 01:10: the bank rejects the batch. The alert that reads the table stays silent.
+- Tuesday morning: moving back is refused.
+- Earliest time to move back: Friday 17:30.
+
+The DCR split fixed the gap by Tuesday lunchtime, without touching the table's plan at all.
+
+> **Boundary check:** the weekly limit is per table, not per workspace, and Bicep cannot get around it. A pipeline that releases a plan change again fails the second time. That is useful: it forces a person to decide.
 
 ### Retention: interactive and long-term
 
-Retention has two layers:
+Retention has two levels:
 
-- **Interactive retention** is the period during which you can query the data normally, with the table's plan rules. Analytics tables include a default interactive period at no extra charge (check the current docs for the default, which differs for some tables, such as Application Insights ones); you can extend it per table at a cost. Basic tables have 30 days.
-- **Long-term retention** (previously called "archive") keeps data at a lower cost after the interactive period ends, up to a total retention period set per table. You can't query it directly. You get it back with a **search job** (which copies matching rows into a new table) or a **restore** (which makes a time range interactive again). Both take time and are charged. Check the current docs for the limits.
+- **Interactive retention** is the time when you can query the data normally, under the table plan's rules. Analytics tables include a default interactive period at no extra cost (check the current docs for the default; it differs for some tables, such as the Application Insights ones). You can make it longer per table, at a cost. Basic tables have 30 days.
+- **Long-term retention** (once called "archive") keeps data at a lower cost after the interactive period ends. It can keep it up to a total period set for each table. You cannot query it directly. You get it back in one of two ways. A **search job** copies matching rows into a new table. A **restore** makes a time range interactive again. Both take time and cost money. Check the current docs for the limits.
 
 ```mermaid
 gantt
@@ -492,34 +577,40 @@ gantt
   Interactive, Analytics          :d1, 2026-01-01, 30d
 ```
 
-*Retention follows purpose. Debug logs die young; audit records live long and cheaply; alert inputs need only enough history to cover the alert windows and an investigation. (Illustrative periods.)*
+*How long you keep data depends on its purpose. Debug logs are removed early. Audit records live long and cheaply. Alert data only needs enough history for the alert windows and an investigation. (Illustrative periods.)*
 
-Rules PulsePay uses:
+PulsePay's rules:
 
 - Keep interactive retention as long as **investigations** need (30 to 90 days), not as long as **auditors** need. Audit needs go to long-term retention.
-- Don't keep debug logs in long-term retention. If you didn't look at them in 30 days, you won't look at them in a year.
-- Remember that long-term data is billed for the whole period. A seven-year total retention set by default "just in case" is a seven-year bill.
+- Do not keep debug logs in long-term retention. If you did not look at them in 30 days, you will not look at them in a year.
+- Remember that you pay for long-term data for the whole period. A seven-year total retention set by default "just in case" is a seven-year bill.
 
-**In plain English:** data is first kept where you can query it freely, then (optionally) kept cheaply where you can only get it back by asking for it.
+**In plain English:** first, data is kept where you can query it freely. Then (if you choose) it is kept cheaply, where you only get it back by asking.
 
-**The everyday analogy:** your desk drawer and the company's off-site archive. The drawer is quick and limited; the archive holds years of boxes, but retrieving one takes a request form and a day's wait.
+**The everyday analogy:** your desk drawer and the company's store in another building. The drawer is fast and small. The store holds years of boxes, but getting one needs a request form and a day's wait.
 
-**A worked example: an auditor's request.** In month 11 an auditor asks for every `AppRequests` row for one merchant's payouts from 200 days earlier. With 90 days interactive and a year in total, those rows are in long-term retention. Sayali runs a search job scoped to that merchant and a two-day window; the matching rows land in a new results table on Analytics, and the auditor has them the same day. Without long-term retention, the answer would have been "deleted".
+**A worked example: a request from an auditor.** In month 11, an auditor asks for every `AppRequests` row for one merchant's payouts from 200 days earlier.
 
-> **Boundary check:** long-term retention keeps rows, not context. It can't bring back a table you dropped columns from, or rows a transformation filtered out. Retention only stretches what you chose to store.
+- With 90 days interactive and one year in total, those rows are in long-term retention.
+- Sayali runs a search job for that merchant and a two-day window.
+- The matching rows go into a new results table on Analytics, and the auditor has them the same day.
+
+Without long-term retention, the answer would be "deleted".
+
+> **Boundary check:** long-term retention keeps rows, not the full picture. It cannot bring back a column you dropped, or rows that a transformation filtered out. Retention only keeps longer what you chose to store.
 
 **Edge cases and exceptions:**
 
-- **Shortening retention deletes data.** Rows older than the new period are removed, possibly after a grace period (check the current docs). Treat a reduction as a deletion and review it as one.
-- **Restores have limits** on size and duration and are billed while active (check the current docs). Delete a restore when the investigation ends.
+- **Making retention shorter deletes data.** Rows older than the new period are removed, maybe after a waiting period (check the current docs). Treat a shorter period as a deletion and review it as one.
+- **Restores have limits** on size and time, and you pay while they are active (check the current docs). Delete a restore when the investigation ends.
 
 ### Sampling: in the SDK or in the Collector
 
-Traces are the biggest variable in the Application Insights bill, and **sampling** is the main control. [Chapter 2](#sre-otel) covers how head and tail sampling work. Here is the cost and accuracy view:
+Traces are the part of the Application Insights bill that changes the most, and **sampling** is the main way to control it. [Chapter 2](#sre-otel) explains how head and tail sampling work. Here is the view for cost and accuracy:
 
-- **Head sampling in the SDK** (fixed percentage, or rate-limited to a number of traces per second, depending on the distro version; check the current docs). The decision is made when the trace starts, so whole traces are kept or dropped together. It's cheap and simple, but it can't know in advance which traces will turn out to be errors or slow.
-- **Tail sampling in the OpenTelemetry Collector.** The Collector buffers spans until a trace is complete, then decides: keep all errors, keep all slow traces, keep 5% of the rest. It keeps the interesting traces and drops the boring ones, at the price of Collector memory and a load-balancing tier so all spans of a trace reach the same Collector instance.
-- **Ingestion sampling** on the Application Insights resource is an older, last-resort option that applies when the SDK doesn't sample. Check the current docs for whether it applies to your ingestion path.
+- **Head sampling in the SDK.** This is a fixed percentage, or a limit on traces per second, depending on the distro version (check the current docs). The choice is made when the trace starts, so a whole trace is kept or dropped together. It is cheap and simple. But it cannot know ahead which traces will turn out to have errors or be slow.
+- **Tail sampling in the OpenTelemetry Collector.** The Collector holds spans until a trace is complete, and then decides: keep all errors, keep all slow traces, keep 5% of the rest. It keeps the interesting traces and drops the boring ones. The price is Collector memory, plus a load-balancing level so that all spans of a trace reach the same Collector.
+- **Ingestion sampling** on the Application Insights resource is an older, last choice, used when the SDK does not sample. Check the current docs to see if it applies to your data path.
 
 ```mermaid
 flowchart LR
@@ -538,54 +629,72 @@ flowchart LR
 
 *PulsePay's choice: tail sampling for checkout and payments, where every error trace matters, and simple head sampling for internal services.*
 
-Sampling has a side effect on every KQL query that counts things. Application Insights records a sampling weight on each kept item in the **`ItemCount`** column, so `sum(ItemCount)` estimates the real count while `count()` gives the sampled one. That works when the sampler reports its rate in a way Azure Monitor understands. For Collector-side tail sampling, check the current docs on how the sample rate is carried; if it isn't, request counts from `AppRequests` will under-report, which is one more reason [Chapter 5](#sre-burn-rate) computes SLIs from unsampled **metrics**.
+Sampling affects every KQL query that counts things. Application Insights stores a sampling weight on each kept item in the **`ItemCount`** column. So `sum(ItemCount)` estimates the real count, while `count()` gives the sampled count.
 
-**In plain English:** sampling keeps some traces and drops the rest, and gives each kept trace a weight so totals can still be estimated.
+This works when the sampler reports its rate in a way Azure Monitor understands. For tail sampling in the Collector, check the current docs on how the sample rate is sent. If it is not sent, request counts from `AppRequests` will be too low. That is one more reason why [Chapter 5](#sre-burn-rate) calculates SLIs from unsampled **metrics**.
 
-**The everyday analogy:** an exit poll. Interview one voter in ten, multiply by ten, and you get a good estimate for the big parties. Small parties, a few votes each, may not appear in the sample at all. Where the analogy breaks: tail sampling is a pollster who waits until each voter has left and then interviews every one who voted for a small party.
+**In plain English:** sampling keeps some traces and drops the rest. It gives each kept trace a weight, so you can still estimate totals.
 
-**A worked example: `ItemCount` at 10% head sampling.** `notification-worker` handles 1,000 requests a minute, 3 of which fail (0.3%).
+**The everyday analogy:** an exit poll after an election. You ask one voter in ten and multiply by ten. You get a good estimate for the big parties. Small parties with few votes may not appear in the sample at all. The comparison is not perfect. Tail sampling is like a poll taker who waits until each voter leaves, and then asks every person who voted for a small party.
+
+**A worked example: `ItemCount` with 10% head sampling.** `notification-worker` handles 1,000 requests a minute, and 3 of them fail (0.3%).
 
 | | `count()` | `sum(ItemCount)` |
 |---|---|---|
 | All requests | about 100 | about 1,000 |
 | Failed requests | usually 0, sometimes 1 | usually 0, sometimes 10 |
 
-The total is fine. The error estimate jumps between 0% and 1% from minute to minute. That's why internal services can use head sampling for diagnosis, while checkout keeps every error with tail sampling and computes its SLI from metrics.
+The total is fine. But the error estimate jumps between 0% and 1% from minute to minute. So internal services can use head sampling for finding problems. Checkout keeps every error with tail sampling and calculates its SLI from metrics.
 
-> **Boundary check:** sampling reduces trace volume, not log volume. `AppTraces` from the log bridge is sampled only where log records are tied to sampled spans and your distro drops them accordingly (check the current behaviour); a debug log flood isn't solved by a sampling rate.
+> **Boundary check:** sampling cuts trace volume, not log volume. `AppTraces` from the log bridge is sampled only where log records are tied to sampled spans and your distro drops them (check the current behaviour). A sampling rate does not fix a flood of debug logs.
 
 **Edge cases and exceptions:**
 
-- **Mixed weights.** With tail sampling, kept errors carry weight 1 and kept successes weight 100 (at 1%). `sum(ItemCount)` still estimates totals correctly, but only if the weight reaches the table.
-- **Sampled-away evidence.** A merchant's one failed request may not be in the traces at all. Logs and metrics, not traces, answer "did this specific thing happen?".
+- **Mixed weights.** With tail sampling, kept errors have weight 1 and kept successes have weight 100 (at 1%). `sum(ItemCount)` still estimates totals correctly, but only if the weight reaches the table.
+- **Missing evidence.** A merchant's one failed request may not be in the traces at all. Logs and metrics, not traces, answer "did this exact thing happen?".
 
 ### Commitment tiers
 
-Analytics ingestion is billed either **pay-as-you-go** (per GB) or through **commitment tiers**: you commit to a fixed daily ingestion volume, get a discount compared with pay-as-you-go, and pay for the commitment every day whether you use it or not. Volume above the tier is billed at the tier's effective rate. Tiers can usually be raised at any time and lowered only after a minimum commitment period. Check the current pricing page for tier sizes, discounts and the commitment period, which this chapter deliberately doesn't quote. The FinOps mechanics of committing are the same as for reservations; see [Commitment-based discounts](#ea-finops/h-commitment-based-discounts-reservations-and-savings-plans).
+Analytics ingestion is billed in one of two ways:
 
-The SRE's rule: **clean up first, commit second.** Aparna had a quote for a commitment tier sized to month 3's inflated volume. Had she bought it, PulsePay would have locked in paying for the debug logs it was about to delete. After the clean-up, daily volume settled at about 40% of the month-3 peak, and the tier was sized to that new baseline, with a margin.
+- **pay-as-you-go** (per GB);
+- **commitment tiers**: you promise a fixed amount per day and get a discount. You pay for that amount every day, even if you do not use it.
 
-**In plain English:** a commitment tier is a discount for promising to ingest at least a set amount every day. Promise too much and you pay for air.
+Volume above the tier is billed at the tier's effective rate. You can usually raise a tier at any time, but lower it only after a minimum commitment period. Check the current pricing page for tier sizes, discounts and the commitment period; this chapter does not quote them on purpose. Committing works like reservations; see [Commitment-based discounts](#ea-finops/h-commitment-based-discounts-reservations-and-savings-plans).
 
-**The everyday analogy:** a mobile data bundle. A big monthly bundle is cheaper per gigabyte, until the month you use a fraction of it and still pay for all of it.
+The SRE's rule: **clean up first, commit second.** Aparna had a price offer for a commitment tier sized for month 3's inflated volume. If she had bought it, PulsePay would have promised to pay for debug logs it was about to delete. After the clean-up, daily volume settled at about 40% of the month-3 peak. The tier was then sized for that new level, with some extra.
 
-**A worked example: the tier Aparna didn't buy** (relative units, month 1 = 100 a day, an illustrative 20% discount). A tier sized to month 3's 310 a day would bill about 248 a day. After the clean-up, ingestion fell to 124, which pay-as-you-go would bill at 124. The commitment would have cost twice as much as having no commitment at all, every day, until it could be lowered.
+**In plain English:** a commitment tier is a discount for promising to ingest at least a set amount every day. If you promise too much, you pay for nothing.
 
-> **Boundary check:** a tier discounts Analytics ingestion; it doesn't make Basic or Auxiliary cheaper, and it doesn't reduce query charges. Size it on the Analytics volume after the clean-up, not on the total.
+**The everyday analogy:** a mobile data package. A big monthly package is cheaper per gigabyte, until a month when you use only a small part of it. You still pay for all of it.
+
+**A worked example: the tier Aparna did not buy** (relative units, month 1 = 100 a day, an illustrative 20% discount).
+
+- A tier sized for month 3's 310 a day would bill about 248 a day.
+- After the clean-up, ingestion fell to 124. Pay-as-you-go would bill that at 124.
+
+So the commitment would have cost twice as much as no commitment, every day, until it could be lowered.
+
+> **Boundary check:** a tier gives a discount on Analytics ingestion. It does not make Basic or Auxiliary cheaper, and it does not reduce query charges. Size it on the Analytics volume after the clean-up, not on the total.
 
 ### Managed Grafana tiers
 
 Azure Managed Grafana is the dashboard layer over both stores. Two facts matter for planning:
 
-- **Standard** is the recommended tier, with instance sizes **X1** and **X2**. **Grafana 12** can be selected for new instances, and existing ones can be upgraded.
-- **Essential** is **deprecated**: no new Essential workspaces can be created, and it's fully deprecated by **31 March 2027**. If you have one, plan the move to Standard now; check the current docs for the migration path and the feature differences.
+- **Standard** is the recommended tier, with instance sizes **X1** and **X2**. You can choose **Grafana 12** for new instances, and upgrade existing ones.
+- **Essential** is **deprecated** (being removed). No new Essential workspaces can be created, and it is fully deprecated by **31 March 2027**. If you have one, plan the move to Standard now. Check the current docs for how to move and what differs.
 
-`amg-pulsepay` runs on Standard X1 with Grafana 12. Its own cost is modest next to the data stores, but **its queries aren't free**: every panel refresh is a query against Log Analytics or the Azure Monitor workspace. A dashboard of 30 panels refreshing every 10 seconds, left open on an office TV, is a steady stream of queries, and against Basic or Auxiliary tables each one is billed.
+`amg-pulsepay` runs on Standard X1 with Grafana 12. Its own cost is small next to the data stores. But **its queries are not free**. Every panel refresh is a query on Log Analytics or the Azure Monitor workspace. A dashboard of 30 panels that refreshes every 10 seconds, left open on an office screen, sends a constant stream of queries. On Basic or Auxiliary tables, each one is billed.
 
-**A worked example: the office TV in numbers.** 30 panels every 10 seconds is 3 queries a second: 259,200 queries a day, from one screen nobody is watching at 03:00. At a 5-minute refresh it's 8,640, a thirtieth of the load, and the wall display tells the same story.
+**A worked example: the office screen in numbers.**
 
-> **Boundary check:** Grafana's own price is the small part. Its queries land on the stores, so a dashboard's cost depends on which tables and plans its panels read and how often. Review dashboards by refresh rate and data source, not by count.
+- 30 panels every 10 seconds is 3 queries a second.
+- That is 259,200 queries a day, from one screen that nobody watches at 03:00.
+- With a 5-minute refresh it is 8,640, a thirtieth of the load.
+
+The wall screen still tells the same story.
+
+> **Boundary check:** Grafana's own price is the small part. Its queries hit the stores. So a dashboard's cost depends on which tables and plans its panels read, and how often. Review dashboards by refresh rate and data source, not by how many there are.
 
 ### Where the money actually goes
 
@@ -616,13 +725,19 @@ erDiagram
   }
 ```
 
-*The bill is driven by four things: what reaches each table, which plan it's on, how long it stays, and, for the cheaper plans and for Prometheus, how often it's read.*
+*Four things drive the bill: what reaches each table, which plan it is on, how long it stays, and (for the cheaper plans and Prometheus) how often it is read.*
 
-> **Mini-challenge:** a team proposes moving `AppDependencies` to Basic to save money. It's large, it feeds the application map, and one Grafana panel queries it every minute. What do you check, and what might you do instead?
+> **Mini-challenge:** a team wants to move `AppDependencies` to Basic to save money. It is large, it feeds the application map, and one Grafana panel queries it every minute. What do you check, and what might you do instead?
 >
 > <details><summary>Answer</summary>
 >
-> Check every reader: the application map and transaction views need it, one dashboard polls it every minute (a query charge on every refresh on Basic), and any alert rule that reads it. Then look at volume instead of plan: tail sampling on critical paths, sampling Redis spans at 1% (as the table register does), and 30 days of interactive retention. That cuts the bill without making every read more expensive.
+> Check every reader:
+>
+> - the application map and transaction views need it;
+> - one dashboard asks it every minute (on Basic, each refresh costs a query charge);
+> - any alert rule that reads it.
+>
+> Then look at volume instead of plan: tail sampling on critical paths, sampling Redis spans at 1% (as the table register does), and 30 days of interactive retention. That cuts the bill without making every read more expensive.
 >
 > </details>
 
@@ -630,41 +745,49 @@ erDiagram
 
 ### When to use it
 
-- **One production Log Analytics workspace** for application and platform telemetry, unless residency, a separate SOC or a very different retention profile forces a split.
-- **The Azure Monitor workspace** for Prometheus metrics from AKS and anything that speaks remote-write, with PromQL alerting and Grafana on top.
-- **DCR transformations** on every high-volume stream, from day one: drop noise, trim columns, mask personal data.
-- **Basic** for high-volume debugging data you query a few times a week and never alert on. **Auxiliary / Lake** for very high-volume audit and compliance data that nobody alerts on.
-- **Tail sampling in the Collector** for the critical paths where every error trace matters; head sampling everywhere else.
-- **Commitment tiers** once volume is clean and stable, sized to the new baseline.
+- **One production Log Analytics workspace** for application and platform data, unless residency, a separate SOC or a very different retention need forces a split.
+- **The Azure Monitor workspace** for Prometheus metrics from AKS and anything that uses remote-write, with PromQL alerts and Grafana on top.
+- **DCR transformations** on every high-volume stream, from the first day: drop noise, remove extra columns, hide personal data.
+- **Basic** for large debugging data that you query a few times a week and never alert on. **Auxiliary / Lake** for very large audit and compliance data that nobody alerts on.
+- **Tail sampling in the Collector** for critical paths where every error trace matters. Head sampling everywhere else.
+- **Commitment tiers** once the volume is clean and steady, sized for the new level.
 
 ### When NOT to use it
 
-- **Don't move a table to Auxiliary, or any cheaper plan, without checking what reads it.** Alerts on Auxiliary tables stop. Dashboards on Basic and Auxiliary tables cost money on every refresh.
-- **Don't use a daily cap as a cost strategy in production.** When a cap is reached, collection stops until the next day, which means you go blind, usually during the incident that caused the spike. Use it only on non-production workspaces, and alert well before it's reached.
-- **Don't keep 100% of traces "to be safe".** It inflates `AppDependencies` and `AppRequests` and adds nothing for the 99% of healthy requests. Keep all errors and slow traces, sample the rest.
-- **Don't create a workspace per team or per microservice.** Forty workspaces turn every cross-service investigation into a cross-workspace query, multiply the configuration you must keep consistent, and make commitment tiers harder to use.
-- **Don't push high-cardinality labels into Prometheus.** Merchant, user, order or session IDs belong in traces and logs, not in metric labels.
-- **Don't build vanity dashboards on expensive data.** A wall of panels nobody reads, refreshing every ten seconds, is a cost with no benefit.
-- **Don't buy a commitment tier before the clean-up.** You'll lock in paying for waste.
+- **Do not move a table to Auxiliary, or any cheaper plan, without checking what reads it.** Alerts on Auxiliary tables stop. Dashboards on Basic and Auxiliary tables cost money at every refresh.
+- **Do not use a daily cap to save money in production.** When the cap is reached, collection stops until the next day. You become blind, usually during the incident that caused the jump. Use it only on non-production workspaces, and alert well before it is reached.
+- **Do not keep 100% of traces "to be safe".** It makes `AppDependencies` and `AppRequests` much bigger and adds nothing for the 99% of healthy requests. Keep all errors and slow traces, and sample the rest.
+- **Do not create a workspace for each team or each microservice.** Forty workspaces turn every cross-service investigation into a cross-workspace query. You have many more settings to keep the same, and commitment tiers are harder to use.
+- **Do not put labels with many values into Prometheus.** Merchant, user, order or session IDs belong in traces and logs, not in metric labels.
+- **Do not build show-off dashboards on expensive data.** A wall of panels that nobody reads, refreshing every ten seconds, is cost with no benefit.
+- **Do not buy a commitment tier before the clean-up.** You would promise to pay for waste.
 
 ### Hard boundaries and costs
 
-- **Moving a table to Auxiliary / Lake stops its alerts.** This is the hard boundary of the chapter.
-- **One plan switch per table per week.** A wrong switch can't be undone for seven days.
-- **Basic tables: 30 days of interactive retention, billed per query.** KQL support is reduced on Basic and Auxiliary tables; check the current docs for which operators work.
-- **Not every built-in table supports every plan.** All DCR-based custom tables support all plans; check the docs for built-in tables.
-- **DCR transformations use a subset of KQL** and run per record. Dropped data can't be recovered. Multi-stage transformations are in preview.
-- **Long-term retention isn't directly queryable.** Search jobs and restores take time and cost money; check the current docs for limits.
-- **Prometheus data is billed on samples ingested and queried**, with 18-month retention. Cardinality, not bytes, is the cost driver.
-- **Sampling changes counts.** Use `sum(ItemCount)` in KQL, and compute SLIs from metrics when sampling happens in the Collector.
-- **Query charges come from everywhere.** Grafana panels, workbooks, alert rules and ad hoc queries against Basic or Auxiliary tables all count.
+- **Moving a table to Auxiliary / Lake stops its alerts.** This is the most important limit of the chapter.
+- **One plan change per table per week.** A wrong change cannot be undone for seven days.
+- **Basic tables: 30 days of interactive retention, billed per query.** KQL support is reduced on Basic and Auxiliary tables. Check the current docs for which operators work.
+- **Not every built-in table supports every plan.** All DCR-based custom tables support all plans. Check the docs for built-in tables.
+- **DCR transformations use only part of KQL** and run on one record at a time. Dropped data cannot be recovered. Multi-stage transformations are in preview.
+- **You cannot query long-term retention directly.** Search jobs and restores take time and cost money. Check the current docs for limits.
+- **Prometheus data is billed on samples taken in and queried**, with 18-month retention. Cardinality, not bytes, drives the cost.
+- **Sampling changes counts.** Use `sum(ItemCount)` in KQL, and calculate SLIs from metrics when the Collector does the sampling.
+- **Query charges come from everywhere.** Grafana panels, workbooks, alert rules and one-off queries on Basic or Auxiliary tables all count.
 - **Grafana Essential is deprecated** and fully retired by 31 March 2027.
 
-> **Mini-challenge:** after the month-4 bill, someone on the finance side proposes a daily cap on `law-pulsepay-prod` "so this can never happen again". What do you say?
+> **Mini-challenge:** after the month-4 bill, someone in finance wants a daily cap on `law-pulsepay-prod` "so this can never happen again". What do you say?
 >
 > <details><summary>Answer</summary>
 >
-> No for production. A cap stops collection when it's reached, and the most likely day to reach it is the day something is failing loudly, which is the day you most need logs (the first war story below). Offer the guardrails instead: transformations at the source, a daily ingestion anomaly ticket, and a budget with forecast alerts. Keep the cap on `law-pulsepay-nonprod`, with an alert at 80%.
+> No, not for production. A cap stops collection when it is reached. The day you most likely reach it is the day something is failing badly. That is the day you most need logs (the first war story below).
+>
+> Offer these guardrails instead:
+>
+> - transformations at the source;
+> - a ticket when daily ingestion is unusual;
+> - a budget with alerts on the forecast.
+>
+> Keep the cap on `law-pulsepay-nonprod`, with an alert at 80%.
 >
 > </details>
 
@@ -672,7 +795,7 @@ erDiagram
 
 ### The table register
 
-The first fix from the review: every table in `law-pulsepay-prod` gets one row. No row, no table. The register lives in the observability repository next to the DCR and Bicep files, and the "Read by" column is checked by a pipeline (see the guardrails below).
+The first fix from the review: every table in `law-pulsepay-prod` gets one row. No row, no table. The register (list) is kept in the observability repository next to the DCR and Bicep files. A pipeline checks the "Read by" column (see the guardrails below).
 
 | Table | Owner | Purpose | Read by | Plan | Interactive / total retention | Volume control |
 |---|---|---|---|---|---|---|
@@ -685,13 +808,13 @@ The first fix from the review: every table in `law-pulsepay-prod` gets one row. 
 | `PayoutBankEvents_CL` | team-payments | Bank acknowledgement alert | 1 page alert | Analytics | 30 d / 1 y | DCR split from the audit stream |
 | `PayoutAudit_CL` | team-payments | Regulatory audit trail | none | Auxiliary | per plan / 7 y | DCR removes personal data |
 
-**In plain English:** one row per table, saying who owns it, why it exists, what reads it and how it's kept cheap. It's the document Ninad didn't have on that Friday.
+**In plain English:** one row per table. It says who owns it, why it exists, what reads it and how it is kept cheap. Ninad did not have this document on that Friday.
 
-> **Boundary check:** the register is only as honest as its "Read by" column. Alert rules can be found automatically through Resource Graph; workbooks, Grafana panels and someone's saved query on a laptop can't, so the pipeline check catches alerts and the owners must still declare the rest.
+> **Boundary check:** the register is only as honest as its "Read by" column. Alert rules can be found automatically through Resource Graph. Workbooks, Grafana panels and a saved query on someone's laptop cannot. So the pipeline check finds alerts, and owners must still list the rest.
 
 ### The cost formulas
 
-All values illustrative; plug in prices from the current pricing page.
+All values are illustrative. Put in prices from the current pricing page.
 
 > **Monthly Analytics cost** ≈ daily GB × 30 × ingestion price (pay-as-you-go or the commitment tier's effective rate) + extra interactive retention + long-term retention
 >
@@ -699,26 +822,33 @@ All values illustrative; plug in prices from the current pricing page.
 >
 > **Break-even for a cheaper plan**: a table is cheaper on Basic only while (GB scanned by queries per month × query price) is less than (monthly GB ingested × the difference in ingestion price)
 
-A worked example with relative prices. Say Analytics ingestion costs 1 unit per GB, Basic ingestion 0.2 units per GB, and a Basic query costs *q* units per GB scanned. `ContainerLogV2` after clean-up ingests 300 GB a month, so Basic saves 300 × 0.8 = **240 units** a month in ingestion.
+A worked example with relative prices. Say Analytics ingestion costs 1 unit per GB and Basic ingestion 0.2 units per GB. A Basic query costs *q* units per GB scanned. After the clean-up, `ContainerLogV2` ingests 300 GB a month. So in ingestion Basic saves each month:
 
-- Engineers scan the last day (about 10 GB) twenty times a month: 200 GB scanned. Basic wins unless *q* is above 1.2 units per GB, which it won't be.
-- A Grafana panel scans the last hour (about 0.4 GB) every 30 seconds: 2,880 refreshes a day, about 34,500 GB scanned a month. Basic now wins only if *q* is below 0.007 units per GB, which it almost certainly isn't.
+- 300 × 0.8 = **240 units**.
 
-**The plan decision depends on how the table is read, not just how big it is.**
+- Engineers scan the last day (about 10 GB) twenty times a month: 200 GB scanned. Basic is cheaper unless *q* is above 1.2 units per GB, which it will not be.
+- A Grafana panel scans the last hour (about 0.4 GB) every 30 seconds. That is 2,880 refreshes a day, about 34,500 GB scanned a month. Now Basic is cheaper only if *q* is below 0.007 units per GB, which it almost certainly is not.
 
-> **Boundary check:** these formulas are for comparing options, not forecasting the invoice. They ignore data-processing charges for heavy transformations, commitment-tier effects and the cost of the time engineers lose to slower or restricted queries on cheaper plans.
+**The plan decision depends on how the table is read, not only on how big it is.**
 
-> **Mini-challenge:** a non-critical service's dependency table ingests 150 GB a month. Using the same relative prices (Analytics 1, Basic 0.2 per GB) and a Basic query price of 0.5 units per GB scanned, is Basic cheaper if engineers scan about 100 GB a month? And if a dashboard also scans 0.2 GB every 5 minutes?
+> **Boundary check:** use these formulas to compare choices, not to predict the bill. They ignore data-processing charges for heavy transformations, the effects of commitment tiers, and the time engineers lose with slower or limited queries on cheaper plans.
+
+> **Mini-challenge:** the dependency table of a service that is not critical ingests 150 GB a month. Use the same relative prices (Analytics 1, Basic 0.2 per GB) and a Basic query price of 0.5 units per GB scanned. Is Basic cheaper if engineers scan about 100 GB a month? And if a dashboard also scans 0.2 GB every 5 minutes?
 >
 > <details><summary>Answer</summary>
 >
-> The ingestion saving is 150 × 0.8 = **120 units**. Engineers alone: 100 × 0.5 = 50 units of query charges, so Basic saves about 70. With the dashboard: 288 refreshes a day × 0.2 GB × 30 days is about 1,730 GB a month, or about 865 units of query charges, on top of the 50. Basic now costs far more than it saves. Keep the table on Analytics, or point the dashboard at a metric instead.
+> The ingestion saving is 150 × 0.8 = **120 units**.
+>
+> - Engineers only: 100 × 0.5 = 50 units of query charges, so Basic saves about 70.
+> - With the dashboard: 288 refreshes a day × 0.2 GB × 30 days is about 1,730 GB a month, or about 865 units of query charges, plus the 50.
+>
+> Now Basic costs far more than it saves. Keep the table on Analytics, or point the dashboard at a metric.
 >
 > </details>
 
 ### The cost-investigation workflow
 
-When the bill jumps, Aparna and the SRE on duty follow the same six steps. Each step has a query.
+When the bill jumps, Aparna and the on-duty SRE follow the same six steps. Each step has a query.
 
 ```mermaid
 flowchart TB
@@ -735,9 +865,9 @@ flowchart TB
   Guard --> Verify["6. Verify next day<br/>with the same query"]
 ```
 
-*Find the table, the time, the sender and the content, decide by readership, then make the fix permanent.*
+*Find the table, the time, the sender and the content. Decide by who reads it. Then make the fix permanent.*
 
-**Step 1. Which tables grew?** The `Usage` table records billable volume per table, in megabytes, in hourly records.
+**Step 1. Which tables grew?** The `Usage` table records billed volume per table, in megabytes, in records for each hour.
 
 ```kusto
 // Billable GB per table, last 30 days vs the 30 days before
@@ -752,7 +882,7 @@ Usage
 | take 15
 ```
 
-**Step 2. When did it start?** A daily trend makes the step change obvious, and `series_decompose_anomalies` flags it automatically.
+**Step 2. When did it start?** A daily trend makes the jump easy to see, and `series_decompose_anomalies` (a function that finds unusual points) marks it automatically.
 
 ```kusto
 // Daily billable MB per table, with anomaly flags (weekly seasonality, linear trend)
@@ -771,9 +901,9 @@ Usage
 | order by TimeGenerated desc
 ```
 
-The arguments follow the documented signature: series, threshold 1.5, seasonality 7 (one week of daily points), trend `'linefit'`. The function returns a flag (+1, −1 or 0), a score and a baseline.
+The values follow the documented order: series, threshold 1.5, seasonality 7 (one week of daily points), trend `'linefit'`. The function returns a flag (+1, −1 or 0), a score and a normal level (baseline).
 
-**Step 3. Who sends it?** Every record carries `_BilledSize` (bytes) and `_IsBillable`. Group by whatever identifies the sender in that table.
+**Step 3. Who sends it?** Every record has `_BilledSize` (bytes) and `_IsBillable`. Group by whatever shows the sender in that table.
 
 ```kusto
 // AppTraces: which service and which severity drive the volume? (last 7 days)
@@ -802,7 +932,7 @@ AzureDiagnostics
 | order by GB desc
 ```
 
-**Step 4. What is in it?** Find the repeated messages. Normalising digits groups lines that differ only by IDs and timestamps.
+**Step 4. What is in it?** Find the repeated messages. If you replace the digits, lines that differ only in IDs and times group together.
 
 ```kusto
 // The 20 most expensive message shapes in AppTraces for one service
@@ -823,7 +953,7 @@ AppRequests
     by IsProbe = Name has_any ("/health", "/ready", "/live")
 ```
 
-**Step 5. Is anyone reading it?** Before changing a plan, find every alert rule that reads the table. Azure Resource Graph lists scheduled query rules and their queries:
+**Step 5. Is anyone reading it?** Before you change a plan, find every alert rule that reads the table. Azure Resource Graph lists scheduled query rules and their queries:
 
 ```kusto
 // Azure Resource Graph: log search alert rules that read a given table
@@ -835,17 +965,17 @@ resources
           severity = properties.severity
 ```
 
-Workbooks and Grafana dashboards need the same check; the table register's "Read by" column is where the answers are kept. The workspace's own query audit (if you enable it) shows ad hoc readers too; check the current docs for the `LAQueryLogs` table.
+Check workbooks and Grafana dashboards too; the answers are kept in the table register's "Read by" column. The workspace's own query audit (if you turn it on) also shows one-off readers. Check the current docs for the `LAQueryLogs` table.
 
-**Step 6. Verify.** Re-run step 1 the next day. A fix that isn't visible in `Usage` didn't happen.
+**Step 6. Check the result.** Run step 1 again the next day. A fix that does not show in `Usage` did not happen.
 
-> **Boundary check:** `Usage` reports billable volume per table per hour; it doesn't tell you who reads a table or what a query cost. Step 5 and the query audit cover readers. For query charges on Basic and Auxiliary tables, use the cost views in Cost Management, and check the current docs for how scanned data is reported.
+> **Boundary check:** `Usage` shows billed volume per table per hour. It does not say who reads a table or what a query cost. Step 5 and the query audit cover readers. For query charges on Basic and Auxiliary tables, use the cost views in Cost Management. Also check the current docs for how scanned data is reported.
 
-> **Try this yourself:** run the step 1 and step 3 queries against your own workspace. Most teams find that two or three tables make up most of the bill, and that one of those is a debug or verbose log nobody remembers enabling.
+> **Try this yourself:** run the step 1 and step 3 queries on your own workspace. Most teams find that two or three tables make most of the bill. Often one of them is a debug or very detailed log that nobody remembers turning on.
 
 ### The guardrail checklist
 
-These are the guardrails PulsePay adds in month 4. Each one prevents a specific failure from the story.
+PulsePay adds these guardrails in month 4. Each one prevents one failure from the story.
 
 | Guardrail | Prevents | How it's enforced |
 |---|---|---|
@@ -862,15 +992,15 @@ These are the guardrails PulsePay adds in month 4. Each one prevents a specific 
 | Grafana refresh limits | Query costs from always-open dashboards | Dashboards default to 1 to 5 minute refresh; no panels over Basic or Auxiliary tables without approval |
 | Commitment tier review each quarter | Paying for an outdated commitment | FinOps review compares tier to the 30-day average |
 
-> **Boundary check:** every guardrail here is a detector or a gate, and each has a blind spot. The pre-change check finds alert rules that name the table directly, but not a rule that reads it through a saved function or a cross-workspace query. Search function bodies too, and keep the Activity log alert as the net behind the gate.
+> **Boundary check:** every guardrail here detects or blocks something, and each has a blind spot. The pre-change check finds alert rules that name the table directly. It misses a rule that reads it through a saved function or a cross-workspace query. Search the function bodies too, and keep the Activity log alert as a safety net behind the check.
 
 ## Azure and code implementation
 
-Everything below lives in PulsePay's `observability` repository and deploys through the same pipeline as the services. Resource property names and API versions are **shape only — check the current docs** before you copy them; Azure Monitor's resource providers change often.
+Everything below is stored in PulsePay's `observability` repository and released by the same pipeline as the services. Resource property names and API versions are **shape only — check the current docs** before you copy them, because Azure Monitor's resource providers change often.
 
 ### 1. Bicep: the workspace, its tables and their plans
 
-Table plans and retention are properties of the **table**, not the workspace. Declaring them in Bicep means a plan change is a pull request, reviewed against the table register, rather than a click.
+Table plans and retention are settings of the **table**, not of the workspace. If you write them in Bicep, a plan change is a pull request, reviewed against the table register, and not a click.
 
 ```bicep
 // workspace.bicep (shape only - check the current docs for API versions)
@@ -954,7 +1084,7 @@ resource deps 'Microsoft.OperationalInsights/workspaces/tables@2023-09-01' = {
 }
 ```
 
-Two cautions. Because a plan can change only once a week, a Bicep deployment that flips a plan back and forth (for example, between two branches) will fail on the second attempt; keep one source of truth. And a plan change in Bicep is still a plan change: the pre-change check in step 5 runs in the pipeline before deployment.
+Two warnings. A plan can change only once a week. So a Bicep release that changes a plan back and forth (for example, between two branches) fails the second time. Keep one source of truth. Also, a plan change in Bicep is still a plan change: the pre-change check in step 5 runs in the pipeline before release.
 
 ### 2. Bicep: the DCR that splits the payout audit stream
 
@@ -1012,7 +1142,7 @@ resource dcr 'Microsoft.Insights/dataCollectionRules@2023-03-11' = {
 }
 ```
 
-And the alert that reads the small table, now with its table under its own name:
+This alert reads the small table, which now has its own name:
 
 ```kusto
 // payouts-bank-ack-missing: submitted to a bank over 2 hours ago, no ack or rejection since
@@ -1030,19 +1160,24 @@ submitted
 | where Unacknowledged > 0
 ```
 
-The query looks at submissions between six and two hours old, and at answers from the whole last six hours, so a payout acknowledged at any point after submission counts as answered. A rejected batch counts as answered too, because `BankRejected` is a different problem with its own alert.
+The query looks at submissions from six to two hours ago, and at replies from the whole last six hours. So a payout that was acknowledged at any time after it was sent counts as answered. A rejected batch also counts as answered, because `BankRejected` is a different problem with its own alert.
 
-> **Mini-challenge:** spot the bugs. A teammate "simplifies" the alert to: `PayoutBankEvents_CL | where EventType == "BankSubmitted" and TimeGenerated < ago(2h) | join kind=leftanti (PayoutBankEvents_CL | where EventType == "BankAcknowledged") on PayoutId`. What goes wrong?
+> **Mini-challenge:** find the bugs. A teammate "simplifies" the alert to: `PayoutBankEvents_CL | where EventType == "BankSubmitted" and TimeGenerated < ago(2h) | join kind=leftanti (PayoutBankEvents_CL | where EventType == "BankAcknowledged") on PayoutId`. What goes wrong?
 >
 > <details><summary>Answer</summary>
 >
-> Two things. There's no lower time bound, so every run scans the table's whole interactive retention, and any old payout that never got an acknowledgement (one the bank rejected, for example) stays "unacknowledged" for ever, so the alert fires on every run and soon gets muted. And `BankRejected` isn't counted as an answer, so rejected payouts, which are already handled elsewhere, page the payments team a second time. Bound both sides in time, as the original does, and treat a rejection as an answer.
+> There are two problems.
+>
+> - There is no lower time limit. So every run scans the whole interactive retention of the table. Any old payout with no acknowledgement (for example, one the bank rejected) stays "unacknowledged" for ever. The alert fires on every run and soon gets muted.
+> - `BankRejected` does not count as an answer. So rejected payouts, which are already handled elsewhere, page the payments team a second time.
+>
+> Limit the time on both sides, as the original does, and treat a rejection as an answer.
 >
 > </details>
 
 ### 3. Transformations for built-in tables
 
-For data that comes through Container insights, the transformation goes in the Container insights DCR. For data that arrives without its own DCR, such as some diagnostic settings data, it goes in the **workspace transformation DCR**. Check the current docs for which tables each one supports.
+For data that comes through Container insights, put the transformation in the Container insights DCR. For data that arrives without its own DCR, such as some diagnostic settings data, put it in the **workspace transformation DCR**. Check the current docs for which tables each one supports.
 
 ```bicep
 // Workspace transformation DCR (one per workspace). Shape only.
@@ -1068,16 +1203,16 @@ resource wsTransforms 'Microsoft.Insights/dataCollectionRules@2023-03-11' = {
 }
 ```
 
-The month-4 clean-up applied transformations in this order, measured with the `Usage` queries after each step:
+The month-4 clean-up applied transformations in this order, and measured with the `Usage` queries after each step:
 
-1. **Debug logs off at the source** (feature flag with expiry), then debug and trace lines dropped in the Container insights DCR as a safety net.
-2. **One log path per service.** Services with the OpenTelemetry log bridge send logs to `AppTraces` only; their namespaces are excluded from `ContainerLogV2` collection.
-3. **Health probes** filtered in the SDK (below), so they never become `AppRequests` rows.
-4. **Diagnostic categories** reduced by Azure Policy to the ones in the table register, with the workspace transformation as a backstop.
+1. **Debug logs off at the source** (a feature flag with an end date). Then debug and trace lines are also dropped in the Container insights DCR, as a safety net.
+2. **One log path per service.** Services with the OpenTelemetry log bridge send logs only to `AppTraces`. Their namespaces are left out of `ContainerLogV2` collection.
+3. **Health probes** are filtered in the SDK (below), so they never become `AppRequests` rows.
+4. **Diagnostic categories** are cut by Azure Policy to the ones in the table register. The workspace transformation is the backup.
 
 ### 4. Sampling and filtering in code and in the Collector
 
-Filtering health probes in .NET is one line on the ASP.NET Core instrumentation options. It works with either distro, because it configures the underlying OpenTelemetry instrumentation.
+Filtering health probes in .NET is one line in the ASP.NET Core instrumentation options. It works with both distros, because it configures the OpenTelemetry instrumentation underneath.
 
 ```csharp
 // Program.cs: never record probe requests as spans
@@ -1089,7 +1224,7 @@ builder.Services.Configure<AspNetCoreTraceInstrumentationOptions>(o =>
 });
 ```
 
-Head sampling in the distros is set through environment variables. The sampler names below are the Azure Monitor distro's; check the current docs for the Microsoft OpenTelemetry Distro and your version.
+Head sampling in the distros is set with environment variables. The sampler names below are from the Azure Monitor distro. Check the current docs for the Microsoft OpenTelemetry Distro and your version.
 
 ```bash
 # Internal services: fixed 10% head sampling (shape only - check the current docs)
@@ -1101,7 +1236,7 @@ OTEL_TRACES_SAMPLER_ARG=0.1
 # OTEL_TRACES_SAMPLER_ARG=20
 ```
 
-For `checkout-api` and `payments-svc`, the SDK sends everything to a two-tier Collector, and the second tier tail-samples. The first tier routes by trace ID so every span of a trace reaches the same tail-sampling instance. [Chapter 2](#sre-otel) explains the Collector topology; this is the cost-relevant part.
+For `checkout-api` and `payments-svc`, the SDK sends everything to a two-level Collector, and the second level does tail sampling. The first level routes by trace ID, so every span of a trace reaches the same tail-sampling instance. [Chapter 2](#sre-otel) explains the Collector layout. This is the part that matters for cost.
 
 ```yaml
 # Tier 1: otel-gateway (routes spans by trace ID)
@@ -1141,7 +1276,7 @@ service:
       exporters: [azuremonitor]
 ```
 
-The exporter could equally be OTLP to Azure Monitor's direct OTLP ingestion endpoint; check the current docs for endpoint and authentication details. Either way, watch the Collector's own memory: `num_traces` × average spans per trace × span size must fit, with headroom, in the pod's memory limit.
+The exporter could also be OTLP to Azure Monitor's direct OTLP endpoint; check the current docs for the endpoint and sign-in details. In both cases, watch the Collector's own memory. `num_traces` × average spans per trace × span size must fit in the pod's memory limit, with room to spare.
 
 ### 5. The `az` CLI: plans, retention and the pre-change check
 
@@ -1168,7 +1303,7 @@ az monitor log-analytics workspace table update \
   --plan Basic
 ```
 
-The pre-change check that would have saved month 4. It runs in the pipeline whenever a table's `plan` changes in Bicep, and anyone can run it by hand. It needs the `resource-graph` CLI extension.
+This is the pre-change check that would have saved month 4. It runs in the pipeline each time a table's `plan` changes in Bicep, and anyone can run it by hand. It needs the `resource-graph` CLI extension.
 
 ```bash
 #!/usr/bin/env bash
@@ -1199,7 +1334,7 @@ echo "Reminder: the plan can change only once a week. Don't do this on a Friday.
 
 ### 6. Guardrails as code: watch the watchers
 
-An Activity log alert catches any table write, whether from Bicep, the CLI or the portal. Shape only.
+An Activity log alert catches any change to a table, from Bicep, the CLI or the portal. Shape only.
 
 ```bicep
 param platformTicketActionGroupId string
@@ -1224,7 +1359,9 @@ resource tableChange 'Microsoft.Insights/activityLogAlerts@2020-10-01' = {
 }
 ```
 
-The **daily ingestion anomaly** alert is a log search alert that runs the step 2 query from the cost-investigation workflow once a day and fires if any table is flagged. It routes to a ticket for Aparna and the platform team, not a page: a cost spike is urgent by the next morning, not at 3 AM. Add an **Azure budget** on the observability resource group, with forecast alerts, so the finance view and the telemetry view agree. The budget and anomaly practice in general is in [Budgets, forecasts and anomaly alerts](#ea-finops/h-budgets-forecasts-and-anomaly-alerts).
+The **daily ingestion anomaly** alert is a log search alert. It runs the step 2 query from the cost-investigation steps once a day and fires if any table is marked. It makes a ticket for Aparna and the platform team, not a page: a cost jump is urgent the next morning, not at 3 AM.
+
+Also add an **Azure budget** on the observability resource group, with forecast alerts, so the finance view and the data view agree. The general practice for budgets and anomalies is in [Budgets, forecasts and anomaly alerts](#ea-finops/h-budgets-forecasts-and-anomaly-alerts).
 
 ### 7. Bicep: the Azure Monitor workspace and Managed Grafana
 
@@ -1254,11 +1391,11 @@ resource amg 'Microsoft.Dashboard/grafana@2024-10-01' = {
 }
 ```
 
-The Grafana instance's managed identity then needs read roles on the data it queries: a monitoring reader role on the subscriptions or resource groups for Log Analytics and Azure Monitor metrics, and a data reader role on `amw-pulsepay` for PromQL. Grant them in the same Bicep, with the narrowest scope that works. The X1 or X2 instance size is chosen separately from the tier; check the current docs for how it's set.
+The Grafana instance's managed identity (a sign-in without a password) then needs read roles on the data it queries. It needs a monitoring reader role on the subscriptions or resource groups, for Log Analytics and Azure Monitor metrics. It also needs a data reader role on `amw-pulsepay`, for PromQL. Give these in the same Bicep, with the smallest scope that works. The X1 or X2 instance size is chosen separately from the tier; check the current docs for how to set it.
 
 ### 8. The results: month 3 to month 5
 
-Sayali and Aparna present the before and after at the month-5 operations review. All numbers are illustrative and relative to month 1.
+Sayali and Aparna show the before and after at the month-5 operations review. All numbers are illustrative and compared with month 1.
 
 | Measure | Month 3 | Month 5 |
 |---|---|---|
@@ -1272,64 +1409,85 @@ Sayali and Aparna present the before and after at the month-5 operations review.
 | Time to notice an ingestion spike | a month (the bill) | **a day** (the anomaly ticket) |
 | Telemetry coverage | partial | full OpenTelemetry on all 40 services |
 
-Coverage went up while cost came down by about two thirds, because nothing PulsePay actually used was removed. The bytes that went were bytes nobody read.
+Coverage went up while cost went down by about two thirds, because nothing that PulsePay really used was removed. The bytes that went were bytes that nobody read.
 
 ### Production checklist
 
 - [ ] One production Log Analytics workspace (plus non-prod and security), decided in an ADR with the reasons for any split.
 - [ ] All Application Insights resources are workspace-based and linked to the production workspace.
-- [ ] Prometheus metrics go to the Azure Monitor workspace; no high-cardinality labels; unused metrics dropped at scrape.
+- [ ] Prometheus metrics go to the Azure Monitor workspace. No labels with very many values. Unused metrics are dropped when collected.
 - [ ] Every table has a row in the table register: owner, purpose, readers, plan, retention, volume control.
-- [ ] Tables read by alert rules are on the Analytics plan; nothing alertable lives on Auxiliary.
-- [ ] Plan changes go through Bicep and the pre-change check; an Activity log alert catches any table write.
-- [ ] DCR transformations drop debug lines, probe noise, unused columns and personal data before storage; DCRs are reviewed like code.
-- [ ] One log path per service: OpenTelemetry log bridge or stdout collection, not both.
+- [ ] Tables read by alert rules are on the Analytics plan. Nothing that needs alerts is on Auxiliary.
+- [ ] Plan changes go through Bicep and the pre-change check. An Activity log alert catches any table write.
+- [ ] DCR transformations drop debug lines, probe noise, unused columns and personal data before storage. DCRs are reviewed like code.
+- [ ] One log path per service: the OpenTelemetry log bridge or stdout collection, not both.
 - [ ] Diagnostic settings deploy only agreed categories through Azure Policy.
-- [ ] Sampling: tail sampling on critical paths, head sampling elsewhere; KQL counts use `sum(ItemCount)`; SLIs come from metrics.
-- [ ] Interactive retention matches investigation needs; long-term retention matches audit needs; no long-term debug logs.
+- [ ] Sampling: tail sampling on critical paths, head sampling elsewhere. KQL counts use `sum(ItemCount)`. SLIs come from metrics.
+- [ ] Interactive retention matches investigation needs. Long-term retention matches audit needs. No long-term debug logs.
 - [ ] Daily ingestion anomaly alert and an Azure budget on the observability resource group.
-- [ ] Daily cap only on non-production, with an alert before it's reached.
-- [ ] Commitment tier sized to the cleaned-up baseline and reviewed quarterly.
-- [ ] Managed Grafana on the Standard tier; any Essential instance has a migration date before 31 March 2027.
-- [ ] Dashboards refresh at sensible intervals and don't query Basic or Auxiliary tables on a timer.
+- [ ] A daily cap only on non-production, with an alert before it is reached.
+- [ ] The commitment tier fits the cleaned-up level and is reviewed every quarter.
+- [ ] Managed Grafana on the Standard tier. Any Essential instance has a date to move before 31 March 2027.
+- [ ] Dashboards refresh at sensible times and do not query Basic or Auxiliary tables on a timer.
 
 ## War stories
 
-> **War story:** *Blind at the worst moment.* A company set a daily cap on its production workspace to keep the bill predictable. One afternoon a dependency failure made every service log a stack trace per request. Ingestion soared, the cap was reached at 14:10, and collection stopped until the next day. The on-call team spent the rest of the incident without new logs or traces, on the one day they needed them most. **Lesson:** a daily cap in production trades a cost surprise for an outage of your eyes. Use transformations and anomaly alerts to control cost, and keep caps for non-production.
+> **War story:** *Blind at the worst moment.* A company set a daily cap on its production workspace to keep the bill predictable. One afternoon a dependency failed, and every service logged a full error trace for every request. Ingestion shot up, the cap was reached at 14:10, and collection stopped until the next day. The on-call team handled the rest of the incident with no new logs or traces, on the one day they needed them most. **Lesson:** a daily cap in production exchanges a cost surprise for losing your sight. Control cost with transformations and anomaly alerts, and keep caps for non-production.
 
-> **War story:** *The transformation that ate the errors.* A team added a DCR transformation to drop noisy retry warnings: `where not(Message has "timeout")`. It worked; ingestion fell. Three weeks later a downstream outage produced thousands of genuine timeout errors, and the alert on timeout errors never fired, because the transformation had quietly dropped every one of them before storage. **Lesson:** before a transformation ships, run every alert query that reads the table against a sample with the transformation applied. Filter by severity and source, not by words that also appear in real failures.
+> **War story:** *The transformation that ate the errors.* A team added a DCR transformation to drop noisy retry warnings: `where not(Message has "timeout")`. It worked, and ingestion fell. Three weeks later, a service further along failed and produced thousands of real timeout errors. The alert on timeout errors never fired, because the transformation had silently dropped all of them before storage. **Lesson:** before you release a transformation, run every alert query that reads the table on a sample with the transformation applied. Filter by severity and source, not by words that also appear in real failures.
 
-> **War story:** *The dashboard on the office TV.* To save money, a team moved a busy log table to a cheaper, query-billed plan. Nobody remembered the operations dashboard on the office TV, whose panels queried that table every ten seconds, around the clock. The next month the query charges were larger than the ingestion saving. **Lesson:** a cheaper ingestion plan is a bet that the table is rarely read. Check every reader, including the ones on the wall.
+> **War story:** *The dashboard on the office screen.* To save money, a team moved a busy log table to a cheaper plan that bills for queries. Nobody remembered the operations dashboard on the office screen, whose panels queried that table every ten seconds, day and night. The next month, the query charges were bigger than the ingestion saving. **Lesson:** a cheaper ingestion plan is a bet that the table is rarely read. Check every reader, including the ones on the wall.
 
 ## Interview corner
 
 **Q1. The Log Analytics bill has tripled. Walk me through the investigation.**
 
-Start with the `Usage` table: billable volume per `DataType` for the last 30 days against the previous 30, to find the two or three tables that grew. Then a daily trend, with `series_decompose_anomalies` if it helps, to find when it started and match it to a change. Then `_BilledSize` grouped by the sender in each table (`AppRoleName`, `PodNamespace`, `ResourceProvider` and `Category`) and by severity, and finally the most expensive message shapes. Typical culprits are debug logging left on, duplicate log paths, health probes, verbose diagnostic categories and unsampled traces. Fix at the source or in a DCR transformation, then add a guardrail (an expiry on debug logging, an ingestion anomaly alert) and verify in `Usage` the next day.
+Start with the `Usage` table: billed volume per `DataType` for the last 30 days against the 30 days before. This finds the two or three tables that grew.
+
+Then look at a daily trend (`series_decompose_anomalies` can help) to find when it started, and match that to a change.
+
+Then group `_BilledSize` by the sender in each table (`AppRoleName`, `PodNamespace`, `ResourceProvider` and `Category`) and by severity. Last, find the most expensive message patterns.
+
+Usual causes are debug logging left on, two log paths, health probes, very detailed diagnostic categories and unsampled traces. Fix at the source or in a DCR transformation. Then add a guardrail (an end date on debug logging, an ingestion anomaly alert) and check `Usage` the next day.
 
 **Q2. How do you choose between the Analytics, Basic and Auxiliary plans?**
 
-By how the table is read, not only by its size. Analytics for anything that's alerted on, on dashboards or queried often. Basic for high-volume debugging data read occasionally, remembering it has 30 days of interactive retention and charges per query. Auxiliary / Lake for very high-volume audit data almost nobody reads. The traps: moving a table to Auxiliary stops its alerts, a plan can change only once a week, and a dashboard on a query-billed table can cost more than the ingestion saved. If part of a table must stay alertable, split the stream in the DCR into a small Analytics table and a bulk cheap one.
+By how the table is read, not only by its size.
+
+- **Analytics** for anything with alerts, on dashboards or queried often.
+- **Basic** for large debugging data that is read sometimes. Remember it has 30 days of interactive retention and charges per query.
+- **Auxiliary / Lake** for very large audit data that almost nobody reads.
+
+The traps: moving a table to Auxiliary stops its alerts, and a plan can change only once a week. Also, a dashboard on a table billed per query can cost more than the ingestion saving. If part of a table must still allow alerts, split the stream in the DCR into a small Analytics table and a large cheap one.
 
 **Q3. Where should you cut telemetry volume: SDK, Collector, DCR or table plan?**
 
-As early as possible, but no earlier than you can make a good decision. In the SDK: log levels, probe filtering and head sampling are the cheapest, because the data never leaves the process. In the Collector: tail sampling, because only there do you see whole traces. In the DCR: dropping and trimming rows and columns, and masking personal data, for sources you don't control. Table plans and retention come last, because they don't reduce what you store, only what it costs to keep and read.
+As early as possible, but no earlier than you can make a good decision.
+
+- **SDK:** log levels, probe filtering and head sampling are cheapest, because the data never leaves the process.
+- **Collector:** tail sampling, because only there do you see whole traces.
+- **DCR:** drop and shorten rows and columns, and hide personal data, for sources you do not control.
+- **Table plans and retention** come last. They do not reduce what you store, only what it costs to keep and read.
 
 **Q4. What changes about your KQL when sampling is on?**
 
-Counts. Each kept item carries a weight in `ItemCount`, so request totals and error counts must use `sum(ItemCount)` rather than `count()`. Percentages computed from both sides of the same sampled data are usually fine, but rare events can vanish entirely. With Collector tail sampling, check that the sample rate reaches Azure Monitor in a form it understands; if not, counts under-report. That's why I compute SLIs and burn-rate alerts from unsampled metrics, and use traces for diagnosis.
+Counts. Each kept item has a weight in `ItemCount`. So request totals and error counts must use `sum(ItemCount)` and not `count()`. Percentages that use both sides of the same sampled data are usually fine, but rare events can disappear completely. With Collector tail sampling, check that the sample rate reaches Azure Monitor in a form it understands. If not, counts are too low. That is why I calculate SLIs and burn-rate alerts from unsampled metrics, and use traces to find problems.
 
 **Q5. One Log Analytics workspace or many?**
 
-As few as possible. Split for data residency, for a security team that needs separate access and retention, or for a genuinely different cost profile such as non-production with a daily cap. Don't split for access control, because resource-context access and table-level RBAC handle that, and don't split per team, because cross-service investigations become cross-workspace queries and commitment tiers become harder to use.
+As few as possible.
+
+- Split for data residency, or for a security team that needs separate access and retention. Also split for a really different cost profile, such as non-production with a daily cap.
+- Do not split for access control: resource-context access and table-level RBAC handle that.
+- Do not split per team: cross-service investigations become cross-workspace queries, and commitment tiers are harder to use.
 
 ## Check your understanding
 
-1. Where does Application Insights data actually live, and what does that mean for its cost?
+1. Where is Application Insights data really stored, and what does that mean for its cost?
 
 <details><summary>Answer</summary>
 
-In `App*` tables in the linked Log Analytics workspace. Its cost is those tables' cost, governed by the same plans, retention and transformations.
+In `App*` tables in the linked Log Analytics workspace. Its cost is the cost of those tables, controlled by the same plans, retention and transformations.
 
 </details>
 
@@ -1337,7 +1495,7 @@ In `App*` tables in the linked Log Analytics workspace. Its cost is those tables
 
 <details><summary>Answer</summary>
 
-It stops working, because Auxiliary tables don't support alerts. A table's plan can change only once a week, so you can be stuck for up to seven days unless you split the stream in the DCR into a small Analytics table.
+It stops working, because Auxiliary tables do not support alerts. A table's plan can change only once a week. So you can be stuck for up to seven days, unless you split the stream in the DCR into a small Analytics table.
 
 </details>
 
@@ -1345,15 +1503,15 @@ It stops working, because Auxiliary tables don't support alerts. A table's plan 
 
 <details><summary>Answer</summary>
 
-Basic and Auxiliary charge per query for data scanned. A dashboard or a frequent query can cost more in query charges than the plan saves on ingestion.
+Basic and Auxiliary charge for each query by the data scanned. A dashboard or a frequent query can cost more in query charges than the plan saves on ingestion.
 
 </details>
 
-4. What drives cost in the Azure Monitor workspace, and what's the usual mistake?
+4. What drives cost in the Azure Monitor workspace, and what is the usual mistake?
 
 <details><summary>Answer</summary>
 
-Samples ingested and queried, which grow with cardinality and scrape frequency. The usual mistake is a high-cardinality label such as a merchant or user ID.
+Samples taken in and queried. They grow with cardinality and with how often you collect. The usual mistake is a label with very many values, such as a merchant or user ID.
 
 </details>
 
@@ -1361,7 +1519,7 @@ Samples ingested and queried, which grow with cardinality and scrape frequency. 
 
 <details><summary>Answer</summary>
 
-The `Usage` table, grouped by `DataType`, to find which tables grew; then `_BilledSize` within those tables to find the sender and content.
+The `Usage` table, grouped by `DataType`, to find which tables grew. Then `_BilledSize` inside those tables, to find the sender and content.
 
 </details>
 
@@ -1369,19 +1527,19 @@ The `Usage` table, grouped by `DataType`, to find which tables grew; then `_Bill
 
 <details><summary>Answer</summary>
 
-As early as you can make a good decision: log levels, probe filters and head sampling in the SDK; tail sampling in the Collector; drops, trims and masking in the DCR. Plans and retention come last, because they change what stored data costs, not how much you store.
+As early as you can make a good decision: log levels, probe filters and head sampling in the SDK; tail sampling in the Collector; dropping, shortening and hiding data in the DCR. Plans and retention come last, because they change what stored data costs, not how much you store.
 
 </details>
 
 ## Key takeaways
 
-1. **Azure Monitor is several stores behind one portal**: Log Analytics workspaces for logs and Application Insights, the Azure Monitor workspace for Prometheus, Grafana on top, DCRs in front.
-2. **Application Insights cost is Log Analytics cost.** Workspace-based is the only model; the same plans, retention and transformations apply.
-3. **Cut data before you store it**: log levels and probe filters in the SDK, tail sampling in the Collector, transformations in DCRs.
-4. **Choose plans by how tables are read.** Analytics for anything alerted on; Basic for occasional debugging (30 days, billed per query); Auxiliary / Lake for audit. **Moving a table to Auxiliary stops its alerts**, and you can switch only once a week.
+1. **Azure Monitor is several stores behind one portal:** Log Analytics workspaces for logs and Application Insights, the Azure Monitor workspace for Prometheus, Grafana on top, DCRs in front.
+2. **Application Insights cost is Log Analytics cost.** Workspace-based is the only model, and the same plans, retention and transformations apply.
+3. **Cut data before you store it:** log levels and probe filters in the SDK, tail sampling in the Collector, transformations in DCRs.
+4. **Choose plans by how tables are read.** Analytics for anything with alerts. Basic for occasional debugging (30 days, billed per query). Auxiliary / Lake for audit. **Moving a table to Auxiliary stops its alerts**, and you can change plan only once a week.
 5. **Investigate with `Usage` and `_BilledSize`**, then make every fix permanent with a guardrail.
-6. **Watch the watchers**: a table register, a pre-change check, an Activity log alert on table writes, a daily ingestion anomaly alert and a budget.
-7. **Clean up first, commit second**, and move any Essential Grafana instance to Standard before 31 March 2027.
+6. **Watch the things that watch:** a table register, a pre-change check, an Activity log alert on table writes, a daily ingestion anomaly alert and a budget.
+7. **Clean up first, commit second.** Move any Essential Grafana instance to Standard before 31 March 2027.
 
 ## Sources
 
