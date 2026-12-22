@@ -2,79 +2,97 @@
 title: Module 17 answers · Data Engineering and Lakehouse Pipelines (Q801–Q850)
 track: Solution Architect Interview Encyclopedia
 date: 2026-12-11
-summary: Full architectural answers to the Module 17 scenarios on running data pipelines that stay correct at scale: Azure Data Factory integration runtimes, Mapping Data Flows and tumbling windows, the move to Fabric Data Factory and its capacity model, OneLake shortcuts and mirroring, Delta Lake concurrency, file layout, liquid clustering, deletion vectors and VACUUM, Spark on Databricks and Fabric, change data capture and streaming, and governance, erasure and quality gates, each with the root cause, the production fix, the trade-offs and a bar-raiser follow-up.
+summary: Full architecture answers to the Module 17 scenarios. They are about running data pipelines that stay correct at large size. Topics: Azure Data Factory integration runtimes, Mapping Data Flows and tumbling windows, the move to Fabric Data Factory and its capacity model, OneLake shortcuts and mirroring, Delta Lake concurrency, file layout, liquid clustering, deletion vectors and VACUUM, Spark on Databricks and Fabric, change data capture and streaming, and governance, erasure and quality gates. Each answer gives the root cause, the production fix, the trade-offs and a follow-up from a strict senior interviewer.
 ---
 
 ## In short
 
-This page holds the full answers to Module 17 of the [Solution Architect Interview Encyclopedia](#sa-index-4). The questions ask you to run data pipelines that stay correct at scale: Data Factory runtimes, data flows, triggers and concurrency; the move to Fabric Data Factory, OneLake and capacity; Delta Lake internals; Databricks and Spark at scale; CDC, Debezium and streaming; and governance, security and medallion design.
+This page has the full answers to Module 17 of the [Solution Architect Interview Encyclopedia](#sa-index-4). The questions ask you to run data pipelines that stay correct at large size:
 
-**All 50 answers are here: Q801–Q850.** The next module continues in [Module 18 answers](#sa-m18). The titles are also listed in [Index Part 4](#sa-index-4/h-module-17-data-engineering-etl-lakehouse-pipelines-q801-q850). Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers), [Module 3 answers](#sa-m03) (cloud networking and hybrid), [Module 4 answers](#sa-m04) (edge, load balancing and API gateways), [Module 5 answers](#sa-m05) (microservices and distributed patterns), [Module 6 answers](#sa-m06) (messaging and event streaming), [Module 7 answers](#sa-m07) (GenAI, LLMs and RAG), [Module 8 answers](#sa-m08) (AI agents and Responsible AI), [Module 9 answers](#sa-m09) (.NET runtime and concurrency), [Module 10 answers](#sa-m10) (.NET web APIs and data access), [Module 11 answers](#sa-m11) (caching and distributed state), [Module 12 answers](#sa-m12) (Azure SQL and SQL Server), [Module 13 answers](#sa-m13) (PostgreSQL at scale), [Module 14 answers](#sa-m14) (NoSQL and globally distributed databases), [Module 15 answers](#sa-m15) (cloud data warehouses, Snowflake and analytics) and [Module 16 answers](#sa-m16) (vector databases and hybrid search).
+- Data Factory runtimes, data flows, triggers and concurrency (work at the same time).
+- The move to Fabric Data Factory, OneLake and capacity.
+- How Delta Lake works inside.
+- Databricks and Spark at large size.
+- CDC (change data capture), Debezium and streaming.
+- Governance, security and medallion design (bronze, silver and gold layers).
 
-Product behaviour, defaults, limits, versions and retirement dates were checked against Microsoft Learn, the Azure Databricks, Delta Lake, Apache Spark and Debezium documentation in December 2026, and the pages relied on are listed under Sources. Where a scenario assumes something the documentation does not confirm, the answer says so. Anything that could not be confirmed is marked "check the current docs", and SQL, JSON, Python or shell snippets marked "shape only" show the idea rather than a tested script. Timings and volumes not in a scenario are illustrative. No prices are given. All companies and numbers in the scenarios are invented.
+**All 50 answers are here: Q801–Q850.** The next module is in [Module 18 answers](#sa-m18). The titles are also listed in [Index Part 4](#sa-index-4/h-module-17-data-engineering-etl-lakehouse-pipelines-q801-q850). Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers), [Module 3 answers](#sa-m03) (cloud networking and hybrid), [Module 4 answers](#sa-m04) (edge, load balancing and API gateways), [Module 5 answers](#sa-m05) (microservices and distributed patterns), [Module 6 answers](#sa-m06) (messaging and event streaming), [Module 7 answers](#sa-m07) (GenAI, LLMs and RAG), [Module 8 answers](#sa-m08) (AI agents and Responsible AI), [Module 9 answers](#sa-m09) (.NET runtime and concurrency), [Module 10 answers](#sa-m10) (.NET web APIs and data access), [Module 11 answers](#sa-m11) (caching and distributed state), [Module 12 answers](#sa-m12) (Azure SQL and SQL Server), [Module 13 answers](#sa-m13) (PostgreSQL at scale), [Module 14 answers](#sa-m14) (NoSQL and globally distributed databases), [Module 15 answers](#sa-m15) (cloud data warehouses, Snowflake and analytics) and [Module 16 answers](#sa-m16) (vector databases and hybrid search).
+
+We checked product behaviour, defaults, limits, versions and retirement dates in December 2026. We used Microsoft Learn and the documents for Azure Databricks, Delta Lake, Apache Spark and Debezium. The pages we used are listed under Sources.
+
+- Some scenarios assume something the documents do not confirm. The answer says so.
+- Anything we could not confirm is marked "check the current docs".
+- SQL, JSON, Python or shell snippets marked "shape only" show the idea. They are not tested scripts.
+- Times and data sizes that are not in a scenario are illustrative.
+- We give no prices.
+- All companies and numbers in the scenarios are invented.
 
 ## How each answer is built
 
 | Part | What you get |
 |---|---|
 | **Scenario** | The production situation, word for word from the index. |
-| **1. Root cause / core challenge** | What is really happening, the hidden limit or coupling, and how to prove it with a metric, log or query. |
-| **2. Production architectural fix** | Mitigate first, then the durable fix, then the guardrail, with the exact Azure settings and a short snippet where it helps. |
-| **3. Key trade-offs** | What the fix costs and when you would choose differently. |
-| **Follow-up** | The bar-raiser's next question, with a 2–3 sentence answer. |
+| **1. Root cause / core challenge** | What is really happening. The hidden limit or link between parts. How to prove it with a metric, log or query. |
+| **2. Production architectural fix** | First reduce the harm. Then make the lasting fix. Then add a guardrail (a check that stops it coming back). It gives the exact Azure settings, and a short snippet where it helps. |
+| **3. Key trade-offs** | What the fix costs, and when you would choose something else. |
+| **Follow-up** | The next question from a strict senior interviewer, with a 2–3 sentence answer. |
 
-> **Interview tip:** Answer out loud before you read. Spend 30 seconds on the root cause and how you would prove it, two minutes on the fix in order, and 30 seconds on trade-offs. Interviewers notice when you jump to a bigger SKU before naming the real limit.
+> **Interview tip:** Say your answer out loud before you read ours. Spend 30 seconds on the root cause and how you would prove it. Spend two minutes on the fix, in order. Spend 30 seconds on trade-offs. Interviewers notice if you ask for a bigger SKU (size tier) before you name the real limit.
 
 ## Azure Data Factory: integration runtimes, Mapping Data Flows, tumbling windows and concurrency (Q801–Q810)
 
 ### Q801. Saturated four-core self-hosted IR
 
-> **Scenario.** A building society copies 40 on-premises SQL Server databases nightly through one self-hosted integration runtime on a four-core VM. Since a branch-ledger source was added, copies queue for hours at 100% CPU and the 06:00 regulatory extract runs late. What is saturating, and how do you scale out the runtime and remove its single point of failure?
+> **Scenario.** A building society copies 40 on-premises SQL Server databases nightly through one self-hosted integration runtime (copy agent) on a four-core VM. After adding a branch ledger source, copies queue for hours at 100% CPU and the 06:00 regulator extract is late. What is full? How do you add machines and remove the single point of failure?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The self-hosted IR (SHIR) is the copy engine, not a relay. Every copy reads, converts, serialises and uploads on the node's own CPU. Four cores and 8 GB is Microsoft's *recommended minimum*, and it now carries 40 databases plus a heavy new source.
+The self-hosted IR (SHIR) is the program that does the copy. It does not just pass data on. For every copy, the node (the machine) uses its own CPU to read, convert, serialise (turn into file bytes) and upload.
 
-Two limits interact:
+Four cores and 8 GB is the *recommended minimum* from Microsoft. This machine now carries 40 databases plus a heavy new source.
 
-- **The concurrent jobs limit.** Each node gets a default limit worked out from its cores and RAM. Jobs above it wait in the IR queue.
-- **CPU.** The branch-ledger copies probably use parallel reads (`parallelCopies` or partitioned source reads), so one copy runs many threads. The node hits 100% CPU *before* it reaches its job limit, so every job slows down and the queue grows.
+Two limits affect each other:
 
-A SHIR has no per-job priority, so the 06:00 extract waits behind whatever arrived first. With one node, any patch, hibernation or expired version stops the whole night.
+- **The concurrent jobs limit** (how many jobs may run at once). Each node gets a default limit, based on its cores and RAM. Extra jobs wait in the IR queue.
+- **CPU.** The branch-ledger copies probably read in parallel (`parallelCopies` or partitioned source reads). So one copy runs many threads. The node reaches 100% CPU *before* it reaches its job limit. So every job becomes slower and the queue grows.
+
+A SHIR cannot give one job priority over another. So the 06:00 extract waits behind the jobs that arrived first.
+
+There is only one node. So one patch, hibernation or expired version stops all the night's work.
 
 **How to prove it:**
 
-- Azure Monitor metrics per node: `IntegrationRuntimeCpuPercentage`, `IntegrationRuntimeAvailableMemory`, `IntegrationRuntimeQueueLength` and `IntegrationRuntimeAverageTaskPickupDelay` (shown as "queue duration").
+- Look at these Azure Monitor metrics for each node: `IntegrationRuntimeCpuPercentage`, `IntegrationRuntimeAvailableMemory`, `IntegrationRuntimeQueueLength` and `IntegrationRuntimeAverageTaskPickupDelay` (shown as "queue duration").
 - The node view shows "Concurrent Jobs (Running/Limit)".
-- In each copy's output, `durationInQueue.integrationRuntimeQueue` and the queue stage in `executionDetails` show how long the extract waited, compared with how long it actually ran.
-- Compare a week before and a week after the branch-ledger change.
+- Open the output of each copy. `durationInQueue.integrationRuntimeQueue` and the queue stage in `executionDetails` show how long the extract waited. Compare that with how long it really ran.
+- Compare one week before the branch-ledger change with one week after.
 
 **2. Production architectural fix**
 
 1. **Protect tomorrow's 06:00 run first.**
    - Start the regulatory extract before the branch-ledger loads.
-   - Cap the branch-ledger ForEach `batchCount` low, for example 4. The default is 20 and the maximum is 50.
+   - Set a low ForEach `batchCount` for the branch ledger, for example 4. The default is 20 and the maximum is 50.
    - Lower its `parallelCopies`.
-   - Do *not* raise the concurrent jobs limit. Learn says to scale up concurrency only when CPU and memory are under-used, and here CPU is pinned.
-2. **Scale out and remove the single point of failure.**
-   - Add nodes to the logical SHIR, up to the **four-node maximum**.
-   - Put each node on a separate host, in a separate patch ring, and size it well above the minimum (8 cores is illustrative).
+   - Do *not* raise the concurrent jobs limit. Microsoft Learn says to raise it only when CPU and memory are not fully used. Here the CPU is at 100%.
+2. **Add machines and remove the single point of failure.**
+   - Add nodes to the same logical SHIR, up to the **four-node maximum**.
+   - Put each node on a different host and patch them at different times. Make each much bigger than the minimum (8 cores is illustrative).
    - Turn on "Remote access to intranet" on the first node before you register the others.
-   - The IR's concurrency limit becomes the sum of the nodes' limits. Nodes run active-active, with one acting as dispatcher.
-   - With several nodes, auto-update runs one node at a time, so updates cause no downtime.
-   - Keep linked-service credentials in Key Vault, so the nodes never drift out of credential sync.
-3. **Isolate the heavy source.** A SHIR can't send a job to a particular node, so isolation means **separate IRs**:
-   - `shir-ledger` on its own VMs for the branch ledger;
+   - The IR's job limit becomes the sum of the node limits. All nodes work at the same time (active-active). One of them hands out the work (dispatcher).
+   - With several nodes, auto-update updates one node at a time. So updates cause no downtime.
+   - Keep linked-service (connection) credentials in Key Vault. Then the nodes can never end up with different copies of them.
+3. **Separate the heavy source.** You cannot send a SHIR job to one chosen node. So to separate the work you need **separate IRs**:
+   - `shir-ledger` on its own VMs for the branch ledger.
    - `shir-core` for the other 40 databases and the regulatory extract.
-   - Only one SHIR can be installed per machine, so each IR needs its own VMs.
-4. **Schedule for priority.**
-   - Run the regulatory extract on its own trigger with slack, for example at 04:30.
-   - Start the branch-ledger window only after the extract succeeds, or end it by a hard cut-off.
+   - You can install only one SHIR on a machine. So each IR needs its own VMs.
+4. **Plan the order by time.**
+   - Run the regulatory extract from its own trigger, with spare time, for example at 04:30.
+   - Start the branch-ledger loads only after the extract succeeds. Or stop them at a fixed cut-off time.
 5. **Guardrails.**
-   - Alert on CPU above 80% for 15 minutes, queue duration above zero for 10 minutes, or fewer than 2 available nodes.
-   - Alert if the extract hasn't finished by 05:30, and load-test every new source.
+   - Alert when CPU is above 80% for 15 minutes, when queue duration is above zero for 10 minutes, or when fewer than 2 nodes are available.
+   - Alert if the extract has not finished by 05:30. Load-test every new source.
 
 ```mermaid
 flowchart LR
@@ -103,69 +121,77 @@ AzureMetrics
 
 | Choice | Gain | Cost |
 |---|---|---|
-| More nodes in one IR | HA and throughput with one name to manage | Up to four nodes only; more Windows VMs to patch and license |
-| A separate IR for the ledger | The noisy source can't starve the regulatory extract | Two IRs to monitor and update |
-| A bigger VM only | Quick | Still a single point of failure |
-| Scheduling by priority | No extra spend | Fragile if volumes keep growing |
+| More nodes in one IR | High availability and more throughput, with one name to manage | Only up to four nodes. More Windows VMs to patch and license |
+| A separate IR for the ledger | The heavy source cannot take resources from the regulatory extract | Two IRs to monitor and update |
+| Only a bigger VM | Quick | Still a single point of failure |
+| Ordering jobs by schedule | No extra spend | Breaks easily if data keeps growing |
 
-For a growing source, cut volume with incremental or CDC extraction before buying nodes.
+If a source keeps growing, move less data before you buy more nodes. Use incremental or CDC extraction (read only what changed).
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Why not just raise the concurrent jobs limit to 40 so nothing queues?
+> **Follow-up:** Why not just raise the concurrent jobs limit to 40, so that nothing waits?
 >
-> **Quick answer:** The node is CPU-bound, not limit-bound. More concurrent jobs would add context switching and load on the source databases, and every copy would get slower. Learn reserves that setting for nodes whose CPU and memory are under-used while activities still time out.
+> **Quick answer:** The node is short of CPU. The job limit is not the problem. More jobs at once would add CPU switching work and more load on the source databases, and every copy would become slower. Microsoft Learn keeps that setting for nodes that have spare CPU and memory but still have activities timing out.
 
 > 🔗 **Go deeper:** [Integration runtimes: Azure, Self-Hosted and Managed VNet](#de-adf-orchestration/h-integration-runtimes-azure-self-hosted-and-managed-vnet) · [Hard boundaries and costs](#de-adf-orchestration/h-hard-boundaries-and-costs)
 
 ### Q802. Parquet sink exposes missing Java on hosts
 
-> **Scenario.** A logistics firm switches its on-premises copy sink from CSV to Parquet in ADLS Gen2. Every copy through its self-hosted integration runtime now fails, while the same pipeline succeeds on the Azure IR for cloud sources. Which hidden host dependency did the format change expose, and how do you build hosts so it never recurs?
+> **Scenario.** A delivery company changes its on-premises copy output from CSV to Parquet in ADLS Gen2. Every copy through its self-hosted integration runtime now fails, while the same pipeline works on the Azure IR for cloud sources. Which hidden software need on the machine did this expose, and how do you build machines so it never returns?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-On a self-hosted IR, the IR machine creates the file. CSV needs nothing extra, but Parquet and ORC serialisation needs a **Java runtime on the host**. The Azure IR succeeds because Microsoft manages that compute. CSV had never exercised the dependency.
+With a self-hosted IR, the IR machine creates the output file. CSV needs nothing extra. But to write Parquet or ORC files, the **machine needs a Java runtime**.
+
+The Azure IR works because Microsoft manages those machines. CSV output never needed Java, so nobody noticed it was missing.
 
 How the IR finds Java:
 
-- It checks the registry key `SOFTWARE\JavaSoft\Java Runtime Environment\{Current Version}\JavaHome` for a JRE first.
-- If that isn't found, it reads the system variable `JAVA_HOME` for OpenJDK.
+- First it looks in the registry key `SOFTWARE\JavaSoft\Java Runtime Environment\{Current Version}\JavaHome` for a JRE.
+- If it finds none there, it reads the system variable `JAVA_HOME` for OpenJDK.
 - The 64-bit IR needs a **64-bit** Java.
 - ORC also needs the Microsoft Visual C++ 2010 Redistributable.
 
-**The docs disagree on the version.** The SHIR prerequisites page now asks for a Java 11 runtime (Microsoft Build of OpenJDK 11 or Eclipse Temurin 11), with `JAVA_HOME` pointing at the JDK folder and `bin` on `PATH`. The Parquet format page still lists 64-bit JRE 8, JDK 23 (with `bin` and `bin\server` on `PATH`), or OpenJDK on IR 3.13 or later. Pick one supported 64-bit build, test it, and pin it.
+**The documents disagree on the Java version.**
 
-**The second trap.** Once Java is present, the JVM heap defaults to a 64 MB minimum and a **1 GB maximum**. Wide tables then fail with `java.lang.OutOfMemoryError: Java heap space`.
+- The SHIR prerequisites page now asks for a Java 11 runtime (Microsoft Build of OpenJDK 11 or Eclipse Temurin 11). `JAVA_HOME` must point to the JDK folder, and `bin` must be on `PATH`.
+- The Parquet format page still lists 64-bit JRE 8, JDK 23 (with `bin` and `bin\server` on `PATH`), or OpenJDK on IR 3.13 or later.
+
+Choose one supported 64-bit build. Test it and keep that exact version.
+
+**The second problem.** After you install Java, the JVM heap (Java's working memory) has a default minimum of 64 MB and a **maximum of 1 GB**. Tables with many columns then fail with `java.lang.OutOfMemoryError: Java heap space`.
 
 **How to prove it:**
 
-- The copy error names a missing JRE; Learn documents it as `UserErrorJreNotFound`.
-- On *every* node, check `JAVA_HOME` and that `jvm.dll` exists. A job can land on any node, so one bare node produces failures that look intermittent.
+- The copy error says that a JRE is missing. Microsoft Learn calls it `UserErrorJreNotFound`.
+- On *every* node, check `JAVA_HOME` and check that `jvm.dll` exists. A job can run on any node. So one node without Java causes failures that seem random.
 
 **2. Production architectural fix**
 
-1. **Unblock tonight.**
-   - Install the chosen 64-bit OpenJDK on every node and set `JAVA_HOME` at machine level.
-   - Restart the IR service (`dmgcmd -Restart`) and rerun a single table.
-2. **Size the heap deliberately.**
-   - Set `_JAVA_OPTIONS` at machine level. Learn's example is `-Xms256m -Xmx16g`.
-   - Budget heap against RAM and the node's concurrent jobs limit, then load-test the widest table.
-3. **Bake a golden image.**
-   - Build it with Azure VM Image Builder or Packer: pinned IR MSI, pinned JDK, VC++ 2010 redistributable if you write ORC, the environment variables, a no-hibernate power plan, and proxy and firewall settings.
-   - End the build with a smoke test.
-4. **Register as code.**
-   - At first boot, a script fetches the IR authentication key from Key Vault using the VM's managed identity.
-   - It runs `dmgcmd -RegisterNewNode` and `-EnableRemoteAccess` to join the HA cluster.
-   - Keep linked-service secrets in Key Vault, so a new node needs no credential sync, and define the VMs in Bicep.
-5. **Replace nodes, don't patch them.**
-   - Four nodes is the maximum, so run two or three. That leaves room to add a node from the new image before you remove an old one.
+1. **Get it working tonight.**
+   - Install the chosen 64-bit OpenJDK on every node. Set `JAVA_HOME` for the whole machine.
+   - Restart the IR service (`dmgcmd -Restart`) and run one table again.
+2. **Choose the heap size on purpose.**
+   - Set `_JAVA_OPTIONS` for the whole machine. The Microsoft Learn example is `-Xms256m -Xmx16g`.
+   - Plan the heap against the machine's RAM and the node's concurrent jobs limit. Then load-test the widest table.
+3. **Build one standard machine image (golden image).**
+   - Build it with Azure VM Image Builder or Packer.
+   - Include: a fixed IR installer (MSI) version, a fixed JDK version, the VC++ 2010 redistributable if you write ORC, the environment variables, a power plan with no hibernate, and proxy and firewall settings.
+   - End the image build with a simple test (smoke test).
+4. **Register new machines with code.**
+   - At first start, a script reads the IR authentication key from Key Vault. It uses the VM's managed identity (an Azure login with no password).
+   - It runs `dmgcmd -RegisterNewNode` and `-EnableRemoteAccess` to join the high availability (HA) cluster.
+   - Keep linked-service secrets in Key Vault, so a new node needs no copying of credentials. Define the VMs in Bicep.
+5. **Replace nodes. Do not patch them.**
+   - Four nodes is the maximum, so run two or three. That leaves space to add a node from the new image before you remove an old one.
 6. **Choose an update policy.**
-   - ADF releases an IR version about monthly. Auto-update pushes a stable version every three months: you choose the time, and the service sets the date.
-   - Each version expires after **one year**, with a warning 90 days ahead. An expired IR shows offline.
-   - Auto-update never patches Java, so Java security updates stay your job through the image.
-7. **Guard against drift.** Run a nightly canary pipeline that writes a one-row Parquet file through each SHIR. On-premises hosts can also be audited with Azure Machine Configuration through Azure Arc (check the current docs).
+   - ADF releases a new IR version about once a month. Auto-update installs a stable version every three months. You choose the time of day, and the service chooses the date.
+   - Each version expires after **one year**. You get a warning 90 days before. An expired IR shows as offline.
+   - Auto-update never updates Java. So Java security updates are still your job, through the image.
+7. **Watch for machines that change over time (drift).** Every night, run a small test pipeline that writes a one-row Parquet file through each SHIR. You can also check on-premises machines with Azure Machine Configuration through Azure Arc (check the current docs).
 
 ```powershell
 # shape only - image build step; pin versions you have tested
@@ -185,43 +211,45 @@ $dmg = "C:\Program Files\Microsoft Integration Runtime\5.0\Shared\dmgcmd.exe"
 
 | Choice | Gain | Cost |
 |---|---|---|
-| Golden image plus replace | No snowflake hosts; fast rebuild | An image pipeline to own; you rebuild for every Java CVE |
-| Auto-update on | Never expires; no downtime with several nodes | The version changes under you, about quarterly |
-| Manual pinning | Change control | The one-year expiry becomes your deadline |
-| Windows container | A reproducible build | Learn lists no auto-update, no HTTP proxy and no node TLS in containers |
+| Golden image, and replace machines | No machine is set up in its own special way. Fast rebuild | You must own an image pipeline. You rebuild for every Java security flaw (CVE) |
+| Auto-update on | Never expires. No downtime with several nodes | The version changes without you, about every three months |
+| Fixed version, updated by hand | You control changes | The one-year expiry becomes your deadline |
+| Windows container | The build is the same every time | Microsoft Learn lists no auto-update, no HTTP proxy and no node TLS in containers |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Could you avoid Java on the hosts altogether?
+> **Follow-up:** Could you avoid installing Java on the machines at all?
 >
-> **Quick answer:** Yes. Land delimited text from the SHIR in a raw zone, then convert it to Parquet with a second Copy on the Azure IR, or with Spark. Java then lives on Microsoft-managed compute. The price is an extra hop, extra storage, and CSV's weaker type fidelity for decimals and timestamps.
+> **Quick answer:** Yes. Use the SHIR to write delimited text files into a raw zone. Then convert them to Parquet with a second Copy on the Azure IR, or with Spark, so Java runs on machines that Microsoft manages. The price is an extra step, extra storage, and weaker data types in CSV for decimals and timestamps.
 
 > 🔗 **Go deeper:** [Q40. Trusted Launch golden image pipeline rebuild](#sa-m01/h-q40-trusted-launch-golden-image-pipeline-rebuild) · [Integration runtimes: Azure, Self-Hosted and Managed VNet](#de-adf-orchestration/h-integration-runtimes-azure-self-hosted-and-managed-vnet) · [Production checklist](#de-adf-orchestration/h-production-checklist)
 
 ### Q803. Auto-resolve IR running outside UK South
 
-> **Scenario.** A UK health-scheduling SaaS contracts to keep appointment data in the UK. Copy activity monitoring shows that a copy between two UK South stores ran on an integration runtime in another region. How does the auto-resolve Azure IR choose where to run, and how do you pin, enforce and evidence residency for every pipeline?
+> **Scenario.** A UK health scheduling software company promises to keep appointment data in the UK. Monitoring shows that a copy between two UK South stores ran on a runtime in another region. How does the auto-resolve Azure IR choose where to run? How do you fix, enforce and prove data location for every pipeline?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-"Auto-resolve" is a best-effort placement rule, not a residency control. Learn describes it this way:
+"Auto-resolve" means Azure picks the region for you, as well as it can. It does not guarantee where data stays. Microsoft Learn describes the rules like this:
 
-- **Copy.** The service tries to detect the **sink's** region. It uses the IR in that region if one is available, or otherwise the closest one in the same geography. If the sink region **can't be detected**, it uses the IR in the **factory's region**.
+- **Copy.** The service tries to find the region of the **sink** (the destination). It uses the IR in that region if there is one. If not, it uses the closest one in the same geography. If it **cannot find** the sink region, it uses the IR in the **factory's region**.
 - **Lookup, GetMetadata, Delete, external dispatch and authoring** (test connection, browse and data preview) run in the factory's region.
 - **Data Flow** on auto-resolve runs in the factory's region.
 - **Managed VNet with auto-resolve** runs in the factory's region. A managed virtual network is supported **only in the factory's region**.
 
-So this factory almost certainly lives outside the UK (say West Europe), and sink detection failed for this store. Even a successful detection can pick UK West as "closest in the same geography": still the UK, but write it into the contract.
+So this factory is almost certainly outside the UK (for example West Europe). And the service could not find the sink region for this store.
 
-Factory metadata is stored only in the factory's region. Treat run history, including activity inputs and outputs (Lookup outputs can contain rows), as living there too.
+Even when it finds the region, it may choose UK West as the "closest in the same geography". That is still in the UK, but write it into the customer contract.
+
+The factory's metadata is stored only in the factory's region. Assume run history is there too, including activity inputs and outputs. Lookup outputs can contain rows of data.
 
 **How to prove it:**
 
-- `effectiveIntegrationRuntime` in the copy output has the form `IR name (region)`, for example `DefaultIntegrationRuntime (West Europe)`.
-- The sink entry in `executionDetails` shows the region that was detected.
-- ADF keeps run data for only 45 days, so route diagnostics to Log Analytics before you try to report on a whole year.
+- The copy output has `effectiveIntegrationRuntime` in the form `IR name (region)`, for example `DefaultIntegrationRuntime (West Europe)`.
+- The sink entry in `executionDetails` shows the region that was found.
+- ADF keeps run data for only 45 days. So send diagnostic logs to Log Analytics before you try to report on a whole year.
 
 ```mermaid
 flowchart TB
@@ -235,23 +263,23 @@ flowchart TB
 
 **2. Production architectural fix**
 
-1. **Pin compute now.**
+1. **Fix the compute location now.**
    - Create an Azure IR with `Location` set to UK South.
-   - Point **every** linked service at it through `connectVia`, on both source and sink, as Learn's own UK South example does.
+   - Point **every** linked service to it with `connectVia`, for both source and sink. Microsoft Learn's own UK South example does this.
    - Set `integrationRuntime` on every Execute Data Flow activity to a UK South IR.
-   - Lookup and GetMetadata run on the IR of their linked service, so pinning the linked services pins them too.
+   - Lookup and GetMetadata run on the IR of their linked service. So fixing the linked services fixes them too.
 2. **Move the factory into UK South.**
-   - Authoring operations and metadata follow the factory, and a managed VNet IR can't run outside the factory's region.
-   - Redeploy from Git or the ARM template into a new UK South factory, then retire the old one (check the current move guidance).
-3. **Go private.**
+   - Authoring actions and metadata stay with the factory. A managed VNet IR cannot run outside the factory's region.
+   - Deploy again from Git or the ARM template into a new UK South factory. Then remove the old one (check the current move guidance).
+3. **Use private network paths.**
    - Use a managed VNet Azure IR, which is now in UK South with the factory.
-   - Reach the stores through managed private endpoints that the store owners approve, then turn off public network access on the stores.
-   - Learn notes that all outbound ports stay open from an ADF managed VNet, so control exfiltration separately.
-4. **Enforce.**
-   - **CI gate on the published ARM template.** Fail the build if any linked service lacks `connectVia`, if any Managed IR has location `AutoResolve` or anything other than UK South, or if a data flow activity has no IR.
-   - **Azure Policy built-ins:** an allow list of linked-service types, "public network access should be disabled", "should use private link", Allowed locations for the factory, and the preview allowed-domains policy for outbound traffic (it denies, but reports no compliance in preview).
-   - **A custom policy on IR location**, only if an alias exists for that property. Check with `Get-AzPolicyAlias`.
-5. **Evidence.** A scheduled KQL report alerts on any non-UK value; keep the monthly export for audit.
+   - Connect to the stores through managed private endpoints that the store owners approve. Then turn off public network access on the stores.
+   - Microsoft Learn notes that an ADF managed VNet leaves all outbound ports open. So you need another control to stop data being sent out.
+4. **Make the rule impossible to break.**
+   - **A check in the build (CI gate) on the published ARM template.** Fail the build if any linked service has no `connectVia`. Fail it if any Managed IR has location `AutoResolve` or anything other than UK South. Fail it if a data flow activity has no IR.
+   - **Built-in Azure Policy rules:** a list of allowed linked-service types, "public network access should be disabled", "should use private link", Allowed locations for the factory, and the preview allowed-domains policy for outbound traffic. That last one blocks traffic, but reports no compliance while in preview.
+   - **A custom policy on IR location**, only if a policy alias (a name Azure Policy can check) exists for that property. Check with `Get-AzPolicyAlias`.
+5. **Proof.** A scheduled KQL (query language) report alerts on any non-UK value. Keep the monthly export for auditors.
 
 ```kusto
 // shape only - assumes diagnostic logs in Log Analytics
@@ -264,62 +292,68 @@ ADFActivityRun
 
 **3. Key trade-offs**
 
-- **Pinning loses "nearest to the sink"** for non-UK destinations; an EU pipeline needs its own IR.
-- **A new factory** means migrating triggers, credentials and managed private endpoints, with a cutover window.
-- **A managed VNet IR adds start-up latency.** A TTL hides it, but you pay for reserved compute while the TTL holds it.
-- **Policy can't see inside expressions.** A linked service parameterised at run time can bypass a static check, so the KQL report remains the backstop.
+- **With a fixed location you lose "closest to the sink"** for destinations outside the UK. An EU pipeline needs its own IR.
+- **A new factory** means you must move triggers, credentials and managed private endpoints, and plan a switch-over time.
+- **A managed VNet IR starts more slowly.** A TTL (time to live: keep the machines warm) hides this, but you pay for the reserved compute during the TTL.
+- **Policy cannot check values that are worked out at run time.** A linked service with run-time parameters can get past a fixed check. So the KQL report stays as your last safety net.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** One pipeline writes to a SaaS CRM whose region ADF can't detect. Does the pinned IR make that copy compliant?
+> **Follow-up:** One pipeline writes to an online CRM product (SaaS). ADF cannot find its region. Does the fixed UK South IR make that copy compliant?
 >
-> **Quick answer:** It pins where ADF processes the data, which is UK South. The data still lands wherever the CRM tenant is hosted. Residency for that hop depends on the SaaS contract and the tenant's region, so record it as a separate processor in the data map.
+> **Quick answer:** It fixes where ADF processes the data, which is UK South. The data is still stored wherever the CRM account is hosted. Where it stays for that step depends on the SaaS contract and the region of your account, so record the CRM supplier as a separate processor in your data map.
 
 > 🔗 **Go deeper:** [Q309. EU residency across Global, Data Zone and regional](#sa-m07/h-q309-eu-residency-across-global-data-zone-and-regional) · [Integration runtimes: Azure, Self-Hosted and Managed VNet](#de-adf-orchestration/h-integration-runtimes-azure-self-hosted-and-managed-vnet) · [Anatomy of a private endpoint](#az-private-endpoints-dns/h-anatomy-of-a-private-endpoint)
 
 ### Q804. Sixty small data flows waiting on Spark
 
-> **Scenario.** An insurer's nightly pipeline runs 60 small Mapping Data Flows in sequence inside a ForEach, each over less than 100 MB, and the pipeline takes three hours, mostly waiting for Spark clusters to start. Do you set a time-to-live on the runtime, merge the flows, or move the work to Copy activities or notebooks, and why?
+> **Scenario.** An insurer's nightly pipeline runs 60 small Mapping Data Flows one after another in a ForEach, each under 100 MB. It takes three hours, mostly waiting for Spark clusters to start. Do you set a time-to-live on the runtime, merge the flows, or move to Copy activities or notebooks, and why?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Mapping Data Flows run just in time. Each Execute Data Flow activity gets its own isolated Spark cluster, and Learn says start-up "generally takes 3-5 minutes". Here is the arithmetic: 60 flows × 3 minutes = 180 minutes, which is the whole three hours. The transformations on less than 100 MB each take seconds.
+Mapping Data Flows start their compute only when needed. Each Execute Data Flow activity gets its own separate Spark cluster. Microsoft Learn says start-up "generally takes 3-5 minutes".
 
-The cold starts come from two things:
+The maths:
 
-- The flows probably run on the **auto-resolve IR**, where time-to-live (TTL) **isn't available**.
-- The ForEach is sequential, so no flow can overlap another's start-up.
+- 60 flows × 3 minutes = 180 minutes.
+- That is the whole three hours.
+- Processing less than 100 MB in each flow takes only seconds.
 
-The deeper issue is fit. Spark is a poor tool for 60 tiny jobs: you pay cluster overhead 60 times for work that a Copy activity or one Spark session could do.
+The slow starts have two causes:
+
+- The flows probably run on the **auto-resolve IR**, where time-to-live (TTL) **is not available**. TTL keeps a cluster warm after a job ends.
+- The ForEach runs one flow at a time. So no flow can start up while another is working.
+
+The deeper problem is that Spark is the wrong tool for 60 tiny jobs. You pay the cluster start cost 60 times. One Copy activity or one Spark session could do this work.
 
 **How to prove it:**
 
-- The data flow monitoring view shows cluster start-up time in its top-right corner, separate from the stage timings.
-- Sum start-up time against processing time across one night's 60 runs.
-- Classify the 60 flows by what they actually do: only mapping and casting, a shared pattern, or real joins and aggregates.
+- The data flow monitoring view shows cluster start-up time in its top-right corner. It is separate from the stage times.
+- For one night's 60 runs, add up start-up time and compare it with processing time.
+- Group the 60 flows by what they really do: only mapping and type changes, a shared pattern, or real joins and totals.
 
 **2. Production architectural fix**
 
-Do all three, chosen flow by flow (numbers illustrative):
+Do all three, and choose for each flow (numbers illustrative):
 
-1. **Move plain moves to Copy.**
-   - Flows that only rename, cast and land data (say 35 of them) become Copy activities on the Azure IR, using column mapping and type conversion.
-   - Copy doesn't start a Spark cluster.
-   - Run them in a parallel ForEach: `batchCount` defaults to 20 and has a maximum of 50.
-2. **Merge only the ones that share a pattern.**
-   - Learn's tip is to stage the data and process it in **one** flow with wildcard paths, rather than running the same flow many times in a ForEach.
-   - Fold the (say) 20 look-alike flows into one or two parameterised flows.
-   - Don't merge *different* logic into one large flow. Learn warns that this mixes logical flows, is harder to monitor and debug, and lets one failure fail everything.
-3. **Keep the rest on a warm, dedicated IR.**
-   - Run the remaining complex flows (say 5) in sequence on a dedicated Azure IR with a TTL.
-   - Learn's recommended minimum for most production work is General Purpose 8+8 (16 vCores) with a **10-minute TTL**.
-   - A new job during the TTL reuses the cluster, which cuts start-up sharply, though each activity still gets a fresh Spark context.
-   - "Quick re-use" is no longer a separate switch. A Microsoft product manager said in 2022 that the IR applies it automatically once a TTL is set; Learn now just says start-up is "greatly reduced". Measure it.
-   - Choose **General**. New Memory Optimized runtimes could not be created after 2024-04-01, and Memory Optimized retires on 2027-04-01.
-4. **Use a notebook only where code is better anyway.** One Databricks or Fabric notebook that loops over tables pays one session start. You then own code, tests and a second platform.
-5. **Guardrail.** Add a design rule: no new data flow for under 1 GB of data unless it needs joins, aggregates or schema drift. Add a dashboard of start-up time against processing time per IR.
+1. **Move simple data moves to Copy.**
+   - Some flows only rename, change types and save data (say 35 of them). Make them Copy activities on the Azure IR, using column mapping and type conversion.
+   - Copy does not start a Spark cluster.
+   - Run them in a parallel ForEach. `batchCount` has a default of 20 and a maximum of 50.
+2. **Merge only the flows that follow the same pattern.**
+   - Microsoft Learn suggests you stage the data and process it in **one** flow with wildcard paths. This is better than running the same flow many times in a ForEach.
+   - Combine the (say) 20 similar flows into one or two flows with parameters.
+   - Do not merge *different* logic into one large flow. Microsoft Learn warns that this mixes separate jobs, is harder to monitor and debug, and lets one failure fail everything.
+3. **Keep the rest on a warm IR of their own.**
+   - Run the other complex flows (say 5) one after another on a separate Azure IR with a TTL.
+   - Microsoft Learn's recommended minimum for most production work is General Purpose 8+8 (16 vCores) with a **10-minute TTL**.
+   - A new job during the TTL uses the same cluster again. This cuts start-up time a lot. Each activity still gets a new Spark context.
+   - "Quick re-use" is no longer a separate switch. A Microsoft product manager said in 2022 that the IR turns it on by itself when you set a TTL. Microsoft Learn now only says start-up is "greatly reduced". Measure it.
+   - Choose **General**. You could not create new Memory Optimized runtimes after 2024-04-01, and Memory Optimized retires on 2027-04-01.
+4. **Use a notebook only where code is better anyway.** One Databricks or Fabric notebook that loops over the tables starts one session only. But you then own code, tests and a second platform.
+5. **Guardrail.** Add a design rule: no new data flow for less than 1 GB of data, unless it needs joins, totals or schema drift (columns that change). Add a dashboard of start-up time against processing time for each IR.
 
 ```json
 // shape only - dedicated Azure IR for the sequential flows
@@ -333,70 +367,74 @@ Do all three, chosen flow by flow (numbers illustrative):
 
 **3. Key trade-offs**
 
-| Option | Wall clock | Cost shape | Risk |
+| Option | Total time | How you pay | Risk |
 |---|---|---|---|
-| TTL only | First flow cold, then warm | Billed while alive, including the idle TTL tail | Wasted if flows later run in parallel |
-| Merge look-alikes | One start | Fewest vCore-hours | A bigger blast radius if overdone |
-| Copy for plain moves | No Spark start | Billed in DIU-hours | Limited transformation |
-| Notebook loop | One session | Cheap compute | Code ownership; a second platform |
+| TTL only | First flow starts slowly, then warm | You pay while the cluster is alive, including the idle TTL time at the end | Money wasted if flows later run in parallel |
+| Merge similar flows | One start | Fewest vCore-hours | Too much merging means one failure affects more |
+| Copy for simple moves | No Spark start | Billed in DIU-hours (Copy compute units) | Only limited changes to data |
+| Notebook loop | One session | Cheap compute | You own the code and a second platform |
 
-TTL is billed: each sequential chain leaves one idle tail, and a TTL on a parallel workload leaves several warm pools idle.
+You pay for TTL. Each chain of flows run one after another ends with one idle period. A TTL on parallel work leaves several warm clusters idle.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** The team later flips the ForEach to parallel to go faster. Do you keep the TTL?
+> **Follow-up:** Later the team makes the ForEach run in parallel to go faster. Do you keep the TTL?
 >
-> **Quick answer:** No, not on that IR. Only one job runs on a cluster at a time, so parallel flows spin up their own clusters anyway, and Learn warns that a TTL then leaves unused warm pools. Use one TTL IR for the sequential chain and a separate IR without a TTL for parallel bursts.
+> **Quick answer:** No, not on that IR. A cluster runs only one job at a time, so parallel flows start their own clusters anyway, and Microsoft Learn warns that a TTL then leaves warm clusters that nobody uses. Use one IR with a TTL for the one-at-a-time chain and a separate IR without a TTL for parallel bursts.
 
 > 🔗 **Go deeper:** [Control flow vs data flow](#de-adf-orchestration/h-control-flow-vs-data-flow) · [The key activities, one by one](#de-adf-orchestration/h-the-key-activities-one-by-one) · [Hard boundaries and costs](#de-adf-orchestration/h-hard-boundaries-and-costs)
 
 ### Q805. Broadcast join on a 3 GB tariff dimension
 
-> **Scenario.** A telecom's Mapping Data Flow joins 800 million call records to a tariff dimension and ran fine for a year. After the dimension grows from 50 MB to 3 GB, every run fails with executor out-of-memory errors. Which join setting turned dangerous, and how do you repartition the flow for the new data shape?
+> **Scenario.** A telecom's Mapping Data Flow joins 800 million call records to a price table and ran well for a year. The price table grows from 50 MB to 3 GB, and every run fails with out of memory errors. Which join setting became dangerous, and how do you re-split the flow for the new data?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Broadcasting copies the smaller stream to every node, so the 800 million calls never have to be shuffled. The join's Optimize tab offers three settings:
+To broadcast means to copy the smaller stream to every node. Then the 800 million calls never have to be shuffled (moved between nodes).
+
+The join's Optimize tab has three settings:
 
 - **Auto**, the default: Spark decides.
-- **Fixed**: forces the stream you pick to be broadcast.
+- **Fixed**: always broadcasts the stream you choose.
 - **Off**.
 
-At 50 MB, someone sensibly chose **Fixed** on the tariff side. Fixed doesn't re-check the size. At 3 GB on disk (compressed and columnar), the in-memory hash table is larger still, every executor must hold a copy, and the executors run out of memory.
+When the tariff table was 50 MB, someone sensibly chose **Fixed** on the tariff side. Fixed does not check the size again. The table is now 3 GB on disk (compressed, stored by columns). In memory, the lookup table (hash table) is even larger. Every executor (worker process) must hold a full copy, so the executors run out of memory.
 
-There is a second way into the same trap. If the join compares the call time with `valid_from` and `valid_to`, it is a **non-equi join**, and Learn says a non-equi join *requires* Fixed broadcast of one stream. So you can't simply switch broadcast off. You have to reshape the join.
+There is a second way to fall into the same trap. The join may compare the call time with `valid_from` and `valid_to`. That is a **non-equi join** (a join that does not use "equals"). Microsoft Learn says a non-equi join *requires* Fixed broadcast of one stream. So you cannot just turn broadcast off. You must change the shape of the join.
 
-The growth itself is a clue. A dimension that grows 60-fold is usually gaining SCD2 history or wide denormalised columns.
+The growth itself is a clue. A dimension (lookup table) that grows 60 times is usually gaining SCD2 history (old versions of rows) or many extra copied columns.
 
-**Don't trust the old fix.** Learn's join guidance still says to use memory-optimised clusters for broadcast OOM. But new Memory Optimized runtimes could not be created after 2024-04-01, and the compute type retires on 2027-04-01.
+**Do not trust the old fix.** The Microsoft Learn join guide still says to use memory-optimised clusters for broadcast out-of-memory (OOM) errors. But you could not create new Memory Optimized runtimes after 2024-04-01, and that compute type retires on 2027-04-01.
 
 **How to prove it:**
 
 - In the data flow script, look for `broadcast: 'right'` (or `'left'`) on the join.
-- The failing stage in monitoring is the join.
+- The step that fails in monitoring is the join.
 - The tariff source's row count and size grow month by month.
 
 **2. Production architectural fix**
 
-1. **Stop the failures.** If the join is an equi-join, set broadcast to **Off**, or to Auto. The run becomes a shuffle join: slower, but it completes.
-2. **Shrink the dimension before you join.**
+1. **Stop the failures.** If the join uses "equals" (equi-join), set broadcast to **Off**, or to Auto. The run becomes a shuffle join: slower, but it finishes.
+2. **Make the dimension smaller before you join.**
    - Keep only the columns you need (tariff key, rate fields, validity dates).
-   - Filter to versions whose validity overlaps tonight's call window.
-   - If the slimmed stream is back to tens of MB, broadcasting it is safe again, and it is still the fastest plan.
-3. **Make it an equi-join.** Join on `tariff_id` only, then Filter on `call_ts` within the validity range. A tariff has only a few versions, so the intermediate result stays small.
-4. **Partition both sides on the key.**
-   - In the Optimize tab, use Hash on `tariff_id` with the same partition count on both streams.
-   - Set the **Shuffle partitions** custom property on the IR. It accepts 50 to 2,000, and Learn suggests about 1.5 GB per partition; the default of 200 suits about 300 GB.
-   - Illustratively, 800 million rows × 250 bytes is about 200 GB, so start at around 200 and raise it if tasks spill.
-5. **Watch skew.** A few popular tariffs can overload one partition. Monitoring shows skewness (aim for between −3 and 3) and kurtosis (aim for below 10). If either is out of range, salt the hot keys: add a salt from 0 to N−1 on the calls and replicate the small dimension N times.
-6. **Size compute last.**
-   - General Purpose core counts run from 8 to 272 (8, 16, 32, 48, 80, 144, 272).
-   - Grow the core count only after the data shape is fixed. More cores than partitions buys nothing.
+   - Keep only the versions that are valid during tonight's calls.
+   - If the smaller stream is back to tens of MB, broadcasting is safe again. It is still the fastest plan.
+3. **Turn it into an equi-join.** Join on `tariff_id` only. Then use a Filter to keep rows where `call_ts` is inside the valid dates. A tariff has only a few versions, so the in-between result stays small.
+4. **Split both sides by the join key (partition).**
+   - In the Optimize tab, use Hash on `tariff_id`, with the same number of partitions on both streams.
+   - Set the **Shuffle partitions** custom property on the IR. It accepts 50 to 2,000. Microsoft Learn suggests about 1.5 GB per partition, so the default of 200 suits about 300 GB.
+   - As an illustration: 800 million rows × 250 bytes is about 200 GB. So start at around 200 partitions. Raise it if tasks write temporary data to disk (spill).
+5. **Watch for uneven data (skew).** A few popular tariffs can overload one partition.
+   - Monitoring shows skewness (aim for between −3 and 3) and kurtosis (aim for below 10).
+   - If either is outside that range, spread the busy keys (salting). Add a random number from 0 to N−1 to each call, and copy the small dimension N times.
+6. **Choose the compute size last.**
+   - General Purpose core counts go from 8 to 272 (8, 16, 32, 48, 80, 144, 272).
+   - Add cores only after you fix the data shape. More cores than partitions gives no benefit.
 7. **Guardrail.**
-   - Before the flow, a Lookup records the dimension's row count and size. Alert above an agreed ceiling (500 MB, illustrative) so someone revisits the broadcast choice.
-   - Store data-shape baselines with the pipeline.
+   - Before the flow, a Lookup records the dimension's row count and size. Alert above an agreed limit (500 MB, illustrative), so someone checks the broadcast setting again.
+   - Keep these normal values for data size with the pipeline.
 
 ```text
 // shape only - data flow script
@@ -410,59 +448,70 @@ JoinTariff filter(call_ts >= valid_from
 
 **3. Key trade-offs**
 
-- **Broadcast off** shuffles 800 million rows: more network, disk and time, but bounded memory.
-- **Slimming the dimension** is the biggest win. It couples the flow to a filter that must change when the business logic needs more columns.
-- **Salting** fixes skew at the cost of more rows and a harder flow to read.
-- **More cores** cost more per minute, and no amount of compute fixes a 3 GB forced broadcast.
+- **Broadcast off** shuffles 800 million rows. It uses more network, disk and time, but memory use has a limit.
+- **Making the dimension smaller** gives the biggest gain. But the flow now has a filter that you must change when the business needs more columns.
+- **Salting** fixes skew, but adds more rows and makes the flow harder to read.
+- **More cores** cost more per minute. And no amount of compute fixes a forced 3 GB broadcast.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Wouldn't a Databricks job with AQE just handle this?
+> **Follow-up:** Would a Databricks job with AQE just handle this by itself?
 >
-> **Quick answer:** Partly. AQE turns a sort-merge join into a broadcast join only when the runtime size of one side falls under the adaptive threshold, which defaults to the 10 MB broadcast threshold. It also splits skewed partitions. So it would refuse to broadcast 3 GB rather than crash, but slimming the dimension and fixing the join shape still do most of the work.
+> **Quick answer:** Partly. AQE (Adaptive Query Execution, Spark changing its plan while running) switches to a broadcast join only when one side is small at run time. The limit is the adaptive threshold, which by default is the 10 MB broadcast threshold. It also splits uneven partitions. So it would not try to broadcast 3 GB and crash, but making the dimension smaller and fixing the join still do most of the work.
 
 > 🔗 **Go deeper:** [Join strategies and broadcast thresholds](#de-spark-internals/h-join-strategies-and-broadcast-thresholds) · [3. Killer three: OOM](#de-spark-internals/h-3-killer-three-oom) · [Q743. Store ID distribution skew in a dedicated pool](#sa-m15/h-q743-store-id-distribution-skew-in-a-dedicated-pool)
 
 ### Q806. Retiring Memory Optimized data flows per flow
 
-> **Scenario.** A media company runs 120 Mapping Data Flows on Memory Optimized compute, which retires on 2027-04-01. Options: switch to General Purpose, upgrade the pipelines to Fabric Dataflow Gen2 with MDF transforms, or port the logic to Spark notebooks. Which do you choose per flow, and how do you prove performance and cost parity before cutover?
+> **Scenario.** A media company runs 120 Mapping Data Flows on Memory Optimized compute, which retires on 2027-04-01. You can use General Purpose, upgrade to Fabric Dataflow Gen2 with MDF transforms, or move the logic to Spark notebooks. Which do you choose per flow, and how do you prove equal speed and cost before switching?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The date checks out. The Data Factory team's notice says Memory Optimized data flows are **fully retired on 2027-04-01**. Creating new Memory Optimized integration runtimes stopped on 2024-04-01; existing ones run until the cut-off. The official action is narrow: assign existing and new flows to Azure IRs with **General Purpose** compute, which the notice claims now outperforms Memory Optimized at the lower price. That leaves about 16 weeks.
+The date is correct. The Data Factory team's notice says Memory Optimized data flows are **fully retired on 2027-04-01**. You could not create new Memory Optimized integration runtimes after 2024-04-01. Old ones run until the retirement date.
 
-**MDF transforms in Dataflow Gen2 are now GA**, as is the built-in upgrade of ADF pipelines that contain Mapping Data Flows. Learn lists hard limits:
+The official action is small: move old and new flows to Azure IRs with **General Purpose** compute. The notice says General Purpose now performs better than Memory Optimized, at a lower price. You have about 16 weeks.
 
-- no flowlets, Data Flow Library or user-defined functions;
-- no managed private endpoints, and no on-premises or VNet data gateways;
-- execution only through a Fabric pipeline Dataflow activity;
-- "not all" Mapping Data Flow capabilities.
+**Mapping Data Flow (MDF) transforms in Dataflow Gen2 are now generally available (GA)**. So is the built-in tool that upgrades ADF pipelines with Mapping Data Flows. Microsoft Learn lists firm limits:
 
-So the challenge isn't one target. A few flows needed the memory for a big join; most inherited a copied IR. Each needs the cheapest target that keeps its network path and its output identical. Risk sits in a handful of flows; effort spreads across all 120.
+- No flowlets (reusable flow parts), Data Flow Library or user-defined functions.
+- No managed private endpoints, and no on-premises or VNet data gateways.
+- They run only through a Dataflow activity in a Fabric pipeline.
+- "Not all" Mapping Data Flow features are supported.
 
-**How to prove it.** Inventory the factory's Git JSON: each flow's IR, cores, connectors, self-hosted IR or managed private endpoint use, flowlets, UDFs, broadcast settings, plus 30 days of durations and failures from `ADFActivityRun`.
+So there is not one single destination for all flows. A few flows needed the extra memory for a big join. Most just copied an IR setting from another flow.
+
+Each flow needs the cheapest target that keeps the same network path and gives exactly the same output. The risk is in a few flows. The work is spread over all 120.
+
+**How to prove it.** Make a list from the factory's JSON files in Git. For each flow, record its IR, cores, connectors, use of a self-hosted IR or managed private endpoint, flowlets, user-defined functions (UDFs) and broadcast settings. Add 30 days of run times and failures from `ADFActivityRun`.
 
 **2. Production architectural fix**
 
-1. **Classify in week one.** Every flow defaults to General Purpose unless the inventory gives a reason:
+1. **Sort the flows in week one.** Every flow goes to General Purpose unless the list gives a reason not to:
 
-| Flow profile | Target | Why |
+| Type of flow | Target | Why |
 |---|---|---|
-| Self-hosted IR, managed private endpoints, flowlets, UDFs or library | General Purpose IR in ADF | A configuration change; MDF transforms can't run it today |
-| Supported connectors, no private networking, team already on Fabric | Dataflow Gen2 MDF transforms | The upgrade converts the logic and leaves the ADF originals unchanged |
-| Heaviest, skewed or OOM-prone, or logic that needs unit tests | Spark notebook, Fabric or Databricks | Code, join hints, AQE, tests |
-| Copy with renames, no joins | Copy activity or Copy job | No Spark cluster at all |
+| Self-hosted IR, managed private endpoints, flowlets, UDFs or library | General Purpose IR in ADF | Only a settings change. MDF transforms cannot run it today |
+| Supported connectors, no private networking, team already uses Fabric | Dataflow Gen2 MDF transforms | The upgrade converts the logic and does not change the ADF originals |
+| The heaviest flows, uneven data or out-of-memory risk, or logic that needs unit tests | Spark notebook, Fabric or Databricks | Code, join hints, AQE, tests |
+| A copy with renamed columns and no joins | Copy activity or Copy job | No Spark cluster at all |
 
-2. **Size General Purpose on purpose.** Start at the same total cores (8, 16, 32, 48, 80, 144 or 272). If a flow then runs out of memory, fix the join first: don't broadcast a large side ([Q805](#sa-m17/h-q805-broadcast-join-on-a-3-gb-tariff-dimension)). Next, raise the **Shuffle partitions** custom property (50–2,000; Learn suggests about 1.5 GB per partition). Add cores last. Set a time-to-live on IRs that run sequential flows; auto-resolve can't ([Q804](#sa-m17/h-q804-sixty-small-data-flows-waiting-on-spark)).
-3. **Build a parity harness for every migrated flow:**
-   - Run old and new against one frozen input snapshot into separate shadow sinks.
-   - Compare row counts per partition, order-independent checksums and schema; on a mismatch, `EXCEPT ALL` both ways. Rerun the new flow to prove idempotence.
-   - Record p50 and p95 runtime over five or more runs, and compute: vCore-hours (cores × billable minutes) in ADF, CU-seconds from the Fabric Capacity Metrics app, DBUs on Databricks.
-   - Agree gates first: zero diffs (or a documented float tolerance), p95 inside the SLA, compute within an agreed ratio.
-4. **Cut over in waves**, General Purpose first, keeping the old IR for one business cycle. Aim to finish by mid-March.
-5. **Guardrail.** A CI check rejects any IR definition with `computeType` `MemoryOptimized`; the parity job runs on every flow change.
+2. **Choose the General Purpose size on purpose.**
+   - Start with the same total cores (8, 16, 32, 48, 80, 144 or 272).
+   - If a flow then runs out of memory, fix the join first. Do not broadcast a large side ([Q805](#sa-m17/h-q805-broadcast-join-on-a-3-gb-tariff-dimension)).
+   - Next, raise the **Shuffle partitions** custom property (50–2,000). Microsoft Learn suggests about 1.5 GB per partition.
+   - Add cores last.
+   - Set a time-to-live on IRs that run flows one after another. The auto-resolve IR cannot do this ([Q804](#sa-m17/h-q804-sixty-small-data-flows-waiting-on-spark)).
+3. **Build a test that proves old and new give the same result, for every moved flow:**
+   - Run old and new on one fixed copy of the input. Write to separate test outputs (shadow sinks).
+   - Compare row counts per partition, checksums that ignore row order, and the schema. If they differ, run `EXCEPT ALL` in both directions.
+   - Run the new flow again to prove that a repeat run changes nothing (idempotent).
+   - Record the middle run time (p50) and the slow run time (p95) over five or more runs.
+   - Record compute: vCore-hours (cores × billed minutes) in ADF, CU-seconds (capacity units) from the Fabric Capacity Metrics app, DBUs on Databricks.
+   - Agree the pass rules first: zero differences (or a written rounding tolerance), p95 inside the SLA, and compute within an agreed ratio.
+4. **Switch over in groups**, General Purpose first. Keep the old IR for one business cycle. Aim to finish by mid-March.
+5. **Guardrail.** A check in the build (CI) rejects any IR definition with `computeType` `MemoryOptimized`. The comparison job runs on every flow change.
 
 ```sql
 -- Spark SQL: order-independent parity check (shape only)
@@ -478,50 +527,64 @@ FROM parity.new_output;
 
 **3. Key trade-offs**
 
-- **General Purpose** is fastest and keeps ADF networking, but stays on ADF while Microsoft points new work at Fabric.
-- **MDF transforms** keep the visual logic but compete for CU with Power BI and Spark, and can't reach private sources.
-- **Notebooks** give control and tests, but are a rewrite that needs Spark skills.
-- **Choose differently** if a dated plan already moves this factory to Fabric in 2027: send eligible flows straight to MDF transforms rather than migrating twice.
+- **General Purpose** is the fastest move and keeps ADF networking. But you stay on ADF while Microsoft puts new work into Fabric.
+- **MDF transforms** keep the visual logic. But they share capacity units (CU) with Power BI and Spark, and cannot reach private sources.
+- **Notebooks** give control and tests, but you must rewrite, and that needs Spark skills.
+- **Choose differently** if there is already a dated plan to move this factory to Fabric in 2027. Then send the flows that qualify straight to MDF transforms, so you do not migrate twice.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** One three-hour flow runs 40% slower on General Purpose. What now?
 >
-> **Quick answer:** Open the stage timings in data flow monitoring. It is usually a broadcast or a skewed join, so fix the partitioning before you buy cores. If it is still slow, move that one flow to a notebook with explicit skew handling.
+> **Quick answer:** Open the step times in data flow monitoring. The cause is usually a broadcast or an uneven join, so fix the partitioning before you buy cores. If it is still slow, move that one flow to a notebook that handles the uneven data itself.
 
 > 🔗 **Go deeper:** [ADF's status in 2026, and the Fabric path](#de-adf-orchestration/h-adf-s-status-in-2026-and-the-fabric-path) · [Join strategies and broadcast thresholds](#de-spark-internals/h-join-strategies-and-broadcast-thresholds) · [Q748. Synapse Spark to Fabric Runtime 2.0 order](#sa-m15/h-q748-synapse-spark-to-fabric-runtime-2-0-order)
 
 ### Q807. Late settlement files missed by tumbling windows
 
-> **Scenario.** A payments processor loads settlement files with a 15-minute tumbling-window trigger. About 1% of files land after their window has run, so reconciliation finds gaps each morning, yet every run shows Succeeded. Why does the window design miss them, and how do you handle late arrival with delays, file-driven loads or controlled reprocessing?
+> **Scenario.** A payments company loads settlement files with a 15-minute tumbling window trigger (back-to-back time slots). About 1% of files arrive after their window ran, so the morning check finds gaps, yet every run shows Succeeded. Why does the design miss them? How do you handle late files with delays, file-triggered loads or controlled reruns?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-A tumbling window trigger fires on **time, not data**. The window 10:00–10:15 UTC starts its pipeline at 10:15 plus `delay`, which defaults to `00:00:00`. The pipeline lists the folder for that window and loads whatever is there.
+A tumbling window trigger (fixed time blocks that do not overlap) starts because of **time, not data**. The window 10:00–10:15 UTC starts its pipeline at 10:15 plus `delay`, which is `00:00:00` by default. The pipeline lists the folder for that window and loads what is there.
 
-Suppose a file for that window lands at 10:21. If selection is by business window, nobody ever reads it. If selection is by arrival time, the next window loads it under the wrong settlement period. Either way, a short or empty listing isn't an error. The tumbling window run mirrors its pipeline run, so it shows **Succeeded**.
+Suppose a file for that window arrives at 10:21. There are two ways to pick files:
 
-Learn's "100% reliability" claim means no *window* is skipped, not that its data is complete. Retries can't help: nothing failed.
+- By business window: nobody ever reads this file.
+- By arrival time: the next window loads it under the wrong settlement period.
+
+In both cases, a short or empty file list is not an error. The tumbling window run shows the same result as its pipeline run, so it shows **Succeeded**.
+
+Microsoft Learn says tumbling windows are "100% reliability". That means no *window* is skipped. It does not mean the window's data is complete. Retries cannot help, because nothing failed.
 
 **How to prove it.**
 
-- Compute arrival lag for every file: blob creation time (from `StorageBlobLogs` or `LastModified`) minus the end of the window the file belongs to.
-- The morning's gap list should match exactly the files whose lag was greater than the delay.
-- Plot the lag distribution. It tells you whether a delay could ever close the tail.
+- For every file, work out how late it arrived. Take the blob creation time (from `StorageBlobLogs` or `LastModified`) minus the end time of its window.
+- The files missing this morning should be exactly the files that arrived later than the delay.
+- Draw a chart of the lateness values. It shows whether any delay could ever catch the last late files.
 
 **2. Production architectural fix**
 
-1. **Today: reconcile and rerun.** First make the window pipeline idempotent: overwrite the window's partition, or `MERGE` on a file key. Then rerun each gap window from Monitor or with `az datafactory trigger-run rerun`. A rerun uses the latest published trigger definition and re-evaluates dependencies.
-2. **Set `delay` from data.** Pick it from the measured p99.9 lag, say 20 minutes (illustrative). It moves the start, not the window boundaries. That is cheap, but it only shortens the tail.
-3. **Decouple arrival from windows.**
-   - Add a **storage event trigger** on `Microsoft.Storage.BlobCreated`, with a path filter and `ignoreEmptyBlobs`. It runs a per-file pipeline that lands the file in bronze. It then registers the path, ETag, size and the **business period read from the file header** in a file registry.
-   - Event Grid delivers **at least once**, in no guaranteed order. It drops undelivered events after its retry limits unless dead-lettering is configured. So dedupe on path plus ETag, and add an hourly **sweep** that loads anything in the landing zone that isn't in the registry.
-   - The 15-minute window becomes a *close* step: it builds silver for period W from the registry, not from a folder listing.
-4. **Make Succeeded mean complete.** Get an expected count per period from the scheme's control file or file sequence numbers. If the sender provides neither, negotiate one, because you can't prove completeness without it. The close step ends in a check: if loaded files differ from expected, a **Fail** activity fails the run with the missing sequence numbers.
-5. **Handle late files after close.** A file for a closed period marks that period *Reopened*. A correction pipeline then replays the period downstream with an idempotent replace, and records the replay in an audit table. Gold shows *provisional* or *final* per period.
-6. **Guardrail.** Run reconciliation as a pipeline that can fail, not as a report. Alert when the p99 lag approaches the delay.
+1. **Today: find the gaps and run them again.**
+   - First make the window pipeline idempotent (safe to run twice): replace the window's partition, or `MERGE` on a file key.
+   - Then run each window with a gap again, from Monitor or with `az datafactory trigger-run rerun`.
+   - A rerun uses the latest published trigger definition and checks dependencies again.
+2. **Set `delay` from real data.** Use the measured p99.9 lateness (99.9% of files arrive within this time), for example 20 minutes (illustrative). This moves the start time, not the window edges. It is cheap, but it only reduces the number of missed files.
+3. **Handle file arrival separately from windows.**
+   - Add a **storage event trigger** on `Microsoft.Storage.BlobCreated`, with a path filter and `ignoreEmptyBlobs`.
+   - It runs a pipeline for each file. The pipeline saves the file in bronze (the raw layer).
+   - It then records the path, ETag (version tag), size and the **business period read from the file header** in a list of files (file registry).
+   - Event Grid delivers **at least once**, in no fixed order. After its retry limits, it drops events it could not deliver, unless you set up dead-lettering (a place for failed events).
+   - So remove duplicates by path plus ETag. Also add an hourly **sweep** that loads any file in the landing zone that is not in the registry.
+   - The 15-minute window now becomes a *close* step. It builds silver (the cleaned layer) for period W from the registry, not from a folder list.
+4. **Make "Succeeded" mean "complete".**
+   - Get the expected file count for each period from the payment scheme's control file, or from file sequence numbers.
+   - If the sender gives neither, ask them to. You cannot prove completeness without it.
+   - The close step ends with a check. If the loaded files differ from the expected files, a **Fail** activity fails the run and lists the missing sequence numbers.
+5. **Handle files that arrive after close.** A file for a closed period marks that period *Reopened*. A correction pipeline then processes the period again for later steps. It replaces data safely and records this in an audit table. The gold layer shows each period as *provisional* or *final*.
+6. **Guardrail.** Run the matching check as a pipeline that can fail, not as a report. Alert when the p99 lateness gets close to the delay.
 
 ```mermaid
 flowchart LR
@@ -551,51 +614,61 @@ HAVING COUNT(f.file_key) <> m.expected_files;  -- any row fails the run
 
 | Option | Gain | Cost |
 |---|---|---|
-| Larger `delay` | One setting | Every settlement waits for the 1%; still blind to very late files |
-| File-driven bronze | Nothing missed on arrival | Event plumbing, dedupe and a sweep to run |
-| Completeness gate | Honest status | Needs a manifest from the sender; more red runs at first |
-| Reopen and replay | Correct history | Downstream consumers must accept restated periods |
+| Larger `delay` | Only one setting | Every settlement waits because of 1% of files. Very late files are still missed |
+| Load bronze as files arrive | Nothing is missed on arrival | You must run event handling, duplicate removal and a sweep |
+| Completeness check | The status is honest | The sender must give a list of files (manifest). More failed runs at first |
+| Reopen and process again | Correct history | Teams that use the data must accept changed periods |
 
-Use delay alone only when lateness is tightly bounded.
+Use only a delay when you know files are never later than a small limit.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Why not set the delay to two hours and be done?
+> **Follow-up:** Why not set the delay to two hours and finish there?
 >
-> **Quick answer:** It makes 99% of settlements two hours later to cover 1%, and a file can still arrive days late. A delay trades latency for *probable* completeness. Only a count you check against makes the green status honest.
+> **Quick answer:** Then 99% of settlements are two hours later, only to catch 1%. And a file can still arrive days late. A delay buys *probable* completeness with slower results, and only a count that you check makes the green status true.
 
 > 🔗 **Go deeper:** [Triggers: schedule, tumbling window and storage event](#de-adf-orchestration/h-triggers-schedule-tumbling-window-and-storage-event) · [Q270. Data Lake BlobCreated events before files are committed](#sa-m06/h-q270-data-lake-blobcreated-events-before-files-are-committed) · [Q729. Late-arriving usage billing with auditable re-runs](#sa-m15/h-q729-late-arriving-usage-billing-with-auditable-re-runs)
 
 ### Q808. Daylight saving shifts in daily tumbling windows
 
-> **Scenario.** A European energy trader's daily tumbling-window pipeline is meant to cover each local trading day. Twice a year, gold tables either miss or double-count an hour of trades, and a dependent window downstream fires before its input is complete. What is the root cause, and how do you align windows, dependencies and the business calendar?
+> **Scenario.** A European energy trader's daily tumbling window pipeline should cover each local trading day. Twice a year, gold tables miss or double-count an hour of trades, and a later window starts before its input is complete. What is the root cause, and how do you line up windows, dependencies and the business calendar?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-**Tumbling windows are UTC and fixed-size.** The trigger schema has no time-zone property, and the SDK reference says "Only UTC time is currently supported". Frequency is `Minute`, `Hour` or `Month`, so a "daily" window is 24 × `Hour`. Frequency and interval can't be edited after publish.
+**Tumbling windows use UTC and have a fixed size.** The trigger has no time-zone setting, and the SDK reference says "Only UTC time is currently supported". The frequency is `Minute`, `Hour` or `Month`, so a "daily" window is 24 × `Hour`. You cannot change frequency or interval after you publish.
 
-A Central European trading day starts at 23:00 UTC in winter and at 22:00 UTC in summer. It is **23 hours long** on spring-forward days (2026-03-29, 2027-03-28) and **25 hours** on fall-back days (2026-10-25, 2027-10-31). A 24-hour UTC window can match local days in one season only.
+A Central European trading day starts at 23:00 UTC in winter and at 22:00 UTC in summer. When clocks go forward in spring, the day is **23 hours long** (2026-03-29, 2027-03-28). When clocks go back in autumn, it is **25 hours long** (2026-10-25, 2027-10-31). A 24-hour UTC window can match local days in only one season.
 
-The twice-a-year pattern usually comes from re-anchoring by hand. Because the window can't be edited, someone creates a new trigger with a new `startTime`:
+The problem twice a year usually comes from moving the start time by hand. The window cannot be edited, so someone creates a new trigger with a new `startTime`:
 
-- **Spring:** the old windows end at 23:00 UTC and the new ones start at 22:00, so the 22:00–23:00 hour loads twice.
-- **Autumn:** the old windows end at 22:00 and the new ones start at 23:00, so that hour is never loaded.
+- **Spring:** the old windows end at 23:00 UTC and the new ones start at 22:00. So the hour 22:00–23:00 loads twice.
+- **Autumn:** the old windows end at 22:00 and the new ones start at 23:00. So that hour is never loaded.
 
-Without re-anchoring, every summer day shifts instead.
+If nobody moves the start time, every summer day is wrong by one hour instead.
 
-**The dependency fires early for the same reason.** The daily gold trigger depends on the hourly trigger with `size` `24:00:00`. On a 25-hour day, that dependency is satisfied after 24 hourly windows, one hour before the local day's last hour is loaded. Size and offset are fixed timespans. They can't express "the hours of trading day D".
+**The dependency also starts gold too early.** The daily gold trigger depends on the hourly trigger with `size` `24:00:00`. On a 25-hour day, 24 hourly windows already satisfy it. So gold starts one hour before the last local hour is loaded. Size and offset are fixed lengths of time. They cannot say "all the hours of trading day D".
 
-**How to prove it.** Count the distinct UTC hours per trading day in silver and compare them with the expected 23, 24 or 25. The errors cluster on the transition dates. Git history shows the trigger being recreated around them.
+**How to prove it.** For each trading day in silver, count the different UTC hours. Compare with the expected 23, 24 or 25. The errors are on the clock-change dates. Git history shows the trigger being created again around those dates.
 
 **2. Production architectural fix**
 
-1. **Repair the history.** Recompute gold for each affected trading day from silver, with an idempotent replace per day (`replaceWhere trading_day = D`).
-2. **Make the UTC hour the unit of work.** An hourly tumbling window in UTC has no daylight saving problem. Keep its self-dependency if hourly order matters. Silver stores `trade_ts_utc` and takes `trading_day` from a calendar, never from window arithmetic.
-3. **Build a business calendar table.** It holds one row per UTC hour, with the trading day, the local hour number and a DST flag. Generate it with `AT TIME ZONE 'W. Europe Standard Time'`, or load the market operator's published calendar. Add holidays and settlement periods if gold needs them.
-4. **Close a day with a completeness gate, not a fixed dependency.** A *close day D* pipeline runs only when every calendar hour of D shows Succeeded in the run log, whether that is 23, 24 or 25 hours. Start it with a **schedule trigger** in `W. Europe Standard Time` at, say, 01:30 local. Learn says schedule triggers with a Days-or-longer recurrence auto-adjust for daylight saving; hourly and minute recurrences don't. If the gate fails, the pipeline retries and alerts. It never builds a partial day.
-5. **Guardrail.** Add a CI test that runs the calendar and gate against the next two transitions. Add a daily assertion that each gold day's hour count equals the calendar's. Run a synthetic DST-day test in non-production each spring and autumn.
+1. **Repair old data.** Calculate gold again from silver for each wrong trading day. Replace one day at a time, safe to repeat (`replaceWhere trading_day = D`).
+2. **Make the UTC hour the unit of work.** An hourly tumbling window in UTC has no clock-change problem. Keep its self-dependency (waiting for its own earlier window) if hourly order matters. Silver stores `trade_ts_utc` and takes `trading_day` from a calendar table, never by calculating from windows.
+3. **Build a business calendar table.**
+   - It has one row for each UTC hour, with the trading day, the local hour number and a daylight saving (DST) flag.
+   - Create it with `AT TIME ZONE 'W. Europe Standard Time'`, or load the market operator's published calendar.
+   - Add holidays and settlement periods if gold needs them.
+4. **Close a day only when it is complete, not by a fixed dependency.**
+   - A *close day D* pipeline runs only when every calendar hour of D shows Succeeded in the run log, whether that is 23, 24 or 25 hours.
+   - Start it with a **schedule trigger** in `W. Europe Standard Time` at, say, 01:30 local time.
+   - Microsoft Learn says schedule triggers that repeat daily or less often adjust for daylight saving automatically. Hourly and minute schedules do not.
+   - If the check fails, the pipeline retries and alerts. It never builds part of a day.
+5. **Guardrail.**
+   - Add a test in the build (CI) that runs the calendar and the check against the next two clock changes.
+   - Add a daily check that each gold day's hour count matches the calendar.
+   - Each spring and autumn, run a fake clock-change day in a non-production environment.
 
 ```sql
 -- T-SQL: one row per UTC hour, labelled by trading day (shape only)
@@ -615,46 +688,56 @@ WHERE h.trading_day = @d;
 
 **3. Key trade-offs**
 
-- **Hourly windows plus a gate** need more runs and a calendar to maintain. In return, the 23- and 25-hour days are just data, not code.
-- **The schedule trigger** is fire-and-forget, with no window state or backfill. So per-day state lives in your run log, and the trigger is only the alarm clock.
-- **Choose differently** if the business day is fixed in UTC, as some cross-border reporting is. Then a 24-hour tumbling window is correct as it stands.
+- **Hourly windows plus a check** need more runs and a calendar to maintain. In return, the 23- and 25-hour days are only data, not special code.
+- **The schedule trigger** just starts a run. It keeps no window state and has no backfill (loading past data). So your run log holds the state for each day, and the trigger is only the alarm clock.
+- **Choose differently** if the business day is fixed in UTC, as in some cross-country reporting. Then a 24-hour tumbling window is already correct.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Could you keep the daily tumbling window and just add a one-hour offset to the dependency on change days?
+> **Follow-up:** Could you keep the daily tumbling window and just add a one-hour offset to the dependency on clock-change days?
 >
-> **Quick answer:** No. Offsets and sizes are fixed per trigger definition, and the window length itself is immutable. You would be editing triggers twice a year by hand, which is exactly the process that created the gap and the double count.
+> **Quick answer:** No. Offsets and sizes are fixed in each trigger definition, and you cannot change the window length. You would edit triggers by hand twice a year, which is exactly the process that made the gap and the double count.
 
 > 🔗 **Go deeper:** [Triggers: schedule, tumbling window and storage event](#de-adf-orchestration/h-triggers-schedule-tumbling-window-and-storage-event) · [Idempotency: the property that makes retries boring](#de-elt-medallion/h-idempotency-the-property-that-makes-retries-boring)
 
 ### Q809. Two-year tumbling window backfill storm
 
-> **Scenario.** After fixing a source bug, a retailer backfills two years of hourly tumbling windows. Data Factory starts many windows at once, the on-premises point-of-sale database runs out of worker threads, and live store tills time out. How do the trigger's start date, maximum concurrency and self-dependency interact, and how do you run a safe backfill?
+> **Scenario.** After fixing a source bug, a shop reloads two years of hourly tumbling windows. Data Factory starts many at once, the on-premises till database runs out of worker threads and shop tills time out. How do the trigger's start date, maximum concurrency and self-dependency interact? How do you reload safely?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-**The start date created the work.** Learn's formula is M = (now − startTime) / window size. Two years of hourly windows is about 2 × 365 × 24 = **17,520 windows**, all due at once. They run oldest first, and **all past windows run before any future window**. If the backfill shares a trigger with the live hourly load, live loads wait behind the whole backlog.
+**The start date created all the work.** Microsoft Learn gives this formula: M = (now − startTime) / window size. Two years of hourly windows is about 2 × 365 × 24 = **17,520 windows**, all due at once.
 
-**`maxConcurrency` set the blast radius.** Its range is 1 to 50, and it is required. At 50, the trigger starts 50 pipeline runs together. A copy of six tables with four partitioned reads each (illustrative) is 50 × 6 × 4 = **1,200 concurrent queries** against the point-of-sale server. A parallel plan uses several workers per query. On a 16-core 64-bit SQL Server, the default `max worker threads` is **704**. The pool runs dry, new requests and logins wait on `THREADPOOL`, and the tills time out. Learn's advice is to find what is holding workers before raising that setting.
+They run oldest first. **All past windows run before any future window.** So if the backfill (loading past data) uses the same trigger as the live hourly load, live loads wait behind all the old ones.
 
-**Self-dependency is the opposite extreme.** With offset `-01:00:00`, window N waits for N−1 to succeed. That forces strict serial order whatever `maxConcurrency` says. At 4 minutes a window (illustrative), 17,520 windows take about 49 days. One failure stalls everything behind it, and a window waits seven days on its dependency before it fails. Use self-dependency only when hour N needs hour N−1's output, as in running balances.
+**`maxConcurrency` (runs at the same time) set how much damage happened.** It must be set, from 1 to 50. At 50, the trigger starts 50 pipeline runs together.
 
-**How to prove it.** The trigger-run monitor shows dozens of windows Running at once. The SQL side shows `THREADPOOL` in `sys.dm_os_wait_stats` and a non-zero `work_queue_count` in `sys.dm_os_schedulers`, both at exactly the start time.
+- Say each run copies six tables with four partitioned reads each (illustrative).
+- 50 × 6 × 4 = **1,200 queries at the same time** against the point-of-sale server.
+- A parallel query plan uses several workers (threads) per query.
+- On a 16-core 64-bit SQL Server, the default `max worker threads` is **704**.
+- The workers run out. New requests and logins wait on `THREADPOOL`, and the tills time out.
+
+Microsoft Learn says to find what is holding the workers before you raise that setting.
+
+**Self-dependency is the opposite extreme.** With offset `-01:00:00`, window N waits for window N−1 to succeed. That forces one window at a time, whatever `maxConcurrency` says. At 4 minutes per window (illustrative), 17,520 windows take about 49 days. One failure stops everything behind it, and a window waits seven days on its dependency before it fails. Use self-dependency only when hour N needs the output of hour N−1, as in running balances.
+
+**How to prove it.** The trigger-run monitor shows dozens of windows Running at once. The SQL server shows `THREADPOOL` in `sys.dm_os_wait_stats` and a `work_queue_count` above zero in `sys.dm_os_schedulers`, both exactly from the start time.
 
 **2. Production architectural fix**
 
-1. **Stop the bleeding.** Stop the backfill trigger and cancel its Running windows. Leave the live trigger untouched. If the server is unresponsive, use the dedicated admin connection to kill the backfill sessions.
-2. **Never backfill on the live trigger.** Learn itself recommends an initial historical load for long backfills. Use a separate backfill pipeline and trigger with an `endTime`.
-3. **Make the windows coarse.** Twenty-four-hour backfill windows give about 730 runs instead of 17,520, each one an indexed range read per table. Rebuild the hourly partitions downstream.
-4. **Take the source off the critical path.**
-   - Best: restore last night's backup to a staging server and backfill from that. The tills feel nothing.
-   - Next best: read from an Always On readable secondary.
-   - Last resort: cap the ETL login on the live server with Resource Governor (`MAX_DOP`, `GROUP_MAX_REQUESTS`). Check that your edition supports it.
-5. **Throttle at every layer.** Set backfill `maxConcurrency` to 1–2, `parallelCopies` low, and ForEach `batchCount` small. Use a separate self-hosted IR node group with a low concurrent-jobs limit, so the backfill can't take capacity from live copies.
-6. **Run outside trading hours.** The backfill pipeline's first step checks a control row with a time slot and a kill switch, and waits until the slot opens. The DBA can pause it without a deployment.
-7. **Guardrail.** Before any backfill starts, multiply windows × tables × parallel reads, and compare that with the source's agreed concurrency budget.
+1. **Stop the damage.** Stop the backfill trigger and cancel its Running windows. Do not touch the live trigger. If the server does not respond, use the dedicated admin connection (a reserved emergency login) to end the backfill sessions.
+2. **Never backfill with the live trigger.** Microsoft Learn itself recommends a separate first load of history for long backfills. Use a separate backfill pipeline and trigger with an `endTime`.
+3. **Make the windows bigger.** Backfill windows of 24 hours give about 730 runs instead of 17,520. Each run is an indexed range read per table. Rebuild the hourly partitions in a later step.
+4. **Keep the backfill away from the live server.**
+   - Best: restore last night's backup to a test (staging) server and backfill from that. The tills notice nothing.
+   - Next best: read from an Always On readable secondary (a read-only copy).
+   - Last choice: limit the ETL login on the live server with Resource Governor (`MAX_DOP`, `GROUP_MAX_REQUESTS`). Check that your SQL Server edition supports it.
+5. **Set limits at every layer.** Set backfill `maxConcurrency` to 1–2, keep `parallelCopies` low and ForEach `batchCount` small. Use a separate group of self-hosted IR nodes with a low concurrent jobs limit, so the backfill cannot take resources from live copies.
+6. **Run outside shop opening hours.** The first step of the backfill pipeline reads a control row with a time slot and a stop switch. It waits until the slot opens. The database administrator (DBA) can pause it without a deployment.
+7. **Guardrail.** Before any backfill starts, multiply windows × tables × parallel reads. Compare that with the number of queries the source team agreed to allow.
 
 ```json
 { "name": "tw_pos_backfill",
@@ -672,61 +755,65 @@ WHERE h.trading_day = @d;
         "windowEnd": "@trigger().outputs.windowEndTime" } } } }
 ```
 
-At 2 concurrent day-windows of about 20 minutes each (illustrative), 730 windows take about 122 hours. Over 8-hour nightly slots, that is roughly 15 nights.
+Suppose 2 day-windows run at once, and each takes about 20 minutes (illustrative). Then 730 windows take about 122 hours. With 8-hour slots each night, that is about 15 nights.
 
 **3. Key trade-offs**
 
-- **A restored copy** costs a server and a restore. It is the only option with zero till risk.
-- **Coarse windows** mean larger single queries, and a failed day reruns 24 hours of data. Fine-grained reruns are lost.
-- **Low concurrency** stretches the backfill over weeks, so agree the business date for corrected history first.
-- **Choose self-dependency** only for order-dependent logic. Otherwise it turns a throttle into a single-lane road.
+- **A restored copy** costs a server and a restore. It is the only option with no risk to the tills.
+- **Big windows** mean larger single queries, and a failed day runs 24 hours of data again. You cannot rerun small pieces.
+- **Low concurrency** makes the backfill take weeks. So first agree with the business the date when corrected history must be ready.
+- **Choose self-dependency** only when the order of hours matters. Otherwise it forces everything into a single line.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Halfway through, the bug fix itself needs a change. What happens to windows already done?
+> **Follow-up:** Halfway through, the bug fix itself needs a change. What happens to the windows already done?
 >
-> **Quick answer:** They stay Succeeded. A rerun uses the latest published definition, so you can rerun exactly the affected windows. That is only safe because each window overwrites its own day partition, so plan reruns as a list from the control table.
+> **Quick answer:** They stay Succeeded. A rerun uses the latest published definition, so you can rerun exactly the windows that are affected. This is safe only because each window replaces its own day partition, so plan the reruns as a list from the control table.
 
 > 🔗 **Go deeper:** [The backfill storm, in numbers](#de-adf-orchestration/h-the-backfill-storm-in-numbers) · [Tuesday 10:05: the backfill storm](#de-adf-orchestration/h-tuesday-10-05-the-backfill-storm) · [Q279. Backfill reader drains shared Standard egress](#sa-m06/h-q279-backfill-reader-drains-shared-standard-egress)
 
 ### Q810. Hidden queues in a 2,500-tenant fan-out
 
-> **Scenario.** A SaaS platform launches one parameterised pipeline per tenant at 01:00 for 2,500 tenants. Runs sit in Queued for hours while the Azure IR looks idle, and some activities fail with concurrency errors. Where are the hidden queues and limits in this fan-out, and how do you redesign it to finish by 05:00?
+> **Scenario.** A software platform starts one pipeline per customer at 01:00 for 2,500 customers. Runs sit in Queued for hours while the Azure IR looks idle, and some activities fail with concurrency errors. Where are the hidden queues and limits, and how do you redesign to finish by 05:00?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The Azure IR looks idle because the queues sit **in front of** compute, in the orchestration layer. Learn's ADF limits table shows where:
+The Azure IR looks idle because the jobs wait **before** they reach compute. They wait in the orchestration layer (the part that schedules the steps). The Microsoft Learn table of ADF limits shows where:
 
 | Layer | Limit | Scope |
 |---|---|---|
-| Pipeline `concurrency` property | Extra runs queue until earlier ones finish | Per pipeline |
+| Pipeline `concurrency` property | Extra runs wait until earlier ones finish | Per pipeline |
 | Queued runs | 100 maximum | Per pipeline |
 | Concurrent pipeline runs | 10,000 | Per factory |
 | Pipeline activities: Lookup, Get Metadata, Delete | 1,000 concurrent | Per subscription per IR region |
 | External activities: stored procedure, Web, Databricks | 3,000 concurrent | Per subscription per IR region |
-| Data Integration Units | 6,000, 3,000 or 1,500 by region group | Per subscription per IR region |
+| Data Integration Units (DIU, copy compute units) | 6,000, 3,000 or 1,500 by region group | Per subscription per IR region |
 | Mapping data flows | 50 concurrent | Per integration runtime |
-| ForEach | `batchCount` 20 by default, 50 maximum; no nested ForEach | Per loop |
+| ForEach | `batchCount` 20 by default, 50 maximum. No ForEach inside a ForEach | Per loop |
 
-Each tenant run probably holds a Lookup, a copy and a data flow, so 2,500 runs at 01:00 hit several of these at once:
+Each tenant (customer) run probably has a Lookup, a copy and a data flow. So 2,500 runs at 01:00 hit several of these limits at once:
 
-- **Data flows.** 2,500 data flows against a limit of 50 per IR produce Learn's documented throttling error, "substantial concurrent MappingDataflow executions". Those are the concurrency failures.
-- **Copies.** These wait for DIU budget. For example, 2,500 × 4 DIUs = 10,000, against 6,000 in a group 1 region.
-- **Pipeline queue.** If someone set pipeline `concurrency` to protect a sink, at most 100 runs can queue behind it.
-- **Launcher calls.** A launcher that calls `createRun` 2,500 times also meets Resource Manager throttling. The limits table lists 1,200 write calls an hour; check how your caller is counted.
+- **Data flows.** 2,500 data flows against a limit of 50 per IR cause the throttling error that Microsoft Learn documents: "substantial concurrent MappingDataflow executions". Those are the concurrency failures.
+- **Copies.** These wait for free DIUs. For example, 2,500 × 4 DIUs = 10,000, but a region in group 1 allows 6,000.
+- **Pipeline queue.** Someone may have set pipeline `concurrency` to protect a destination. Then only 100 runs can wait in its queue.
+- **Start calls.** A launcher (a program that starts runs) that calls `createRun` 2,500 times also hits Azure Resource Manager throttling. The limits table lists 1,200 write calls an hour. Check how your caller is counted.
 
-**How to prove it.** Copy output reports `durationInQueue` and a `queuingDuration` stage. Chart queue time against start time from `ADFActivityRun` in Log Analytics. You will see seconds of work behind hours of queueing.
+**How to prove it.** The copy output reports `durationInQueue` and a `queuingDuration` stage. In Log Analytics, use `ADFActivityRun` to chart waiting time against start time. You will see seconds of work after hours of waiting.
 
 **2. Production architectural fix**
 
-1. **Stop starting everything at 01:00.** One dispatcher pipeline reads a **control table**: tenant, tier, expected duration (a moving average), priority, status and attempts. Lookup returns at most 5,000 rows and 4 MB, so page it by wave.
-2. **Batch tenants and set-base the heavy work.** Replace 2,500 per-tenant data flows with a few Spark jobs that process all tenants staged that night, partitioned by `tenant_id`. That is a handful of cluster starts instead of 2,500. Per-tenant copies remain, packed into batches of, say, 25 tenants per child run (illustrative).
-3. **Size concurrency from the deadline.** For example, 2,500 tenants × 6 minutes = 15,000 tenant-minutes, spread over 240 minutes, needs about 63 in flight on average (illustrative). Plan for about 100, leaving headroom for retries. Run 2 lanes × `batchCount` 50 through Execute Pipeline children, well under the activity and DIU ceilings.
-4. **Order by priority, longest first.** Premium and SLA tenants go first. Within a tier, starting the longest tenants first shortens the makespan. A failure returns the tenant to the queue with a backoff.
-5. **Know what extra factories do and don't buy.** Activity and DIU limits are **per subscription per region**, so a second factory in the same subscription adds nothing there. It does add data-flow IRs and a smaller blast radius. Split by subscription only for real isolation, and keep data residency in mind.
-6. **Guardrail.** Alert on queue time and on projected finish time, not only on failures. Run a load test with 2,500 synthetic tenants after every onboarding wave.
+1. **Stop starting everything at 01:00.** One dispatcher pipeline (it hands out the work) reads a **control table**. The table has tenant, tier, expected run time (a moving average), priority, status and attempts. A Lookup returns at most 5,000 rows and 4 MB, so read it one wave (group) at a time.
+2. **Group the tenants, and do the heavy work on all of them together (set-based).** Replace 2,500 per-tenant data flows with a few Spark jobs. Each job processes all tenants loaded that night, partitioned by `tenant_id`. That is only a few cluster starts instead of 2,500. Copies are still per tenant, in groups of, say, 25 tenants per child run (illustrative).
+3. **Set the number of parallel runs from the deadline.**
+   - For example, 2,500 tenants × 6 minutes = 15,000 tenant-minutes.
+   - Over 240 minutes, that needs about 63 running at once on average (illustrative).
+   - Plan for about 100, so there is spare room for retries.
+   - Run 2 lanes × `batchCount` 50 through Execute Pipeline child pipelines. This is well below the activity and DIU limits.
+4. **Order by priority, longest first.** Premium tenants and tenants with a service-level agreement (SLA) go first. Inside one tier, starting the longest tenants first makes the total time shorter. A failed tenant goes back in the queue and waits a little before retrying (backoff).
+5. **Know what more factories do and do not give you.** Activity and DIU limits are **per subscription per region**. So a second factory in the same subscription does not raise them. It does add data flow IRs, and a failure affects fewer tenants. Use more subscriptions only when you need real separation, and remember where data must stay.
+6. **Guardrail.** Alert on waiting time and on the predicted finish time, not only on failures. After each group of new tenants joins, run a load test with 2,500 fake tenants.
 
 ```mermaid
 flowchart TD
@@ -743,16 +830,16 @@ flowchart TD
 
 **3. Key trade-offs**
 
-- **Batching** means one tenant's bad data can fail a batch. Isolate failures at the item level and requeue.
-- **Set-based Spark** is far cheaper than per-tenant clusters, but tenant isolation moves into code and tests: filters, row-level checks, per-tenant output paths.
-- **Extra subscriptions** buy quota, at the price of networking, identity and cost-management overhead.
-- **Choose differently** if contracts demand strict isolation: staggered per-tenant pipelines across regions.
+- **Grouping** means one tenant's bad data can fail a whole group. Handle each tenant's failure on its own and put it back in the queue.
+- **One Spark job for all tenants** is far cheaper than a cluster per tenant. But keeping tenants apart now depends on your code and tests: filters, row-level checks, and a separate output path for each tenant.
+- **More subscriptions** give more quota. The price is more work on networking, identity and cost management.
+- **Choose differently** if contracts require strict separation: use per-tenant pipelines, started at different times, across regions.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Would moving this to Fabric Data Factory remove the limits?
 >
-> **Quick answer:** It swaps them for capacity units, smoothing and throttling on a shared capacity, so the same 01:00 spike becomes a capacity problem instead. The dispatcher, control table and set-based design carry over unchanged. That design is the fix, not the platform.
+> **Quick answer:** No, it replaces them with capacity units (CU), smoothing and throttling on a shared capacity, so the same 01:00 peak becomes a capacity problem. The dispatcher, control table and all-tenants-together design move over unchanged. That design is the fix. The platform is not.
 
 > 🔗 **Go deeper:** [Hard boundaries and costs](#de-adf-orchestration/h-hard-boundaries-and-costs) · [5. The master pipeline](#de-adf-orchestration/h-5-the-master-pipeline) · [Q551. Month-end grocery tenant swamps a 260-database pool](#sa-m12/h-q551-month-end-grocery-tenant-swamps-a-260-database-pool)
 
@@ -760,53 +847,59 @@ flowchart TD
 
 ### Q811. Bank ADF estate to Fabric in waves
 
-> **Scenario.** A bank runs 400 ADF pipelines, 30 SSIS packages on the Azure-SSIS IR, a managed virtual network with private endpoints and dozens of global parameters, and has been told new work belongs in Fabric Data Factory. What moves cleanly, what has no Fabric equivalent yet, and what coexistence and migration sequence do you recommend?
+> **Scenario.** A bank runs 400 ADF pipelines, 30 SSIS packages on the Azure-SSIS IR, a managed virtual network with private endpoints and many global parameters. New work must now go in Fabric Data Factory. What moves cleanly, what has no Fabric equal yet, and what side-by-side and migration order do you advise?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-"Move to Fabric" sounds like one decision. It is really 400 decisions, and three of this bank's features sit in the gaps. The Learn comparison page (updated 2026-11-17) is plain about it:
+"Move to Fabric" sounds like one decision. It is really 400 decisions, and Fabric does not yet cover three features that this bank uses. The Microsoft Learn comparison page (updated 2026-11-17) says it clearly:
 
-- **Managed virtual networks and private endpoints:** "To be determined". The documented replacement is a **virtual network data gateway** that you deploy into your own VNet (up to seven nodes). Fabric does have managed private endpoints, but only for Data Engineering items and Eventstream, not for pipelines.
-- **Azure-SSIS IR:** also "To be determined". There is a new **Invoke SSIS Package** activity, but it is in **preview**. Packages must sit in OneLake. During the preview it can't reach on-premises or private-endpoint sources, doesn't run custom or third-party components, and each workspace gets a fixed 4 vCores. A bank's packages almost certainly break at least one of those rules.
-- **Global parameters:** these become **variable libraries**. Neither the built-in upgrade nor the PowerShell module converts them, so every `@globalParameters('x')` must be rewritten by hand.
+- **Managed virtual networks and private endpoints:** "To be determined". The documented replacement is a **virtual network data gateway** that you install into your own VNet (up to seven nodes). Fabric does have managed private endpoints, but only for Data Engineering items and Eventstream, not for pipelines.
+- **Azure-SSIS IR** (runs old SQL Server Integration Services packages): also "To be determined". There is a new **Invoke SSIS Package** activity, but it is in **preview**. In the preview:
+  - Packages must be stored in OneLake.
+  - It cannot reach on-premises or private-endpoint sources.
+  - It does not run custom or third-party components.
+  - Each workspace gets a fixed 4 vCores.
+
+  A bank's packages almost certainly break at least one of these rules.
+- **Global parameters:** these become **variable libraries**. Neither the built-in upgrade nor the PowerShell module converts them. So you must rewrite every `@globalParameters('x')` by hand.
 
 Smaller traps:
 
-- Tumbling-window triggers become interval schedules, and watermark or backfill logic has to be redesigned.
-- Custom event triggers and chained triggers don't upgrade.
-- User-assigned managed identities give way to workspace identity.
-- Each permutation of a parameterised linked service becomes its own connection.
+- Tumbling window triggers become interval schedules. You must design the watermark (how far you have loaded) and backfill logic again.
+- Custom event triggers and chained triggers are not upgraded.
+- User-assigned managed identities are replaced by the workspace identity.
+- Each different set of values for a parameterised linked service becomes its own connection.
 
-**How to prove it.** Run **Assess and Upgrade**. It is read-only and sorts each pipeline into Ready, Needs review, Coming soon or Not compatible. Then join the report to an ARM-template export and count pipelines that use the managed VNet IR, Execute SSIS Package, `globalParameters(` or tumbling-window triggers. That count is your migration plan.
+**How to prove it.** Run **Assess and Upgrade**. It changes nothing (read-only). It marks each pipeline as Ready, Needs review, Coming soon or Not compatible. Then match the report with an ARM template export. Count the pipelines that use the managed VNet IR, Execute SSIS Package, `globalParameters(` or tumbling window triggers. That count is your migration plan.
 
 **2. Production architectural fix**
 
-1. **Mount first.** Add the factory as an **Azure Data Factory item** in a Fabric workspace. Pipelines still run and bill in ADF, viewing uses no capacity, and you can unmount at any time. Global parameters aren't visible in the mounted view.
-2. **Build the landing zone before wave 1:**
-   - workspaces per domain and stage, each with a workspace identity;
-   - variable libraries per stage, with value sets bound by deployment pipelines;
-   - a VNet data gateway in a delegated spoke subnet, which needs security sign-off first (see [Q812](#sa-m17/h-q812-proving-private-paths-for-fabric-data-factory)).
+1. **Mount first** (show the old factory inside Fabric). Add the factory as an **Azure Data Factory item** in a Fabric workspace. Pipelines still run and are billed in ADF. Viewing them uses no capacity, and you can unmount at any time. Global parameters are not visible in this view.
+2. **Build the base setup (landing zone) before wave 1:**
+   - Workspaces for each business area and stage, each with a workspace identity.
+   - Variable libraries for each stage, with value sets chosen by deployment pipelines.
+   - A VNet data gateway in a delegated subnet in a spoke network. The security team must approve this first (see [Q812](#sa-m17/h-q812-proving-private-paths-for-fabric-data-factory)).
 3. **Wave 1: Ready pipelines with public or storage-only sources.**
-   - Use the built-in upgrade. It maps linked services to connections and upgrades schedule and storage-event triggers, but leaves them **disabled** on purpose.
-   - Run old and new side by side for a cycle and compare row counts and checksums. Only then enable the Fabric trigger and disable the ADF one.
-   - Eligible Mapping Data Flows convert to **MDF transforms** in Dataflow Gen2, which are GA.
-4. **Wave 2: private sources.** Repoint their connections to the VNet data gateway only after the network evidence is accepted.
-5. **Hold in ADF:** the SSIS packages, tumbling-window backfill pipelines and anything Not compatible.
-   - Fabric orchestrates them through the new **Invoke pipeline** activity, which can call ADF pipelines.
+   - Use the built-in upgrade. It turns linked services into connections and upgrades schedule and storage event triggers. It leaves them **disabled** on purpose.
+   - Run old and new side by side for one cycle. Compare row counts and checksums. Only then turn on the Fabric trigger and turn off the ADF one.
+   - Mapping Data Flows that qualify are converted to **MDF transforms** in Dataflow Gen2, which are generally available (GA).
+4. **Wave 2: private sources.** Move their connections to the VNet data gateway only after the security team accepts the network proof.
+5. **Keep in ADF:** the SSIS packages, tumbling window backfill pipelines and anything marked Not compatible.
+   - Fabric can run them through the new **Invoke pipeline** activity, which can call ADF pipelines.
    - The Azure-SSIS IR stays in its managed VNet, as Microsoft's planning guide suggests for SSIS.
 6. **Guardrails:**
-   - Freeze new ADF authoring.
-   - Re-run the assessment every quarter against the comparison page.
-   - Decommission ADF per domain only after its last pipeline has moved.
+   - Stop all new development in ADF.
+   - Run the assessment again every three months against the comparison page.
+   - Remove ADF for a business area only after its last pipeline has moved.
 
 ```text
 ADF:    @concat(globalParameters('lakeRoot'), '/raw/')
 Fabric: @concat(pipeline.libraryVariables.lakeRoot, '/raw/')
 ```
 
-*Shape only: you must also add the library variable to the pipeline. Check the variable-library docs.*
+*Shape only: you must also add the library variable to the pipeline. Check the variable library documents.*
 
 ```mermaid
 flowchart LR
@@ -825,62 +918,62 @@ flowchart LR
 
 | Choice | Gain | Cost |
 |---|---|---|
-| Mount and wait | Zero risk; one catalogue | Still two control planes |
-| Waves with ADF holdouts | Moves 70–80% early (illustrative) | Two bills, ADF pricing plus Fabric capacity; cross-platform monitoring |
-| Rebuild SSIS as Fabric-native | Retires the Azure-SSIS IR | Months of rewrite for 30 packages |
-| Big-bang cutover | One platform sooner | Breaks private paths and backfills |
+| Mount and wait | No risk. One list of pipelines | Still two places to manage |
+| Waves, with some pipelines kept in ADF | Moves 70–80% early (illustrative) | Two bills, ADF pricing plus Fabric capacity. Monitoring across two platforms |
+| Rebuild SSIS as Fabric features | Removes the Azure-SSIS IR | Months of rewriting for 30 packages |
+| Move everything at once | One platform sooner | Breaks private network paths and backfills |
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Is ADF being retired, so the bank must finish by a fixed date?
 >
-> **Quick answer:** No. Learn says ADF stays fully supported, with "no forced upgrade and no deadline"; new features simply land in Fabric. Set each wave's date by parity, and treat the ADF holdouts as a legitimate end state until then.
+> **Quick answer:** No. Microsoft Learn says ADF stays fully supported, with "no forced upgrade and no deadline", and new features only arrive in Fabric. Set each wave's date by when Fabric gives the same result, and accept the pipelines kept in ADF as a fine final state until then.
 
 > 🔗 **Go deeper:** [ADF's status in 2026, and the Fabric path](#de-adf-orchestration/h-adf-s-status-in-2026-and-the-fabric-path) · [The same framework on Fabric Data Factory](#de-adf-orchestration/h-11-the-same-framework-on-fabric-data-factory)
 
 ### Q812. Proving private paths for Fabric Data Factory
 
-> **Scenario.** A public-sector agency's Data Factory reaches every source only through managed private endpoints. After a proof-of-concept migration to Fabric Data Factory, the security architect blocks go-live because the traffic paths cannot be shown to stay private. What are the isolation gaps today, and what do virtual network and on-premises data gateways change?
+> **Scenario.** A government agency's Data Factory reaches every source only through managed private endpoints. After a trial move to Fabric Data Factory, the security architect blocks launch, because traffic cannot be shown to stay private. What are the separation gaps today, and what do virtual network and on-premises data gateways change?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-In ADF, privacy was a property of the runtime. The managed VNet IR reached each source through a managed private endpoint, the source owner approved it, and public access was switched off. Each source carried its own evidence.
+In ADF, privacy belonged to the runtime. The managed VNet IR reached each source through a managed private endpoint. The source owner approved it, and public access was turned off. So each source had its own proof.
 
-Fabric Data Factory has no equivalent yet. The comparison page lists managed VNets and private endpoints as "To be determined". The look-alikes do something else:
+Fabric Data Factory has nothing equal yet. The comparison page lists managed VNets and private endpoints as "To be determined". The similar-looking features do something else:
 
-- **Fabric managed private endpoints** serve only Data Engineering items (notebooks, lakehouses, Spark job definitions) and Eventstream. The outbound-protection page says plainly that managed private endpoints "aren't supported for Data Factory workloads".
-- **Workspace-level and tenant-level private links** are *inbound* only. They control who can reach Fabric, not how Fabric reaches your sources.
-- **Trusted workspace access** is GA, but only on F SKUs. It lets a workspace identity through a Blob or ADLS firewall by means of a resource instance rule. That is a firewall exception, not a private path, and it covers storage only.
+- **Fabric managed private endpoints** work only for Data Engineering items (notebooks, lakehouses, Spark job definitions) and Eventstream. The outbound protection page says clearly that managed private endpoints "aren't supported for Data Factory workloads".
+- **Private links for a workspace or tenant** work only for *inbound* traffic. They control who can reach Fabric, not how Fabric reaches your sources.
+- **Trusted workspace access** is generally available (GA), but only on F SKUs. It lets a workspace identity pass a Blob or ADLS firewall by using a resource instance rule. That is an exception in the firewall, not a private path. It also covers storage only.
 
-So the proof-of-concept connections were almost certainly cloud connections from Fabric's shared compute to public endpoints.
+So the test (proof-of-concept) connections were almost certainly cloud connections. They went from Fabric's shared compute to public endpoints.
 
-**How to prove it.** List every connection the proof-of-concept items use, and whether each is a cloud connection or a gateway connection. Source logs will show public client IPs, not your subnet's.
+**How to prove it.** List every connection that the test items use. Note whether each one is a cloud connection or a gateway connection. The source logs will show public client IP addresses, not your subnet's addresses.
 
 **2. Production architectural fix**
 
 1. **Use the VNet data gateway for every Azure source.**
-   - Register `Microsoft.PowerPlatform` and delegate a dedicated subnet to `Microsoft.PowerPlatform/vnetaccesslinks`.
-   - Size the subnet at 5 reserved addresses plus one per member. Two clusters of three need 11, so use a /27.
-   - Allow intra-subnet traffic, including TCP 10065.
-   - Link the privatelink DNS zones so the gateway resolves each source to its private endpoint.
-   - It works with pipelines, Copy job, Dataflow Gen2 and mirroring, and it supports up to seven nodes.
-   - Then disable public network access on each source. Now the source *itself* refuses any other path.
+   - Register `Microsoft.PowerPlatform` and delegate a separate subnet to `Microsoft.PowerPlatform/vnetaccesslinks`.
+   - Subnet size: 5 reserved addresses plus one per gateway member. Two clusters of three need 11, so use a /27.
+   - Allow traffic inside the subnet, including TCP 10065.
+   - Link the privatelink DNS zones, so the gateway finds each source's private endpoint.
+   - It works with pipelines, Copy job, Dataflow Gen2 and mirroring. It supports up to seven nodes.
+   - Then turn off public network access on each source. Now the source *itself* refuses every other path.
 2. **Use the on-premises data gateway only for sources that really are on-premises.**
-   - Registering one isn't supported while tenant Private Link is enabled. Plan that change window with the agency.
-3. **Enable workspace outbound access protection.**
+   - You cannot register one while tenant Private Link is turned on. Plan that change time with the agency.
+3. **Turn on workspace outbound access protection** (it controls what the workspace can connect to).
    - Block outbound public access.
-   - Add data connection rules that block every connector and allow only gateway V1 plus named Fabric workspaces.
-   - Workspace staging doesn't work under outbound protection, so use external staging storage that sits behind a private endpoint.
-   - The Teams and Outlook activities aren't supported.
+   - Add data connection rules that block every connector. Allow only gateway V1 and named Fabric workspaces.
+   - Workspace staging does not work under outbound protection. So use your own staging storage behind a private endpoint.
+   - The Teams and Outlook activities are not supported.
 4. **Notebooks:** give them managed private endpoints, under the same outbound protection.
-5. **Inbound:** a workspace-level private link, so authors reach the workspace only from the agency network.
-6. **Build the evidence pack**, and refresh it on a schedule:
-   - the admin API **List Networking Communication Policies**;
-   - private endpoint connections on each source;
-   - VNet flow logs for the gateway subnet;
-   - firewall logs if a UDR forces the traffic through the hub (see [Q113](#sa-m03/h-q113-proving-sql-private-endpoint-traffic-crosses-the-firewall)).
+5. **Inbound:** a workspace private link, so authors reach the workspace only from the agency network.
+6. **Build a set of proof documents**, and update it on a schedule:
+   - The admin API **List Networking Communication Policies**.
+   - The private endpoint connections on each source.
+   - VNet flow logs for the gateway subnet.
+   - Firewall logs, if a user-defined route (UDR) sends the traffic through the central hub network (see [Q113](#sa-m03/h-q113-proving-sql-private-endpoint-traffic-crosses-the-firewall)).
 
 ```mermaid
 flowchart LR
@@ -899,86 +992,89 @@ flowchart LR
   U["Agency network users"] -->|"workspace private link"| P
 ```
 
-**What you still can't evidence:**
+**What you still cannot prove:**
 
-- The gateway's control and return channel to Fabric is Microsoft-managed. I couldn't find a documented private path for it, or for the gateway's writes into OneLake. Ask Microsoft for a written statement.
-- The Invoke SSIS Package preview supports no private-network sources.
+- The gateway's control and return connection to Fabric is managed by Microsoft. I could not find a documented private path for it, or for the gateway's writes into OneLake. Ask Microsoft for a written statement.
+- The Invoke SSIS Package preview supports no private network sources.
 - The Fabric Apache Airflow job supports no virtual networks.
 
-Record each of these as an accepted risk, or keep the workload in ADF.
+Record each of these as an accepted risk, or keep that work in ADF.
 
 **3. Key trade-offs**
 
-- **You own the network now.** Subnet, NSG, DNS and scaling become yours, whereas ADF's managed VNet was Microsoft's.
-- **Gateway limits apply:** 1,000 data sources per user per gateway, a fixed region, no OAuth2 token refresh for dataflows, and uptime that consumes capacity.
-- **Outbound protection is all or nothing per workspace.** A workspace that holds unsupported items can't enable it. Split sensitive pipelines into their own workspace.
-- **Choose differently:** if the auditor requires per-source managed private endpoints for every hop, keep those pipelines in ADF and revisit at parity.
+- **You now own the network.** Subnet, NSG (network security group), DNS and scaling are your job. In ADF's managed VNet, Microsoft did this.
+- **The gateway has limits:** 1,000 data sources per user per gateway, a fixed region, no OAuth2 token refresh for dataflows, and capacity used for the time it is running.
+- **Outbound protection is all or nothing for a workspace.** A workspace with unsupported items cannot turn it on. Put sensitive pipelines in their own workspace.
+- **Choose differently:** if the auditor requires a managed private endpoint for each source on every step, keep those pipelines in ADF. Look again when Fabric has the same features.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Isn't trusted workspace access enough for the ADLS sources?
+> **Follow-up:** Is trusted workspace access not enough for the ADLS sources?
 >
-> **Quick answer:** It keeps the storage firewall closed to everyone except named workspaces, using resource instance rules (at most 200). The traffic still leaves Fabric to a public storage endpoint, though, and pipelines can't write to OneLake table shortcuts that use it. For a rule of "private endpoints only", route through the VNet data gateway instead.
+> **Quick answer:** It keeps the storage firewall closed to everyone except named workspaces, using resource instance rules (at most 200). But the traffic still goes from Fabric to a public storage endpoint, and pipelines cannot write to OneLake table shortcuts that use it. If the rule is "private endpoints only", send the traffic through the VNet data gateway instead.
 
 > 🔗 **Go deeper:** [Three ways to make PaaS private](#az-private-endpoints-dns/h-three-ways-to-make-paas-private-and-why-they-re-not-the-same-thing) · [Disabling public network access, the right way round](#az-private-endpoints-dns/h-disabling-public-network-access-the-right-way-round)
 
 ### Q813. Gateway clusters replacing containerised SHIRs
 
-> **Scenario.** A manufacturer runs its self-hosted integration runtimes as autoscaled Windows containers for 300 nightly copies. Moving to Fabric, it learns that the on-premises data gateway replacing them runs only on Windows hosts, not containers, in clusters of limited size. How do you size, cluster and patch the gateway estate, and what operational flexibility do you give up?
+> **Scenario.** A manufacturer runs its self-hosted integration runtimes as autoscaled Windows containers for 300 nightly copies. Moving to Fabric, it learns the on-premises data gateway runs only on Windows machines, not containers, in clusters of limited size. How do you size, group and patch the gateways, and what flexibility do you lose?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The premise checks out. The gateway install page says gateways "aren't supported on Windows containers". They also can't run on Server Core or on a domain controller.
+The claim in the scenario is correct. The gateway install page says gateways "aren't supported on Windows containers". They also cannot run on Server Core or on a domain controller.
 
 | Need | Requirement |
 |---|---|
 | Minimum | .NET Framework 4.8 on Windows 10/11 or Server 2019/2022/2025 |
-| Recommended | 8 cores, 8 GB of RAM, 64-bit Windows Server, SSD for spooling |
+| Recommended | 8 cores, 8 GB of RAM, 64-bit Windows Server, SSD for temporary data (spooling) |
 | Cluster size | Up to **10 members**, one standard gateway per machine |
 | Fabric pipelines | Gateway version 3000.214.2 or later, plus outbound access to `*.frontend.clouddatahub.net` |
 
-The comparison page sets out what changes from a SHIR:
+The comparison page shows what is different from a self-hosted IR (SHIR):
 
 | | SHIR | On-premises data gateway |
 |---|---|---|
 | Containers | Supported | Not supported |
-| Nodes | Up to 4 (ADF docs; the Fabric comparison page says 8) | Up to 10 |
+| Nodes | Up to 4 (ADF documents. The Fabric comparison page says 8) | Up to 10 |
 | Registration | Key | Entra account |
 | Auto-update | Supported | Not supported |
-| Credentials | Local or Key Vault | Gateway cloud service; no Key Vault |
-| Load balancing | Task-level, by free workers | Query-level, random or round robin |
+| Credentials | Local or Key Vault | Gateway cloud service. No Key Vault |
+| Load balancing | Per task, to workers that are free | Per query, random or in turn (round robin) |
 | Version support | Last 12 months | Last six monthly releases |
 
-The second-order effect: your elasticity model disappears. Containers scaled out for the night and in by morning; a gateway cluster is a fixed fleet you size for the peak and patch monthly.
+There is another effect. You lose automatic scaling. Containers added more copies at night and removed them in the morning. A gateway cluster is a fixed set of machines. You size it for the busiest time and patch it every month.
 
 **2. Production architectural fix**
 
-1. **Size from measured concurrency, not from the copy count.** Pull last month's copy durations from ADF monitoring. Illustratively, 300 copies averaging 12 minutes in a 4-hour window is 300 × 12 / 240 = 15 concurrent on average. Allow about 2.5× that for the peak, so about 38.
-2. **Know when to scale.** Learn names the warning signs for scaling out:
-   - CPU above 80% for extended periods;
-   - available RAM regularly below 20%;
-   - free disk below 5 GB;
-   - more than 40 simultaneous queries on a node.
+1. **Size from how many copies really run at once, not from the total number of copies.**
+   - Take last month's copy run times from ADF monitoring.
+   - As an illustration, 300 copies with an average of 12 minutes, in a 4-hour window: 300 × 12 / 240 = 15 at once on average.
+   - Allow about 2.5× that for the peak, so about 38.
+2. **Know when to add machines.** Microsoft Learn names these warning signs for scaling out:
+   - CPU above 80% for long periods.
+   - Free RAM often below 20%.
+   - Free disk below 5 GB.
+   - More than 40 queries at once on a node.
 
-   So plan three active members at 8 cores and 16 GB, plus a fourth for N+1 during patching.
-3. **Separate clusters by blast radius.**
-   - Prod ETL, Power BI refresh and dev each get their own cluster, as Learn recommends.
-   - Don't reach the 10-member cap in one cluster. Add a second ETL cluster by plant or domain instead.
+   So plan three active members with 8 cores and 16 GB each. Add a fourth as a spare (N+1) for patching time.
+3. **Use separate clusters, so a problem affects less.**
+   - Production ETL (data loading), Power BI refresh and development each get their own cluster, as Microsoft Learn recommends.
+   - Do not fill one cluster up to the 10-member limit. Add a second ETL cluster for another plant or business area.
 4. **Load balancing.**
    - Turn on "Distribute requests across all active gateways".
-   - Set `CPUUtilizationPercentageThreshold` and `MemoryUtilizationPercentageThreshold`, around 80 (illustrative); both default to 0, which means off. A busy member then passes the work on instead of failing it.
+   - Set `CPUUtilizationPercentageThreshold` and `MemoryUtilizationPercentageThreshold` to around 80 (illustrative). Both are 0 by default, which means off. Then a busy member passes the work to another instead of failing it.
    - Disable or remove offline members, because the service may try them first.
-5. **Patch on a monthly cadence.**
-   - Install each release on the dev cluster first and run it for at least 24 hours.
-   - Then roll prod one member at a time: disable, wait about 30 minutes to drain, update, enable.
+5. **Patch every month.**
+   - Install each release on the development cluster first. Run it for at least 24 hours.
+   - Then update production one member at a time: disable it, wait about 30 minutes for its jobs to finish (drain), update, enable.
    - Keep all members on the same version.
-   - Updates can be triggered from the UI or with `Update-DataGatewayClusterMember`, from the November 2025 baseline onwards.
-   - Hard rule: never more than five releases behind, because only the last six are supported.
-6. **Rebuild like cattle, even without containers.**
-   - Use a golden VM image built by a pipeline, and keep the recovery key in a vault.
-   - The `DataGateway` PowerShell module (PowerShell 7.0.6 or later) can install and register members (shape only: check the cmdlet names).
+   - You can start updates from the screen (UI) or with `Update-DataGatewayClusterMember`, from the November 2025 version onwards.
+   - Firm rule: never be more than five releases behind, because only the last six are supported.
+6. **Rebuild machines, do not repair them by hand, even without containers.**
+   - Use a standard VM image built by a pipeline. Keep the recovery key in a vault.
+   - The `DataGateway` PowerShell module (PowerShell 7.0.6 or later) can install and register members (shape only: check the command names).
 
 ```powershell
 # shape only - check DataGateway module cmdlets
@@ -990,88 +1086,88 @@ Update-DataGatewayClusterMember -GatewayClusterId $clusterId -CheckStatus
 
 **3. Key trade-offs**
 
-**What you give up:**
+**What you lose:**
 
-- scale-to-zero and event-driven scale-out;
-- immutable container rollouts;
-- key-based unattended registration;
-- auto-update;
-- Key Vault-held credentials;
-- Private Link for the control flow, which the comparison page lists for the SHIR only.
+- Scaling down to zero, and adding machines automatically when work arrives.
+- Updates by replacing containers that never change.
+- Registration with a key, with no person needed.
+- Auto-update.
+- Credentials held in Key Vault.
+- Private Link for the control traffic, which the comparison page lists for the SHIR only.
 
 **What you gain:**
 
-- CPU and memory throttling per member;
-- a recovery key;
-- one gateway shared across Fabric and Power BI in the tenant;
-- a choice of region and your own Azure Relay.
+- CPU and memory limits (throttling) for each member.
+- A recovery key.
+- One gateway shared by Fabric and Power BI in the tenant.
+- A choice of region and your own Azure Relay.
 
-**Choose differently** for Azure-hosted sources. A VNet data gateway is fully managed, so you patch no VMs at all.
+**Choose differently** for sources hosted in Azure. A VNet data gateway is fully managed, so you patch no VMs at all.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Can you scale the gateway VMs in a scale set at night and remove them in the morning?
+> **Follow-up:** Can you put the gateway VMs in a scale set, add them at night and remove them in the morning?
 >
-> **Quick answer:** Each member needs a registration that uses the cluster's recovery key, and the service may route work to members that are offline. Churn is risky. Keep a fixed N+1 fleet sized for the peak, and add a second cluster rather than cycling members.
+> **Quick answer:** Each member must register with the cluster's recovery key, and the service may send work to members that are offline, so adding and removing machines often is risky. Keep a fixed set sized for the peak plus one spare (N+1). Add a second cluster instead of turning members on and off.
 
 > 🔗 **Go deeper:** [Integration runtimes: Azure, Self-Hosted and Managed VNet](#de-adf-orchestration/h-integration-runtimes-azure-self-hosted-and-managed-vnet) · [Hard boundaries and costs](#de-adf-orchestration/h-hard-boundaries-and-costs)
 
 ### Q814. Leaving Managed Airflow and Airflow 2
 
-> **Scenario.** A travel group's 200 DAGs run on ADF Workflow Orchestration Manager, which takes no new instances, on Airflow 2, which reached end of life in April 2026. The Fabric Apache Airflow job lists only Airflow 2.10.5 and no private networking. Do you move there, self-host Airflow 3, or re-platform onto Fabric pipelines or Lakeflow Jobs?
+> **Scenario.** A travel group's 200 DAGs (job graphs) run on ADF Workflow Orchestration Manager, closed to new instances. They use Airflow 2, which reached end of life in April 2026. The Fabric Apache Airflow job offers only Airflow 2.10.5 and no private network. Do you move there, run Airflow 3 yourself, or move to Fabric pipelines or Lakeflow Jobs?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-All three premises check out, and together they make a trap.
+All three claims in the scenario are correct, and together they make a trap.
 
-- **Workflow Orchestration Manager:**
-  - You can't create new instances from 2026-01-01. Microsoft recommended migrating to Fabric by 2025-12-31.
+- **Workflow Orchestration Manager** (the managed Airflow service in ADF):
+  - You cannot create new instances from 2026-01-01. Microsoft recommended that you move to Fabric by 2025-12-31.
   - Its page, now under previous versions, lists only Airflow **2.6.3**.
-  - You can't change the version in place, and the only route, creating a new environment, is now closed.
+  - You cannot change the version of an existing environment. The only way was to create a new one, and that is now closed.
   - Its data sources must be on public endpoints.
-- **Apache Airflow:** version 2 hit end of life on **2026-04-22**, after limited maintenance from 2025-10-22. Its last release is 2.11.2, and Airflow 3 is at 3.4.1.
+- **Apache Airflow:** version 2 reached end of life (no more fixes) on **2026-04-22**. It had only limited maintenance from 2025-10-22. Its last release is 2.11.2, and Airflow 3 is at 3.4.1.
 - **Fabric Apache Airflow job** (concepts page, June 2026):
-  - lists only **2.10.5** on Python 3.12;
-  - says "private networks and virtual networks aren't supported";
-  - can't change version in an existing job.
+  - Lists only **2.10.5** on Python 3.12.
+  - Says "private networks and virtual networks aren't supported".
+  - Cannot change version in an existing job.
 
-So "move to Fabric" doesn't get you off Airflow 2. You would port 200 DAGs once now and again for Airflow 3, and lose private networking on the way. The real question isn't which Airflow to run. It's which of these DAGs need Airflow at all.
+So "move to Fabric" does not get you off Airflow 2. You would move 200 DAGs (Airflow workflows) now and again for Airflow 3. You would also lose private networking on the way. The real question is not which Airflow to run. It is which of these DAGs need Airflow at all.
 
-**How to prove it.** Parse the DAG folder and tag each DAG by:
+**How to prove it.** Read the DAG folder with a script. Mark each DAG with:
 
-- the operators it uses;
-- the hooks and connections it uses;
-- whether it needs a private source;
-- whether it uses dynamic task mapping, sensors or cross-system dependencies.
+- The operators (task types) it uses.
+- The hooks and connections it uses.
+- Whether it needs a private source.
+- Whether it uses dynamic task mapping, sensors (tasks that wait for something) or dependencies across systems.
 
 **2. Production architectural fix**
 
-1. **Triage the 200 DAGs into classes** (illustrative split):
+1. **Sort the 200 DAGs into groups** (illustrative split):
 
-   | Class | Typical DAG | Target |
+   | Group | Typical DAG | Target |
    |---|---|---|
-   | Databricks-only | Notebook chains | **Lakeflow Jobs**: native tasks; schedule, file-arrival, table-update and continuous triggers |
-   | Copy then call | Land files, run SQL | **Fabric pipelines** with Copy job, on the VNet data gateway for private sources |
-   | Code-heavy, many systems | Sensors, APIs, dynamic mapping | **Self-hosted Airflow 3** |
+   | Databricks only | Chains of notebooks | **Lakeflow Jobs**: built-in tasks. Triggers for schedule, file arrival, table update and continuous running |
+   | Copy then call | Save files, run SQL | **Fabric pipelines** with Copy job, on the VNet data gateway for private sources |
+   | A lot of code, many systems | Sensors, APIs, dynamic mapping | **Self-hosted Airflow 3** (you run it) |
 
-2. **Stand up Airflow 3 on AKS for the last class.**
-   - Use the official Helm chart, with the metadata database on Azure Database for PostgreSQL Flexible Server.
-   - Use workload identity for Azure access and private endpoints for sources.
-   - Run at least two schedulers, the DAG processor and the API server, which replaces the webserver, behind internal ingress.
-   - Version DAGs in Git, deployed by sync.
-3. **Port in waves, with Airflow 3 changes in mind:**
-   - Tasks no longer touch the metadata database directly; they use the Task SDK.
-   - SLAs become Deadline Alerts.
-   - Catchup is off by default.
-   - Run ruff with the AIR301 and AIR302 rules in CI; the upgrade guide flags breaking changes that way.
-   - Pin `catchup=False` and explicit start dates at cutover, so nothing backfills by surprise.
-4. **Dual-run, then cut over.**
-   - Pause each DAG in Workflow Orchestration Manager only after its new home has produced matching outputs for a full cycle.
-   - Decommission the environment once it is empty.
-   - I found no published end-of-support date for existing environments, so treat the deadline as now.
-5. **Use the Fabric Airflow job only where it fits.** That means DAGs that touch only public endpoints and are on Fabric anyway, and only as an interim step until Microsoft lists Airflow 3.
+2. **Set up Airflow 3 on AKS (Azure Kubernetes Service) for the last group.**
+   - Use the official Helm chart (install package). Put the metadata database on Azure Database for PostgreSQL Flexible Server.
+   - Use workload identity (login with no password) for Azure access, and private endpoints for sources.
+   - Run at least two schedulers, the DAG processor and the API server, which replaces the web server. Put them behind internal ingress (no public entry).
+   - Keep DAG versions in Git, and deploy them by syncing.
+3. **Move in groups, and allow for Airflow 3 changes:**
+   - Tasks no longer read or write the metadata database directly. They use the Task SDK.
+   - SLAs (time limits) become Deadline Alerts.
+   - Catchup (running missed past dates) is off by default.
+   - Run ruff (a code checker) with the AIR301 and AIR302 rules in the build. The upgrade guide finds breaking changes this way.
+   - At switch-over, set `catchup=False` and clear start dates, so nothing runs past dates by surprise.
+4. **Run both for a while, then switch.**
+   - Pause each DAG in Workflow Orchestration Manager only after its new version has given matching results for a full cycle.
+   - Remove the environment when it is empty.
+   - I found no published end-of-support date for existing environments. So act as if the deadline is now.
+5. **Use the Fabric Airflow job only where it fits.** That means DAGs that use only public endpoints and already belong on Fabric. Use it only as a short-term step, until Microsoft lists Airflow 3.
 
 ```python
 # shape only - Airflow 3 Task SDK imports; check the upgrade guide
@@ -1090,39 +1186,39 @@ bookings_to_lake()
 
 **3. Key trade-offs**
 
-| Option | Upside | Downside |
+| Option | Good side | Bad side |
 |---|---|---|
-| Fabric Airflow job | Managed; quick | EOL Airflow 2 line; no private networks; second port later |
-| Airflow 3 on AKS | Current, private, portable | You own upgrades, the database, HA and CVE patching |
-| Lakeflow Jobs | Native lineage, retries, compute | Only sensible for Databricks-centred work |
-| Fabric pipelines | Low-code; capacity-billed | No DAG-as-code; tumbling windows become interval schedules |
+| Fabric Airflow job | Managed. Quick | Airflow 2 is end of life. No private networks. You must move again later |
+| Airflow 3 on AKS | Current, private, can move elsewhere | You own upgrades, the database, high availability and security patching (CVE) |
+| Lakeflow Jobs | Built-in lineage (data history), retries, compute | Makes sense only for work centred on Databricks |
+| Fabric pipelines | Little code. Billed by capacity | No DAGs written as code. Tumbling windows become interval schedules |
 
-**Choose differently** if fewer than about 20 DAGs (illustrative) remain code-heavy. A managed Airflow 3 service from a third party may then cost less than running AKS yourself.
+**Choose differently** if fewer than about 20 DAGs (illustrative) still need a lot of code. Then a managed Airflow 3 service from another company may cost less than running AKS yourself.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Why not just upgrade Workflow Orchestration Manager to 2.11.2 and buy time?
+> **Follow-up:** Why not just upgrade Workflow Orchestration Manager to 2.11.2 and get more time?
 >
-> **Quick answer:** You can't. The version can't change in place, and you can't create the new environment you would need. Even 2.11.2 is end of life with no further fixes. Buying time means running unpatched code, so spend the effort on triage instead.
+> **Quick answer:** You cannot. You cannot change the version of an existing environment, and you cannot create the new one you would need. Even 2.11.2 is end of life with no more fixes, so waiting means running code with no security patches. Spend the effort on sorting the DAGs instead.
 
 > 🔗 **Go deeper:** [The Airflow situation in late 2026](#de-adf-orchestration/h-the-airflow-situation-in-late-2026) · [Choosing an orchestrator](#de-adf-orchestration/h-choosing-an-orchestrator)
 
 ### Q815. Morning throttling from overnight background smoothing
 
-> **Scenario.** A home-furnishings retailer's 02:00 Spark and Warehouse loads on an F64 capacity finish on time, but from 09:00 Power BI users get capacity-limit errors although the live CU chart looks quiet. How do background smoothing and carryforward create this delayed failure, and which fix do you choose: separate capacities, rescheduling, scaling up or overage?
+> **Scenario.** A home furnishing shop's 02:00 Spark and Warehouse loads on an F64 capacity finish on time. But from 09:00, Power BI users get capacity limit errors, though the live CU chart looks quiet. How do smoothing and carryforward cause this delayed failure? Which fix do you choose: separate capacities, new times, bigger size or overage?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The 02:00 jobs don't use the capacity at 02:00. They book it for the next 24 hours.
+The 02:00 jobs do not use up the capacity at 02:00. Their cost is spread over the next 24 hours.
 
-**Smoothing.** Fabric smooths the CU cost of each operation over future 30-second timepoints:
+**Smoothing.** Fabric spreads the CU cost (capacity units, Fabric's compute measure) of each operation over future 30-second time slots (timepoints):
 
-- Background work is smoothed over **24 hours**. Warehouse operations are almost all reported as background.
-- Interactive work, such as Power BI queries, is smoothed over a minimum of 5 minutes and up to 64.
+- Background work is spread over **24 hours**. Almost all Warehouse operations are counted as background.
+- Interactive work, such as Power BI queries, is spread over at least 5 minutes and up to 64.
 
-The arithmetic (illustrative):
+The maths (illustrative):
 
 ```text
 F64 = 64 CU; 64 x 24 = 1,536 CU-hours per day
@@ -1131,150 +1227,160 @@ Night loads: 1,150 CU-hours / 24 h = 48 CU
 Left for all daytime work: 16 CU
 ```
 
-**Throttling.** It is triggered by *future* usage:
+**Throttling** (slowing or refusing work). It starts because of *future* usage:
 
 | Stage | Trigger | Effect |
 |---|---|---|
 | Overage protection | Up to 10 minutes of future capacity used | No throttling |
-| Interactive delay | Beyond 10 minutes | New interactive operations wait 20 seconds |
-| Interactive rejection | Beyond 60 minutes | New interactive operations are rejected |
-| Background rejection | Beyond 24 hours | Everything new is rejected |
+| Interactive delay | More than 10 minutes | New interactive operations wait 20 seconds |
+| Interactive rejection | More than 60 minutes | New interactive operations are refused |
+| Background rejection | More than 24 hours | Everything new is refused |
 
-At 09:00 Power BI adds interactive load on top of the 75% floor. Usage passes 100%, and the overage becomes **carryforward**. Carryforward burns down only in timepoints that have spare CU, and there are none. Once the next hour is fully booked, users see `CapacityLimitExceeded`.
+At 09:00, Power BI adds interactive load on top of the steady 75%. Usage goes above 100%, and the extra becomes **carryforward** (a debt). The debt is paid off only in time slots that have spare CU, and there are none. When the next hour is fully booked, users see `CapacityLimitExceeded`.
 
-**Why the chart looks quiet.** A live view shows what is *running*. Throttling acts on what is *smoothed and owed*.
+**Why the chart looks quiet.** A live view shows what is *running*. Throttling looks at what has been *spread forward and is still owed*.
 
-**How to prove it,** in the Capacity Metrics app on the Compute page:
+**How to prove it,** on the Compute page of the Capacity Metrics app:
 
 - **Utilization** shows a background band of about 75% from early morning.
-- The **Interactive rejection** throttling chart crosses 100% near 09:00.
+- The **Interactive rejection** throttling chart goes above 100% near 09:00.
 - **System events** shows the overloaded states.
-- Drilling into a timepoint lists the Spark and Warehouse operations that own the floor.
+- Open one time slot. It lists the Spark and Warehouse operations that make up the steady load.
 
 **2. Production architectural fix**
 
 1. **Stop today's throttling.**
-   - Temporarily scale up the SKU, which burns down carryforward faster.
-   - Or pause and resume. That bills the accumulated future usage at once and takes content offline, so use it only in an emergency.
-2. **Rule out rescheduling.** A background job's smoothed cost is flat for 24 hours whenever it runs, so moving it from 02:00 to 22:00 still books the 09:00 timepoints. Rescheduling only helps interactive peaks.
-3. **Take the ETL out of the shared pool.** Two options:
-   - **On-demand billing for Spark.** Spark stops consuming capacity CU, runs with no bursting or smoothing up to an admin-set maximum, and queues background jobs at that limit. For the Warehouse, the broader **on-demand billing** has a Data Warehouse category, but it is in **preview**.
-   - **A separate ETL capacity.** Throttling is per capacity. When one capacity produces OneLake data and another consumes it, the consumer's throttling state applies.
+   - Make the SKU (size) bigger for a short time, which pays off the debt faster.
+   - Or pause and resume. This bills all the future usage at once and takes content offline. So use it only in an emergency.
+2. **Know that moving the job time does not help.** A background job's cost is spread evenly over 24 hours, whenever it runs. So moving it from 02:00 to 22:00 still books the 09:00 time slots. Changing times helps only with interactive peaks.
+3. **Move the ETL out of the shared pool.** Two options:
+   - **On-demand billing for Spark.** Spark stops using capacity CU. It runs with no bursting (short use above the limit) and no smoothing, up to a maximum that an admin sets. Background jobs wait in a queue at that limit. For the Warehouse, the wider **on-demand billing** has a Data Warehouse category, but it is in **preview**.
+   - **A separate capacity for ETL.** Throttling is per capacity. When one capacity creates data in OneLake and another reads it, the reader's throttling state applies.
 4. **Add a safety net.**
-   - **Capacity overage** is GA and on by default for new F capacities, with a rolling 24-hour threshold that defaults to 25%. It pays for eligible excess instead of throttling, at three times the pay-as-you-go rate. Use it for spikes, not as a permanent floor.
-   - **Workspace-level surge protection** caps dev and ad hoc workspaces. Mark the BI workspace Mission critical.
+   - **Capacity overage** is generally available and on by default for new F capacities. It has a 24-hour rolling limit, 25% by default. It pays for allowed extra usage instead of throttling, at three times the pay-as-you-go price. Use it for short peaks, not for a permanent load.
+   - **Workspace-level surge protection** limits development and ad hoc (one-off) workspaces. Mark the BI workspace as Mission critical.
 5. **Add guardrails.**
    - Alert on Capacity Overview Events in the Real-Time hub.
-   - Run a daily 06:00 check of the 24-hour background percentage, alerting at 60% (illustrative).
+   - Check the 24-hour background percentage every day at 06:00. Alert at 60% (illustrative).
 
 **3. Key trade-offs**
 
 | Fix | Effect at 09:00 | Cost and risk |
 |---|---|---|
-| Rescheduling | None for background | Free but useless |
-| Scale to F128 | Floor drops to about 38% | Double the capacity cost all day |
-| Separate ETL capacity | BI fully isolated | Two capacities to size; ETL alone needs about 48 CU |
-| Spark on-demand billing | Removes the Spark share | Pay-as-you-go; queueing at the CU cap |
-| Overage | Absorbs spikes | Premium rate; masks structural growth |
-| Capacity surge protection | Protects BI | Rejects the night loads themselves |
+| Change job times | None for background work | Free but useless |
+| Scale to F128 | Steady load falls to about 38% | Double the capacity cost all day |
+| Separate ETL capacity | BI fully separated | Two capacities to size. ETL alone needs about 48 CU |
+| Spark on-demand billing | Removes the Spark part | Pay-as-you-go. Jobs queue at the CU limit |
+| Overage | Takes short peaks | Higher price. Hides steady growth |
+| Capacity surge protection | Protects BI | Refuses the night loads themselves |
 
-**My choice:** Spark on-demand billing plus overage as the safety net, and a separate capacity once the Warehouse share alone threatens the floor.
+**My choice:** Spark on-demand billing, with overage as the safety net. Add a separate capacity when the Warehouse part alone becomes too high.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Could you pause the capacity at 08:55 each day to wipe the debt?
+> **Follow-up:** Could you pause the capacity at 08:55 each day to clear the debt?
 >
-> **Quick answer:** Pausing bills all the smoothed future usage immediately and makes content unavailable while paused. You pay the same CU hours in one lump and take an outage, and background work such as mirroring stops ([Q742](#sa-m15/h-q742-paused-capacity-leaves-monday-mirror-stale)). It is an emergency lever, not a design.
+> **Quick answer:** Pausing bills all the future spread usage immediately and makes content unavailable while paused. You pay the same CU hours in one amount and have an outage, and background work such as mirroring stops ([Q742](#sa-m15/h-q742-paused-capacity-leaves-monday-mirror-stale)). It is an emergency action, not a design.
 
 > 🔗 **Go deeper:** [Fabric capacity: F SKUs, bursting, smoothing and throttling](#de-warehouse-showdown/h-fabric-capacity-f-skus-bursting-smoothing-and-throttling) · [How Fabric capacity works](#de-interview-tier2/h-q37-how-does-microsoft-fabric-capacity-work-cus-bursting-smoothing-and-throttling)
 
 ### Q816. Spark bursts throttling a shared F128
 
-> **Scenario.** A SaaS analytics firm's ad hoc Spark bursts keep throttling the F128 capacity that also serves its customers' reports. Options are a larger SKU, a separate capacity for data engineering, or on-demand billing for Spark, still in preview. How do bursting, smoothing and cost predictability differ across them, and what would you pilot first?
+> **Scenario.** A software analytics firm's one-off Spark bursts keep slowing the F128 capacity that also serves customer reports. Options are a bigger size, a separate capacity for data engineering, or pay-per-use billing for Spark, still in preview. How do bursting, smoothing and cost predictability differ? What would you try first?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Spark and the customer reports draw on one meter, and the people who overspend aren't the ones who get throttled.
+Spark and the customer reports are counted on one meter. And the people who use too much are not the ones who get throttled.
 
-- **Bursting.** One CU is two Spark vCores, so an F128 gives 256 vCores, and the 3× burst factor allows 768. A pool sized to that ceiling lets one notebook take all 768.
-- **Smoothing.** Spark is a **background** operation, so its cost is spread over the next 24 hours of 30-second timepoints.
-- **Illustrative arithmetic.** An F128 has 128 × 24 = 3,072 CU-hours a day. One job at 768 vCores (384 CU) for two hours uses 768 CU-hours. That is 25% of the day, added to every timepoint. Three such bursts leave the reports about a quarter of the capacity.
-- **Who pays.** Reports are **interactive**. Past 10 minutes of future capacity used, new interactive requests wait 20 seconds; past 60 they're rejected; past 24 hours everything is. Running jobs are never throttled, so Spark finishes while customers get `CapacityLimitExceeded`.
+- **Bursting** (short use above the normal limit). One CU equals two Spark vCores, so an F128 gives 256 vCores. The 3× burst factor allows 768. If a pool is sized to that maximum, one notebook can take all 768.
+- **Smoothing.** Spark is a **background** operation. So its cost is spread over the next 24 hours of 30-second time slots.
+- **Maths (illustrative).**
+  - An F128 has 128 × 24 = 3,072 CU-hours a day.
+  - One job at 768 vCores (384 CU) for two hours uses 768 CU-hours.
+  - That is 25% of the day, added to every time slot.
+  - Three such bursts leave the reports about a quarter of the capacity.
+- **Who pays.** Reports are **interactive**.
+  - After 10 minutes of future capacity is used, new interactive requests wait 20 seconds.
+  - After 60 minutes they are refused.
+  - After 24 hours everything is refused.
+  - Running jobs are never throttled. So Spark finishes, while customers get `CapacityLimitExceeded`.
 
-**How to prove it.** In the Capacity Metrics app's Compute page, the Throttling charts cross 60 minutes, a timepoint drill-through shows Notebook and Spark Job Definition items dominating background use, and System events show interactive rejection.
+**How to prove it.** On the Compute page of the Capacity Metrics app, the Throttling charts go above 60 minutes. Opening a time slot shows that Notebook and Spark Job Definition items make up most background use. System events show interactive rejection.
 
-**The premise is out of date.** The Learn pages for **On-demand billing for Spark** (formerly Autoscale Billing for Spark) carry no preview label, and the Fabric Updates blog has announced it as generally available. The separate, category-based **on-demand billing** model (hybrid and F0 capacities) is still in preview. Confirm it for your region.
+**The claim about preview is out of date.** The Microsoft Learn pages for **On-demand billing for Spark** (old name: Autoscale Billing for Spark) have no preview label. The Fabric Updates blog has announced it as generally available. The separate **on-demand billing** model that is set by category (hybrid and F0 capacities) is still in preview. Confirm it for your region.
 
 **2. Production architectural fix**
 
-1. **Contain it this week.**
-   - In the Spark compute settings, turn on **Disable job-level bursting**. One job is then capped at the base 256 vCores.
-   - Lower the maximum node count on the ad hoc pools.
-   - Turn on **workspace-level surge protection** to cap each workspace's rolling 24-hour CU share (checked every five minutes, so soft), and mark the customer-reporting workspace **Mission critical**.
-2. **Pilot first: a small, separate capacity with on-demand billing for Spark, for the ad hoc workspaces only.**
-   - Spark on that capacity doesn't burst or smooth, and doesn't touch the F128.
-   - You set a **maximum CU** limit. When it is reached, interactive notebooks are throttled and batch jobs queue. The queue holds as many jobs as the maximum CU value.
-   - Spark cost appears on its own meter in Cost Analysis.
-   - Enabling or disabling on-demand billing, or lowering the maximum CU, cancels running on-demand Spark jobs, so change it outside working hours. It isn't supported on trial or P SKUs.
-   - Run it for two to four weeks to get real cost-per-job data. It is a per-capacity switch, so it is easy to reverse.
-3. **Keep scheduled ELT on reserved capacity.** It is predictable, and smoothing pays for its peaks out of capacity you already own. Reading across capacities works: usage is billed to the capacity of the item that runs, and the consuming capacity's throttling state decides whether a call is throttled.
-4. **Decide on evidence.** Compare the on-demand meter with a reserved F SKU sized to the ad hoc peak and with an F256. Then assign workspaces by class: customer BI, scheduled data engineering and ad hoc work.
-5. **Guardrails.** Budgets on the on-demand meter, alerts on Real-Time hub capacity events, and a pool policy: autoscale from one node, with a maximum below the burst ceiling.
+1. **Limit the damage this week.**
+   - In the Spark compute settings, turn on **Disable job-level bursting**. One job is then limited to the base 256 vCores.
+   - Lower the maximum number of nodes on the ad hoc pools.
+   - Turn on **workspace-level surge protection** to limit each workspace's share of CU over a rolling 24 hours. It is checked every five minutes, so the limit is soft. Mark the customer reporting workspace **Mission critical**.
+2. **Try it first: a small, separate capacity with on-demand billing for Spark, only for the ad hoc workspaces.**
+   - Spark on that capacity does not burst or smooth, and does not touch the F128.
+   - You set a **maximum CU** limit. At the limit, interactive notebooks are throttled and batch jobs wait in a queue. The queue holds as many jobs as the maximum CU value.
+   - Spark cost shows on its own meter in Cost Analysis.
+   - Turning on-demand billing on or off, or lowering the maximum CU, cancels running on-demand Spark jobs. So change it outside working hours. It is not supported on trial or P SKUs.
+   - Run it for two to four weeks to get real cost-per-job data. It is a setting on one capacity, so it is easy to undo.
+3. **Keep the scheduled data loading (ELT) on reserved capacity.** It is predictable, and smoothing pays for its peaks from capacity you already own. Reading data across capacities works. Usage is billed to the capacity of the item that runs, and the reading capacity's throttling state decides whether a call is throttled.
+4. **Decide from data.** Compare the on-demand meter with a reserved F SKU sized for the ad hoc peak, and with an F256. Then place workspaces by type: customer BI, scheduled data engineering and ad hoc work.
+5. **Guardrails.** Set budgets on the on-demand meter and alerts on Real-Time hub capacity events. Set a pool rule: autoscale from one node, with a maximum below the burst limit.
 
 **3. Key trade-offs**
 
-| Option | Bursting and smoothing | Cost predictability | Isolation |
+| Option | Bursting and smoothing | Can you predict cost? | Separation |
 |---|---|---|---|
-| Larger SKU (F256) | Both apply; the burst ceiling doubles to 1,536 vCores | Fixed and can be reserved | None: Spark grows into the new headroom |
+| Bigger SKU (F256) | Both apply. The burst maximum doubles to 1,536 vCores | Fixed and can be reserved | None: Spark grows into the new space |
 | Separate data engineering capacity | Both apply inside it | Fixed, two bills | Full, because throttling is per capacity |
-| On-demand billing for Spark | Neither applies to Spark | Variable, but bounded by maximum CU × hours | Full for Spark; jobs queue at the limit |
+| On-demand billing for Spark | Neither applies to Spark | Changes, but limited to maximum CU × hours | Full for Spark. Jobs queue at the limit |
 
-If ad hoc demand is steady all day, reserved capacity beats pay-as-you-go; on-demand wins when demand is spiky and mostly idle.
+If ad hoc demand is steady all day, reserved capacity costs less than pay-as-you-go. On-demand is better when demand comes in peaks and is mostly idle.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not just turn on capacity overage?
 >
-> **Quick answer:** Overage is GA, and it is enabled by default on new capacities with a 25% rolling 24-hour threshold, so check whether it is already on and quietly billing you. It pays for excess use at a premium rate instead of throttling, but it doesn't separate Spark from the reports: you pay to hide the contention. Keep it as an emergency buffer, not as the design.
+> **Quick answer:** Overage is generally available and on by default on new capacities, with a 25% rolling 24-hour limit, so check whether it is already on and billing you without anyone noticing. It charges a higher price for extra use instead of throttling, but it does not separate Spark from the reports: you pay to hide the problem. Keep it as an emergency buffer, not as the design.
 
 > 🔗 **Go deeper:** [Fabric capacity: F SKUs, bursting, smoothing and throttling](#de-warehouse-showdown/h-fabric-capacity-f-skus-bursting-smoothing-and-throttling) · [9. Fabric: a BI-only capacity and a T-SQL mart](#de-warehouse-showdown/h-9-fabric-a-bi-only-capacity-and-a-t-sql-mart) · [Q742. Paused capacity leaves Monday mirror stale](#sa-m15/h-q742-paused-capacity-leaves-monday-mirror-stale)
 
 ### Q817. Mirrored table history vacuumed after an outage
 
-> **Scenario.** A parcel carrier builds silver tables incrementally by time-travelling over Fabric-mirrored Azure SQL tables. After a three-day pipeline outage, the job fails because the versions it needs are gone, and a full reload takes a day. What removed them, and how should incremental reads from mirrored data be designed?
+> **Scenario.** A parcel company builds silver tables step by step by reading older versions (time travel) of Fabric-mirrored Azure SQL tables. After a three-day pipeline outage, the job fails because needed versions are gone, and a full reload takes a day. What removed them, and how should step-by-step reads from mirrored data be designed?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Mirroring maintains its Delta tables for you, and that includes `VACUUM`.
+Mirroring (a live copy of a database into Fabric) looks after its Delta tables for you. That includes `VACUUM` (deleting old, unused files).
 
-- Learn says mirroring "automatically runs vacuum" to remove files that the current Delta log no longer references once they pass the retention threshold.
-- For mirrors created in the portal after mid-June 2025, the default retention is **one day**; older ones default to seven. The REST API page still says seven, so read the actual value.
-- The replicator merges source changes into the target table continuously, as often as every 15 seconds. Every merge creates a new version and makes some files obsolete.
+- Microsoft Learn says mirroring "automatically runs vacuum". It removes files that the current Delta log no longer uses, once they are older than the retention time.
+- For mirrors created in the portal after the middle of June 2025, the default retention is **one day**. Older mirrors have a default of seven. The REST API page still says seven, so read the real value.
+- The copy process merges source changes into the target table all the time, as often as every 15 seconds. Every merge makes a new version and leaves some files unused.
 
-The job diffed `VERSION AS OF` its stored version against the current one. Within a day of the outage, the files behind that version were vacuumed. The design assumed a retention clock it didn't own.
+The job compared `VERSION AS OF` its saved version with the current one. Within a day of the outage, the files for the saved version were deleted. The design depended on a retention time that it did not control.
 
-There is a second trap: **change data feed (CDF) doesn't avoid this on its own.** Delta's `_change_data` files "follow the retention policy of the table". A CDF reader that falls more than the retention period behind fails in exactly the same way.
+There is a second trap. **Change data feed (CDF, a record of row changes) does not avoid this by itself.** Delta's `_change_data` files "follow the retention policy of the table". A CDF reader that is later than the retention time fails in exactly the same way.
 
-**How to prove it.** Read the **Delta table management** setting (or `retentionInDays` in the item definition), then run `DESCRIBE HISTORY` through a lakehouse shortcut and compare the stored version's commit time with the retention window.
+**How to prove it.** Read the **Delta table management** setting (or `retentionInDays` in the item definition). Then run `DESCRIBE HISTORY` through a lakehouse shortcut (a link to the table). Compare the commit time of the saved version with the retention time.
 
 **2. Production architectural fix**
 
-1. **Today: raise the retention.** Set `retentionInDays` above your longest tolerated outage, for example 7 to 14 days. The API allows 1 to 30. Then run one full reload. Mirroring storage is free up to 1 TB per CU, so extra history mostly costs storage headroom.
-2. **Read changes, not snapshots.** Turn on **Delta change data feed** for the mirrored database. Learn lists extended capabilities as GA and billed by the compute used to process real changes.
-   - CDF only records changes made after you enable it.
-   - Read it from Spark through a **lakehouse shortcut** to the mirrored table. Learn says you can't query CDF directly on the mirrored item.
-   - Keep the last committed version in a control table that you own, and advance it only after the silver write commits.
-3. **Land a change log you control.**
-   - Append each CDF batch, with `_change_type` and `_commit_version`, to a bronze Delta table in your own lakehouse, with a long retention.
-   - Build silver from bronze, so a rebuild never depends on mirror history again.
-4. **Check that the start version still exists before reading.**
-   - If it has aged out, don't fail into a one-day reload. Run a bounded catch-up instead: a **watermark** read on a source-maintained `LastModifiedUtc` column, plus a key-level reconciliation to find deletes, which a watermark can't see.
-   - If mirroring reseeds a table, treat its history as broken and take the same catch-up path. Check the Azure SQL mirroring docs for what triggers a reseed.
-5. **Guardrail.** The orchestrator, not the job, alerts when the last processed commit is older than half the retention period.
+1. **Today: increase the retention.** Set `retentionInDays` higher than the longest outage you want to survive, for example 7 to 14 days. The API allows 1 to 30. Then do one full reload. Mirroring storage is free up to 1 TB per CU, so extra history mostly uses up free storage space.
+2. **Read changes, not full copies.** Turn on **Delta change data feed** for the mirrored database. Microsoft Learn lists these extended features as generally available, billed by the compute used to process real changes.
+   - CDF records only changes made after you turn it on.
+   - Read it from Spark through a **lakehouse shortcut** to the mirrored table. Microsoft Learn says you cannot query CDF directly on the mirrored item.
+   - Keep the last processed version in a control table that you own. Move it forward only after the silver (cleaned data) write is committed.
+3. **Keep your own log of changes.**
+   - Add each CDF batch, with `_change_type` and `_commit_version`, to a bronze (raw) Delta table in your own lakehouse, with a long retention.
+   - Build silver from bronze. Then a rebuild never needs the mirror's history again.
+4. **Before reading, check that the start version still exists.**
+   - If it is gone, do not fall back to a full reload that takes a day. Do a limited catch-up instead.
+   - Read by **watermark** (the last change time you processed) on a `LastModifiedUtc` column that the source maintains.
+   - Also compare keys on both sides to find deleted rows, which a watermark cannot see.
+   - If mirroring reloads a table from the start (reseeds), treat its history as broken and use the same catch-up. Check the Azure SQL mirroring documents for what causes a reseed.
+5. **Guardrail.** The orchestrator (the scheduler), not the job itself, alerts when the last processed commit is older than half of the retention time.
 
 ```mermaid
 flowchart LR
@@ -1303,42 +1409,44 @@ chg.write.mode("append").saveAsTable("bronze.parcels_changes")
 
 **3. Key trade-offs**
 
-- **Longer retention** costs storage and is capped at 30 days. It buys time, not correctness.
-- **CDF** is a paid add-on, writes extra `_change_data` files and records nothing before it is enabled. It removes full-table diffs.
-- **An owned bronze change log** means another copy and another job to run. It is the only part whose retention you set.
-- **Watermarks** miss deletes and clock skew. Keep them as a fallback, not the primary path.
-- **If silver tolerates daily latency,** a watermark copy straight from Azure SQL skips mirroring entirely, at the cost of load on the source.
+- **Longer retention** costs storage and has a maximum of 30 days. It gives you more time, but does not make the design correct.
+- **CDF** is a paid extra. It writes extra `_change_data` files and records nothing before you turn it on. But you no longer compare whole tables.
+- **Your own bronze change log** means one more copy and one more job to run. It is the only part where you choose the retention.
+- **Watermarks** miss deletes, and clock differences (skew) can cause errors. Keep them as a backup, not the main path.
+- **If silver can be one day old,** a watermark copy directly from Azure SQL avoids mirroring completely. The cost is extra load on the source.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Why not stream from the mirrored table with Structured Streaming and a checkpoint?
+> **Follow-up:** Why not stream from the mirrored table with Structured Streaming and a checkpoint (saved position)?
 >
-> **Quick answer:** A Delta streaming source is held to the same retention clock. If the stream is down longer than the retention period, the files at its checkpoint offset are gone, and it fails or skips data depending on the options. Streaming is a fine reader, but you still need retention above your outage budget and an owned bronze log.
+> **Quick answer:** A Delta streaming source follows the same retention time. If the stream is down longer than that, the files at its saved position are gone, and it fails or skips data, depending on the options. Streaming is a good way to read, but you still need retention longer than your longest outage, and your own bronze log.
 
 > 🔗 **Go deeper:** [Time travel and the two retention clocks](#de-delta-streaming/h-time-travel-and-the-two-retention-clocks) · [Fabric mirroring: zero-ETL replication](#de-oltp-ingestion/h-fabric-mirroring-zero-etl-replication) · [Watermark rules that prevent lost rows](#de-cheatsheet/h-watermark-rules-that-prevent-lost-rows)
 
 ### Q818. ADLS shortcut identity exposes HR files
 
-> **Scenario.** A bank adds an ADLS Gen2 shortcut to a Fabric lakehouse through a connection that uses a service principal with broad read rights. Analysts with no ACLs on that storage account can now read restricted HR files. Why does the shortcut bypass the storage permissions, and how do you redesign connections and OneLake security roles?
+> **Scenario.** A bank adds an ADLS Gen2 shortcut (link) to a Fabric lakehouse, through a connection using a service principal with wide read rights. Analysts with no access lists on that storage can now read restricted HR files. Why does the shortcut skip storage permissions? How do you redesign connections and OneLake security roles?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-ADLS shortcuts always use **delegated** authorisation. The shortcut creator supplies a credential, and Learn says "all access to that shortcut is authorized by using that credential". Storage evaluates its RBAC and ACLs against the service principal, never against the analyst. So the analysts' missing ACLs were never consulted.
+ADLS shortcuts (links from OneLake to files in storage) always use **delegated** access. The person who creates the shortcut gives it a credential (a login). Microsoft Learn says "all access to that shortcut is authorized by using that credential".
 
-Once storage has said yes to the service principal, Fabric decides who may read the shortcut path:
+So storage checks its permissions (RBAC roles and ACLs) for the service principal (an app login), never for the analyst. The analysts' missing permissions were never checked.
 
-- **Workspace Admins, Members and Contributors.** OneLake security roles don't restrict them at all. If analysts hold Contributor, no role can protect HR.
-- **Viewers and users with item ReadAll.** They get data through the lakehouse's default **DefaultReader** role, which covers everything in the item, the shortcut included.
-- **SQL analytics endpoint in delegated mode, and Direct Lake on SQL.** These read with the item owner's identity and then apply OneLake security roles.
+After storage says yes to the service principal, Fabric decides who may read the shortcut path:
 
-The design effectively gave every lakehouse reader the service principal's broad read rights. This is the confused-deputy pattern: a privileged intermediary acts for callers whom the target system can't see.
+- **Workspace Admins, Members and Contributors.** OneLake security roles do not limit them at all. If analysts are Contributors, no role can protect HR.
+- **Viewers and users with item ReadAll.** They get data through the lakehouse's default **DefaultReader** role. That role covers everything in the item, including the shortcut.
+- **SQL analytics endpoint in delegated mode, and Direct Lake on SQL.** These read with the item owner's identity, and then apply OneLake security roles.
+
+So the design gave every lakehouse reader the service principal's wide read rights. This is called the "confused deputy" problem: a powerful middle system acts for people that the storage cannot see.
 
 **How to prove it:**
 
-- In the storage account's `StorageBlobLogs`, reads of the HR path carry the service principal's object ID, not the analysts' IDs.
-- In Fabric, list the workspace roles, and check the lakehouse's OneLake security roles for an unmodified DefaultReader.
+- In the storage account's `StorageBlobLogs`, reads of the HR path show the service principal's object ID, not the analysts' IDs.
+- In Fabric, list the workspace roles. Check the lakehouse's OneLake security roles for a DefaultReader that nobody changed.
 
 ```kusto
 // shape only - check column names in the StorageBlobLogs reference
@@ -1349,28 +1457,28 @@ StorageBlobLogs
 
 **2. Production architectural fix**
 
-1. **Contain.**
+1. **Stop the leak.**
    - Delete the shortcut. The files stay in storage.
-   - Remove the service principal's account-wide data role, and rotate its secret.
-   - Use the storage logs to report what was read, and by which Fabric workloads.
-2. **Scope the connection identity to the data, not the account.**
-   - Prefer a **workspace identity**, which is bound to one workspace, or one service principal per data domain.
-   - Grant it **Storage Blob Delegator** on the account, plus ACLs only on the directories that domain may expose. Learn documents this "Delegator + ACL" model for ADLS shortcuts.
-   - The identity needs the *Generate a user delegation key* action. Learn warns that this requirement will be enforced.
-3. **Separate shortcuts by sensitivity.**
+   - Remove the service principal's data role on the whole account, and change its secret (rotate).
+   - Use the storage logs to report what was read, and by which Fabric work.
+2. **Give the connection identity access to only the data, not the whole account.**
+   - Choose a **workspace identity** (it belongs to one workspace), or one service principal for each data area.
+   - Give it **Storage Blob Delegator** on the account. Add ACLs (folder permissions) only on the folders that this data area may show. Microsoft Learn documents this "Delegator + ACL" model for ADLS shortcuts.
+   - The identity needs the *Generate a user delegation key* action. Microsoft Learn warns that this requirement will be enforced.
+3. **Keep sensitive shortcuts separate.**
    - Put HR in its own workspace and lakehouse, reached through its own connection.
-   - Only HR data owners may *use* that connection. Binding a connection to a shortcut requires permission on the connection, so connection permissions become the control on who can create new paths to HR.
-4. **Fix workspace roles.** Analysts should be **Viewers** in any workspace that holds sensitive shortcuts, never Contributors.
+   - Only HR data owners may *use* that connection. You need permission on a connection to use it in a shortcut. So connection permissions control who can create new paths to HR.
+4. **Fix workspace roles.** In any workspace with sensitive shortcuts, analysts should be **Viewers**, never Contributors.
 5. **Replace DefaultReader.**
-   - Edit or delete DefaultReader. OneLake security is deny-by-default, so once it's gone readers see only what a role grants.
-   - Create OneLake security roles per folder or table, with RLS and CLS where tables need them.
-   - Expose HR to other teams only as curated tables through a OneLake-to-OneLake shortcut, which passes the caller's identity through by default.
-6. **Close the engine gaps.**
+   - Edit or delete DefaultReader. OneLake security refuses access unless a role allows it. So without DefaultReader, readers see only what a role gives them.
+   - Create OneLake security roles for folders or tables. Add row-level security (RLS) and column-level security (CLS) where tables need them.
+   - Share HR data with other teams only as prepared tables, through a OneLake-to-OneLake shortcut. By default it passes the caller's own identity.
+6. **Close the gaps in the query engines.**
    - Set the SQL analytics endpoint to **user's identity** mode.
-   - Build semantic models with **Direct Lake on OneLake**, so OneLake roles apply end to end.
+   - Build semantic models (Power BI data models) with **Direct Lake on OneLake**, so OneLake roles apply the whole way.
 7. **Guardrails.**
-   - Run a scheduled job that lists shortcuts and their connections through the REST APIs, and flags any connection whose identity has account-wide data roles.
-   - Make "new external connection" a change that needs approval.
+   - Run a scheduled job that lists shortcuts and their connections through the REST APIs. It flags any connection whose identity has data roles on a whole account.
+   - Require approval for every new external connection.
 
 ```mermaid
 flowchart LR
@@ -1383,120 +1491,127 @@ flowchart LR
 
 **3. Key trade-offs**
 
-- **More connections and workspaces** mean more identities to rotate and more roles to maintain. Use workspace identities to avoid handling secrets.
-- **Delegator plus ACLs** is precise, but ACLs don't inherit onto existing files. Set default ACLs, and back-fill once.
-- **Removing DefaultReader** breaks existing readers until you assign them new roles. Stage it, and expect role changes to take about five minutes to apply, and group-membership changes about an hour.
-- **Choose differently** if the bank needs storage ACLs to be the single source of truth per user: then don't use shortcuts for HR. Copy curated, de-identified data into Fabric instead.
+- **More connections and workspaces** mean more identities to rotate and more roles to maintain. Use workspace identities, so you do not handle secrets.
+- **Delegator plus ACLs** is exact, but new ACL rules are not copied to files that already exist. Set default ACLs, and update the old files once.
+- **Removing DefaultReader** stops current readers until you give them new roles. Do it in steps. Role changes take about five minutes to apply, and group membership changes about an hour.
+- **Choose differently** if the bank needs storage ACLs to be the only rule for each user. Then do not use shortcuts for HR. Instead, copy prepared data with names removed (de-identified) into Fabric.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Can't we make the ADLS shortcut pass the analyst's own identity, so storage ACLs apply?
+> **Follow-up:** Can't we make the ADLS shortcut pass the analyst's own identity, so that storage ACLs apply?
 >
-> **Quick answer:** Not for external shortcuts: Learn lists them as delegated only. Passthrough exists only for same-tenant OneLake-to-OneLake shortcuts. If per-user storage ACLs must decide access, query storage directly with user credentials, outside OneLake, or mirror those ACLs as OneLake roles.
+> **Quick answer:** Not for external shortcuts: Microsoft Learn lists them as delegated only. Passing the user's identity works only for OneLake-to-OneLake shortcuts in the same tenant. If storage ACLs for each user must decide access, query storage directly with the user's credentials, outside OneLake, or copy those ACL rules into OneLake roles.
 
 > 🔗 **Go deeper:** [Q739. Open engine bypassing masking via storage](#sa-m15/h-q739-open-engine-bypassing-masking-via-storage) · [Identity is the perimeter](#sec-zero-trust/h-identity-is-the-perimeter) · [Managed identities and workload identity federation](#azs-security/h-managed-identities-and-workload-identity-federation)
 
 ### Q819. S3 shortcut egress after 2 GB compaction
 
-> **Scenario.** A streaming-media company shortcuts 400 TB of Amazon S3 clickstream into OneLake. After the data team compacts the files to 2 GB each, as its Spark guidance advised, AWS egress costs rise sixfold because notebooks keep re-reading the same data. Why did compaction make it worse, and when should you copy instead of shortcut?
+> **Scenario.** A streaming media company links 400 TB of Amazon S3 click data into OneLake with shortcuts. The data team then merges files into 2 GB each, as Spark guidance said, and AWS outgoing costs rise six times. This happens because notebooks reread the same data. Why did merging make it worse, and when should you copy instead?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The shortcut cache has a per-file size limit, and compaction moved every file past it.
+The shortcut cache (a saved local copy) has a size limit for each file. Compaction (joining small files into big ones) made every file larger than that limit.
 
 How OneLake **shortcut caching** works:
 
-- It is turned on per workspace (Workspace settings, OneLake tab).
-- It keeps files read through an S3, S3-compatible, GCS or on-premises gateway shortcut for 1 to 28 days. The clock resets on each access.
-- It refetches a file when the remote copy is newer.
-- Learn: "Individual files greater than 1 GB in size aren't cached."
+- You turn it on for each workspace (Workspace settings, OneLake tab).
+- It keeps files read through an S3, S3-compatible, GCS or on-premises gateway shortcut for 1 to 28 days. Each access starts the time again.
+- It fetches a file again when the remote copy is newer.
+- Microsoft Learn: "Individual files greater than 1 GB in size aren't cached."
 
-Before compaction, most clickstream files were small enough to cache. The first read paid egress, and repeated notebook scans were served from OneLake. At 2 GB, **no file is cacheable**. Every scan of every notebook now leaves AWS.
+Before compaction, most clickstream (website click) files were small enough to cache. The first read paid egress (the charge for data leaving AWS). Later notebook reads came from OneLake.
 
-S3 shortcuts are read-only, so the compaction ran in AWS. But it replaced every file, so the warm cache became useless at a stroke.
+At 2 GB, **no file can be cached**. Now every read by every notebook leaves AWS.
 
-The Spark advice was right for the wrong place: large files help scans where the data lives, but across a cloud boundary re-reads dominate. Sixfold is simply the read amplification, for example notebooks scanning the same hot 30 days about six times a week (illustrative).
+S3 shortcuts are read-only, so the compaction ran in AWS. But it replaced every file, so the warm cache became useless at once.
+
+The Spark advice was right, but for the wrong place. Large files help reads where the data lives. Across two clouds, repeated reads matter most.
+
+The sixfold cost is simply the number of repeat reads. For example, notebooks may read the same busy 30 days about six times a week (illustrative).
 
 **How to prove it:**
 
-- List object sizes: everything is above 1 GB.
-- Check caching and its retention in each workspace that reads the shortcut.
-- Turn on S3 server access logs or CloudTrail data events. The same object keys are read repeatedly by the Fabric connection's IAM user.
+- List the file sizes: every file is above 1 GB.
+- In each workspace that reads the shortcut, check if caching is on and how long it keeps files.
+- Turn on S3 server access logs or CloudTrail data events. The same files are read again and again by the IAM user (AWS login) of the Fabric connection.
 
 **2. Production architectural fix**
 
-1. **Today: stop re-reading.**
-   - Enable caching with a retention that matches the reuse cycle, for example 7 to 14 days, in every workspace with readers.
-   - Consolidate readers into fewer workspaces. The cache belongs to one workspace, so readers elsewhere, for example through OneLake-to-OneLake shortcuts, may not benefit. Test it.
-2. **Rewrite the hot window below the cache limit.** On the AWS side, re-compact recent partitions to a target of about 256 to 512 MB (illustrative), comfortably under 1 GB. This is one more full egress of the hot window, but then the cache works. Make the AWS compaction job's target size part of the contract with the data producer.
-3. **Copy what is hot and re-read.**
-   - Land the hot window, say the last 90 days, as a Fabric-owned Delta table, using an incremental Spark job or Copy job that reads only new S3 prefixes.
-   - Egress is then paid **once per byte**, not once per read.
-   - The copy can be laid out for Fabric engines (V-Order, adaptive file sizes) and joins OneLake security like any lakehouse table.
-4. **Keep the shortcut for the cold tail** that is read rarely, such as audits and occasional backfills.
+1. **Today: stop the repeated reads.**
+   - Turn on caching in every workspace that reads the data. Keep files long enough to match how often they are used again, for example 7 to 14 days.
+   - Move readers into fewer workspaces. The cache belongs to one workspace. So readers elsewhere, for example through OneLake-to-OneLake shortcuts, may not benefit. Test it.
+2. **Rewrite the busy period with files below the cache limit.**
+   - On the AWS side, compact recent partitions again to about 256 to 512 MB (illustrative), well under 1 GB.
+   - This pays egress for the busy period one more time, but then the cache works.
+   - Agree the file size of the AWS compaction job in writing with the team that produces the data.
+3. **Copy the data that is busy and read again and again.**
+   - Save the busy period, say the last 90 days, as a Delta table that Fabric owns. Use a Spark job or Copy job that reads only new S3 folders (incremental).
+   - Then you pay egress **once per byte**, not once per read.
+   - You can arrange this copy for Fabric engines (V-Order, adaptive file sizes). It also gets OneLake security like any lakehouse table.
+4. **Keep the shortcut for old data** that is rarely read, such as for audits and occasional backfills.
 5. **Guardrails.**
-   - A weekly report of bytes read per external shortcut from AWS logs, and a budget alert on cross-cloud reads.
-   - A shortcut-or-copy review when onboarding any dataset above a few TB (illustrative).
+   - A weekly report from AWS logs of bytes read for each external shortcut, and a budget alert on reads between clouds.
+   - A "shortcut or copy" review when you add any dataset above a few TB (illustrative).
 
-**When to copy and when to shortcut:**
+**When to copy and when to use a shortcut:**
 
-| Signal | Shortcut | Copy |
+| Sign | Shortcut | Copy |
 |---|---|---|
-| Re-reads per byte | About once | Many, across teams |
-| Freshness | Must see source changes at once | Batch lag is acceptable |
-| File sizes | Under 1 GB, or reads are rare | Large files, or a layout you can't control |
-| Ownership | The source team must stay the system of record | You need your own layout, maintenance and retention |
-| Data sovereignty | Data must not leave AWS at rest | Allowed to persist in Azure |
+| Reads of each byte | About once | Many, by several teams |
+| Freshness | Must see source changes at once | A delay from batch loading is fine |
+| File sizes | Under 1 GB, or reads are rare | Large files, or a layout you cannot control |
+| Ownership | The source team must stay the official record | You need your own layout, maintenance and retention |
+| Where data may be stored | Data must not be stored outside AWS | It may be stored in Azure |
 
 **3. Key trade-offs**
 
-- **Copying** adds OneLake storage, a pipeline to run and a second copy to govern, including deletion for privacy requests. In return it turns variable egress into a fixed one-time cost.
-- **Smaller files under the cache limit** cost some S3-side scan efficiency and more objects. The cache only helps if the same workspace re-reads within the retention period.
-- **Caching serves stale-checked data.** OneLake refetches when the remote copy is newer, so it is safe, but every refetch is egress.
-- **Choose differently** if reads are genuinely one-pass, such as a monthly model training run. Then a shortcut with no cache is cheapest.
+- **Copying** adds OneLake storage, a pipeline to run and a second copy to control, including deleting data for privacy requests. In return, a changing egress cost becomes a fixed one-time cost.
+- **Smaller files under the cache limit** make reads on the S3 side a bit less efficient and create more files. The cache helps only if the same workspace reads again within the retention time.
+- **Cached data is checked for freshness.** OneLake fetches a file again when the remote copy is newer, so it is safe. But each new fetch costs egress.
+- **Choose differently** if data really is read only once, such as for a monthly model training run. Then a shortcut with no cache is cheapest.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Couldn't the AWS side just make egress cheaper instead?
+> **Follow-up:** Could the AWS side just make egress cheaper instead?
 >
-> **Quick answer:** Network pricing and private interconnects are commercial levers you can negotiate, but they don't change the multiplier. The design problem is reading the same bytes many times across a cloud boundary. Fix the multiplier first, with copy or cache, then negotiate the rate.
+> **Quick answer:** You can negotiate network prices and private links with the providers, but that does not change how many times you read. The design problem is reading the same bytes many times across two clouds. Fix that first, with a copy or a cache, and then negotiate the price.
 
 > 🔗 **Go deeper:** [Q741. Removing the nightly Snowflake to OneLake copy](#sa-m15/h-q741-removing-the-nightly-snowflake-to-onelake-copy) · [4. Killer four: small files](#de-spark-internals/h-4-killer-four-small-files) · [OPTIMIZE: paying the small-file tax](#de-delta-streaming/h-optimize-paying-the-small-file-tax)
 
 ### Q820. Databricks gold tables slow in Direct Lake
 
-> **Scenario.** A sportswear brand's gold tables are written by Azure Databricks and exposed in Fabric through shortcuts for Direct Lake reports. Report visuals are slow, while the same tables rewritten by Fabric Spark are fast. What differs in how the two engines lay out the files, and where should gold tables be produced to serve Power BI?
+> **Scenario.** A sportswear brand's gold (final) tables are written by Azure Databricks and shown in Fabric through shortcuts for Direct Lake reports. Report charts are slow, while the same tables rewritten by Fabric Spark are fast. What differs in file layout, and where should gold tables be built to serve Power BI?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Direct Lake doesn't query Parquet in place. It **transcodes** column chunks into VertiPaq segments. So it cares about things other engines barely notice:
+Direct Lake (a Power BI mode that reads lake files) does not query Parquet files directly. It **converts** (transcodes) column data into VertiPaq segments (Power BI's memory format). So some file details matter a lot to it, which other tools hardly notice:
 
-- **Row groups become segments.** Every Parquet row group becomes one column segment. Learn recommends 1 to 16 million rows per row group and warns that small or uneven row groups slow queries. Many row groups also mean many local dictionaries to merge into each column's global dictionary on a cold load.
-- **V-Order.** Fabric's V-Order sorts and encodes Parquet for tighter RLE compression. VertiScan can then work on compressed data, and transcoding loads faster. V-Order is a Fabric write-time feature that Databricks doesn't apply. Its files are valid Parquet tuned for its own engine.
-- **Deletion vectors.** Databricks `MERGE`, `UPDATE` and `DELETE` on tables with deletion vectors leave soft-deletes in place. Direct Lake must load the deletion vectors on every cold load. Direct Lake reads both deletion vectors and column mapping, so this costs time, not correctness.
-- **Background rewrites.** Predictive optimisation and liquid-clustering `OPTIMIZE` rewrite files asynchronously. Each rewrite breaks **incremental framing**, so the model is retranscoded cold.
-- **Pruning doesn't carry over.** Learn says Direct Lake doesn't use Delta or Parquet statistics to skip files or row groups. Liquid clustering helps Databricks SQL, not the report.
+- **Row groups become segments.** Each Parquet row group (a block of rows) becomes one column segment. Microsoft Learn recommends 1 to 16 million rows per row group, and warns that small or uneven row groups slow queries. Many row groups also mean many small value lists (dictionaries) to merge into each column's main dictionary on a first (cold) load.
+- **V-Order.** Fabric's V-Order sorts and encodes Parquet so it compresses better (RLE compression). Power BI's engine can then work on compressed data, and loading is faster. V-Order is added by Fabric when it writes files. Databricks does not add it. Databricks files are valid Parquet, but tuned for its own engine.
+- **Deletion vectors** (markers for deleted rows). Databricks `MERGE`, `UPDATE` and `DELETE` on such tables only mark rows as deleted. Direct Lake must load these markers on every cold load. Direct Lake can read both deletion vectors and column mapping, so this costs time but the results are correct.
+- **Background rewrites.** Predictive optimisation and liquid clustering `OPTIMIZE` rewrite files in the background. Each rewrite breaks **incremental framing** (loading only what changed). So the model is converted again from the start.
+- **File skipping does not carry over.** Microsoft Learn says Direct Lake does not use Delta or Parquet statistics to skip files or row groups. Liquid clustering helps Databricks SQL, not the report.
 
-The Fabric Spark rewrite was fast because of V-Order and Fabric's file and row-group layout. V-Order is **off by default** in new Fabric workspaces, so confirm that rewrite ran with it on, through a read-heavy resource profile, a setting or `OPTIMIZE ... VORDER`.
+The Fabric Spark rewrite was fast because of V-Order and Fabric's file and row group layout. V-Order is **off by default** in new Fabric workspaces. So confirm that the rewrite ran with it on, through a read-heavy resource profile, a setting or `OPTIMIZE ... VORDER`.
 
-**How to prove it.** Run Delta Analyzer (semantic-link-labs) on both copies and compare file counts, row-group counts and spread, and the V-Order flag. Then compare cold and warm visual timings, and check `INFO.STORAGETABLECOLUMNSEGMENTS()` after a framing.
+**How to prove it.** Run Delta Analyzer (from semantic-link-labs) on both copies. Compare file counts, row group counts and sizes, and the V-Order flag. Then compare cold and warm times of the report visuals, and check `INFO.STORAGETABLECOLUMNSEGMENTS()` after a framing.
 
 **2. Production architectural fix**
 
-1. **Decide where the serving layer is produced.** Keep Databricks as the producer of silver and the conformed gold logic. Produce a **Fabric-owned serving copy** of the tables that Power BI reads. Learn's own guidance for mirrored catalogs is to consider an extra V-Ordered, dimensionally modelled serving layer when the source layout can't meet performance needs.
+1. **Decide where the data for reports is created.** Keep Databricks as the producer of silver and of the shared gold business logic. Create a **copy for reports that Fabric owns**, of the tables that Power BI reads. Microsoft Learn's own advice for mirrored catalogs is to think about an extra V-Ordered layer, modelled for reports, when the source layout cannot meet speed needs.
 2. **Choose the engine for that copy.**
-   - **Fabric Spark** if the team writes PySpark. Set V-Order on the table or use the `readHeavyForPBI` resource profile. Keep runtime defaults such as adaptive file size and auto compaction.
-   - **Fabric Warehouse** if the gold logic is T-SQL. V-Order is on by default and maintenance is automatic; disabling V-Order is warehouse-wide and irreversible.
-3. **Load it incrementally.** Read the Databricks gold tables through the shortcut, preferably by change data feed, and append or `MERGE` into the serving table. Prefer **append-friendly** patterns, because overwrite destroys incremental framing.
-4. **Don't let two engines maintain one table.** Running Fabric `OPTIMIZE` on the Databricks table through a writable shortcut creates concurrent writers. Databricks' predictive optimisation would also undo the layout. One table, one maintainer.
+   - **Fabric Spark** if the team writes PySpark. Set V-Order on the table, or use the `readHeavyForPBI` resource profile. Keep runtime defaults such as adaptive file size and auto compaction.
+   - **Fabric Warehouse** if the gold logic is T-SQL. V-Order is on by default and maintenance is automatic. Turning V-Order off applies to the whole warehouse and cannot be undone.
+3. **Load only changes.** Read the Databricks gold tables through the shortcut, preferably with change data feed. Add rows or `MERGE` into the report table. Prefer designs that **mostly add rows**, because overwriting destroys incremental framing.
+4. **Do not let two engines maintain one table.** Running Fabric `OPTIMIZE` on the Databricks table through a writable shortcut gives two writers at the same time. Databricks predictive optimisation would also undo the layout. One table needs one maintainer.
 5. **Guardrails.**
-   - Run Delta Analyzer checks in CI: row-group range, V-Order, and file count against the Direct Lake guardrail for your SKU (5,000 files and row groups per table on F64 and F128).
-   - Use Direct Lake on OneLake, which fails rather than silently falling back.
-   - Schedule compaction weekly, not nightly.
+   - Run Delta Analyzer checks in the build (CI): row group size range, V-Order, and file count against the Direct Lake limit for your SKU (5,000 files and row groups per table on F64 and F128).
+   - Use Direct Lake on OneLake, which fails instead of silently switching to a slower method.
+   - Run compaction weekly, not every night.
 
 ```python
 # shape only - Fabric Spark notebook; check property names in the docs
@@ -1511,20 +1626,20 @@ chg = (spark.read.format("delta").option("readChangeFeed", "true")
 
 **3. Key trade-offs**
 
-| Option | Upside | Cost |
+| Option | Good side | Cost |
 |---|---|---|
-| Databricks gold read through a shortcut | One copy, one pipeline | No V-Order; rewrites cause cold reloads; slow visuals |
-| Fabric Spark serving copy | Fast Direct Lake; append-friendly | A second copy, more Fabric CU, lineage across two platforms |
-| Fabric Warehouse serving copy | V-Order and maintenance by default | T-SQL rewrite of gold; Warehouse CU |
-| Import mode | The fastest queries | Refresh windows and duplicated data |
+| Read Databricks gold through a shortcut | One copy, one pipeline | No V-Order. Rewrites cause cold reloads. Slow visuals |
+| Copy for reports, made with Fabric Spark | Fast Direct Lake. Mostly adds rows | A second copy, more Fabric CU, data history across two platforms |
+| Copy for reports in Fabric Warehouse | V-Order and maintenance by default | Rewrite gold in T-SQL. Warehouse CU |
+| Import mode (data loaded into Power BI) | The fastest queries | Refresh time slots and duplicated data |
 
-Choose to stay on the shortcut if the tables are small, in the low millions of rows, where the transcoding cost is minor.
+Stay on the shortcut if the tables are small, a few million rows, where the conversion cost is small.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Would a mirrored Azure Databricks catalog fix it instead of raw ADLS shortcuts?
+> **Follow-up:** Would a mirrored Azure Databricks catalog fix it, instead of raw ADLS shortcuts?
 >
-> **Quick answer:** It fixes governance and discovery, because it syncs Unity Catalog metadata. But it still uses shortcuts to the Databricks-written files, so the layout problem stays. Learn says mirrored catalogs keep the source layout. You still need a V-Ordered serving copy for heavy Direct Lake use.
+> **Quick answer:** It fixes control of access and finding data, because it syncs Unity Catalog metadata. But it still uses shortcuts to the files that Databricks wrote, so the layout problem stays; Microsoft Learn says mirrored catalogs keep the source layout. You still need a V-Ordered copy for heavy Direct Lake use.
 
 > 🔗 **Go deeper:** [Predictive optimization: maintenance you don't schedule](#de-delta-streaming/h-predictive-optimization-maintenance-you-don-t-schedule) · [Fabric Warehouse vs Fabric Lakehouse](#de-warehouse-showdown/h-fabric-warehouse-vs-fabric-lakehouse) · [9. Fabric: a gold aggregate as a materialized lake view](#de-elt-medallion/h-9-fabric-a-gold-aggregate-as-a-materialized-lake-view-spark-sql-shape-only)
 
@@ -1532,47 +1647,49 @@ Choose to stay on the shortcut if the tables are small, in the low millions of r
 
 ### Q821. Six streaming MERGEs colliding on one trips table
 
-> **Scenario.** A ride-hailing platform runs six concurrent streaming MERGE jobs into one Delta trips table partitioned by date. At peak, 30% of micro-batches fail with concurrent-modification conflicts and retry storms build up. Why does optimistic concurrency reject them, and do you fix it with partition predicates, row-level concurrency or a single writer?
+> **Scenario.** A taxi platform runs six streaming MERGE jobs at once into one Delta trips table partitioned by date. At peak, 30% of micro-batches fail with concurrent modification conflicts, and retries pile up. Why does optimistic concurrency reject them? Do you fix it with partition filters, row-level concurrency or a single writer?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Delta has no lock server. Each MERGE records the version it read and the files it read. It then writes new files and tries to commit the next version. If another commit landed first, the loser checks whether that commit touched what it read:
+Delta has no lock server. Each MERGE (update and insert in one step) records the version it read and the files it read. It then writes new files and tries to save (commit) the next version. If another commit got there first, the loser checks whether that commit changed something it read:
 
-- **`ConcurrentAppendException`**: another writer added files in a partition this MERGE read (anywhere, in an unpartitioned table).
-- **`ConcurrentDeleteReadException`**: another writer removed, that is rewrote, a file this MERGE read.
+- **`ConcurrentAppendException`**: another writer added files in a partition that this MERGE read (anywhere, in a table with no partitions).
+- **`ConcurrentDeleteReadException`**: another writer removed (rewrote) a file that this MERGE read.
 
-At peak, all six jobs update trips that started today, so all six read today's `date` partition. One commit wins and the others fail. The job restarts and replays the same micro-batch while more commits land: the retry storm.
+At busy times, all six jobs update trips that started today. So all six read today's `date` partition. One commit succeeds and the others fail. The failed job restarts and runs the same small batch (micro-batch) again, while more commits arrive. That is the storm of retries.
 
-Two amplifiers are common:
+Two things often make it worse:
 
-- **A MERGE condition only on `trip_id`.** Nothing limits the files the MERGE reads, so even a late fare correction for last Tuesday collides with today's writers.
+- **A MERGE condition only on `trip_id`.** Nothing limits which files the MERGE reads. So even a late fare correction for last Tuesday collides with today's writers.
 - **Compaction without deletion vectors.** On such tables, MERGE and OPTIMIZE (including auto compaction) can conflict.
 
-Row-level concurrency is not a switch you can flip here. It detects conflicts per row instead of per file, but Learn requires Databricks Runtime 14.3 LTS or above, deletion vectors, and **a table with no partitions**. The liquid clustering page adds that turning off row tracking also disables it. And even then, two jobs updating the *same trip row* still conflict, which is exactly what six lifecycle streams (accepted, started, location, completed, fare, rating) do.
+Row-level concurrency (checking conflicts per row) is not a switch you can just turn on here. It finds conflicts by row instead of by file. But Microsoft Learn requires Databricks Runtime 14.3 LTS or above, deletion vectors, and **a table with no partitions**. The liquid clustering page adds that turning off row tracking also turns it off.
+
+Even then, two jobs that update the *same trip row* still conflict. That is exactly what six streams for trip stages (accepted, started, location, completed, fare, rating) do.
 
 **How to prove it:**
 
 - Group the failed batches by exception class.
 - In `DESCRIBE HISTORY`, find which job won each conflicting version.
-- Sample the six streams for shared `trip_id`s within one trigger interval. A high overlap rules out row-level concurrency as the cure.
+- Check the six streams for the same `trip_id`s within one trigger interval. If there is a lot of overlap, row-level concurrency cannot be the fix.
 
 **2. Production architectural fix**
 
 1. **Stop the storm today.**
-   - Add explicit partition filters to the MERGE condition, built from the dates in each batch.
-   - Make the MERGE idempotent with a sequence guard, so a replayed batch is harmless.
-   - Retry with jitter at the job level, not in a tight loop.
-   - Enable deletion vectors, once every reader supports them, so OPTIMIZE stops colliding with the MERGEs. Never run ZORDER on this table: MERGE plus `OPTIMIZE ZORDER BY` can conflict even with row-level concurrency.
-2. **Durable fix: one writer.**
-   - Project the six streams to one event schema, `unionByName` them, and fold each micro-batch to one row per `trip_id` with the latest value per attribute.
-   - Run **one MERGE per micro-batch** from one checkpoint. A single writer can't conflict with itself.
-   - To shrink the blast radius, let each source blind-append to a `trip_events` bronze table. Blind INSERTs never conflict under the default WriteSerializable isolation. The single MERGE stream then reads that table.
-3. **Layout for headroom.** Convert the table to liquid clustering (see [Q822](#sa-m17/h-q822-device-by-hour-partitions-to-liquid-clustering)). Row-level concurrency then lets the remaining occasional writers, such as GDPR deletes and backfills, coexist when they touch different rows.
+   - Add clear partition filters to the MERGE condition, built from the dates in each batch.
+   - Make the MERGE safe to repeat (idempotent) with a sequence check, so a repeated batch does no harm.
+   - Retry at the job level with a random wait (jitter), not in a fast loop.
+   - Turn on deletion vectors, once every reader supports them, so OPTIMIZE stops colliding with the MERGEs. Never run ZORDER on this table: MERGE plus `OPTIMIZE ZORDER BY` can conflict even with row-level concurrency.
+2. **Lasting fix: one writer.**
+   - Change the six streams into one event shape, join them with `unionByName`, and reduce each micro-batch to one row per `trip_id` with the latest value of each field.
+   - Run **one MERGE per micro-batch** from one checkpoint (saved position). A single writer cannot conflict with itself.
+   - To limit the damage from one bad source, let each source only add rows (blind append) to a `trip_events` bronze table. Plain INSERTs never conflict under the default WriteSerializable isolation level. The single MERGE stream then reads that table.
+3. **Change the layout for more room.** Move the table to liquid clustering (see [Q822](#sa-m17/h-q822-device-by-hour-partitions-to-liquid-clustering)). Then row-level concurrency lets the few other writers, such as GDPR deletes and backfills, work at the same time on different rows.
 4. **Guardrail.**
-   - Alert on conflict exceptions per hour.
-   - Make "one streaming writer per mutable table" a design-review rule.
+   - Alert on the number of conflict errors per hour.
+   - Make "one streaming writer for each table that gets updates" a design review rule.
 
 ```mermaid
 flowchart LR
@@ -1600,69 +1717,69 @@ def upsert(latest, batch_id):
 
 **3. Key trade-offs**
 
-- **Partition filters** cost almost nothing, but they only help when writers touch different dates. At peak they all touch today.
-- **Row-level concurrency** needs a re-layout, a recent runtime and readers that support deletion vectors. Learn notes it can add execution time, and it does nothing for same-row updates.
-- **A single writer** adds one fold step and couples the six sources. One malformed source can stall all of them unless bronze sits in between.
-- **Serializable isolation** only adds conflicts. Stay on WriteSerializable.
-- **Choose differently** when writers truly own disjoint rows, such as per-region streams. Then parallel writers on a liquid-clustered table work well.
+- **Partition filters** cost almost nothing, but they help only when writers touch different dates. At busy times they all touch today.
+- **Row-level concurrency** needs a new table layout, a recent runtime and readers that support deletion vectors. Microsoft Learn notes it can add run time. It does nothing for updates to the same row.
+- **A single writer** adds one step to combine the data, and ties the six sources together. One bad source can stop all of them, unless bronze sits between them.
+- **Serializable isolation** (the strictest level) only adds conflicts. Stay on WriteSerializable.
+- **Choose differently** when writers really own separate rows, such as one stream per region. Then parallel writers on a liquid clustered table work well.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Why not serialise the six jobs with an external lock, such as a blob lease?
+> **Follow-up:** Why not make the six jobs take turns with an external lock, such as a blob lease?
 >
-> **Quick answer:** A lock held for a whole MERGE gives you a single writer with extra failure modes: lease expiry mid-commit, and starvation of the slowest job. You pay the serial cost without the batching gain of folding six streams into one MERGE. Build the single writer deliberately instead.
+> **Quick answer:** A lock held for a whole MERGE gives you one writer at a time, with more ways to fail: the lease can expire during a commit, and the slowest job may never get a turn. You pay the cost of working one at a time, without the gain of putting six streams into one MERGE. Build the single writer on purpose instead.
 
 > 🔗 **Go deeper:** [Optimistic concurrency: how two writers agree](#de-delta-streaming/h-optimistic-concurrency-how-two-writers-agree) · [Deletion vectors](#de-delta-streaming/h-deletion-vectors-crossing-out-a-line-instead-of-reprinting-the-book) · [Idempotency patterns](#de-cheatsheet/h-idempotency-patterns)
 
 ### Q822. Device-by-hour partitions to liquid clustering
 
-> **Scenario.** A telematics firm partitions an 800 GB Delta table by device and hour. It now holds 40 million files, queries spend minutes in planning and listing, and the nightly OPTIMIZE never completes. What was wrong with the partitioning choice, and how do you move the table to liquid clustering without stopping ingestion?
+> **Scenario.** A vehicle data company partitions an 800 GB Delta table by device and hour. It now has 40 million files, queries spend minutes planning and listing, and the nightly OPTIMIZE never finishes. What was wrong with the partition choice? How do you move to liquid clustering without stopping data loading?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The partition key multiplies two cardinalities. Illustratively, 5,000 devices × 8,760 hours gives about 44 million possible partitions a year, each holding a few kilobytes.
+The partition key multiplies two counts of different values (cardinality). As an illustration, 5,000 devices × 8,760 hours gives about 44 million possible partitions a year. Each holds only a few kilobytes.
 
-The numbers confirm it: 800 GB ÷ 40 million files is about **20 KB per file**. Learn's guidance is blunt:
+The numbers confirm it: 800 GB ÷ 40 million files is about **20 KB per file**. The Microsoft Learn advice is clear:
 
-- Don't partition a table under 1 TB.
+- Do not partition a table smaller than 1 TB.
 - Each partition should hold at least 1 GB.
 
 Three costs follow:
 
-- **Planning.** Queries read the Delta log, not the folders. But the snapshot carries one add entry, with statistics, per file. Forty million entries must be rebuilt and filtered on the driver before any task starts.
-- **Listing.** `VACUUM` in its default FULL mode lists the whole table directory: millions of folders.
-- **OPTIMIZE can't win.** It cannot combine files across partition boundaries, and each device-hour folder holds only a handful of tiny files. So it visits tens of millions of partitions, produces files that are still small, and starts again the next night.
+- **Planning.** Queries read the Delta log, not the folders. But the log snapshot has one entry, with statistics, for each file. The driver (the main Spark machine) must rebuild and filter forty million entries before any task starts.
+- **Listing.** `VACUUM` in its default FULL mode lists the whole table folder: millions of folders.
+- **OPTIMIZE cannot succeed.** It cannot combine files from different partitions, and each device-hour folder has only a few tiny files. So it visits tens of millions of partitions, creates files that are still small, and starts again the next night.
 
 **How to prove it:**
 
 - `DESCRIBE DETAIL` gives `numFiles` and `sizeInBytes`.
-- In `system.query.history`, compare `compilation_duration_ms` (metadata loading and optimisation) with `execution_duration_ms` for the slow queries.
+- In `system.query.history`, compare `compilation_duration_ms` (loading metadata and planning) with `execution_duration_ms` for the slow queries.
 
 **2. Production architectural fix**
 
-1. **Contain it tonight.**
-   - Stop the full-table OPTIMIZE.
-   - Switch to `VACUUM … LITE` (Databricks Runtime 16.1 and above), which finds removable files from the transaction log instead of listing the directory.
-2. **Choose the target layout.**
-   - Cluster by `(device_id, event_ts)`. Learn says to use the original timestamp, not a derived hour column.
+1. **Limit the damage tonight.**
+   - Stop the OPTIMIZE of the whole table.
+   - Switch to `VACUUM … LITE` (Databricks Runtime 16.1 and above). It finds files to delete from the transaction log instead of listing folders.
+2. **Choose the new layout.**
+   - Cluster (group related rows in the same files) by `(device_id, event_ts)`. Microsoft Learn says to use the original timestamp, not an hour column made from it.
    - At 800 GB, keep to two keys.
-   - On a Unity Catalog managed table, `CLUSTER BY AUTO` is the alternative.
-3. **Path A, in place (Databricks Runtime 18.1 and above):** `ALTER TABLE … REPLACE PARTITIONED BY WITH CLUSTER BY`.
-   - Batch readers see no downtime. Batch writers see none on 15.4 LTS and above.
-   - Streams must restart. With schema tracking, they resume without losing commits. Without it, restart them with a new checkpoint and a start version.
-   - Partition columns you keep become **hierarchical** keys, and Learn warns against high-cardinality hierarchical keys. So unset that property for `device_id`.
-   - Then recluster with `OPTIMIZE … FULL`. Changing columns triggers a large first reclustering, which is acceptable at 800 GB.
-   - Rollback is `RESTORE`, so don't VACUUM the pre-conversion files until you've signed off.
-4. **Path B, shadow table**, for older runtimes or a Lakeflow streaming table (conversion doesn't support those; change the pipeline definition to `CLUSTER BY` instead):
+   - For a Unity Catalog managed table, `CLUSTER BY AUTO` is another choice.
+3. **Path A, change the table in place (Databricks Runtime 18.1 and above):** `ALTER TABLE … REPLACE PARTITIONED BY WITH CLUSTER BY`.
+   - Batch readers have no downtime. Batch writers have none on 15.4 LTS and above.
+   - Streams must restart. With schema tracking, they continue without losing commits. Without it, restart them with a new checkpoint and a start version.
+   - Partition columns that you keep become **hierarchical** keys (keys applied first). Microsoft Learn warns against such keys with very many different values. So remove that property for `device_id`.
+   - Then cluster all data again with `OPTIMIZE … FULL`. Changing columns causes a big first clustering run, which is fine at 800 GB.
+   - To go back, use `RESTORE`. So do not VACUUM the old files until you have approved the result.
+4. **Path B, a second copy of the table (shadow table).** Use it for older runtimes, or for a Lakeflow streaming table, which cannot be converted. For those, change the pipeline definition to `CLUSTER BY` instead.
    - Create `telemetry_lc` with `CLUSTER BY`.
-   - Backfill from `VERSION AS OF V` in day-sized INSERTs, which cluster on write above the size thresholds.
-   - Bridge new commits with a stream that reads the old table from `startingVersion` V+1. This works for append-only ingestion; use the change data feed if MERGEs also write to the table.
-   - At cutover, pause ingestion for minutes, let the bridge drain, swap names with `ALTER TABLE … RENAME TO`, and restart ingestion against the new table.
+   - Copy old data from `VERSION AS OF V` with INSERTs of one day at a time. Above the size limits, they cluster the data as they write.
+   - Copy new commits with a stream that reads the old table from `startingVersion` V+1. This works when data is only added. Use the change data feed if MERGEs also write to the table.
+   - To switch over, pause ingestion for a few minutes, let the copy stream finish, swap names with `ALTER TABLE … RENAME TO`, and restart ingestion on the new table.
 5. **Guardrail.**
-   - Require review for any `PARTITIONED BY` on tables under 1 TB.
-   - Alert when `sizeInBytes / numFiles` falls below a set floor.
+   - Require a review for any `PARTITIONED BY` on tables under 1 TB.
+   - Alert when `sizeInBytes / numFiles` falls below a set minimum.
 
 ```sql
 -- Path A, Databricks Runtime 18.1+; rehearse on a DEEP CLONE first
@@ -1687,57 +1804,57 @@ flowchart LR
 
 **3. Key trade-offs**
 
-| Choice | Upside | Cost or risk |
+| Choice | Good side | Cost or risk |
 |---|---|---|
-| In-place conversion | No copy, minimal downtime | Needs 18.1+; writer 7 and reader 3, one-way: `DROP FEATURE` can't remove row tracking ([Q826](#sa-m17/h-q826-liquid-clustering-upgrades-the-table-protocol)) |
-| Shadow table | Works on any runtime; easy rollback | Double storage for a while; bridge logic; a short writer pause |
-| CLUSTER BY AUTO | Keys follow the workload | Managed tables only; needs predictive optimization and query history |
+| Change the table in place | No copy, very little downtime | Needs 18.1+. Moves to writer 7 and reader 3, and you cannot go back: `DROP FEATURE` cannot remove row tracking ([Q826](#sa-m17/h-q826-liquid-clustering-upgrades-the-table-protocol)) |
+| Shadow table | Works on any runtime. Easy to undo | Double storage for a while. Copy logic. A short pause for writers |
+| CLUSTER BY AUTO | Keys follow how you use the data | Managed tables only. Needs predictive optimization and query history |
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not partition by date and Z-order by device instead?
 >
-> **Quick answer:** At 800 GB, daily partitions hold about 2 GB each, so the partitions are reasonable. But Z-order rewrites whole partitions, predictive optimization never runs it, and a partitioned table gets no row-level concurrency. Liquid clustering on `(device_id, event_ts)` gives the same pruning incrementally.
+> **Quick answer:** At 800 GB, daily partitions hold about 2 GB each, so the partition size is fine. But Z-order rewrites whole partitions, predictive optimization never runs it, and a partitioned table gets no row-level concurrency. Liquid clustering on `(device_id, event_ts)` skips the same files and does the work in small steps.
 
 > 🔗 **Go deeper:** [OPTIMIZE: paying the small-file tax](#de-delta-streaming/h-optimize-paying-the-small-file-tax) · [Killer four: small files](#de-spark-internals/h-4-killer-four-small-files) · [Q710. Random device UUID clustering key never converges](#sa-m15/h-q710-random-device-uuid-clustering-key-never-converges)
 
 ### Q823. Nightly four-column Z-order on 60 TB
 
-> **Scenario.** A card issuer runs OPTIMIZE ZORDER BY on four columns of a 60 TB transactions table every night. Each run takes nine hours, rewrites most of the table, and file skipping on any single column has barely improved. Why does Z-ordering behave like this, and what evidence would justify moving to liquid clustering?
+> **Scenario.** A card company runs OPTIMIZE ZORDER BY on four columns of a 60 TB transaction table every night. Each run takes nine hours and rewrites most of the table, and skipping files by any one column barely improved. Why does Z-ordering behave this way, and what proof would justify moving to liquid clustering?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-**Z-order re-sorts whole partitions.** It maps each row's four values onto one space-filling curve and rewrites files so that neighbours on the curve share files. Learn says Z-ordering is "not idempotent but aims to be an incremental operation": its run time isn't guaranteed to fall, and re-running only does nothing on a partition that received *no* new data.
+**Z-order sorts whole partitions again.** It puts each row's four values on one curve that fills all the space. Then it rewrites files so that rows close together on the curve are in the same files. Microsoft Learn says Z-ordering is "not idempotent but aims to be an incremental operation". So its run time may not go down. A repeat run does nothing only on a partition that got *no* new data.
 
-A card ledger gets more than new swipes. Settlements, reversals and chargebacks are MERGEd into weeks of history every night. So most partitions, or the whole table if it is unpartitioned, count as "changed" and are re-sorted in full. That explains nine hours and most of 60 TB rewritten.
+A card ledger (record of card payments) gets more than new swipes. Payments being settled, reversals and refunds disputed by customers (chargebacks) are MERGEd into weeks of history every night. So most partitions, or the whole table if it has none, count as "changed". They are sorted again in full. That explains nine hours and most of 60 TB rewritten.
 
-**Four columns dilute locality.** Learn says Z-order "effectiveness drops with each extra column". With four dimensions interleaved, each file's min/max range on any *one* column stays wide, so a filter on `card_id` alone still overlaps most files. Z-ordering a column with no collected statistics (beyond the first 32 columns, by default) is wasted compute.
+**Four columns weaken the grouping.** Microsoft Learn says Z-order "effectiveness drops with each extra column". With four columns mixed, each file still has a wide min/max range on any *one* column. So a filter on `card_id` alone still matches most files. Z-ordering a column without statistics (by default, columns after the first 32) wastes compute.
 
-**Second-order costs:**
+**Other costs:**
 
-- `OPTIMIZE ZORDER BY` can conflict with concurrent MERGEs even on tables with deletion vectors or row-level concurrency.
-- Predictive optimization never runs ZORDER and ignores Z-ordered files, so the table sits outside automatic maintenance.
+- `OPTIMIZE ZORDER BY` can conflict with MERGEs running at the same time, even on tables with deletion vectors or row-level concurrency.
+- Predictive optimization never runs ZORDER and ignores Z-ordered files. So the table gets no automatic maintenance.
 
 **2. Production architectural fix**
 
-Build the evidence first. That is the bar-raiser's real question.
+Collect the proof first. That is what the senior interviewer is really asking.
 
-1. **Measure rewrite amplification.** From `DESCRIBE HISTORY`, take `numRemovedBytes` per OPTIMIZE run and compare it with the night's ingest volume. Illustratively, 40 TB rewritten for 300 GB of new and changed data is about 130×.
-2. **Measure skipping per column.** In `system.query.history`, compute `pruned_files / (pruned_files + read_files)` for query classes that filter on one column. Do it before and after a nightly run. Open the query profile of two hero queries to see pruning at the scan.
-3. **Pilot.**
-   - Deep-clone a representative slice, for example 90 days.
-   - Run `ALTER TABLE … CLUSTER BY` with two to four candidate keys, then `OPTIMIZE … FULL`.
-   - Replay a week of real query text and a week of incremental loads.
-   - Compare the pruning ratio per column, minutes of OPTIMIZE per day and bytes rewritten per day against thresholds agreed in advance.
-   - Watch the slice size. Learn says more keys hurt single-column filters on tables under 10 TB, and the gap becomes negligible as tables grow. A small pilot can understate how well four keys do at 60 TB.
-4. **Migrate.**
-   - Stop the nightly ZORDER first, because clustering and ZORDER don't combine.
-   - If the table is unpartitioned, use `ALTER TABLE … CLUSTER BY` directly.
-   - If it is date-partitioned, use `REPLACE PARTITIONED BY WITH CLUSTER BY` (18.1 and above). The date becomes a hierarchical key, which suits its low cardinality.
-   - Recluster history in slices with `OPTIMIZE … FULL WHERE`, newest first, over several nights. Old Z-ordered files stay readable meanwhile.
-5. **Run steady state.** Use incremental OPTIMIZE every hour or two, or predictive optimization on a managed table, optionally `CLUSTER BY AUTO` seeded with the four columns. Make nightly bytes rewritten and the pruning ratio SLOs.
+1. **Measure how much is rewritten for each new byte.** From `DESCRIBE HISTORY`, take `numRemovedBytes` for each OPTIMIZE run. Compare it with the data that arrived that night. As an illustration, 40 TB rewritten for 300 GB of new and changed data is about 130×.
+2. **Measure file skipping for each column.** In `system.query.history`, calculate `pruned_files / (pruned_files + read_files)` for types of query that filter on one column. Do this before and after a nightly run. Open the query profile of two important queries to see how many files are skipped at the scan.
+3. **Test on a sample (pilot).**
+   - Make a deep clone (full copy) of a typical part, for example 90 days.
+   - Run `ALTER TABLE … CLUSTER BY` with two to four possible keys, then `OPTIMIZE … FULL`.
+   - Run a week of real queries and a week of incremental loads again.
+   - Compare with limits you agreed before: files skipped for each column, minutes of OPTIMIZE per day and bytes rewritten per day.
+   - Think about the sample size. Microsoft Learn says more keys hurt filters on one column in tables under 10 TB, and the difference almost disappears as tables grow. So a small test can make four keys look worse than they will be at 60 TB.
+4. **Move over.**
+   - Stop the nightly ZORDER first, because clustering and ZORDER do not work together.
+   - If the table has no partitions, use `ALTER TABLE … CLUSTER BY` directly.
+   - If it is partitioned by date, use `REPLACE PARTITIONED BY WITH CLUSTER BY` (18.1 and above). The date becomes a hierarchical key, which suits a column with few different values.
+   - Cluster history again in parts with `OPTIMIZE … FULL WHERE`, newest first, over several nights. You can still read the old Z-ordered files during this time.
+5. **Normal running.** Run incremental OPTIMIZE every hour or two, or use predictive optimization on a managed table. You can also use `CLUSTER BY AUTO`, starting with the four columns. Set targets (SLOs) for nightly bytes rewritten and for file skipping.
 
 ```sql
 -- rewrite amplification per OPTIMIZE run
@@ -1752,66 +1869,66 @@ ORDER BY version DESC LIMIT 14;
 
 **3. Key trade-offs**
 
-- **Liquid clustering** requires writer version 7 and reader version 3. Every external reader of the table must support them, so inventory them first.
-- **The one-off full recluster** of 60 TB is hours of compute. Spread it with `FULL WHERE` slices.
-- **Incremental clustering** leaves recent data partly unclustered between runs. That is fine for nightly reporting, but check fraud queries that scan the last hour.
-- **Choose differently:** if queries really filter on one or two columns, Z-ordering only the newest partitions (`OPTIMIZE … WHERE`) is a cheap stopgap. It still decays where late MERGEs land.
+- **Liquid clustering** needs writer version 7 and reader version 3. Every outside reader of the table must support them, so list those readers first.
+- **The one-time full clustering** of 60 TB takes hours of compute. Spread it out with `FULL WHERE` parts.
+- **Incremental clustering** leaves the newest data partly unclustered between runs. That is fine for nightly reports, but check fraud queries that scan the last hour.
+- **Choose differently:** if queries really filter on only one or two columns, Z-order only the newest partitions (`OPTIMIZE … WHERE`) as a cheap short-term fix. It still gets worse where late MERGEs change data.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** The pilot shows liquid clustering pruning only slightly better than Z-order. Do you still migrate?
+> **Follow-up:** The test shows that liquid clustering skips only slightly more files than Z-order. Do you still move?
 >
-> **Quick answer:** Probably yes, if nightly rewrite volume and OPTIMIZE duration fall sharply. Equal pruning at a fraction of the maintenance cost, plus row-level concurrency for the settlement MERGEs, is the win. If neither cost nor conflicts improve, keep Z-order and narrow it to recent partitions.
+> **Quick answer:** Probably yes, if nightly rewrite volume and OPTIMIZE time fall a lot. The same file skipping for much less maintenance cost, plus row-level concurrency for the settlement MERGEs, is a clear gain. If neither cost nor conflicts improve, keep Z-order and use it only on recent partitions.
 
 > 🔗 **Go deeper:** [ZORDER (legacy) vs liquid clustering](#de-delta-streaming/h-zorder-legacy-vs-liquid-clustering) · [Q28. Liquid clustering vs partitioning and ZORDER](#de-interview-tier2/h-q28-liquid-clustering-vs-partitioning-and-zorder-what-changed-and-how-would-you-migrate) · [Q711. Scattered MERGE churn on a balance table](#sa-m15/h-q711-scattered-merge-churn-on-a-balance-table)
 
 ### Q824. Predictive optimization coverage gaps
 
-> **Scenario.** After moving to Unity Catalog, an e-commerce team switches off its nightly OPTIMIZE and VACUUM jobs because predictive optimization is on by default. Three months later, storage has doubled and queries on half the tables have slowed. Which tables did predictive optimization skip, and why, and how do you audit its coverage?
+> **Scenario.** After moving to Unity Catalog, an online shop team turns off its nightly OPTIMIZE and VACUUM jobs, because predictive optimization is on by default. Three months later, storage has doubled and queries on half the tables are slower. Which tables did predictive optimization skip, why, and how do you check its coverage?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-"On by default" means *eligible tables inherit it*. Predictive optimization runs `OPTIMIZE`, `VACUUM` and `ANALYZE` (and refreshes full-text indexes) **only on Unity Catalog managed tables**. Learn's limitations exclude **external tables** and tables received as OpenSharing recipients.
+"On by default" means that *tables that qualify get the setting from above*. Predictive optimization (Databricks running maintenance for you) runs `OPTIMIZE`, `VACUUM` and `ANALYZE` (and refreshes full-text indexes) **only on Unity Catalog managed tables**. Microsoft Learn's limits leave out **external tables** (files you manage yourself) and tables that you receive through OpenSharing.
 
-A Unity Catalog migration usually registers the existing ADLS folders as external tables with `LOCATION`. That is very likely the "half": no compaction, no statistics, and no garbage collection since the nightly jobs stopped.
+A move to Unity Catalog usually registers the existing ADLS folders as external tables with `LOCATION`. That is very likely the "half". Those tables have had no compaction, no statistics and no file clean-up since the nightly jobs stopped.
 
-Other ways a table falls out:
+Other reasons a table is left out:
 
-- **No commit since enablement.** A table needs a commit from Azure Databricks compute before predictive optimization applies, so idle tables are never evaluated.
-- **An explicit `DISABLE`** at catalog, schema or table level. It overrides the account setting, even when the account is enabled later.
-- **Serverless can't reach the storage.** A firewall or Private Link gap makes operations fail with `FAILED: PRIVATE_LINK_SETUP_ERROR`.
-- **Z-ordered tables.** Predictive optimization doesn't run ZORDER and ignores Z-ordered files, so their layout decays.
-- **Region or plan.** The Premium plan and a supported region are required.
-- **A cost-benefit skip.** The operation was evaluated and judged not worth running.
+- **No commit since it was turned on.** A table needs a commit from Azure Databricks compute before predictive optimization applies. So tables that are not used are never checked.
+- **A `DISABLE` setting** on the catalog, schema or table. It wins over the account setting, even if the account is turned on later.
+- **Serverless compute cannot reach the storage.** A firewall or Private Link gap makes operations fail with `FAILED: PRIVATE_LINK_SETUP_ERROR`.
+- **Z-ordered tables.** Predictive optimization does not run ZORDER and ignores Z-ordered files. So their layout gets worse over time.
+- **Region or plan.** You need the Premium plan and a supported region.
+- **Skipped because not worth it.** The operation was checked and judged to cost more than it gains.
 
 Storage can double even where it *does* run:
 
-- VACUUM honours `delta.deletedFileRetentionDuration`, so a table set to 90 days keeps 90 days of rewritten files.
-- `SET MANAGED` conversions keep the old data for 14 days.
-- Soft delete on the storage account can retain what VACUUM deleted. Check that separately.
+- VACUUM follows `delta.deletedFileRetentionDuration`. So a table set to 90 days keeps 90 days of rewritten files.
+- Conversions with `SET MANAGED` keep the old data for 14 days.
+- Soft delete on the storage account can keep files that VACUUM deleted. Check that separately.
 
 **2. Production architectural fix**
 
-1. **Inventory.** Join `system.information_schema.tables` to the operations history (snippet below). Then:
-   - On Databricks Runtime 18 LTS and above, read skip reasons with `DESCRIBE TABLE EXTENDED … AS JSON` (the `predictive_optimization_evaluations` field) or the **History** tab.
-   - Run `DESCRIBE CATALOG|SCHEMA|TABLE EXTENDED` to find inherited and explicit settings.
-2. **Triage today.** Reinstate scheduled OPTIMIZE and `VACUUM … LITE` jobs for the external tables that churn the most.
-3. **Convert, rather than keep scheduling.** Use `ALTER TABLE … SET MANAGED` (17.3 LTS and above, or serverless):
-   - It copies while readers and writers keep running, then blocks writes briefly at the switch.
-   - Streams must restart, and path-based access is redirected.
-   - The converted table inherits predictive optimization.
+1. **Make a list.** Join `system.information_schema.tables` to the operations history (snippet below). Then:
+   - On Databricks Runtime 18 LTS and above, read the skip reasons with `DESCRIBE TABLE EXTENDED … AS JSON` (the `predictive_optimization_evaluations` field) or the **History** tab.
+   - Run `DESCRIBE CATALOG|SCHEMA|TABLE EXTENDED` to see which settings come from above and which were set directly.
+2. **Act today.** Bring back scheduled OPTIMIZE and `VACUUM … LITE` jobs for the external tables that change the most.
+3. **Convert the tables, instead of scheduling jobs for ever.** Use `ALTER TABLE … SET MANAGED` (17.3 LTS and above, or serverless):
+   - It copies while readers and writers keep working, then blocks writes for a short time at the switch.
+   - Streams must restart, and access by file path is redirected.
+   - The converted table gets predictive optimization.
    - Cancel any OPTIMIZE jobs on the table during conversion.
-   - Check that external clients can read managed tables.
-4. **Fix the network.** Give serverless compute private connectivity to the storage accounts.
-5. **Wake idle tables.** Run `VACUUM` once, after which predictive optimization evaluates the table daily.
+   - Check that outside clients can read managed tables.
+4. **Fix the network.** Give serverless compute a private connection to the storage accounts.
+5. **Wake up unused tables.** Run `VACUUM` once. After that, predictive optimization checks the table every day.
 6. **Move Z-ordered tables to liquid clustering** ([Q823](#sa-m17/h-q823-nightly-four-column-z-order-on-60-tb)).
 7. **Guardrail.**
-   - Publish a weekly coverage report.
+   - Publish a coverage report every week.
    - Alert on any `FAILED:` status.
    - Make managed tables the default for new tables.
-   - Treat any retention above 7 days as an explicit, owned decision.
+   - Any retention above 7 days must be a clear decision with a named owner.
 
 ```sql
 -- the history table is in Public Preview; records lag up to ~12 h
@@ -1836,68 +1953,68 @@ ORDER BY t.table_type DESC, po.last_vacuum NULLS FIRST;
 
 **3. Key trade-offs**
 
-- **Conversion** puts storage under Unity Catalog's managed location. Path-based code keeps working through redirects, which Learn says adds several hundred milliseconds per access, so migrate to names.
-- **Keeping external tables** keeps full control of folder layout, but you own the maintenance jobs forever.
-- **Serverless maintenance** is billed on a serverless jobs SKU. Watch `usage_quantity` per catalog in the same system table.
-- **Choose differently** for tables written by non-Databricks engines that can't use managed-table APIs: keep them external, with explicit jobs.
+- **Conversion** puts the files in Unity Catalog's managed location. Code that uses file paths keeps working through redirects. Microsoft Learn says this adds several hundred milliseconds to each access, so change the code to use table names.
+- **Keeping external tables** gives you full control of the folder layout, but you must own the maintenance jobs for ever.
+- **Serverless maintenance** is billed on a serverless jobs SKU. Watch `usage_quantity` for each catalog in the same system table.
+- **Choose differently** for tables written by engines outside Databricks that cannot use the managed table APIs. Keep them external, with your own jobs.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Audit needs 90 days of time travel on orders. Do you turn predictive optimization off for that table?
+> **Follow-up:** Auditors need 90 days of time travel (reading old versions) on orders. Do you turn predictive optimization off for that table?
 >
-> **Quick answer:** No. Set `delta.deletedFileRetentionDuration` to 90 days, with `logRetentionDuration` at least as long (required from Runtime 18.0), and predictive optimization's VACUUM honours it. Price the extra storage. For regulatory retention, keep periodic deep-clone snapshots, because Learn warns against using table history as a backup.
+> **Quick answer:** No. Set `delta.deletedFileRetentionDuration` to 90 days, with `logRetentionDuration` at least as long (required from Runtime 18.0), and predictive optimization's VACUUM follows it. Work out the cost of the extra storage. For legal record keeping, keep regular deep clone copies, because Microsoft Learn warns against using table history as a backup.
 
 > 🔗 **Go deeper:** [Predictive optimization: maintenance you don't schedule](#de-delta-streaming/h-predictive-optimization-maintenance-you-don-t-schedule) · [Retention, time travel and VACUUM](#de-cheatsheet/h-retention-time-travel-and-vacuum) · [Unity Catalog: one front desk for every table](#de-delta-streaming/h-unity-catalog-one-front-desk-for-every-table)
 
 ### Q825. CLUSTER BY AUTO versus hand-picked keys
 
-> **Scenario.** A gaming studio is moving 200 Delta tables to liquid clustering. One camp wants CLUSTER BY AUTO everywhere; the other hand-picks keys from today's dashboards, including a unique event ID. Which tables get which approach, which keys are traps, and how do you prove that file pruning improved?
+> **Scenario.** A game company moves 200 Delta tables to liquid clustering. One group wants CLUSTER BY AUTO everywhere. The other picks keys by hand from today's dashboards, including a unique event ID. Which tables get which method, which keys are traps, and how do you prove that file skipping improved?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Both camps are half right.
+Each group is half right.
 
-**`CLUSTER BY AUTO`** has hard prerequisites:
+**`CLUSTER BY AUTO`** has firm requirements:
 
 - A Unity Catalog **managed** Delta table, on Databricks Runtime 15.4 LTS or above.
-- **Predictive optimization enabled.**
+- **Predictive optimization turned on.**
 
-It reads the table's query history and changes keys only when the predicted skipping savings outweigh the clustering cost. Learn lists when it may pick **no keys at all**: the table is too small, the layout is already effective, queries are infrequent, or the workloads run older runtimes. So "AUTO everywhere" silently does nothing on external tables, and little on cold ones.
+It reads the table's query history. It changes keys only when the expected saving from skipping files is bigger than the clustering cost. Microsoft Learn lists when it may choose **no keys at all**: the table is too small, the layout already works well, queries are rare, or the jobs use older runtimes. So "AUTO everywhere" does nothing on external tables, without any message, and little on tables that are rarely used.
 
-**Hand-picked keys** freeze today's dashboards into the layout. The trap keys:
+**Keys chosen by hand** fix today's dashboards into the layout. Watch for these bad keys:
 
-- **The unique event ID.** Clustering on it gives tight per-file ranges, but that only pays for point lookups. A random UUID has no correlation with time, so it uses up one of at most four key slots and weakens locality on the columns dashboards actually filter. A time-ordered ID duplicates `event_ts`, and Learn says to keep only one of two highly correlated columns.
-- **Derived columns.** Use `event_ts`, not `event_date`.
-- **Too many keys on small tables.** Under 10 TB, four keys filter worse than two on a single column.
-- **Ineligible columns.** Keys need collected statistics (the first 32 columns by default on external tables), and map or array elements can't be keys.
-- **A low-cardinality favourite**, such as `platform`. Make it a hierarchical key (Runtime 17.1 and above) rather than a peer of `player_id`.
+- **The unique event ID.** Clustering on it gives a narrow range in each file. But that only helps when you look up one single row. A random UUID has no link with time. So it takes one of at most four key slots and weakens grouping on the columns that dashboards really filter. A time-ordered ID repeats `event_ts`, and Microsoft Learn says to keep only one of two closely linked columns.
+- **Columns made from other columns.** Use `event_ts`, not `event_date`.
+- **Too many keys on small tables.** Under 10 TB, four keys filter on one column worse than two keys do.
+- **Columns that cannot be keys.** Keys need statistics (by default, only the first 32 columns on external tables), and map or array items cannot be keys.
+- **A popular column with few values**, such as `platform`. Make it a hierarchical key (Runtime 17.1 and above), not an equal of `player_id`.
 
 **2. Production architectural fix**
 
-1. **Classify the 200 tables with a rule, not a vote.**
+1. **Sort the 200 tables with a rule, not a vote.**
 
-| Table class | Approach |
+| Type of table | Approach |
 |---|---|
-| Managed, predictive optimization on, varied or changing queries | `CLUSTER BY AUTO`, seeded with today's filter columns as hints |
-| New managed tables with no query history | Manual hint keys, then `ALTER TABLE … CLUSTER BY AUTO` |
-| External tables, managed Iceberg v2 | Manual keys; better, convert to managed first |
+| Managed, predictive optimization on, varied or changing queries | `CLUSTER BY AUTO`, with today's filter columns as hints (starting suggestions) |
+| New managed tables with no query history | Hint keys set by hand, then `ALTER TABLE … CLUSTER BY AUTO` |
+| External tables, managed Iceberg v2 | Keys set by hand. Better: convert to managed first |
 | Lakeflow streaming tables and materialized views | `CLUSTER BY AUTO` in the pipeline definition |
-| Strict-SLA tables with a stable filter, such as a leaderboard | Manual keys, hierarchical on season or date |
-| Small dimension tables | Nothing: ingestion-time clustering suffices |
+| Tables with strict SLAs and a filter that does not change, such as a leaderboard | Keys set by hand, hierarchical on season or date |
+| Small dimension tables | Nothing: grouping by arrival time is enough |
 
-2. **Serve event-ID lookups another way.**
-   - Most lookups arrive with a timestamp, so add an `event_ts` range to the support tool's query.
-   - If true key-value latency is required, serve it from an operational store.
-3. **Baseline before you change anything.** Take two weeks of `system.query.history`. It covers SQL warehouses, serverless and Lakeflow pipelines, not classic all-purpose clusters. Collect, per dashboard:
-   - `pruned_files` and `read_files`;
-   - `read_files_bytes`;
+2. **Serve event ID lookups another way.**
+   - Most lookups come with a timestamp. So add an `event_ts` range to the support tool's query.
+   - If you truly need very fast lookups by key, serve them from an operational database.
+3. **Record a starting point (baseline) before you change anything.** Take two weeks of `system.query.history`. It covers SQL warehouses, serverless and Lakeflow pipelines, not classic all-purpose clusters. For each dashboard, collect:
+   - `pruned_files` and `read_files`.
+   - `read_files_bytes`.
    - p95 `total_duration_ms`.
-4. **Check what AUTO actually chose.**
-   - `AUTO_CLUSTERING_COLUMN_SELECTION` rows in `system.storage.predictive_optimization_operations_history` show `new_clustering_columns`, `has_column_selection_changed` and `additional_reason`.
-   - `CLUSTERING` rows show the bytes it rewrote.
-5. **Prove it on the hero queries.** In the query profile, compare files and bytes pruned at the scan before and after. For a proof of concept, `OPTIMIZE … EXTENDED` (Beta) selects keys on demand.
+4. **Check what AUTO really chose.**
+   - The `AUTO_CLUSTERING_COLUMN_SELECTION` rows in `system.storage.predictive_optimization_operations_history` show `new_clustering_columns`, `has_column_selection_changed` and `additional_reason`.
+   - The `CLUSTERING` rows show how many bytes it rewrote.
+5. **Prove it on the most important queries.** In the query profile, compare the files and bytes skipped at the scan, before and after. For a proof of concept, `OPTIMIZE … EXTENDED` (Beta) chooses keys when you ask.
 
 ```sql
 -- pruning ratio per dashboard per week; to filter by table, match statement_text (admin or PII group only)
@@ -1915,63 +2032,63 @@ GROUP BY ALL ORDER BY dashboard, wk;
 
 **3. Key trade-offs**
 
-- **AUTO** costs serverless maintenance compute and gives up control. Keys can change under you, which moves benchmark baselines.
-- **Manual keys** are predictable, but someone must own their review every quarter.
-- **Result-cache hits** have no profile, so exclude them or the "after" numbers flatter.
-- **Either way, the table protocol upgrades one way.** Inventory non-Databricks readers first ([Q826](#sa-m17/h-q826-liquid-clustering-upgrades-the-table-protocol)).
-- **Choose manual** wherever predictive optimization can't run, or where a contractual SLA needs a fixed layout.
+- **AUTO** costs serverless maintenance compute, and you give up control. Keys can change without you, which changes your comparison baseline.
+- **Keys set by hand** are predictable, but someone must own a review every three months.
+- **Results served from cache** have no query profile. Leave them out, or the "after" numbers look better than they are.
+- **In both cases, the table protocol (the feature version readers need) is upgraded and cannot go back.** List readers outside Databricks first ([Q826](#sa-m17/h-q826-liquid-clustering-upgrades-the-table-protocol)).
+- **Choose keys by hand** where predictive optimization cannot run, or where a contract SLA needs a fixed layout.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** AUTO picked `session_id`, and the analytics lead disagrees. Do you override it?
+> **Follow-up:** AUTO chose `session_id`, and the analytics lead disagrees. Do you override it?
 >
-> **Quick answer:** First read `additional_reason` in the operations history and compare pruning on the disputed queries. If you still override, `ALTER TABLE … CLUSTER BY (cols)` turns AUTO off and fixes the keys. Alternatively, set the keys as hints and re-enable AUTO, accepting that it may move them again.
+> **Quick answer:** First read `additional_reason` in the operations history, and compare file skipping on the queries you disagree about. If you still override, `ALTER TABLE … CLUSTER BY (cols)` turns AUTO off and fixes the keys. Or set the keys as hints and turn AUTO on again, and accept that it may change them again.
 
 > 🔗 **Go deeper:** [ZORDER (legacy) vs liquid clustering](#de-delta-streaming/h-zorder-legacy-vs-liquid-clustering) · [Q710. Random device UUID clustering key never converges](#sa-m15/h-q710-random-device-uuid-clustering-key-never-converges) · [Q712. Phone number lookups in a 60 TB call table](#sa-m15/h-q712-phone-number-lookups-in-a-60-tb-call-table)
 
 ### Q826. Liquid clustering upgrades the table protocol
 
-> **Scenario.** A container-shipping line enables liquid clustering on a shipment table. The next morning, a partner's Flink job on an old Delta Standalone connector and an Iceberg reader using UniForm both fail, though no data changed. What did enabling clustering switch on underneath, and how do you plan table-feature upgrades for shared tables?
+> **Scenario.** A container shipping company turns on liquid clustering on a shipment table. Next morning, a partner's Flink job on an old Delta Standalone connector and an Iceberg reader using UniForm both fail, though no data changed. What did clustering switch on underneath? How do you plan table feature upgrades for shared tables?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-`ALTER TABLE … CLUSTER BY` is not a layout hint. It is a **protocol upgrade**, and it changes nothing in the rows.
+`ALTER TABLE … CLUSTER BY` is not just a layout hint. It is a **protocol upgrade** (it changes what a reader or writer must support). It changes nothing in the rows.
 
 - The open Delta protocol defines `clustering` as a writer feature that needs `domainMetadata`.
-- On Databricks, enabling clustering also turns on `v2Checkpoint` by default from DBR 14.3 LTS (you can override it with `delta.checkpointPolicy = 'classic'` before enabling). It turns on **deletion vectors** and **row tracking** by default, unless you override them first.
-- Learn's warning is blunt. Liquid clustering tables use **writer version 7 and reader version 3**, clients that don't support them "cannot read these tables", and protocol versions can't be downgraded. Learn also says streaming reads fail when they meet a commit that changes table metadata.
+- On Databricks, turning on clustering also turns on `v2Checkpoint` by default from DBR 14.3 LTS. You can override this with `delta.checkpointPolicy = 'classic'` before you turn clustering on. It also turns on **deletion vectors** and **row tracking** by default, unless you override them first.
+- Microsoft Learn warns clearly. Liquid clustering tables use **writer version 7 and reader version 3**. Clients that do not support them "cannot read these tables", and you cannot lower protocol versions. Microsoft Learn also says streaming reads fail when they meet a commit that changes table metadata.
 
-**The Flink job.** Delta Standalone is deprecated in favour of Delta Kernel, and in practice it predates the table-features protocol. It sees reader version 3 and stops. That is correct: guessing would return deleted rows.
+**The Flink job.** Delta Standalone (an old Java library) is deprecated in favour of Delta Kernel. In practice it is older than the table features protocol. It sees reader version 3 and stops. That is correct: if it guessed, it would return deleted rows.
 
-**The Iceberg reader.** Learn says you can't enable deletion vectors on a table with `IcebergCompatV2`. So the likely story is one of two things:
+**The Iceberg reader** (Iceberg is another open table format). Microsoft Learn says you cannot turn on deletion vectors on a table with `IcebergCompatV2`. So probably one of two things happened:
 
-- Someone kept clustering's defaults by moving the table to `IcebergCompatV3` (DBR 18 LTS and above). That publishes Iceberg v3 metadata, with deletion vectors and row lineage, which a v2-only reader can't open.
-- Iceberg metadata generation failed or lagged after the upgrade commit.
+- Someone kept clustering's defaults by moving the table to `IcebergCompatV3` (DBR 18 LTS and above). That publishes Iceberg v3 metadata, with deletion vectors and row lineage (row history), which a reader that knows only v2 cannot open.
+- Creating the Iceberg metadata failed or was late after the upgrade commit.
 
 **How to prove it:**
 
-- Run `DESCRIBE DETAIL` and compare `minReaderVersion`, `minWriterVersion` and `tableFeatures` with the `protocol` action in the previous commit in `_delta_log`.
+- Run `DESCRIBE DETAIL`. Compare `minReaderVersion`, `minWriterVersion` and `tableFeatures` with the `protocol` action in the previous commit in `_delta_log`.
 - `DESCRIBE HISTORY` shows the `CLUSTER BY` commit at the time the failures started.
-- For the Iceberg side, check `SHOW TBLPROPERTIES` for `enableIcebergCompatV2` or `V3`. Then check `converted_delta_version` in the "Delta Uniform Iceberg" section of `DESCRIBE EXTENDED`.
+- For Iceberg, check `SHOW TBLPROPERTIES` for `enableIcebergCompatV2` or `V3`. Then check `converted_delta_version` in the "Delta Uniform Iceberg" section of `DESCRIBE EXTENDED`.
 
 **2. Production architectural fix**
 
-1. **Restore the partner's reads first.**
+1. **Make the partner able to read again first.**
    - `CLUSTER BY NONE` only stops future clustering. It removes no features.
    - On DBR 16.3 and above, `DROP FEATURE` can remove `deletionVectors` and `v2Checkpoint`.
-   - `clustering`, `domainMetadata` and `rowTracking` are not on the droppable list.
-   - Each drop conflicts with concurrent writes, so pause ingestion and restart streams afterwards.
-   - Dropping leaves a `checkpointProtection` writer feature, which Learn says doesn't block read-only OSS clients.
-   - Re-check `minReaderVersion` afterwards rather than assuming it fell. Learn lists liquid clustering itself as needing reader version 3, while the Delta protocol defines `clustering` as writer-only.
+   - `clustering`, `domainMetadata` and `rowTracking` are not on the list of features you can drop.
+   - Each drop conflicts with writes running at the same time. So pause ingestion, and restart streams afterwards.
+   - Dropping leaves a `checkpointProtection` writer feature. Microsoft Learn says it does not block read-only open source (OSS) clients.
+   - Check `minReaderVersion` again afterwards. Do not assume it went down. Microsoft Learn says liquid clustering itself needs reader version 3, while the Delta protocol defines `clustering` as writer only.
 2. **Fix the Iceberg side to match its reader.**
-   - If the reader is v2-only, keep `IcebergCompatV2` and leave deletion vectors off.
-   - If the table was moved to v3, Learn's downgrade path is `RESTORE` with `protocolDowngradeAllowed`. That is a data-changing commit, so warn your streaming consumers first (see [Q829](#sa-m17/h-q829-restore-under-streaming-readers-doubles-gold)).
-3. **Move the partner off storage-path reads.**
-   - Offer OpenSharing, or Unity Catalog's Iceberg REST catalog with credential vending.
-   - Otherwise require a Kernel-based connector. The Kernel-based Flink connector is still maturing, so check its release notes before you depend on it.
-4. **Make feature changes a release.** For every shared table, keep a consumer register (engine, connector version and access path), sourced from Unity Catalog lineage and audit logs. Rehearse each upgrade on a clone and point each consumer at it:
+   - If the reader knows only v2, keep `IcebergCompatV2` and leave deletion vectors off.
+   - If the table was moved to v3, the Microsoft Learn way back is `RESTORE` with `protocolDowngradeAllowed`. That commit changes data, so warn your streaming readers first (see [Q829](#sa-m17/h-q829-restore-under-streaming-readers-doubles-gold)).
+3. **Stop the partner reading storage files directly.**
+   - Offer OpenSharing, or Unity Catalog's Iceberg REST catalog, which hands out short-term credentials (credential vending).
+   - Otherwise require a connector built on Delta Kernel. The Kernel-based Flink connector is still new, so read its release notes before you depend on it.
+4. **Treat feature changes like a release.** For every shared table, keep a list of consumers (engine, connector version and access method), taken from Unity Catalog lineage and audit logs. Practise each upgrade on a clone, and point each consumer at it:
 
 ```sql
 -- shape only: rehearse the upgrade on a clone, not the shared table
@@ -1985,70 +2102,70 @@ DESCRIBE DETAIL ship.rehearsal.shipment;  -- read the protocol you would ship
 ```
 
 5. **Guardrail.**
-   - Run a daily job that compares `tableFeatures` on shared tables with an approved list, and alerts on drift.
+   - Run a daily job that compares `tableFeatures` on shared tables with an approved list, and alerts on any change.
    - Make sure only the table owner's group can `ALTER` shared tables.
-   - Set the workspace's auto-enable deletion vectors setting explicitly, because its default varies by region.
+   - Set the workspace setting that turns on deletion vectors automatically to a clear value, because its default differs by region.
 
 **3. Key trade-offs**
 
-- **Overriding the defaults** keeps older readers working, but turning off deletion vectors or row tracking also turns off row-level concurrency. MERGE gets slower and conflicts more.
-- **Dropping features** keeps history readable through protected checkpoints. A full downgrade for legacy *writers* needs `TRUNCATE HISTORY`, which discards history older than 24 hours.
-- **Sharing through a catalog** adds a dependency on Unity Catalog, but it means the client contract stops being "whatever library the partner happens to run".
-- **Choose differently** if the table has no external readers: take every default.
+- **Overriding the defaults** keeps older readers working. But turning off deletion vectors or row tracking also turns off row-level concurrency. MERGE becomes slower and conflicts more.
+- **Dropping features** keeps history readable through protected checkpoints. A full downgrade for old *writers* needs `TRUNCATE HISTORY`, which throws away history older than 24 hours.
+- **Sharing through a catalog** adds a dependency on Unity Catalog. But the partner no longer has to depend on whatever library they happen to run.
+- **Choose differently** if the table has no outside readers: take all the defaults.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Can't we just set `delta.minReaderVersion` back to 1?
 >
-> **Quick answer:** No. Learn says changing those properties neither prevents upgrades nor downgrades the table. Only `DROP FEATURE` removes a feature, and only for the features on its supported list.
+> **Quick answer:** No. Microsoft Learn says changing those properties does not stop upgrades and does not downgrade the table. Only `DROP FEATURE` removes a feature, and only for features on its supported list.
 
 > 🔗 **Go deeper:** [UniForm and Iceberg interoperability](#de-delta-streaming/h-uniform-and-iceberg-interoperability) · [ZORDER (legacy) vs liquid clustering](#de-delta-streaming/h-zorder-legacy-vs-liquid-clustering) · [One Iceberg estate across three engines](#sa-m15/h-q740-one-iceberg-estate-across-three-engines)
 
 ### Q827. Deletion vectors pile up after cheap MERGEs
 
-> **Scenario.** After enabling deletion vectors, a subscription-billing firm's hourly MERGE drops from 25 minutes to 4, but over a month its dashboards slow threefold and storage keeps growing. What is accumulating in the table, and how do you schedule purging and compaction without losing the write-side gain?
+> **Scenario.** After turning on deletion vectors (delete marks), a billing company's hourly MERGE drops from 25 minutes to 4. But over a month, dashboards become three times slower and storage keeps growing. What is building up in the table, and how do you schedule purge and compaction without losing the faster writes?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Deletion vectors turn copy-on-write into **merge-on-read**. Without them, a MERGE that touches one row rewrites the whole Parquet file. With them, it does two cheap things:
+Deletion vectors change **copy-on-write** (rewrite the file when data changes) into **merge-on-read** (mark the change now, combine it when you read). Without them, a MERGE that changes one row rewrites the whole Parquet file. With them, it does two cheap things:
 
-- It writes a small bitmap that marks the old row position as deleted.
+- It writes a small map of bits (bitmap) that marks the old row position as deleted.
 - It writes the new row version to a new file.
 
-That is why the MERGE fell from 25 minutes to 4. The cost has moved to reads, and it compounds. Over 720 hourly MERGEs a month, three things pile up:
+That is why the MERGE time fell from 25 minutes to 4. The cost has moved to reads, and it keeps growing. With 720 hourly MERGEs a month, three things pile up:
 
-1. **Dead rows inside live files.** Readers still decode them, then filter them out with the bitmap. A subscription row updated daily leaves about 30 dead copies a month.
-2. **Small, unclustered files of new versions.** These weaken file skipping, so dashboards open more files.
-3. **Storage that VACUUM cannot reclaim.** A file that holds dead rows is still part of the current version, so VACUUM won't touch it until something rewrites it.
+1. **Dead rows inside live files.** Readers still read them, then remove them using the bitmap. A subscription row updated every day leaves about 30 dead copies a month.
+2. **Small files of new row versions, not clustered.** These weaken file skipping, so dashboards open more files.
+3. **Storage that VACUUM cannot free.** A file with dead rows is still part of the current version. So VACUUM does not touch it until something rewrites it.
 
-Learn adds a catch: compaction has "no strict guarantees" of applying deletion vectors. A file that isn't a compaction candidate keeps its dead rows.
+Microsoft Learn adds a warning: compaction gives "no strict guarantees" of applying deletion vectors. A file that compaction does not pick keeps its dead rows.
 
 **How to prove it:**
 
-- In `DESCRIBE HISTORY`, the MERGE rows' `operationMetrics` show `numTargetDeletionVectorsAdded` rising and `numTargetRowsCopied` near zero.
-- `DESCRIBE DETAIL` shows `numFiles` and `sizeInBytes` growing faster than the live row count.
-- The dashboard query profile shows rows scanned far above rows returned.
-- Check whether maintenance is actually running. Predictive optimization covers only Unity Catalog **managed** tables. Look in `system.storage.predictive_optimization_operations_history`, or at the skip reasons in `DESCRIBE TABLE EXTENDED … AS JSON` (DBR 18 LTS and above).
+- In `DESCRIBE HISTORY`, the `operationMetrics` of the MERGE rows show `numTargetDeletionVectorsAdded` growing and `numTargetRowsCopied` near zero.
+- `DESCRIBE DETAIL` shows `numFiles` and `sizeInBytes` growing faster than the number of live rows.
+- The dashboard query profile shows many more rows read than rows returned.
+- Check that maintenance is really running. Predictive optimization covers only Unity Catalog **managed** tables. Look in `system.storage.predictive_optimization_operations_history`, or at the skip reasons in `DESCRIBE TABLE EXTENDED … AS JSON` (DBR 18 LTS and above).
 
 **2. Production architectural fix**
 
-1. **Purge once, off-peak.**
-   - Run `REORG TABLE … APPLY (PURGE)`. It rewrites every file that has soft-deleted rows.
-   - Set `spark.databricks.delta.reorg.purgeMode = rows` so it scans only those files, not every Parquet footer.
-   - Then run `OPTIMIZE` and re-measure the dashboards.
-2. **Keep deletion vectors on.** The write gain is the point. Turning them off brings back the 25-minute MERGE and also removes row-level concurrency.
-3. **Shrink what each MERGE touches.**
+1. **Remove the dead rows once, at a quiet time.**
+   - Run `REORG TABLE … APPLY (PURGE)`. It rewrites every file that has rows marked as deleted.
+   - Set `spark.databricks.delta.reorg.purgeMode = rows`, so it reads only those files and not every Parquet file footer.
+   - Then run `OPTIMIZE` and measure the dashboards again.
+2. **Keep deletion vectors on.** Faster writes are the reason to have them. Turning them off brings back the 25-minute MERGE and also removes row-level concurrency.
+3. **Make each MERGE touch less data.**
    - Cluster the table on the MERGE keys, for example `account_id`, and add those keys to the `ON` clause.
-   - Fewer files touched means fewer bitmaps and fewer scattered rows.
-   - Avoid Hive-style partitions here. Learn notes that MERGE on a partitioned table may rewrite small touched files instead of writing deletion vectors, while liquid-clustered tables keep the deletion-vector path.
-4. **Schedule the two clocks separately.**
-   - Let predictive optimization run `OPTIMIZE` and `VACUUM` if the table is managed. If it isn't, schedule `OPTIMIZE` every one or two hours, which Learn suggests for tables with many updates.
-   - Add a **daily** `REORG … APPLY (PURGE)` in a quiet window between two MERGE runs. Daily is an illustrative cadence; tune it to the dead-row ratio.
-   - Use row-level concurrency, plus a gap in the schedule, so the purge and the hourly MERGE don't fight.
-5. **Reclaim storage.** VACUUM removes the rewritten files only after `delta.deletedFileRetentionDuration`, 7 days by default. Expect storage to fall about a week after the first purge, not the same day.
-6. **Guardrail.** Alert when the dead-row ratio passes a threshold, for example 10% (illustrative). Also alert on files per GB and on the p95 dashboard time.
+   - Fewer files touched means fewer bitmaps and fewer spread-out rows.
+   - Do not use Hive-style partitions (one folder per value) here. Microsoft Learn notes that MERGE on a partitioned table may rewrite small touched files instead of writing deletion vectors. Liquid clustered tables keep using deletion vectors.
+4. **Schedule the two jobs separately.**
+   - If the table is managed, let predictive optimization run `OPTIMIZE` and `VACUUM`. If not, schedule `OPTIMIZE` every one or two hours, which Microsoft Learn suggests for tables with many updates.
+   - Add a **daily** `REORG … APPLY (PURGE)` in a quiet time between two MERGE runs. Daily is an illustrative choice. Adjust it by the share of dead rows.
+   - Use row-level concurrency, plus a gap in the schedule, so the purge and the hourly MERGE do not conflict.
+5. **Get the storage back.** VACUUM removes the rewritten files only after `delta.deletedFileRetentionDuration`, which is 7 days by default. So expect storage to fall about a week after the first purge, not the same day.
+6. **Guardrail.** Alert when the share of dead rows passes a limit, for example 10% (illustrative). Also alert on files per GB and on the p95 dashboard time.
 
 ```python
 # shape only: dead-row ratio from the latest snapshot's add actions
@@ -2061,44 +2178,44 @@ adds = spark.read.json(f"{table_path}/_delta_log/*.json").where("add IS NOT NULL
 
 **3. Key trade-offs**
 
-| Lever | Gain | Cost |
+| Action | Gain | Cost |
 |---|---|---|
-| Daily REORG PURGE | Bounded dead rows | A rewrite of the touched files each day; it can contend with MERGE |
-| Frequent OPTIMIZE | Fewer small files | Compute; does not guarantee DVs are applied |
-| Clustering on MERGE keys | Fewer files touched per MERGE | One-off reclustering cost |
-| Longer retention | Deeper time travel | More storage, held longer |
+| Daily REORG PURGE | Dead rows stay under a limit | Rewrites the touched files each day. It can conflict with MERGE |
+| Frequent OPTIMIZE | Fewer small files | Compute. Does not guarantee that DVs (deletion vectors) are applied |
+| Clustering on MERGE keys | Each MERGE touches fewer files | One-time cost to cluster again |
+| Longer retention | Time travel goes further back | More storage, kept longer |
 
-- **Choose differently** for a table that is read thousands of times per write. Copy-on-write, with deletion vectors off, can be cheaper overall.
+- **Choose differently** for a table that is read thousands of times for each write. Copy-on-write, with deletion vectors off, can be cheaper overall.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** A customer exercises erasure. Is `REORG … APPLY (PURGE)` enough?
+> **Follow-up:** A customer asks to have their data erased. Is `REORG … APPLY (PURGE)` enough?
 >
-> **Quick answer:** No. It removes the rows from the current files, but older files still hold them for time travel. Learn's sequence is purge, then `VACUUM` once those files are past the retention period, so the erasure SLA must allow for that window.
+> **Quick answer:** No. It removes the rows from the current files, but older files still keep them for time travel. The Microsoft Learn order is purge, then `VACUUM` once those files are older than the retention time, so your erasure deadline (SLA) must allow for that wait.
 
 > 🔗 **Go deeper:** [Deletion vectors: crossing out a line](#de-delta-streaming/h-deletion-vectors-crossing-out-a-line-instead-of-reprinting-the-book) · [Predictive optimization](#de-delta-streaming/h-predictive-optimization-maintenance-you-don-t-schedule) · [Scattered MERGE churn on a balance table](#sa-m15/h-q711-scattered-merge-churn-on-a-balance-table)
 
 ### Q828. Zero-retention VACUUM on a points table
 
-> **Scenario.** To cut storage cost, an engineer at an airline loyalty programme disables the retention safety check and vacuums a points table with zero retention. A long-running streaming reader and a four-hour report fail with missing-file errors, and nobody can restore yesterday's version after a bad MERGE. Walk me through what broke and the retention policy you set.
+> **Scenario.** To cut storage cost, an engineer at an airline loyalty scheme turns off the keeping-time safety check. Then they vacuum a points table with zero keeping time. A long streaming reader and a four-hour report fail with missing files, and nobody can restore yesterday's version after a bad MERGE. Explain what broke and the keeping rule you set.
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-A Delta version is a list of files in the log. VACUUM deletes files that the current version no longer references, once they are older than the retention threshold. With the check disabled and `RETAIN 0 HOURS`, it deletes **every file not in the latest version**.
+A Delta version is a list of files in the log. VACUUM deletes files that the current version no longer uses, once they are older than the retention time. With the safety check turned off and `RETAIN 0 HOURS`, it deletes **every file that is not in the latest version**.
 
-Each failure is the same fact seen from a different angle:
+Each failure comes from this same fact:
 
-- **The streaming reader** was working through older versions. Their files were gone, so it failed with `DELTA_FILE_NOT_FOUND_DETAILED`. Learn says such a stream must be reset with a full refresh, and that `ignoreMissingFiles` "silently produces incorrect results".
-- **The four-hour report** pinned a snapshot when it started. Any MERGE committed in the meantime made that snapshot's files "unreferenced", and VACUUM removed them mid-query.
-- **RESTORE failed** because the log still describes yesterday's version (`delta.logRetentionDuration` defaults to 30 days), but its data files are gone. Learn says you can't restore to a version whose files were deleted.
-- **In-flight writes are at risk too.** Learn warns that uncommitted files from long-running writers can be deleted.
+- **The streaming reader** was still reading older versions. Their files were gone, so it failed with `DELTA_FILE_NOT_FOUND_DETAILED`. Microsoft Learn says such a stream must be reset with a full refresh, and that `ignoreMissingFiles` "silently produces incorrect results".
+- **The four-hour report** fixed its view of the table (snapshot) when it started. Any MERGE saved during that time made some of those files unused. VACUUM removed them while the query was running.
+- **RESTORE failed** because the log still describes yesterday's version (`delta.logRetentionDuration` is 30 days by default), but its data files are gone. Microsoft Learn says you cannot restore to a version whose files were deleted.
+- **Writes in progress are at risk too.** Microsoft Learn warns that files not yet committed by long-running writers can be deleted.
 
 Two details make this worse:
 
-- **On DBR 18, VACUUM ignores the retention argument *except* 0 hours.** The one value that still overrides the table property is the dangerous one.
-- **The saving was small.** VACUUM only removes old versions' files, so at most about 7 days of churn. On a 2 TB table changing 40 GB a day (illustrative), that is about 280 GB.
+- **On DBR 18, VACUUM ignores the retention value you give *except* 0 hours.** The only value that still overrides the table setting is the dangerous one.
+- **The saving was small.** VACUUM removes only files of old versions, so at most about 7 days of changes. On a 2 TB table that changes 40 GB a day (illustrative), that is about 280 GB.
 
 **How to prove it:** `DESCRIBE HISTORY` shows `VACUUM START` and `VACUUM END` with the files deleted. VACUUM audit logging is on by default for Unity Catalog managed tables.
 
@@ -2106,18 +2223,18 @@ Two details make this worse:
 
 1. **Recover what you can.**
    - Reset the stream with a new checkpoint (and a new `txnAppId` if it uses `foreachBatch`).
-   - Re-run the report.
-   - For the bad MERGE, rebuild the affected accounts from bronze or the points ledger source.
-   - If blob soft delete was on for the storage account, deleted files may be recoverable. Check that it applies to your hierarchical-namespace account before you rely on it.
-2. **Set retention from the slowest consumer, not from cost:**
-   - `delta.deletedFileRetentionDuration` must be at least your longest query, plus the longest stream outage you tolerate, plus your "undo a bad change" window. For example, 14 days.
-   - `delta.logRetentionDuration` must be at least as long. DBR 18 enforces that.
-   - Learn's caveat applies: time travel is not a backup.
-3. **Take real backups.** Run an incremental deep clone into a separate catalog, with its own long retention. This follows Learn's archiving pattern. The clone has independent history, so a VACUUM on the source can't reach it.
-4. **Hand VACUUM to predictive optimization.** It honours the table property, so no human needs to run VACUUM on this table.
-5. **Guard the check.**
+   - Run the report again.
+   - For the bad MERGE, rebuild the affected accounts from bronze (raw data) or from the source record of points.
+   - If blob soft delete was on for the storage account, you may be able to get deleted files back. Check that it works for your account type (hierarchical namespace) before you rely on it.
+2. **Set retention from the slowest reader, not from cost:**
+   - `delta.deletedFileRetentionDuration` must be at least your longest query, plus the longest stream outage you accept, plus the time you need to "undo a bad change". For example, 14 days.
+   - `delta.logRetentionDuration` must be at least as long. DBR 18 forces this.
+   - The Microsoft Learn warning applies: time travel is not a backup.
+3. **Take real backups.** Run an incremental deep clone (full copy, updating only changes) into a separate catalog, with its own long retention. This follows the Microsoft Learn archiving pattern. The clone has its own history, so a VACUUM on the source cannot touch it.
+4. **Let predictive optimization run VACUUM.** It follows the table setting, so no person needs to run VACUUM on this table.
+5. **Protect the safety check.**
    - Fix `spark.databricks.delta.retentionDurationCheck.enabled = true` in compute policies.
-   - A session `SET` may still override a policy value (check this on your compute types). So the real control is privilege: only the platform service principal holds `MODIFY` on production tables.
+   - A session `SET` may still override a policy value (check this on your compute types). So the real control is access rights: only the platform service principal has `MODIFY` on production tables.
 
 ```sql
 -- shape only - retention as policy, backups outside the blast radius
@@ -2133,46 +2250,46 @@ CREATE OR REPLACE TABLE loyalty_bkp.silver.points_daily
 
 **3. Key trade-offs**
 
-- **Retention costs storage.** The cost is roughly daily churn × retention days, so 14 days at 40 GB a day is about 560 GB (illustrative). It does not scale with table size.
-- **Deep clones** double the base storage and need their own erasure handling. You must purge erased members there too.
-- **Long retention conflicts with erasure.** Retention plus purge time must fit inside the erasure SLA.
-- **Choose differently** for scratch or derived tables with no readers and a cheap rebuild. There, a short retention is reasonable, but still not zero while anything is running.
+- **Retention costs storage.** The cost is about daily changes × retention days. So 14 days at 40 GB a day is about 560 GB (illustrative). It does not grow with table size.
+- **Deep clones** double the basic storage and need their own data erasure. You must delete erased members there too.
+- **Long retention conflicts with erasure.** Retention time plus purge time must fit inside the erasure deadline (SLA).
+- **Choose differently** for temporary or derived tables that nobody reads and that are cheap to rebuild. A short retention is fine there, but still not zero while anything is running.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Could the engineer have reduced cost safely?
+> **Follow-up:** Could the engineer have lowered the cost safely?
 >
-> **Quick answer:** Yes. They could use `VACUUM … DRY RUN` to size the prize, compact the small files, and lower the retention to the measured slowest consumer through the table property. Most "storage cost" on a churning table is dead rows and small files, not old versions.
+> **Quick answer:** Yes. They could use `VACUUM … DRY RUN` to see how much space it would free, compact the small files, and lower retention to what the slowest reader really needs, through the table setting. On a table that changes a lot, most "storage cost" is dead rows and small files, not old versions.
 
 > 🔗 **Go deeper:** [Time travel and the two retention clocks](#de-delta-streaming/h-time-travel-and-the-two-retention-clocks) · [Retention, time travel and VACUUM](#de-cheatsheet/h-retention-time-travel-and-vacuum) · [Recovering from an UPDATE without a WHERE clause](#sa-m15/h-q714-recovering-from-an-update-without-a-where-clause)
 
 ### Q829. RESTORE under streaming readers doubles gold
 
-> **Scenario.** A bad MERGE corrupts 3% of a pension administrator's contributions table, so an engineer restores it to yesterday's version. Downstream streaming readers then fail on a non-append change; restarted with the error suppressed, they double the gold totals. What went wrong in the recovery, and how should you repair a table that streams read?
+> **Scenario.** A bad MERGE damages 3% of a pension company's contribution table, so an engineer restores yesterday's version. Later streaming readers fail on a change that is not only adding rows. Restarted with the error hidden, they double the gold totals. What went wrong, and how should you repair a table that streams read?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-RESTORE looks like an undo, but in the log it is a new commit. That commit:
+RESTORE looks like "undo", but in the log it is a new commit. That commit:
 
-- **removes** every current file;
-- **re-adds** yesterday's files with `dataChange = true`.
+- **removes** every current file.
+- **adds back** yesterday's files with `dataChange = true`.
 
-Learn says this directly: "Restore is a data-changing operation and might result in duplicate data for downstream workloads". Its example shows a restored table re-emitting rows the stream had already processed.
+Microsoft Learn says this directly: "Restore is a data-changing operation and might result in duplicate data for downstream workloads". Its example shows a restored table that sends rows again, although the stream had already processed them.
 
-A Delta streaming source accepts only appends, so the readers stopped at the first non-append commit they met. How the error was then "suppressed" decides the damage:
+A Delta streaming source accepts only added rows. So the readers stopped at the first commit that did something else. How the error was then "switched off" decides the damage:
 
-- **`ignoreChanges`** re-emits every row of every rewritten or re-added file. The RESTORE re-added the files holding all of yesterday's contributions, including the 97% that were never wrong, so append-style gold sums counted them twice. Learn lists it as a legacy option (replaced by `skipChangeCommits` from DBR 12.2 LTS), and delta.io marks it deprecated.
-- **`skipChangeCommits`** would not double anything. It silently drops both the bad MERGE and the RESTORE, so gold drifts from silver with no error.
+- **`ignoreChanges`** sends again every row of every file that was rewritten or added back. RESTORE added back the files with all of yesterday's contributions, including the 97% that were never wrong. So gold totals that only add up counted them twice. Microsoft Learn lists it as an old option (replaced by `skipChangeCommits` from DBR 12.2 LTS), and delta.io marks it deprecated.
+- **`skipChangeCommits`** would not double anything. It skips both the bad MERGE and the RESTORE without saying so. So gold slowly differs from silver with no error.
 
-The deeper fault is in the design. The gold layer keeps **running totals** fed by an append stream, so the only change it can absorb is an append.
+The deeper problem is the design. The gold layer keeps **running totals** fed by a stream that only adds. So the only change it can handle is new rows.
 
 **How to prove it:**
 
 - `DESCRIBE HISTORY` shows the `RESTORE` commit, with `num_restored_files` close to the whole table.
-- The stream's progress for the batch after the restart shows input rows near the full table size.
-- Gold minus silver, grouped by contribution month, is about +100% for the restored range.
+- The stream's progress for the first batch after the restart shows input rows near the full table size.
+- Gold minus silver, grouped by contribution month, is about +100% for the restored period.
 
 ```mermaid
 flowchart LR
@@ -2186,14 +2303,14 @@ flowchart LR
 
 **2. Production architectural fix**
 
-1. **Contain it.** Stop the gold streams and freeze the reports that use them, before month-end statements go out.
+1. **Limit the damage.** Stop the gold streams and freeze the reports that use them, before the month-end statements are sent.
 2. **Rebuild gold from silver, not from the stream.**
-   - Recompute the affected contribution periods from silver's current, now correct, state as an idempotent batch: `replaceWhere` on the period column.
-   - Reconcile totals against silver per scheme and per month.
+   - Calculate the affected contribution periods again from silver's current data, which is now correct. Do it as a batch that is safe to repeat: `replaceWhere` on the period column.
+   - Check totals against silver for each pension scheme and month.
 3. **Restart from a known version.**
-   - Start each stream with a **new checkpoint** and `startingVersion` set to the commit after the RESTORE, so nothing replays.
-   - If it uses `foreachBatch` with `txnAppId`, use a new `txnAppId`. Learn warns that a new checkpoint restarts batch IDs at 0, and Delta would skip them as duplicates.
-4. **Next time, repair forward.** Don't RESTORE a table that streams read. Correct only the damaged rows with a MERGE from the last good version (Learn's own time-travel repair pattern):
+   - Start each stream with a **new checkpoint** and `startingVersion` set to the commit after the RESTORE, so nothing runs twice.
+   - If it uses `foreachBatch` with `txnAppId`, use a new `txnAppId`. Microsoft Learn warns that a new checkpoint starts batch IDs at 0 again, and Delta would skip them as duplicates.
+4. **Next time, fix forward.** Do not RESTORE a table that streams read. Correct only the damaged rows with a MERGE from the last good version (the Microsoft Learn repair pattern with time travel):
 
 ```sql
 -- correct the 3% in place: an UPDATE commit, not a table swap
@@ -2205,30 +2322,30 @@ WHEN MATCHED THEN UPDATE SET *;
 -- rows the bad MERGE inserted need a matching DELETE
 ```
 
-5. **Make corrections flow downstream.**
-   - Gold reads silver's **change data feed**, so a fix arrives as `update_preimage` and `update_postimage` pairs.
-   - Gold applies them with a key-based MERGE, or recomputes the touched keys' aggregates, never `+=`.
-   - Alternatively, gold becomes a materialized view that recomputes on change.
+5. **Make corrections reach later tables.**
+   - Gold reads silver's **change data feed**, so a fix arrives as `update_preimage` and `update_postimage` pairs (the row before and after).
+   - Gold applies them with a MERGE on the key, or calculates the totals of the changed keys again. It never uses `+=`.
+   - Another choice: gold becomes a materialized view (a saved query result) that recalculates when data changes.
 6. **Guardrail.**
-   - Write a runbook that forbids `ignoreChanges` on financial pipelines.
-   - Restrict who can RESTORE production tables.
-   - Run a nightly silver-versus-gold reconciliation that pages on a variance.
+   - Write a runbook (written steps) that bans `ignoreChanges` on financial pipelines.
+   - Limit who can RESTORE production tables.
+   - Every night, compare silver with gold, and call the on-call person if they differ.
 
 **3. Key trade-offs**
 
 | Repair | Good for | Risk |
 |---|---|---|
-| RESTORE plus full downstream refresh | Small tables, no streams | Long rebuild; any stream left running double counts |
-| Corrective MERGE plus CDF | Streamed, regulated tables | Needs CDF consumers and scoped repair logic |
-| Gold as materialized view | Simple aggregates | Higher latency; pipeline-managed |
+| RESTORE plus full rebuild of later tables | Small tables with no streams | Long rebuild. Any stream left running counts twice |
+| Correcting MERGE plus CDF | Streamed, regulated tables | Needs readers of the change feed, and careful repair logic |
+| Gold as a materialized view | Simple totals | Slower to update. Managed by a pipeline |
 
-CDF adds some write and storage overhead, which is small next to a restated pension statement.
+CDF adds some write and storage cost. That is small compared with sending corrected pension statements.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** How do you stop the bad MERGE reaching silver at all?
+> **Follow-up:** How do you stop the bad MERGE from reaching silver at all?
 >
-> **Quick answer:** Use write-audit-publish. Run the MERGE against a shallow clone, check row counts, totals and key uniqueness against expectations, then apply it to silver. Also set an alert threshold on `numTargetRowsUpdated` against the expected batch size.
+> **Quick answer:** Use write-audit-publish (write to a test copy, check it, then publish). Run the MERGE on a shallow clone, check row counts, totals and unique keys against what you expect, then apply it to silver. Also set an alert limit on `numTargetRowsUpdated` against the expected batch size.
 
 > 🔗 **Go deeper:** [Structured Streaming: a table that never stops growing](#de-delta-streaming/h-structured-streaming-a-table-that-never-stops-growing) · [Idempotency: the property that makes retries boring](#de-elt-medallion/h-idempotency-the-property-that-makes-retries-boring) · [Schema swap release breaks streams and double-counts](#sa-m15/h-q718-schema-swap-release-breaks-streams-and-double-counts)
 
@@ -2236,27 +2353,27 @@ CDF adds some write and storage overhead, which is small next to a restated pens
 
 ### Q830. One straggler task AQE never splits
 
-> **Scenario.** A grocery chain's daily join of four billion sales lines to promotions runs three hours: 1,999 tasks finish in minutes while one runs for two and a half hours. Adaptive skew-join handling is enabled but never triggers. Why might AQE not see this skew, and how do you fix it: salting, isolating the hot key or broadcasting?
+> **Scenario.** A grocery chain's daily join of four billion sales lines to promotions runs three hours. 1,999 tasks finish in minutes while one runs two and a half hours. Adaptive skew join handling is on but never starts. Why might AQE not see this uneven data? Do you salt, separate the busy key or broadcast?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The 2,000 tasks match a fixed `spark.sql.shuffle.partitions` of 2,000. One key hashes to one partition. In grocery data, that key is almost always the sentinel for **"no promotion"** (a null or `0` `promo_id`), or one national multibuy.
+The 2,000 tasks match a fixed `spark.sql.shuffle.partitions` value of 2,000. One key value always goes to one partition. In grocery data, that key is almost always the special value for **"no promotion"** (a null or `0` `promo_id`), or one national multi-buy offer.
 
-AQE's skew join handling works only under narrow conditions:
+AQE's handling of skew (one partition much bigger than the others) works only in narrow conditions:
 
-1. **The join must be a shuffle join.** Learn says AQE handles skew only in sort-merge and shuffle-hash joins, and "never" in broadcast joins.
-2. **The partition must pass both size tests.** It must be over `skewedPartitionFactor` (5) times the median **and** over `skewedPartitionThresholdInBytes` (256 MB).
-3. **The skewed side must be splittable for the join type.** For `LEFT OUTER`, only the left side can be split. For `RIGHT OUTER`, only the right. `FULL OUTER` can't be split on either side.
-4. **Splitting must not add a shuffle.** If the join feeds an aggregate or window keyed on `promo_id`, splitting would break the distribution that operator needs. Spark then skips the rule unless `spark.sql.adaptive.forceOptimizeSkewedJoin` (default `false`) is on.
-5. **The straggler may not be in the join at all.** It could be a `groupBy` or window after the join, which skew join handling never touches.
+1. **The join must be a shuffle join.** Microsoft Learn says AQE handles skew only in sort-merge and shuffle-hash joins, and "never" in broadcast joins.
+2. **The partition must pass both size tests.** It must be over `skewedPartitionFactor` (5) times the median (middle) size **and** over `skewedPartitionThresholdInBytes` (256 MB).
+3. **The join type must allow splitting the skewed side.** For `LEFT OUTER`, only the left side can be split. For `RIGHT OUTER`, only the right. `FULL OUTER` cannot be split on either side.
+4. **Splitting must not add a shuffle.** The join may feed a total or window grouped by `promo_id`. Then splitting would break the data grouping that step needs. Spark then skips the rule unless `spark.sql.adaptive.forceOptimizeSkewedJoin` (default `false`) is on.
+5. **The slow task may not be in the join at all.** It could be a `groupBy` or window after the join. Skew join handling never touches those.
 
 **How to prove it:**
 
-- In the Spark UI, compare the long task's shuffle-read size with the median.
-- In `DataFrame.explain()` after the run (not `SQL EXPLAIN`, which shows only the initial plan), look for `SortMergeJoin` with `isSkew=true`. Its absence, or an `Exchange` or `HashAggregate` on `promo_id` straight after the join, explains the miss.
-- Run `SELECT promo_id, count(*) … GROUP BY 1 ORDER BY 2 DESC LIMIT 10` to name the hot key.
+- In the Spark UI, compare the shuffle read size of the long task with the median.
+- Look at `DataFrame.explain()` after the run (not `SQL EXPLAIN`, which shows only the first plan). Look for `SortMergeJoin` with `isSkew=true`. If it is missing, or an `Exchange` or `HashAggregate` on `promo_id` comes right after the join, that explains why.
+- Run `SELECT promo_id, count(*) … GROUP BY 1 ORDER BY 2 DESC LIMIT 10` to find the busy key.
 
 ```mermaid
 flowchart TD
@@ -2271,16 +2388,16 @@ flowchart TD
 
 **2. Production architectural fix**
 
-1. **Isolate the hot key first.** It is exact and costs nothing. Rows with no promotion don't need the join: filter them out, join the rest, then `unionByName` with nulls for the promotion columns.
-   - Null keys never match in an inner join anyway, so they were shuffled for nothing.
+1. **Separate the busy key first.** This gives exact results and costs nothing extra. Rows with no promotion do not need the join. Filter them out, join the rest, then add them back with `unionByName`, with nulls in the promotion columns.
+   - Null keys never match in an inner join, so they were moved around for nothing.
 2. **Broadcast the small side.**
-   - Promotions filtered to the trading date range is usually small. A `BROADCAST(p)` hint removes the shuffle of four billion rows completely.
-   - Learn advises a planned hint, because AQE switches only after shuffling both sides.
-   - You can't broadcast the preserved side of an outer join, and the build side must fit in memory.
-3. **Unblock AQE where it applies.**
-   - If a following aggregate is the blocker, set `forceOptimizeSkewedJoin = true` and accept the extra shuffle.
-   - Or rewrite as a two-stage aggregation.
-4. **Salt the real hot keys.** Use this when hot keys are genuine promotions and the promotions side is too big to broadcast. Spread the big side's hot keys over N buckets and replicate those keys' promotion rows N times:
+   - Promotions filtered to the trading dates are usually small. A `BROADCAST(p)` hint removes the shuffle of four billion rows completely.
+   - Microsoft Learn advises adding the hint yourself, because AQE switches only after it has shuffled both sides.
+   - In an outer join, you cannot broadcast the side whose rows are all kept. The side you broadcast must fit in memory.
+3. **Let AQE work where it can.**
+   - If a later total is what blocks it, set `forceOptimizeSkewedJoin = true` and accept the extra shuffle.
+   - Or rewrite the total as two stages.
+4. **Salt the real busy keys** (add a random number to spread them). Use this when the busy keys are real promotions and the promotions side is too big to broadcast. Spread the big side's busy keys over N groups, and copy the promotion rows for those keys N times:
 
 ```python
 # shape only - salt only the hot keys; N chosen from the key histogram
@@ -2293,53 +2410,53 @@ p = (promos.withColumn("salt", F.when(F.col("promo_id").isin(hot),
 joined = s.join(p, ["promo_id", "salt"], "left").drop("salt")
 ```
 
-5. **Don't lean on the SKEW hint.** Databricks documents its `SKEW` hint only in the legacy archive, and Learn says AQE handling "usually performs better".
+5. **Do not depend on the SKEW hint.** Databricks documents its `SKEW` hint only in its old archive, and Microsoft Learn says AQE handling "usually performs better".
 6. **Guardrail.**
-   - Alert on the ratio of the slowest task to the median task in each job.
-   - Profile key distribution in silver.
-   - Stop hard-coding shuffle partitions. Databricks can size them automatically when you set them to `auto`.
+   - Alert on the slowest task time divided by the median task time in each job.
+   - Check how key values are spread in silver.
+   - Stop writing a fixed number of shuffle partitions. Databricks can choose the number when you set it to `auto`.
 
 **3. Key trade-offs**
 
 | Fix | Cost | Choose when |
 |---|---|---|
-| Isolate the sentinel | A union and some code | The hot key needs no lookup |
-| Broadcast | Memory on every executor | The small side fits comfortably |
-| Force AQE split | An extra shuffle | The join type allows the split |
-| Salting | N-fold replication of hot dimension rows; harder to read | Real hot keys, big dimension |
+| Separate the special value | A union and some code | The busy key needs no lookup |
+| Broadcast | Memory on every executor | The small side fits easily |
+| Force AQE to split | An extra shuffle | The join type allows the split |
+| Salting | N copies of the busy lookup rows. Harder to read | Real busy keys, big lookup table |
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not just lower `skewedPartitionFactor` to 2?
 >
-> **Quick answer:** It only helps when AQE is already in the right place: a shuffle join with a splittable side and no extra shuffle. It does nothing for a broadcast, a window or a `FULL OUTER` join. It also splits too eagerly elsewhere.
+> **Quick answer:** It helps only when AQE can already act: a shuffle join, with a side that can be split and no extra shuffle. It does nothing for a broadcast, a window or a `FULL OUTER` join. It also splits too much in other places.
 
 > 🔗 **Go deeper:** [Adaptive Query Execution](#de-spark-internals/h-adaptive-query-execution) · [Killer one: skew](#de-spark-internals/h-1-killer-one-skew) · [Store ID distribution skew in a dedicated pool](#sa-m15/h-q743-store-id-distribution-skew-in-a-dedicated-pool)
 
 ### Q831. SCD Type 2 join fan-out inflating shuffle
 
-> **Scenario.** A SaaS company's nightly Spark job sees shuffle writes grow from 40 GB to 3 TB in a week and costs rise eightfold; the team plans bigger clusters. The only recent change was to a customer dimension's history handling. Why is the shuffle a symptom rather than the cause, and how do you find the real fault?
+> **Scenario.** A software company's nightly Spark job sees shuffle writes (data moved between machines) grow from 40 GB to 3 TB in a week. Costs rise eight times. The team plans bigger clusters. The only recent change was to how a customer table keeps history. Why is shuffle a symptom, not the cause, and how do you find the fault?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Shuffle bytes are rows times row width crossing an exchange. The input barely grew, yet shuffle grew 75 times (40 GB to 3 TB), so something inside the plan is *making* rows.
+Shuffle bytes are the number of rows × row width that moves between machines. The input hardly grew, but shuffle grew 75 times (40 GB to 3 TB). So something inside the query plan is *creating* rows.
 
-The history change is the suspect:
+The history change is the likely cause:
 
-- `dim_customer` moved from Type 1 to Type 2, so `customer_id` stopped being unique.
-- Joins written as `f.customer_id = d.customer_id`, with no current-row or as-of predicate, silently became many-to-many.
-- If the history tracks a volatile column such as `last_login_at`, active customers gain a version nightly: about eight per key after a week (illustrative), so each fact row matches eight.
-- Joined twice, for bill-to and ship-to customer, that is 8 × 8 = 64, and wider rows take shuffle near 75 times. Cost rose less, eightfold, because scans and writes didn't grow.
+- `dim_customer` (the customer lookup table) changed from Type 1 (overwrite) to Type 2 (keep every version). So `customer_id` is no longer unique.
+- Joins written as `f.customer_id = d.customer_id`, with no check for the current or the dated version, became many-to-many without anyone noticing.
+- Suppose the history tracks a column that changes often, such as `last_login_at`. Then active customers get a new version every night. After a week there are about eight per key (illustrative), so each fact row matches eight.
+- The table is joined twice, for bill-to and ship-to customer. That is 8 × 8 = 64. With wider rows, shuffle grows near 75 times. Cost grew less, eight times, because reading and writing did not grow.
 
-The fan-out happens in the join; the shuffle only carries the extra rows onward. A bigger cluster moves duplicates faster, and AQE's skew handling splits partitions but removes no rows. The real fault is correctness: every gold total built on this join has been overstated for a week.
+The join creates the extra rows (fan-out). The shuffle only moves them on. A bigger cluster moves duplicates faster. AQE's skew handling splits partitions but removes no rows. The real problem is wrong results: every gold total built on this join has been too high for a week.
 
 **How to prove it:**
 
-- **Spark UI, SQL/DataFrame tab.** On the join node, compare "number of output rows" with the fact side's input rows. Many-to-one should be 1.0; here it is about 8 and rising.
-- **Uniqueness check** on the join key (snippet below), and `DESCRIBE HISTORY dim_customer` to date the jump in rows written.
-- **Reconcile** yesterday's billed revenue in gold against the billing system.
+- **Spark UI, SQL/DataFrame tab.** On the join step, compare "number of output rows" with the input rows from the fact (events) table. For a many-to-one join it should be 1.0 times. Here it is about 8 and growing.
+- **Check that the join key is unique** (snippet below). Use `DESCRIBE HISTORY dim_customer` to find the date when written rows jumped.
+- **Compare** yesterday's billed revenue in gold with the billing system.
 
 ```mermaid
 flowchart LR
@@ -2354,18 +2471,18 @@ flowchart LR
 
 **2. Production architectural fix**
 
-1. **Stop the scale-up.** Pause the affected gold tables and tell consumers which reports are overstated, and since when.
-2. **Fix the predicate.** There are two kinds of join:
-   - **Current state** ("segment now"): join a published `dim_customer_current` view of open versions: `__END_AT IS NULL` for an AUTO CDC target, `is_current = true` for a hand-built one.
-   - **As of** ("segment when invoiced"): add `f.invoice_ts >= d.__START_AT AND (f.invoice_ts < d.__END_AT OR d.__END_AT IS NULL)`, if history is sequenced by timestamp.
-   - Better still, resolve a surrogate `customer_sk` once, at fact load.
-3. **Narrow the history** to business columns: `TRACK HISTORY ON` in SQL AUTO CDC, `track_history_column_list` in Python, or the compare list in a hand-written MERGE.
-4. **Restate** the week's gold partitions with `replaceWhere`, and reconcile before republishing.
+1. **Stop adding machines.** Pause the affected gold tables. Tell users which reports show too much, and since when.
+2. **Fix the join condition.** There are two types of join:
+   - **Current state** ("segment now"): join a published `dim_customer_current` view of open versions. That is `__END_AT IS NULL` for an AUTO CDC target, or `is_current = true` for a hand-built table.
+   - **At that time** ("segment when invoiced"): add `f.invoice_ts >= d.__START_AT AND (f.invoice_ts < d.__END_AT OR d.__END_AT IS NULL)`, if the history is ordered by timestamp.
+   - Even better, find a surrogate key (your own ID for one version) `customer_sk` once, when you load the fact table.
+3. **Track history only for business columns:** `TRACK HISTORY ON` in SQL AUTO CDC, `track_history_column_list` in Python, or the list of compared columns in a MERGE you wrote.
+4. **Correct** the week's gold partitions with `replaceWhere`, and check totals before you publish again.
 5. **Guardrails:**
-   - A uniqueness test on every join key (dbt `unique`, or a validation query that fails the run).
-   - A cardinality gate: after a many-to-one join, rows out must equal fact rows in.
-   - Alerts on shuffle bytes and join output rows against a rolling baseline.
-   - Don't lean on `PRIMARY KEY`: on Azure Databricks, key constraints are informational, not enforced. Never mark one `RELY` unless you can guarantee it, because the optimiser may trust it.
+   - A unique-value test on every join key (dbt `unique`, or a check query that fails the run).
+   - A row count check: after a many-to-one join, rows out must equal fact rows in.
+   - Alerts on shuffle bytes and join output rows against the normal recent level.
+   - Do not rely on `PRIMARY KEY`: on Azure Databricks, key rules are information only and are not enforced. Never mark one `RELY` unless you can guarantee it, because the query optimiser may trust it.
 
 ```sql
 -- 1. Is the join key still unique?
@@ -2388,62 +2505,62 @@ WHERE f.invoice_date = :d;
 
 **3. Key trade-offs**
 
-- **The gates cost** a count and a GROUP BY per run, far less than another week of 3 TB shuffles.
-- **Surrogate keys at load time** make history joins safe, but add a lookup and a late-arriving-dimension rule to the fact load.
-- **As-of range joins** are slower than equi-joins; use them only where the business needs history at event time.
-- **Narrow history tracking** loses detail on volatile columns. If auditors need it, keep it in an event table.
+- **The checks cost** one count and one GROUP BY per run. That is far less than another week of 3 TB shuffles.
+- **Surrogate keys at load time** make joins to history safe. But the fact load needs an extra lookup, and a rule for lookup rows that arrive late.
+- **Date-range joins** are slower than "equals" joins. Use them only where the business needs history as it was at the event time.
+- **Tracking fewer columns** loses detail on columns that change often. If auditors need it, keep it in a table of events.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Couldn't you just add `DISTINCT` after the join and ship tonight?
+> **Follow-up:** Couldn't you just add `DISTINCT` after the join and release tonight?
 >
-> **Quick answer:** It hides the symptom with another full shuffle. It also drops legitimate duplicate facts, such as two identical line items, and still picks an arbitrary dimension version. Fix the predicate, and keep the cardinality gate so the next change can't reopen it.
+> **Quick answer:** It hides the problem with another full shuffle. It also removes real duplicate facts, such as two identical order lines, and still picks any one version of the customer. Fix the join condition, and keep the row count check so the next change cannot cause it again.
 
 > 🔗 **Go deeper:** [Slowly changing dimensions: types 1, 2 and 3 with real rows](#de-elt-medallion/h-slowly-changing-dimensions-types-1-2-and-3-with-real-rows) · [Narrow vs wide transformations and the shuffle](#de-spark-internals/h-narrow-vs-wide-transformations-and-the-shuffle) · [dbt: a model contract, data tests and a unit test](#de-quality-governance/h-6-dbt-a-model-contract-data-tests-and-a-unit-test)
 
 ### Q832. Serverless Photon versus Python UDFs and streaming
 
-> **Scenario.** A bank moves 300 Databricks jobs to serverless compute, where Photon is always on, expecting faster and cheaper runs. SQL-heavy jobs improve, but jobs built on Python UDFs and stateful streaming are no faster and cost more. Why, and how do you decide workload by workload between serverless and classic compute?
+> **Scenario.** A bank moves 300 Databricks jobs to serverless compute, where Photon is always on, expecting faster and cheaper runs. SQL-heavy jobs improve. Jobs using Python UDFs (your own functions) and stateful streaming are no faster and cost more. Why, and how do you choose serverless or classic per workload?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The premise checks out. Learn says Photon is enabled on serverless compute, SQL warehouses and serverless pipelines, and serverless jobs turn on autoscaling and Photon automatically. But Photon only speeds up the operators it supports.
+The claim in the scenario is correct. Microsoft Learn says Photon (Databricks' fast query engine) is on for serverless compute, SQL warehouses and serverless pipelines. Serverless jobs turn on autoscaling and Photon automatically. But Photon only speeds up the operations that it supports.
 
-**Python UDFs.** The Photon docs say plainly that Photon doesn't support UDFs, RDD APIs or Dataset APIs. A stage with a Python UDF falls back to the Spark runtime and ships rows to Python workers. On serverless, PySpark UDFs run in isolated sandboxes with a fixed 1 GiB memory limit per sandbox, which you can't change. So these jobs get no Photon gain, and they pay serverless rates for time spent serialising rows.
+**Python UDFs** (your own functions written in Python). The Photon documents say clearly that Photon does not support UDFs, RDD APIs or Dataset APIs. A stage with a Python UDF goes back to the normal Spark engine and sends rows to Python worker processes. On serverless, PySpark UDFs run in isolated sandboxes, each with a fixed 1 GiB memory limit that you cannot change. So these jobs get no gain from Photon, and they pay serverless prices for time spent converting rows.
 
-**Stateful streaming.** Photon supports stateless streaming only. Serverless notebooks and jobs also accept only `Trigger.AvailableNow()` or the deprecated `Trigger.Once()`. `ProcessingTime` and `Continuous` raise `INFINITE_STREAMING_TRIGGER_NOT_SUPPORTED`. The migrated streams therefore became frequent short runs. Each run pays start-up, reloads state and replans, and performance-optimised mode, the default, is the one used to keep latency down.
+**Stateful streaming** (streams that remember past data). Photon supports only stateless streaming. Serverless notebooks and jobs also accept only `Trigger.AvailableNow()` or the deprecated `Trigger.Once()`. `ProcessingTime` and `Continuous` raise `INFINITE_STREAMING_TRIGGER_NOT_SUPPORTED`. So the moved streams became frequent short runs. Each run pays start-up time, loads its state again and plans again. Performance-optimised mode, the default, is the mode used to keep delay low.
 
-**Billing shape (no prices).**
+**How you pay (no prices).**
 
-- Classic compute is DBUs plus the Azure VMs you choose, and you can apply VM reservations or Spot capacity.
+- Classic compute is DBUs (Databricks usage units) plus the Azure VMs that you choose. You can use VM reservations or Spot (cheap, can be taken back) capacity.
 - Serverless DBUs include the compute, and the platform chooses its size.
-- Performance-optimised mode consumes more DBUs than standard mode for the same work, at the same price per DBU.
+- Performance-optimised mode uses more DBUs than standard mode for the same work, at the same price per DBU.
 
-**How to prove it, per job:**
+**How to prove it, for each job:**
 
-- The serverless query profile shows the percentage of task time spent in Photon. On classic compute, the Spark UI colours Photon operators.
+- The serverless query profile shows the percentage of task time spent in Photon. On classic compute, the Spark UI colours the Photon steps.
 - `system.billing.usage` gives DBUs per run, including `product_features.performance_target`.
-- For classic runs, join the Azure cost export to get the VM cost as well.
+- For classic runs, also join the Azure cost export to get the VM cost.
 
 **2. Production architectural fix**
 
-1. **Measure before moving more.** Run each job on both compute types with the same inputs three to five times. Compare cost per successful run, p95 duration and Photon share.
-2. **Classify the 300 jobs:**
+1. **Measure before you move more jobs.** Run each job on both compute types with the same inputs, three to five times. Compare cost per successful run, p95 run time and Photon share.
+2. **Sort the 300 jobs:**
 
-| Workload | Default home | Why |
+| Type of work | Default place | Why |
 |---|---|---|
-| SQL or DataFrame batch, high Photon share | Serverless, standard mode if the SLA allows | No idle clusters; start in 4–6 minutes for fewer DBUs |
-| Python-UDF heavy, after a rewrite attempt | Classic jobs compute, Photon off | No Photon gain; you choose the VM shape and Spot |
-| Always-on stateful stream | Classic jobs compute, or a Lakeflow pipeline in continuous mode | Serverless jobs can't run time-based triggers |
-| Minute-level incremental stream | Serverless `AvailableNow` on a schedule | Cheapest serverless streaming pattern per Learn |
-| Needs RDDs, R, init scripts, Spark UI, most Spark confs, or runs over 7 days | Classic | Not supported on serverless |
+| SQL or DataFrame batch, mostly Photon | Serverless, standard mode if the SLA allows | No idle clusters. Starts in 4–6 minutes and uses fewer DBUs |
+| Many Python UDFs, after trying to rewrite them | Classic jobs compute, Photon off | No gain from Photon. You choose the VM size and Spot |
+| Stateful stream that always runs | Classic jobs compute, or a Lakeflow pipeline in continuous mode | Serverless jobs cannot run time-based triggers |
+| Incremental stream every few minutes | Serverless `AvailableNow` on a schedule | Cheapest serverless streaming pattern according to Microsoft Learn |
+| Needs RDDs, R, init scripts, Spark UI, most Spark settings, or runs over 7 days | Classic | Not supported on serverless |
 
-3. **Rewrite UDFs first.** Built-in functions and SQL expressions run in Photon. Where Python is unavoidable, vectorised pandas or Arrow UDFs cut serialisation cost, but they still sit outside Photon.
-4. **Turn Photon off deliberately on classic** for UDF-bound jobs. Photon instance types consume DBUs at a different rate, so paying that rate for a fallback plan buys nothing. Through the API, Photon is on only if `runtime_engine` is `PHOTON`.
-5. **Check retries.** Serverless auto-optimisation retries failed tasks by default. Turn it off for jobs that are not idempotent.
-6. **Guardrail.** Run a monthly query that flags serverless jobs with a low Photon share and high DBUs, plus classic clusters with low utilisation, then re-place them.
+3. **Rewrite UDFs first.** Built-in functions and SQL expressions run in Photon. Where you must use Python, vectorised pandas or Arrow UDFs (they work on many rows at once) reduce conversion cost. They still run outside Photon.
+4. **Turn Photon off on purpose on classic compute** for jobs that are limited by UDFs. Photon machine types use DBUs at a different rate, so paying that rate for work that does not use Photon gives nothing. Through the API, Photon is on only if `runtime_engine` is `PHOTON`.
+5. **Check retries.** Serverless auto-optimisation retries failed tasks by default. Turn it off for jobs that are not safe to run twice.
+6. **Guardrail.** Every month, run a query that finds serverless jobs with low Photon share and high DBUs, and classic clusters that are mostly idle. Then move them.
 
 ```yaml
 # shape only - Declarative Automation Bundle
@@ -2460,58 +2577,58 @@ resources:
 
 **3. Key trade-offs**
 
-- **Serverless** removes cluster tuning, idle cost and start-up waits. It also removes your levers: Spark confs, VM choice, reservations and the Spark UI.
-- **Classic** gives control and VM discounts, but you own sizing, policies and idle time, which is the waste serverless was meant to remove.
-- **Mixed estates** need two cost models and two runbooks. Keep the split rule simple, and review it as Photon coverage and serverless features change.
-- **Choose all-serverless** when ops headcount is the binding constraint and the UDF jobs are a small share of spend.
+- **Serverless** removes cluster tuning, idle cost and waiting for start-up. It also removes your controls: Spark settings, VM choice, reservations and the Spark UI.
+- **Classic** gives control and VM discounts. But you own sizing, policies and idle time, which is the waste that serverless was meant to remove.
+- **Using both** needs two cost models and two sets of runbooks. Keep the rule for choosing simple, and review it as Photon and serverless features change.
+- **Choose all serverless** when the main limit is the number of operations staff, and UDF jobs are a small part of the spend.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** The streaming team says to keep the stateful streams on serverless and just schedule `AvailableNow` every minute. Is that wrong?
+> **Follow-up:** The streaming team says they will keep the stateful streams on serverless and schedule `AvailableNow` every minute. Is that wrong?
 >
-> **Quick answer:** It works if minute-level freshness is enough. But each run pays start-up and a state reload, so measure DBUs per hour against a small classic cluster that stays up. For always-on, low-latency streams, Learn points to Lakeflow pipelines in continuous mode or a continuous job, not a tight schedule.
+> **Quick answer:** It works if data one minute old is good enough. But each run pays start-up and a state reload, so compare DBUs per hour with a small classic cluster that stays on. For streams that always run and need low delay, Microsoft Learn points to Lakeflow pipelines in continuous mode or a continuous job, not a very frequent schedule.
 
 > 🔗 **Go deeper:** [Photon](#de-spark-internals/h-photon) · [Job compute vs all-purpose compute vs serverless](#de-spark-internals/h-job-compute-vs-all-purpose-compute-vs-serverless) · [Compute cost levers](#de-quality-governance/h-compute-cost-levers)
 
 ### Q833. Serverless egress to on-premises SQL Server
 
-> **Scenario.** A life-sciences manufacturer adopts a Databricks serverless workspace, and its serverless jobs cannot reach a firewalled on-premises SQL Server; the network team refuses to allow broad Azure address ranges. How does serverless compute reach outside networks, and how do you design egress control and private connectivity that satisfies the auditors?
+> **Scenario.** A life sciences manufacturer adopts a Databricks serverless workspace. Its serverless jobs cannot reach an on-premises SQL Server behind a firewall, and the network team refuses wide Azure address ranges. How does serverless compute reach outside networks? How do you design outbound control and private connections that auditors accept?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Serverless compute runs in the Databricks-managed serverless compute plane, not in your VNet. With no extra configuration, traffic leaves it in one of three ways:
+Serverless compute runs in a network area that Databricks manages (the serverless compute plane), not in your VNet. With no extra setup, traffic leaves it in one of three ways:
 
-- **Service endpoints** to Azure Storage in the region, allowed through a network security perimeter and the `AzureDatabricksServerless` service tag.
-- **Public NAT IPs** to everything else, published as regional CIDR blocks in `ip-ranges.json`. Updates publish as often as every 30 days, new IPs can go live 60 days later, and the old "stable IPs" list is decommissioned.
-- **Private endpoints** created through a network connectivity configuration (NCC). These target Azure resources, such as Azure SQL or storage, not an on-premises host directly.
+- **Service endpoints** to Azure Storage in the same region, allowed through a network security perimeter and the `AzureDatabricksServerless` service tag.
+- **Public NAT IPs** (shared public addresses) to everything else. They are published as regional address ranges in `ip-ranges.json`. Updates can be published every 30 days, new IPs can start being used 60 days later, and the old "stable IPs" list is being removed.
+- **Private endpoints** created through a network connectivity configuration (NCC, the settings for serverless networking). These point to Azure resources, such as Azure SQL or storage, not directly to a machine on your premises.
 
-So the network team is right: the default path means allowing changing regional platform ranges, not specific to your account, into a validated system that isn't on the internet anyway. The real gap is a private, owned path from the serverless plane into your hub network.
+So the network team is right. The default path means allowing changing address ranges for the whole platform, not only your account, into a validated system (formally approved for regulated use) that is not on the internet anyway. What is missing is a private path that you own, from the serverless area into your central (hub) network.
 
-**How to prove it:** capture a failed test connection from a serverless notebook, confirm the workspace's NCC has no gateway or rule for the SQL Server's name, and read the on-premises firewall drops.
+**How to prove it:** save a failed test connection from a serverless notebook. Confirm that the workspace's NCC has no gateway or rule for the SQL Server's name. Read the connections that the on-premises firewall dropped.
 
 **2. Production architectural fix**
 
-1. **Pick the private path:**
-   - **Private network gateway (recommended by Learn for on-premises; Public Preview, Premium; billing starts on or after 2026-12-01).**
-     - Delegate a new `/28` subnet in a spoke peered to the hub to `Microsoft.Databricks/workspaces`, and create the gateway in the NCC.
-     - Use `SPECIFIC_DESTINATIONS` mode with `sqlprod01.corp.example.com`. Traffic flows through your VNet, hub firewall and ExpressRoute, so the on-premises firewall allows one `/28` you own.
-     - Limits: two gateways per NCC, 100 destinations and two DNS resolvers per gateway, and a subset of regions.
-   - **Private Link service (the fallback if validation rules out a preview).**
-     - Build a Standard Load Balancer with HAProxy VMs in its backend pool, which forward TCP 1433 on-premises, and front it with a Private Link service.
-     - Add an NCC private endpoint rule with the service's resource ID and the domain name, then approve the connection.
-     - You own the proxies' HA and patching. Private-use TLDs such as `.internal` aren't supported. The SQL Server sees the proxy IPs (see Q117).
-2. **Lock egress down.**
-   - Attach a network policy in **Restricted access** mode: only Unity Catalog external locations, listed FQDNs (up to 100) and storage destinations (up to 100).
-   - Gateway destinations and Private Link service domains are allowed implicitly; first-party private endpoints without domain names, such as Azure SQL, need their FQDNs added.
-   - Run in **dry-run** first, then enforce. Changes usually apply within an hour, but allow up to 24.
-3. **Inspect at the hub.** Route the gateway subnet through Azure Firewall with an allow rule only for the SQL Server on 1433.
-4. **Keep credentials out of code.** Store the SQL login in a Unity Catalog connection or secret, and grant `USE` to the job's service principal only (shape only: check the connector you use).
-5. **Collect evidence for the auditors:**
-   - NCC, gateway and policy as Terraform (`databricks_account_network_policy`), with change history.
-   - `system.access.outbound_network`: `DROP` rows are denials, `DRY_RUN_DENIAL` rows dry-run hits.
-   - Firewall logs showing a single source range, and a scheduled negative test that expects a denial.
+1. **Choose the private path:**
+   - **Private network gateway (Microsoft Learn recommends it for on-premises. Public Preview, Premium. Billing starts on or after 2026-12-01).**
+     - Delegate a new `/28` subnet, in a spoke network connected to the hub, to `Microsoft.Databricks/workspaces`. Then create the gateway in the NCC.
+     - Use `SPECIFIC_DESTINATIONS` mode with `sqlprod01.corp.example.com`. Traffic goes through your VNet, hub firewall and ExpressRoute (private line). So the on-premises firewall allows one `/28` range that you own.
+     - Limits: two gateways per NCC, 100 destinations and two DNS resolvers per gateway, and only some regions.
+   - **Private Link service (the backup choice if validation rules do not allow a preview).**
+     - Build a Standard Load Balancer with HAProxy VMs (forwarding servers) behind it, which pass TCP 1433 to on-premises. Put a Private Link service in front.
+     - Add an NCC private endpoint rule with the service's resource ID and the domain name. Then approve the connection.
+     - You own the high availability and patching of these servers. Private domain endings such as `.internal` are not supported. The SQL Server sees the IP addresses of the forwarding servers (see Q117).
+2. **Restrict outgoing traffic.**
+   - Attach a network policy in **Restricted access** mode. It allows only Unity Catalog external locations, listed full domain names (FQDNs, up to 100) and storage destinations (up to 100).
+   - Gateway destinations and Private Link service domains are allowed automatically. Microsoft's own private endpoints without domain names, such as Azure SQL, need their FQDNs added.
+   - Run in **dry-run** (log only) first, then enforce. Changes usually apply within an hour, but allow up to 24.
+3. **Check traffic at the hub.** Send the gateway subnet through Azure Firewall, with a rule that allows only the SQL Server on port 1433.
+4. **Keep credentials out of code.** Store the SQL login in a Unity Catalog connection or secret. Give `USE` only to the job's service principal (shape only: check the connector you use).
+5. **Collect proof for the auditors:**
+   - The NCC, gateway and policy as Terraform code (`databricks_account_network_policy`), with change history.
+   - `system.access.outbound_network`: `DROP` rows are refused connections, `DRY_RUN_DENIAL` rows are what dry-run would refuse.
+   - Firewall logs that show only one source address range, and a scheduled test that expects to be refused.
 
 ```mermaid
 flowchart LR
@@ -2529,62 +2646,62 @@ flowchart LR
 
 | Option | Gains | Costs |
 |---|---|---|
-| Private network gateway | Owned source IPs, one setup for many hosts, managed | Preview status in a GxP estate; gateway charges |
-| Private Link service | GA building blocks | You run proxies, an LB and HA; a rule per target |
-| Allowlist published ranges | No build | Platform-wide, changing ranges; fails the audit |
-| Classic VNet-injected compute for this job | Mature pattern | Loses serverless benefits for that workload |
+| Private network gateway | Source IPs that you own, one setup for many servers, managed | Preview status in a regulated (GxP) system. Gateway charges |
+| Private Link service | Uses generally available parts | You run the forwarding servers, a load balancer and high availability. One rule for each target |
+| Allow the published address ranges | Nothing to build | Ranges cover the whole platform and change. Fails the audit |
+| Classic compute inside your VNet for this job | Well-proven pattern | You lose serverless benefits for this work |
 
-Azure Databricks also charges networking costs when serverless connects to customer resources. Put that in the business case.
+Azure Databricks also charges network costs when serverless connects to your resources. Include that in the business case.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Quality assurance won't accept a preview feature on a validated system. What now?
+> **Follow-up:** Quality assurance will not accept a preview feature on a validated system. What now?
 >
-> **Quick answer:** Use the Private Link service pattern for the validated jobs, or keep those jobs on VNet-injected classic compute, and document the choice in the validation plan. Track the gateway's GA. The NCC and network policy stay the same, so switching later is a change of route, not a redesign.
+> **Quick answer:** Use the Private Link service pattern for the validated jobs, or keep those jobs on classic compute inside your VNet, and write the choice in the validation plan. Watch for the gateway to become generally available. The NCC and network policy stay the same, so changing later only changes the route, not the design.
 
 > 🔗 **Go deeper:** [Q117. Recovering caller identity behind Private Link service](#sa-m03/h-q117-recovering-caller-identity-behind-private-link-service) · [Azure to on-premises: the outbound endpoint and rulesets](#az-private-endpoints-dns/h-azure-to-on-premises-the-outbound-endpoint-and-rulesets) · [Unity Catalog: one front desk for every table](#de-delta-streaming/h-unity-catalog-one-front-desk-for-every-table)
 
 ### Q834. Lakeflow pipelines versus jobs and dbt by layer
 
-> **Scenario.** An insurer runs 80 Delta Live Tables pipelines, 300 notebook jobs and a dbt project, and wants one approach. Do you standardise on Lakeflow Spark Declarative Pipelines with AUTO CDC and expectations, keep jobs plus dbt, or split by layer, and what changes for portability now that the engine is part of open-source Spark?
+> **Scenario.** An insurer runs 80 Delta Live Tables pipelines, 300 notebook jobs and a dbt project, and wants one method. Do you use Lakeflow Spark Declarative Pipelines with AUTO CDC and expectations, keep jobs plus dbt, or split by layer? What changes for portability now the engine is part of open-source Spark?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Three tools, each with a natural home:
+There are three tools, and each has a natural use:
 
-- **Lakeflow pipelines**, formerly DLT, declare tables. The engine owns ordering, checkpoints, retries and state. `import dlt` still works, though `from pyspark import pipelines as dp` is recommended, and AUTO CDC replaces APPLY CHANGES with the same syntax.
-- **Notebook jobs** are imperative: anything Python can do, with you owning idempotency.
-- **dbt** is SQL-first modelling with tests, docs and lineage. On Databricks it can build `materialized_view` and `streaming_table` models, which run on the pipelines engine and need Unity Catalog and serverless SQL warehouses.
+- **Lakeflow pipelines** (old name DLT). You describe the tables. The engine controls order, checkpoints, retries and state. `import dlt` still works, but `from pyspark import pipelines as dp` is recommended. AUTO CDC replaces APPLY CHANGES with the same syntax.
+- **Notebook jobs**: you write each step yourself. You can do anything Python can do, and you must make it safe to run again (idempotent).
+- **dbt**: a tool to build data models in SQL, with tests, documentation and lineage (data history). On Databricks it can build `materialized_view` and `streaming_table` models. These run on the pipelines engine and need Unity Catalog and serverless SQL warehouses.
 
-The portability premise needs care:
+The claim about moving elsewhere (portability) needs care:
 
-- **Spark Declarative Pipelines** arrived in Apache Spark 4.1 (SPARK-51727).
-- **AUTO CDC is Databricks-only for planning.** Learn's AUTO CDC page says the AUTO CDC APIs are not supported by Apache Spark Declarative Pipelines.
-- **Upstream is moving.** The Apache 4.3.0 release notes (2026-10-30) list Auto CDC with SCD Type 2 in open-source SDP, on catalogs such as Iceberg. Neither runtime here ships 4.3, and API equivalence isn't documented, so treat it as a possible future exit path.
-- **Expectations are Databricks-only too.** So are AUTO CDC FROM SNAPSHOT, bitemporal history, serverless and the event log. The open-source guide doesn't document expectations.
-- **The portable part is the dataset declarations.** These are streaming tables, materialized views and flows written with `dp`. Databricks Runtime 18 LTS and Fabric Runtime 2.0 both run Spark 4.1, which has those declarations but no Auto CDC.
+- **Spark Declarative Pipelines** (SDP) arrived in Apache Spark 4.1 (SPARK-51727).
+- **For planning, treat AUTO CDC as Databricks only.** The Microsoft Learn AUTO CDC page says Apache Spark Declarative Pipelines does not support the AUTO CDC APIs.
+- **Open source Spark is changing.** The Apache 4.3.0 release notes (2026-10-30) list Auto CDC with SCD Type 2 in open source SDP, on catalogs such as Iceberg. Neither runtime here includes 4.3, and nobody documents that the APIs are the same. So treat it as a possible way out in the future.
+- **Expectations (data quality rules) are Databricks only too.** So are AUTO CDC FROM SNAPSHOT, bitemporal history (two time lines), serverless and the event log. The open source guide does not document expectations.
+- **The portable part is the dataset definitions.** These are streaming tables, materialized views and flows written with `dp`. Databricks Runtime 18 LTS and Fabric Runtime 2.0 both run Spark 4.1, which has these definitions but no Auto CDC.
 
 **Editions matter.** On classic compute, CDC needs Pro and expectations need Advanced. Serverless pipelines require Advanced.
 
-The real challenge is putting each layer where its failure mode is cheapest, and knowing which lines are Databricks-only.
+The real task is to put each layer where a failure costs the least, and to know which lines work only on Databricks.
 
 **2. Production architectural fix**
 
-1. **Split by layer:**
-   - **Bronze and silver: Lakeflow pipelines.** Use Auto Loader, AUTO CDC for SCD Type 2 with narrow `track_history` columns, and expectations with a quarantine table. Hand-written MERGE for history is where Q831's failures come from.
-   - **Gold marts: dbt** on a SQL warehouse. Actuaries and analysts own the models, with `unique` and relationship tests, contracts and docs.
-   - **Notebook jobs: kept for what they're good at.** That means ML feature engineering, API calls and operational tasks.
-   - **One orchestrator.** Lakeflow Jobs runs the pipeline task, then the dbt task, then notebooks, with one lineage and alerting story.
-2. **Modernise the 80 pipelines in place.** Switch to `dp` decorators and AUTO CDC names, and move to serverless where it pays (see Q832).
-3. **Migrate the 300 notebooks by pattern, not all at once.** CDC-merge notebooks become AUTO CDC flows. Plain SQL transforms become dbt models. The rest stay as jobs.
-4. **Fence the portability boundary:**
-   - Keep transformation logic in plain SQL or DataFrame code inside dataset functions.
-   - Keep expectations and Databricks-only flow types in thin, separate files.
-   - Keep tables readable by others through UniForm or Iceberg.
-   - Write down the exit cost: "replace expectations with batch tests; replace AUTO CDC and AUTO CDC FROM SNAPSHOT with MERGE, unless upstream Auto CDC proves equivalent".
-5. **Guardrail.** A repository lint rejects new hand-written SCD2 MERGE in silver, and new gold logic outside dbt, without an architecture exception.
+1. **Divide by layer:**
+   - **Bronze (raw) and silver (cleaned): Lakeflow pipelines.** Use Auto Loader (picks up new files), AUTO CDC for SCD Type 2 with few `track_history` columns, and expectations with a quarantine table (for bad rows). Hand-written MERGE for history is what causes the failures in Q831.
+   - **Gold (report tables): dbt** on a SQL warehouse. Actuaries (insurance risk experts) and analysts own the models, with `unique` and relationship tests, contracts and documentation.
+   - **Notebook jobs: keep them for what they do well.** That means preparing machine learning (ML) inputs, API calls and operations tasks.
+   - **One orchestrator** (scheduler). Lakeflow Jobs runs the pipeline task, then the dbt task, then notebooks, with one view of data history and alerts.
+2. **Update the 80 pipelines where they are.** Change to the `dp` decorators and AUTO CDC names, and move to serverless where it is worth it (see Q832).
+3. **Move the 300 notebooks by type, not all at once.** Notebooks that merge CDC changes become AUTO CDC flows. Plain SQL changes become dbt models. The others stay as jobs.
+4. **Keep the Databricks-only parts separate:**
+   - Keep the data change logic in plain SQL or DataFrame code inside the dataset functions.
+   - Keep expectations and Databricks-only flow types in small, separate files.
+   - Keep tables readable by other tools through UniForm or Iceberg.
+   - Write down the cost of leaving: "replace expectations with batch tests; replace AUTO CDC and AUTO CDC FROM SNAPSHOT with MERGE, unless upstream Auto CDC proves equivalent".
+5. **Guardrail.** A code check in the repository rejects new hand-written SCD2 MERGE in silver, and new gold logic outside dbt, unless an architecture exception is approved.
 
 ```python
 # shape only - silver policy history, Lakeflow pipelines
@@ -2610,68 +2727,68 @@ dp.create_auto_cdc_flow(
 
 | Approach | Strength | Weakness |
 |---|---|---|
-| All Lakeflow pipelines | Managed CDC, state and quality metrics | Rewrites 300 notebooks; pipeline code can't do imperative writes; Advanced edition cost |
-| Jobs plus dbt only | Flexible, familiar, portable SQL | You hand-build CDC, SCD2 and checkpoints |
-| Split by layer | Each layer on its best tool | Two frameworks to teach, plus an orchestration contract between them |
+| All Lakeflow pipelines | Managed CDC, state and quality numbers | Rewrites 300 notebooks. Pipeline code cannot do step-by-step writes. Advanced edition cost |
+| Only jobs plus dbt | Flexible, well known, portable SQL | You build CDC, SCD2 and checkpoints yourself |
+| Divide by layer | Each layer uses its best tool | Two tools to teach, plus an agreed handover between them |
 
-Choose all-pipelines for a small team with mostly streaming CDC. Choose jobs plus dbt if an exit from Databricks within two years is a stated goal.
+Choose all pipelines for a small team with mostly streaming CDC. Choose jobs plus dbt if leaving Databricks within two years is a stated goal.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** dbt has tests too. Why not drop expectations and test everything in dbt?
+> **Follow-up:** dbt has tests too. Why not remove expectations and test everything in dbt?
 >
-> **Quick answer:** dbt tests run after the model is built, so bad rows have already landed and must be rolled back. Expectations act per row as data flows: they warn, drop or fail the update atomically, and they log metrics to the event log. Use expectations for row rules in silver, and dbt tests for set rules such as uniqueness and referential integrity in gold.
+> **Quick answer:** dbt tests run after the model is built, so bad rows are already stored and must be removed. Expectations check each row as data flows: they warn, drop the row or fail the whole update safely, and they record numbers in the event log. Use expectations for row rules in silver, and dbt tests for rules about whole sets in gold, such as unique values and links between tables.
 
 > 🔗 **Go deeper:** [Lakeflow Spark Declarative Pipelines: declare the tables, not the jobs](#de-delta-streaming/h-lakeflow-spark-declarative-pipelines-declare-the-tables-not-the-jobs) · [The same SCD2 declared in a Lakeflow pipeline](#de-elt-medallion/h-5-the-same-scd2-declared-in-a-lakeflow-pipeline-python-shape-only) · [Lakeflow pipeline row rules, quarantine and a batch gate](#de-quality-governance/h-3-lakeflow-pipeline-row-rules-quarantine-and-a-batch-gate)
 
 ### Q835. Spark 4 ANSI defaults across Fabric and Databricks
 
-> **Scenario.** After moving 150 notebooks from Spark 3.5 to Fabric Runtime 2.0 and Databricks Runtime 18, a telecom's jobs fail with cast and overflow errors where they once produced nulls, and two jobs silently change totals. What changed in Spark 4's defaults, and how do you run the upgrade without surprises?
+> **Scenario.** A telecom moves 150 notebooks from Spark 3.5 to Fabric Runtime 2.0 and Databricks Runtime 18. Jobs now fail with cast and overflow errors where they once returned empty values, and two jobs silently change totals. What changed in Spark 4's defaults, and how do you upgrade without surprises?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-**Versions.** Databricks Runtime 18 LTS runs Spark 4.1.0 (released 2026-06-10, supported to 2029-06-10). Fabric Runtime 2.0 is GA and the default, with Spark 4.1, Delta 4.2, Java 21 and Scala 2.13.
+**Versions.** Databricks Runtime 18 LTS runs Spark 4.1.0 (released 2026-06-10, supported to 2029-06-10). Fabric Runtime 2.0 is generally available (GA) and the default, with Spark 4.1, Delta 4.2, Java 21 and Scala 2.13.
 
-**ANSI mode.** Spark 4.0 made `spark.sql.ansi.enabled` true by default, and Databricks Runtime 17.0 and above follow it. Under ANSI:
+**ANSI mode** (strict standard SQL rules). Spark 4.0 made `spark.sql.ansi.enabled` true by default, and Databricks Runtime 17.0 and above do the same. With ANSI on:
 
-- `CAST('a' AS INT)` raises `CAST_INVALID_INPUT` instead of returning null.
-- Integer overflow raises `ARITHMETIC_OVERFLOW` instead of wrapping.
+- `CAST('a' AS INT)` raises the error `CAST_INVALID_INPUT` instead of returning null.
+- A number too big for its type (integer overflow) raises `ARITHMETIC_OVERFLOW` instead of wrapping around.
 - Division by zero raises an error.
 
-**The correction the scenario misses:** Fabric Runtime 2.0 deliberately keeps `spark.sql.ansi.enabled` **false**. The cast errors come from Databricks, or from Fabric sessions that turn ANSI on, and the same notebook now gives two "correct" totals on two platforms.
+**What the scenario misses:** Fabric Runtime 2.0 keeps `spark.sql.ansi.enabled` **false** on purpose. The cast errors come from Databricks, or from Fabric sessions that turn ANSI on. The same notebook now gives two "correct" totals on two platforms.
 
 **Silent changes, which raise no error:**
 
-- **Type coercion.** A `UNION` or `COALESCE` of a string and an integer now resolves to BIGINT, not STRING, so `'007'` and `7` become one value and distinct counts drop.
-- **`size(NULL)`** returns NULL under ANSI instead of -1, so sums over it change.
-- **SQL Server JDBC.** `DATETIMEOFFSET` now reads as a timestamp instead of a string. Call records then shift into the session time zone and cross midnight, and daily totals move. `TINYINT` now reads as `ShortType`.
-- **Java 21.** Databricks Runtime 18 notes that `Double.toString()` can differ from JDK 17 in edge cases, so keys built from doubles cast to strings can regroup.
+- **Automatic type conversion.** A `UNION` or `COALESCE` of a string and an integer now gives BIGINT, not STRING. So `'007'` and `7` become one value, and counts of different values go down.
+- **`size(NULL)`** returns NULL under ANSI instead of -1, so sums that use it change.
+- **SQL Server JDBC** (database connection). `DATETIMEOFFSET` is now read as a timestamp instead of a string. So call records move into the session time zone and cross midnight, and daily totals change. `TINYINT` is now read as `ShortType`.
+- **Java 21.** The Databricks Runtime 18 notes say `Double.toString()` can differ from JDK 17 in rare cases. So keys made from decimal numbers (doubles) changed to strings can group differently.
 
-**How to prove it:** rerun each drifting job on frozen input under Spark 3.5 and 4.1, diff aggregates by day, then toggle one setting at a time (ANSI, the legacy JDBC mapping) until the difference disappears.
+**How to prove it:** run each changed job again on fixed input, under Spark 3.5 and 4.1. Compare totals by day. Then change one setting at a time (ANSI, the old JDBC mapping) until the difference goes away.
 
 **2. Production architectural fix**
 
-1. **Pin the dialect explicitly.**
-   - Set `spark.sql.ansi.enabled` in the Fabric environment item and in the Databricks job or cluster policy, so neither platform's default decides.
-   - Target ANSI on for both. It surfaces bad data instead of hiding it.
-   - Serverless Databricks enables ANSI by default and limits opting out, so plan for it.
-2. **Build a differential harness before you migrate more.**
-   - Freeze inputs with Delta time travel or a shallow clone.
-   - Run each notebook on the old runtime (Databricks Runtime 16.4 LTS, Fabric Runtime 1.3 while it remains) and on the new one.
-   - Compare schemas, including precision and nullability, row counts, aggregates by key and day, and a row-level `EXCEPT ALL`.
-3. **Fix the code, not the config.**
-   - Use explicit casts. Use `try_cast`, `try_divide` and `try_add` only where a null is the decided answer, and route rejects to a quarantine table.
-   - Remove implicit string-to-number comparisons. Set a JDBC `customSchema` or convert time zones explicitly.
-   - Legacy flags such as `spark.sql.legacy.mssqlserver.datetimeoffsetMapping.enabled` are for isolating a failure only. Fabric's migration guide says not to keep them.
-4. **Handle the rest of the stack.**
-   - Rebuild Scala JARs for 2.13 and Java 21.
-   - Replace the Event Hubs connector with the Kafka endpoint on Fabric.
-   - Restart-test streaming checkpoints from copies.
-   - Don't enable Delta 4.2 table features until every reader supports them.
-5. **Roll out in waves.** Test on Fabric's early-access release channel, move item by item, and change the workspace default last. Keep the old environments as rollback.
-6. **Guardrail.** Golden-output tests in CI for every notebook. Alert on row-count, null-rate and total drift per run.
+1. **Set the SQL behaviour clearly.**
+   - Set `spark.sql.ansi.enabled` in the Fabric environment item and in the Databricks job or cluster policy. Then neither platform's default decides.
+   - Aim for ANSI on in both. It shows bad data instead of hiding it.
+   - Serverless Databricks turns on ANSI by default and limits turning it off, so plan for it.
+2. **Build a comparison tool before you move more jobs.**
+   - Fix the inputs with Delta time travel or a shallow clone.
+   - Run each notebook on the old runtime (Databricks Runtime 16.4 LTS, Fabric Runtime 1.3 while it is still there) and on the new one.
+   - Compare schemas, including number precision and whether nulls are allowed, row counts, totals by key and day, and a row-by-row `EXCEPT ALL`.
+3. **Fix the code, not the settings.**
+   - Use clear casts (type changes). Use `try_cast`, `try_divide` and `try_add` only where you have decided that null is the right answer. Send rejected rows to a quarantine table.
+   - Remove automatic comparisons of strings with numbers. Set a JDBC `customSchema`, or convert time zones yourself.
+   - Old-behaviour flags such as `spark.sql.legacy.mssqlserver.datetimeoffsetMapping.enabled` are only for finding the cause of a failure. The Fabric migration guide says not to keep them.
+4. **Handle the other parts.**
+   - Build Scala JAR files again for 2.13 and Java 21.
+   - On Fabric, replace the Event Hubs connector with the Kafka endpoint.
+   - Test restarting streams from copies of their checkpoints.
+   - Do not turn on Delta 4.2 table features until every reader supports them.
+5. **Roll out in groups.** Test on Fabric's early access release channel. Move item by item, and change the workspace default last. Keep the old environments so you can go back.
+6. **Guardrail.** Tests in the build (CI) that compare each notebook's output with saved correct output. Alert on unusual changes in row count, share of nulls and totals in each run.
 
 ```sql
 -- shape only: same input, two runtimes, rows that differ
@@ -2686,54 +2803,54 @@ SELECT 'only_new', * FROM (
 
 **3. Key trade-offs**
 
-| Choice | Upside | Downside |
+| Choice | Good side | Bad side |
 |---|---|---|
-| ANSI on everywhere | Bad data fails loudly; portable to warehouses | More fixes up front; serverless leaves little choice anyway |
-| ANSI off everywhere | Fewer failures today | Hides overflow and casts; diverges from upstream and serverless |
+| ANSI on everywhere | Bad data fails clearly. Code works on data warehouses too | More fixes at the start. Serverless leaves little choice anyway |
+| ANSI off everywhere | Fewer failures today | Hides overflow and cast problems. Differs from open source Spark and serverless |
 | Platform defaults | No work | Same code, two answers |
-| Legacy flags kept | Fast green runs | Debt the next runtime removes |
+| Keeping old-behaviour flags | Jobs pass quickly | A debt that the next runtime will remove |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Finance wants the old totals back by Friday. Can you just set ANSI off on Databricks?
+> **Follow-up:** Finance wants the old totals back by Friday. Can you just turn ANSI off on Databricks?
 >
-> **Quick answer:** As a dated, logged exception on classic compute, yes. But ANSI off won't undo a `DATETIMEOFFSET` time-zone shift or a Java 21 string change, so it may not bring the old totals back. Show finance the row-level diff, agree which total is right, then fix the code and remove the flag.
+> **Quick answer:** Yes, on classic compute, as a dated and recorded exception. But turning ANSI off does not undo a `DATETIMEOFFSET` time zone change or a Java 21 string change, so the old totals may not come back. Show finance the row-by-row differences, agree which total is right, then fix the code and remove the flag.
 
 > 🔗 **Go deeper:** [Q748. Synapse Spark to Fabric Runtime 2.0 order](#sa-m15/h-q748-synapse-spark-to-fabric-runtime-2-0-order) · [Spark 4.x: what changed that matters here](#de-spark-internals/h-spark-4-x-what-changed-that-matters-here) · [Quarantine: let good data flow, hold bad data for a human](#de-quality-governance/h-quarantine-let-good-data-flow-hold-bad-data-for-a-human)
 
 ### Q836. Fabric shortcuts to Unity Catalog managed tables
 
-> **Scenario.** After a hotel group moves its Databricks tables to Unity Catalog managed tables, Fabric reports reading them through ADLS shortcuts to the storage paths fail or show stale data. Why does path-based access no longer work, and how do you share the tables instead: a mirrored catalog, OpenSharing or Iceberg REST?
+> **Scenario.** A hotel group moves its Databricks tables to Unity Catalog managed tables. Then Fabric reports reading them through ADLS shortcuts to storage paths fail or show old data. Why does access by path no longer work? How do you share the tables instead: mirrored catalog, OpenSharing or Iceberg REST?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The shortcuts still point at the old external folders, and nothing writes there any more.
+The shortcuts still point to the old external folders, and nothing writes there any more.
 
-- **The conversion moved the table.** `ALTER TABLE ... SET MANAGED` copies the data files and the Delta log into managed storage, then switches the table to the new location. Managed storage sits under hashed folders such as `<storage-root>/__unitystorage/catalogs/<uuid>/...`.
-- **The old folder freezes.** Its log stops at the conversion version, so Fabric shows stale data. Databricks keeps the old data for 14 days so you can roll back. After that, predictive optimization deletes the data files but keeps the old log. A reader that follows that log then hits missing files and fails.
-- **Path-based redirect doesn't help Fabric.** It sends old-path reads to the new location, but only for Databricks Runtime 18.1 and above. Fabric's reader isn't Databricks Runtime.
+- **The conversion moved the table.** `ALTER TABLE ... SET MANAGED` copies the data files and the Delta log into managed storage. Then it switches the table to the new location. Managed storage uses folders with generated names, such as `<storage-root>/__unitystorage/catalogs/<uuid>/...`.
+- **The old folder stops changing.** Its log ends at the conversion version, so Fabric shows old data. Databricks keeps the old data for 14 days, so you can go back. After that, predictive optimization deletes the data files but keeps the old log. A reader that follows that log then finds missing files and fails.
+- **Path redirection does not help Fabric.** It sends reads of the old path to the new location, but only for Databricks Runtime 18.1 and above. Fabric's reader is not Databricks Runtime.
 
-Repointing the shortcut at the new GUID folder is not the fix either. Learn is explicit: path-based access to managed tables "isn't supported because it bypasses Unity Catalog access controls and prevents managed table features from working properly". Two features matter here:
+Pointing the shortcut at the new generated folder is not the fix either. Microsoft Learn says clearly that path access to managed tables "isn't supported because it bypasses Unity Catalog access controls and prevents managed table features from working properly". Two features matter here:
 
-- **Deletion vectors.** Turning them on upgrades the table protocol, and clients that don't support them can't read the table.
-- **Catalog commits** (`catalogManaged`). These make Unity Catalog the commit coordinator. After Databricks Runtime 15.4 LTS reaches end of support on 2027-08-19, Databricks will upgrade every managed table to catalog commits.
+- **Deletion vectors.** Turning them on upgrades the table protocol. Clients that do not support them cannot read the table.
+- **Catalog commits** (`catalogManaged`). These make Unity Catalog control every commit. After Databricks Runtime 15.4 LTS reaches end of support on 2027-08-19, Databricks will upgrade every managed table to catalog commits.
 
-**How to prove it:** `DESCRIBE DETAIL` shows a `__unitystorage` location and the `tableFeatures` a reader must support. `DESCRIBE HISTORY` shows the conversion version, and the same command on the shortcut in Fabric Spark stops at that version.
+**How to prove it:** `DESCRIBE DETAIL` shows a `__unitystorage` location and the `tableFeatures` that a reader must support. `DESCRIBE HISTORY` shows the conversion version. The same command on the shortcut in Fabric Spark stops at that version.
 
 **2. Production architectural fix**
 
-1. **Stopgap for one urgent report: Compatibility Mode.** It writes a read-only copy to an external location that any Delta or Iceberg reader can open by path. It refreshes hourly by default, or after every commit with `0 MINUTES`. It refuses tables with row filters or column masks, and the copy has no time travel. Treat it as temporary.
-2. **Durable path into Fabric: a Mirrored Azure Databricks catalog.**
-   - Fabric mirrors only the catalog structure and reads data through shortcuts it manages, with a SQL analytics endpoint and Direct Lake. Nothing is copied.
-   - **Prerequisites:** turn on external data access on the metastore, and grant `EXTERNAL USE SCHEMA` and `SELECT` to the connection's identity.
-   - **Behind a storage firewall:** Fabric crosses it with the workspace identity, so allow that identity through trusted workspace access.
-   - **Limits:** views, tables with row or column policies, and Delta Sharing tables aren't mirrored. Changes take seconds to minutes to appear.
-   - **Security:** recreate access with OneLake security roles mapped to the same Entra groups that Unity Catalog uses.
-3. **Partners outside the tenant: OpenSharing (formerly Delta Sharing).** The title's name is right: the Azure Databricks docs now use it. Databricks-to-Open recipients read with Power BI, pandas or Spark. Tables with row filters or column masks can't be shared, so share a dynamic view.
-4. **Other engines, such as Snowflake or Trino: the Iceberg REST catalog.** It vends short-lived credentials that carry the caller's Unity Catalog privileges. Delta tables are read-only through it, and need Iceberg reads turned on.
-5. **Guardrail.** Delete the path shortcuts, remove data-plane roles on managed storage from people and ad hoc identities, and scope the mirrored item's storage connection to the catalog folder.
+1. **Short-term fix for one urgent report: Compatibility Mode.** It writes a read-only copy to an external location, which any Delta or Iceberg reader can open by path. It refreshes every hour by default, or after every commit with `0 MINUTES`. It refuses tables with row filters or column masks, and the copy has no time travel. Treat it as temporary.
+2. **Lasting path into Fabric: a Mirrored Azure Databricks catalog.**
+   - Fabric copies only the list of catalogs and tables, and reads data through shortcuts that it manages. It gives a SQL analytics endpoint and Direct Lake. No data is copied.
+   - **Needed first:** turn on external data access on the metastore (the top Unity Catalog store). Grant `EXTERNAL USE SCHEMA` and `SELECT` to the connection's identity.
+   - **Behind a storage firewall:** Fabric passes it with the workspace identity. So allow that identity through trusted workspace access.
+   - **Limits:** views, tables with row or column rules, and Delta Sharing tables are not mirrored. Changes take seconds to minutes to appear.
+   - **Security:** create the access rules again with OneLake security roles, mapped to the same Entra groups that Unity Catalog uses.
+3. **Partners outside your tenant: OpenSharing (old name Delta Sharing).** The name in the question's title is right: the Azure Databricks documents now use it. Recipients who do not use Databricks (Databricks-to-Open) read with Power BI, pandas or Spark. Tables with row filters or column masks cannot be shared, so share a dynamic view.
+4. **Other engines, such as Snowflake or Trino: the Iceberg REST catalog.** It gives out short-term credentials with the caller's Unity Catalog rights. Delta tables are read-only through it, and need Iceberg reads turned on.
+5. **Guardrail.** Delete the path shortcuts. Remove data access roles on managed storage from people and one-off identities. Limit the mirrored item's storage connection to the catalog folder.
 
 ```sql
 -- shape only - check the current docs
@@ -2757,20 +2874,20 @@ flowchart LR
 
 **3. Key trade-offs**
 
-| Option | Copy? | Governance | Best for |
+| Option | Copy? | Access control | Best for |
 |---|---|---|---|
-| Mirrored catalog | No | Unity Catalog grants, plus OneLake roles to maintain | Fabric reports and Direct Lake |
-| Compatibility Mode | Yes, read-only | None at the path | A legacy reader you can't change yet |
-| OpenSharing | No | Shares and recipients, revocable | External partners |
-| Iceberg REST | No | Credential vending | Snowflake, Trino, Spark |
+| Mirrored catalog | No | Unity Catalog grants, plus OneLake roles that you maintain | Fabric reports and Direct Lake |
+| Compatibility Mode | Yes, read-only | None on the path | An old reader that you cannot change yet |
+| OpenSharing | No | Shares and recipients, which you can remove | Outside partners |
+| Iceberg REST | No | Short-term credentials | Snowflake, Trino, Spark |
 
-The mirrored catalog means two permission models to keep in step. If row filters drive the reports, serve those tables from a Databricks SQL warehouse instead.
+The mirrored catalog means two permission systems to keep the same. If row filters control the reports, serve those tables from a Databricks SQL warehouse instead.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Why not keep the 20 tables Fabric reads as external tables and leave the shortcuts alone?
+> **Follow-up:** Why not keep the 20 tables that Fabric reads as external tables, and leave the shortcuts alone?
 >
-> **Quick answer:** You can, but then you give up predictive optimization, catalog commits and multi-table transactions on exactly the tables you share most. Every path reader also bypasses Unity Catalog grants. Mirror external tables too, so that one governed route exists.
+> **Quick answer:** You can, but then you lose predictive optimization, catalog commits and transactions across many tables on exactly the tables that you share most. Every reader that uses a path also gets around Unity Catalog permissions. Mirror external tables too, so that there is one controlled route.
 
 > 🔗 **Go deeper:** [Unity Catalog: one front desk for every table](#de-delta-streaming/h-unity-catalog-one-front-desk-for-every-table) · [OpenSharing: share the table, not a copy](#de-delta-streaming/h-opensharing-share-the-table-not-a-copy) · [Running platforms together: Iceberg, UniForm and catalogs](#de-warehouse-showdown/h-running-platforms-together-iceberg-uniform-and-catalogs)
 
@@ -2778,48 +2895,55 @@ The mirrored catalog means two permission models to keep in step. If row filters
 
 ### Q837. Debezium offset purged by CDC cleanup
 
-> **Scenario.** An electronics retailer stops its Debezium SQL Server connector over a bank-holiday weekend. On restart it reports its stored offset invalid; an engineer resets it to the latest position, and finance later finds three days of orders missing. What expired on the SQL Server side, and how do you monitor for it?
+> **Scenario.** An electronics shop stops its Debezium SQL Server connector over a long weekend. On restart, it says its saved position (offset) is invalid. An engineer resets to the latest position, and finance later finds three days of orders missing. What expired on SQL Server, and how do you watch for it?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Debezium doesn't read the SQL Server transaction log. It queries the CDC **change tables**, which SQL Server Agent's capture job fills from the log. Another Agent job, the **cleanup job**, prunes them.
+Debezium (a tool that streams database changes) does not read the SQL Server transaction log. It queries the CDC **change tables**. The SQL Server Agent capture job fills these from the log. Another Agent job, the **cleanup job**, deletes old rows from them.
 
-- **The defaults.** The cleanup job runs daily at 02:00 and keeps **4,320 minutes (3 days)**.
-- **How it picks what to delete.** It subtracts the retention from the commit time of the newest captured transaction, and deletes everything older.
-- **It knows nothing about consumers.** One job applies one retention to every capture instance in the database. Unlike a PostgreSQL replication slot, nothing holds data back for a stopped reader.
+- **The defaults.** The cleanup job runs every day at 02:00 and keeps **4,320 minutes (3 days)**.
+- **How it chooses what to delete.** It takes the commit time of the newest captured transaction, subtracts the retention time, and deletes everything older.
+- **It knows nothing about readers.** One job uses one retention time for every capture instance in the database. A PostgreSQL replication slot keeps data for a stopped reader. SQL Server has nothing like that.
 
-The timeline (illustrative): the connector stopped at 18:00 on Friday and restarted at 08:00 on Tuesday, 86 hours later. Capture kept running all weekend. Tuesday's 02:00 cleanup deleted everything older than about 02:00 on Saturday, so the stored LSN was now below the instance's minimum. That is what "offset invalid" meant: Debezium's `when_needed` mode describes this same case as a recorded position "not available on the server".
+The timeline (illustrative):
 
-Then the reset made it worse. "Latest" skipped all 86 hours, including the roughly 78 hours that were still sitting in the change tables.
+- The connector stopped at 18:00 on Friday.
+- It restarted at 08:00 on Tuesday, 86 hours later.
+- The capture job kept running all weekend.
+- Tuesday's 02:00 cleanup deleted everything older than about 02:00 on Saturday.
+
+So the saved LSN (log position number) was now older than the oldest data left. That is what "offset invalid" meant. The Debezium documents describe this case for `when_needed` mode: the recorded position is "not available on the server".
+
+Then the reset made it worse. "Latest" skipped all 86 hours, including about 78 hours that were still in the change tables.
 
 **How to prove it:**
 
-- Compare the connector's last committed `commit_lsn`, from the Connect offsets topic, with `sys.fn_cdc_get_min_lsn('dbo_Orders')`.
-- Read the cleanup job's retention in `msdb.dbo.cdc_jobs`.
+- Take the connector's last committed `commit_lsn` from the Connect offsets topic. Compare it with `sys.fn_cdc_get_min_lsn('dbo_Orders')`.
+- Read the cleanup job's retention time in `msdb.dbo.cdc_jobs`.
 - Check the Agent job history for the 02:00 run on Tuesday.
 
 **2. Production architectural fix**
 
-1. **Recover the gap.**
-   - Send an `execute-snapshot` signal through the signalling table (`signal.data.collection`) to start an **incremental snapshot** of `dbo.Orders`.
-   - Add `additional-conditions` with a filter such as `OrderDate >= '<Friday>'`, so it reads only the outage window.
-   - The snapshot runs in chunks alongside streaming, and watermarks de-duplicate it against live events.
-2. **Close what a snapshot can't.** A snapshot re-emits the *current* row state.
-   - Intermediate updates during the gap are gone for good, so mark the affected SCD Type 2 history as reconstructed.
-   - Rows deleted during the gap never appear. Anti-join the source keys for the window against silver to find them.
-   - Finance signs off on reconciled counts and totals per day.
-3. **Raise retention** to cover the longest plausible outage plus a margin. For example, 10 days is 14,400 minutes. The maximum is 52,494,800 minutes.
-   - The change applies only after the job is stopped and restarted.
-   - Change tables grow in proportion to the retention, so give them their own filegroup.
-4. **Monitor headroom, not just lag.**
-   - Headroom = the commit time of the connector's LSN minus the commit time of `fn_cdc_get_min_lsn`. Alert at 50% of retention.
-   - A stopped connector emits no metrics, so run the probe from the SQL side, and also alert on the task state from the Kafka Connect REST status endpoint.
+1. **Recover the missing data.**
+   - Send an `execute-snapshot` signal through the signalling table (`signal.data.collection`). This starts an **incremental snapshot** (a re-read in small parts) of `dbo.Orders`.
+   - Add `additional-conditions` with a filter such as `OrderDate >= '<Friday>'`, so it reads only the outage period.
+   - The snapshot runs in small parts while streaming continues. Watermarks (markers) remove duplicates against live events.
+2. **Handle what a snapshot cannot recover.** A snapshot sends only the *current* state of each row.
+   - Updates that happened in between are lost for ever. So mark the affected SCD Type 2 history as rebuilt.
+   - Rows deleted during the gap never appear. Find them by looking for keys from that period that are in silver but not in the source (anti-join).
+   - Finance approves the checked counts and totals for each day.
+3. **Increase retention** so it covers the longest outage you can expect, plus a margin. For example, 10 days is 14,400 minutes. The maximum is 52,494,800 minutes.
+   - The change applies only after you stop and restart the job.
+   - Change tables grow with the retention time. So give them their own filegroup (set of database files).
+4. **Watch the time left, not just the delay (lag).**
+   - Time left (headroom) = commit time of the connector's LSN minus commit time of `fn_cdc_get_min_lsn`. Alert at 50% of retention.
+   - A stopped connector sends no numbers. So run the check from the SQL side. Also alert on the task state from the Kafka Connect REST status address.
    - While it runs, track `MilliSecondsBehindSource`.
-5. **Write the policy down.**
-   - **Planned stops:** raise retention first, and drain the connector before stopping it.
-   - **Recovery options:** "reset to latest" needs the data owner's sign-off. Choose deliberately between failing loudly (`initial`) and an automatic re-snapshot (`when_needed`). Set `heartbeat.interval.ms` so that quiet tables keep their offsets fresh.
+5. **Write down the rules.**
+   - **Planned stops:** increase retention first, and let the connector finish reading before you stop it.
+   - **Recovery choices:** "reset to latest" needs approval from the data owner. Choose on purpose between failing with a clear error (`initial`) and taking a new snapshot automatically (`when_needed`). Set `heartbeat.interval.ms`, so that tables with few changes keep their saved positions up to date.
 
 ```sql
 DECLARE @ci sysname = N'dbo_Orders';
@@ -2834,59 +2958,59 @@ EXEC sys.sp_cdc_start_job @job_type = N'cleanup';
 
 **3. Key trade-offs**
 
-- **Longer retention** costs disk and cleanup work in the OLTP database, but each extra day buys a day of outage tolerance. It is the cheapest insurance you can buy.
-- **`when_needed`** recovers without anyone acting, but it can re-snapshot a large table at the worst moment, as in [Q291](#sa-m06/h-q291-debezium-re-snapshot-after-uncompacted-connect-topics). Failing loudly with a runbook is safer for financial tables.
-- **Incremental snapshots** need a signalling table in the source database and write access to it.
-- **Choose differently** when the source can't afford longer retention. Then make the connector highly available, so outages stay short.
+- **Longer retention** costs disk and clean-up work in the live (OLTP) database. But each extra day lets you survive one more day of outage. It is the cheapest protection you can buy.
+- **`when_needed`** recovers with nobody doing anything. But it can snapshot a large table again at the worst time, as in [Q291](#sa-m06/h-q291-debezium-re-snapshot-after-uncompacted-connect-topics). For financial tables, it is safer to fail clearly and follow a runbook.
+- **Incremental snapshots** need a signalling table in the source database, and write access to it.
+- **Choose differently** when the source cannot afford longer retention. Then make the connector highly available, so outages stay short.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** The DBA refuses 10 days because change tables already hold 400 GB. Now what?
+> **Follow-up:** The database administrator (DBA) refuses 10 days, because change tables already use 400 GB. Now what?
 >
-> **Quick answer:** Size it: daily change volume times days, on a separate filegroup. Cut the volume with `@captured_column_list` in a new capture instance. If that still isn't enough, keep retention shorter and make the guardrail operational instead: a paging alert at 50% headroom, and a rule that no connector may stay down past it.
+> **Quick answer:** Work out the size: daily change volume × number of days, on a separate filegroup. Reduce the volume with `@captured_column_list` in a new capture instance. If that is still not enough, keep retention shorter and rely on operations instead: an alert that calls someone when 50% of the time is left, and a rule that no connector may stay down longer than that.
 
 > 🔗 **Go deeper:** [SQL Server CDC: reading the transaction log](#de-oltp-ingestion/h-sql-server-cdc-reading-the-transaction-log) · [Retention, log growth and the cost to OLTP](#de-oltp-ingestion/h-retention-log-growth-and-the-cost-to-oltp) · [4. T-SQL: watch CDC and Change Tracking health](#de-oltp-ingestion/h-4-t-sql-watch-cdc-and-change-tracking-health)
 
 ### Q838. New column missing from SQL Server CDC
 
-> **Scenario.** A housing association adds a nullable column to a tenancy table captured by Debezium from SQL Server CDC. The application fills it, but it never appears in change events or the lakehouse, and nothing errors. What does SQL Server CDC need when the schema changes, and how do you roll such changes through the pipeline safely?
+> **Scenario.** A housing association adds a column that allows empty values to a tenancy table, captured by Debezium from SQL Server CDC (change data capture). The app fills it, but it never appears in change events or the lakehouse, with no errors. What does CDC need when a table changes, and how do you roll out changes safely?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-SQL Server CDC fixes a change table's columns when the capture instance is created. Learn says the capture process handles this by "ignoring any new columns not identified for capture when the source table was enabled". Other schema changes behave differently:
+SQL Server CDC fixes the columns of a change table when the capture instance (one table's capture setup) is created. Microsoft Learn says the capture process does this by "ignoring any new columns not identified for capture when the source table was enabled". Other schema changes (table structure changes) behave differently:
 
 - A **dropped** column gets NULLs in later change rows.
-- A **changed data type** is propagated to the change table.
-- An **added** column is silently left out.
+- A **changed data type** is passed on to the change table.
+- An **added** column is left out, with no message.
 
-Debezium reads the change table, so it never sees the column. Its docs add that "you cannot use Debezium to update capture tables": a SQL Server operator with `db_owner` must do it.
+Debezium reads the change table, so it never sees the column. Its documents add that "you cannot use Debezium to update capture tables": a SQL Server operator with `db_owner` rights must do it.
 
-Nothing errors because nothing failed. CDC did log the `ALTER` in `cdc.ddl_history`, but nobody reads it.
+There is no error, because nothing failed. CDC did record the `ALTER` in `cdc.ddl_history`, but nobody reads that table.
 
-There is a second-order effect. Every tenancy row changed since the `ALTER` already holds the new value in the source, while the lakehouse doesn't have it. Fixing capture alone won't backfill those rows.
+There is another effect. Every tenancy row changed since the `ALTER` already has the new value in the source, but the lakehouse does not have it. Fixing capture alone will not fill in those rows.
 
-**How to prove it:** `sys.sp_cdc_get_ddl_history` shows the `ALTER TABLE ... ADD`, `cdc.captured_columns` for `dbo_Tenancy` lacks the column, and the `after` block of recent events has no field for it.
+**How to prove it:** `sys.sp_cdc_get_ddl_history` shows the `ALTER TABLE ... ADD`. `cdc.captured_columns` for `dbo_Tenancy` does not list the column. The `after` part of recent events has no field for it.
 
 **2. Production architectural fix**
 
 1. **Create a second capture instance.**
-   - A table can have at most **two** capture instances, and the name must be unique.
-   - Use Debezium's **online** procedure: with the source already altered, enable `dbo_Tenancy_v2`. Debezium sees both instances and logs that it is migrating to the new change table.
-   - After it emits the notification that it has finished reading the old instance, disable `dbo_Tenancy`.
-   - Events in the gap between the `ALTER` and the new instance still lack the field.
-2. **Backfill the gap.** Send an incremental snapshot signal for `dbo.Tenancy`, filtered on a modified-date column from the `ALTER` time if one exists. It re-emits current rows with the new column.
-3. **Evolve downstream deliberately.**
+   - A table can have at most **two** capture instances, and each name must be unique.
+   - Use Debezium's **online** procedure. The source table is already changed, so enable `dbo_Tenancy_v2`. Debezium sees both instances and logs that it is moving to the new change table.
+   - Wait for its message that it has finished reading the old instance. Then disable `dbo_Tenancy`.
+   - Events between the `ALTER` and the new instance still lack the field.
+2. **Fill the gap (backfill).** Send an incremental snapshot signal for `dbo.Tenancy`. If there is a modified-date column, filter on it from the time of the `ALTER`. The snapshot sends the current rows again, with the new column.
+3. **Change later tables on purpose.**
    - Add the column to silver with `ALTER TABLE ... ADD COLUMNS`, or use `MERGE WITH SCHEMA EVOLUTION` (Databricks Runtime 15.4 LTS and above).
-   - Avoid the session-wide auto-merge setting: Databricks calls it legacy.
-   - A schema update terminates streams that read the table, so restart them on purpose.
-   - If you use a schema registry, add the field as optional with a default, so that compatibility checks pass.
-4. **Make it a release step, not tribal knowledge.**
-   - Any migration that touches a CDC-enabled table triggers a checklist: new capture instance, data contract update, silver DDL, backfill, then verification.
-   - Use the **offline** procedure when consumers can't tolerate the gap: pause writers, let Debezium drain, stop it, alter the table, create the new instance, then restart.
-   - Renames and nullability changes need the same treatment.
-5. **Guardrail.** Run a nightly drift check that compares `sys.columns` with the captured columns of each instance, and page on any difference.
+   - Do not use the session-wide auto-merge setting. Databricks calls it legacy.
+   - A schema change stops streams that read the table. So restart them on purpose.
+   - If you use a schema registry (a store of message formats), add the field as optional with a default value, so that compatibility checks pass.
+4. **Make it a written release step, not something only a few people know.**
+   - Any database change on a CDC table starts a checklist: new capture instance, data contract update, silver table change, backfill, then checks.
+   - Use the **offline** procedure when readers cannot accept a gap: pause writes, let Debezium finish reading, stop it, change the table, create the new instance, then restart.
+   - Renamed columns and changes to whether nulls are allowed need the same steps.
+5. **Guardrail.** Every night, run a check that compares `sys.columns` with the captured columns of each instance. Call the on-call person if they differ.
 
 ```sql
 -- shape only - check the current docs
@@ -2925,64 +3049,64 @@ sequenceDiagram
 
 **3. Key trade-offs**
 
-- **Online versus offline.** Online means no downtime, but a gap of events without the field that you must backfill. Offline means no gap, but writers pause.
-- **Two instances** double change-table writes for that table while both exist. Keep the overlap short.
-- **Schema evolution in MERGE** is convenient, but it lets any upstream column through. For governed silver, prefer explicit DDL.
-- **Choose differently** if schema changes are frequent. Then Fabric mirroring or a managed connector that handles DDL may cost less to run. Check its own schema-change limits first.
+- **Online or offline.** Online means no downtime, but some events lack the field and you must backfill them. Offline means no gap, but writers must pause.
+- **Two instances** write twice as many change rows for that table while both exist. Keep that time short.
+- **Automatic schema change in MERGE** is easy, but it lets any new source column through. For controlled silver tables, change the schema yourself.
+- **Choose differently** if schema changes happen often. Then Fabric mirroring or a managed connector that handles schema changes may cost less to run. Check its limits on schema changes first.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** A second change arrives while two capture instances already exist. What happens?
 >
-> **Quick answer:** `sp_cdc_enable_table` fails, because the limit is two. Finish the first transition and drop the old instance before you start the next one. Batch related DDL into one release so that each table needs one transition.
+> **Quick answer:** `sp_cdc_enable_table` fails, because the limit is two. Finish the first move and remove the old instance before you start the next one. Put related table changes into one release, so each table needs only one move.
 
 > 🔗 **Go deeper:** [SQL Server CDC: reading the transaction log](#de-oltp-ingestion/h-sql-server-cdc-reading-the-transaction-log) · [Debezium into Event Hubs over the Kafka protocol](#de-oltp-ingestion/h-debezium-into-event-hubs-over-the-kafka-protocol) · [Schema enforcement vs schema evolution](#de-delta-streaming/h-schema-enforcement-vs-schema-evolution)
 
 ### Q839. Ordering Debezium changes before MERGE
 
-> **Scenario.** A ticketing marketplace lands Debezium change events as files and MERGEs them into silver every five minutes. A few seat records end up with stale prices, always when several updates to one row arrive close together. Why does the MERGE apply them in the wrong order, and which ordering key and pattern fix it?
+> **Scenario.** A ticket marketplace saves Debezium change events as files and MERGEs them into silver tables every five minutes. A few seat records keep old prices, always when several updates to one row arrive close together. Why does MERGE apply them in the wrong order, and which ordering key and pattern fix it?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-A Delta `MERGE` lets only one source row update a given target row. So the job reduces each batch to one row per seat, and the bug lives in how it picks that row.
+A Delta `MERGE` allows only one source row to update a target row. So the job reduces each batch to one row per seat. The bug is in how it picks that row.
 
-**Time is the wrong ordering key.**
+**Time is the wrong key for ordering.**
 
-- `source.ts_ms` is the commit time. Every change in one transaction shares it, and separate commits in the same millisecond tie.
-- The envelope `ts_ms` is when the connector processed the event.
-- The file name or Event Hubs enqueue time reflects arrival, not commit.
+- `source.ts_ms` is the commit time. Every change in one transaction has the same value, and separate commits in the same millisecond also tie.
+- The message wrapper's `ts_ms` is when the connector processed the event.
+- The file name, or the time Event Hubs received the message, shows arrival order, not commit order.
 
-With ties, `row_number()` or `dropDuplicates` keeps an arbitrary row. That is why only bursts of updates go wrong.
+When two times are equal, `row_number()` or `dropDuplicates` keeps any one of the rows. That is why only fast groups of updates go wrong.
 
-**Arrival order isn't commit order.**
+**Arrival order is not commit order.**
 
-- Retries, rebalances and file listing order can put an older event in a *later* batch.
-- An unconditional `WHEN MATCHED THEN UPDATE` then overwrites the newer price with the older one.
-- A late update after a delete brings the row back to life.
+- Retries, rebalances (partitions moving between readers) and the order files are listed can put an older event in a *later* batch.
+- A `WHEN MATCHED THEN UPDATE` with no condition then replaces the newer price with the older one.
+- A late update after a delete brings the row back.
 
-**The right key comes from the log.** Debezium orders SQL Server changes by `commit_lsn`, then `change_lsn`. `event_serial_no` separates events that share a position, and an update carries 2. So order by (`commit_lsn`, `change_lsn`, `event_serial_no`). This is the same order the database committed in.
+**The right key comes from the database log.** Debezium orders SQL Server changes by `commit_lsn`, then `change_lsn`. `event_serial_no` separates events with the same position, and an update has 2. So order by (`commit_lsn`, `change_lsn`, `event_serial_no`). This is the same order in which the database committed.
 
-**How to prove it:** for the stale seats, list that key's events in bronze, ordered by that key. You'll find either the winning row is not the highest LSN in its batch, or a higher-LSN row arrived one batch earlier.
+**How to prove it:** for the seats with old prices, list that key's events in bronze (raw data), ordered by that key. You will find one of two things. Either the winning row is not the highest LSN in its batch, or a higher LSN row arrived one batch earlier.
 
 **2. Production architectural fix**
 
-1. **Keep the ordering fields in bronze.** Store `commit_lsn`, `change_lsn`, `event_serial_no` and `op` as columns. Never flatten them away.
-   - Debezium renders LSNs as colon-separated hex. Confirm on a sample that they are fixed-width before you compare them as strings; otherwise convert them to binary.
-2. **De-duplicate within the batch** to the highest key per seat.
-3. **Guard the MERGE across batches.**
+1. **Keep the ordering fields in bronze.** Store `commit_lsn`, `change_lsn`, `event_serial_no` and `op` as columns. Never remove them.
+   - Debezium writes LSNs as hexadecimal parts separated by colons. Check on a sample that they have a fixed width before you compare them as strings. If not, convert them to binary.
+2. **Remove duplicates inside the batch**, keeping the highest key for each seat.
+3. **Protect the MERGE across batches.**
    - Store the key as `seq` in silver.
-   - Update or delete only `WHEN MATCHED AND s.seq > t.seq`. Databricks Runtime 16.0 and above also evaluates `WHEN MATCHED` conditions when it detects duplicate matches.
-   - Write deletes as soft tombstones (`is_deleted`, `seq`), so that a late, older event can't resurrect the seat. Purge tombstones after a horizon longer than any plausible delay.
+   - Update or delete only `WHEN MATCHED AND s.seq > t.seq`. Databricks Runtime 16.0 and above also uses `WHEN MATCHED` conditions when it looks for duplicate matches.
+   - Write deletes as markers (soft tombstones: `is_deleted`, `seq`), so that a late, older event cannot bring the seat back. Remove the markers only after a time longer than any likely delay.
 4. **Or let the engine do it.** Lakeflow `AUTO CDC ... SEQUENCE BY STRUCT(commit_lsn, change_lsn, event_serial_no)` orders by the first field, then the next, and drops late, older updates. Note that `AUTO CDC` is a Databricks API, not part of Apache Spark Declarative Pipelines.
-5. **Protect order upstream.**
+5. **Keep the order earlier in the flow.**
    - Keep the Debezium message key as the primary key, so each seat stays in one partition.
-   - On Debezium Server's Event Hubs sink, prove that routing is by key. Its docs say it sends events round-robin when no partition ID or key is set, and that dynamic routing uses the record key, so test which one you get.
-   - Use idempotent producers, as in [Q295](#sa-m06/h-q295-retries-and-in-flight-requests-reorder-price-updates).
+   - For Debezium Server's Event Hubs output (sink), prove that messages are routed by key. Its documents say it sends events in turn (round-robin) when no partition ID or key is set, and that dynamic routing uses the record key. So test which one you get.
+   - Use idempotent producers (retries do not create duplicates or change order), as in [Q295](#sa-m06/h-q295-retries-and-in-flight-requests-reorder-price-updates).
 6. **Guardrail.**
-   - Count "stale rejects" (rows where `s.seq <= t.seq`) in every batch.
-   - Each night, compare a sample of seats with the source.
+   - In every batch, count "stale rejects" (rows where `s.seq <= t.seq`).
+   - Every night, compare a sample of seats with the source.
 
 ```sql
 -- shape only - check LSN format on your Debezium version
@@ -3007,61 +3131,68 @@ WHEN NOT MATCHED
 
 **3. Key trade-offs**
 
-- **The guard column** adds a little storage per row and a comparison per match. That is negligible next to wrong prices.
-- **Tombstones** keep deleted keys in silver. Gold views must filter `is_deleted`, and a purge job must run.
-- **`AUTO CDC`** removes hand-written ordering logic, but ties you to Lakeflow on Databricks.
-- **Choose differently** if the source can't supply LSNs, for example a polling extract. Then use a monotonic row version such as `rowversion`, never wall-clock time.
+- **The guard column** adds a little storage per row and one comparison per match. That is very small compared with wrong prices.
+- **Tombstones** keep deleted keys in silver. Gold views must filter on `is_deleted`, and a clean-up job must run.
+- **`AUTO CDC`** removes the ordering code you write yourself, but ties you to Lakeflow on Databricks.
+- **Choose differently** if the source cannot give LSNs, for example when you poll (query again and again). Then use a row version that only goes up, such as `rowversion`, never clock time.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Can you just order by `ts_ms` and break ties with the Kafka offset?
+> **Follow-up:** Can you just order by `ts_ms` and use the Kafka offset (message position) when times are equal?
 >
-> **Quick answer:** The offset orders events only within one partition and one topic lifetime. Recreating a topic, re-partitioning or a re-snapshot breaks it. The LSN is the database's own commit order and survives all of those, so use it.
+> **Quick answer:** The offset orders events only inside one partition, and only while that topic exists. Creating the topic again, changing the partitions or taking a new snapshot breaks it. The LSN is the database's own commit order and is still correct after all of these, so use it.
 
 > 🔗 **Go deeper:** [9. PySpark: apply the changes to silver, ordered by LSN, deletes included](#de-oltp-ingestion/h-9-pyspark-apply-the-changes-to-silver-ordered-by-lsn-deletes-included) · [3. The returns job as a safe, idempotent MERGE](#de-delta-streaming/h-3-the-returns-job-as-a-safe-idempotent-merge) · [Q285. Capture hour folders mistaken for de-duplicated truth](#sa-m06/h-q285-capture-hour-folders-mistaken-for-de-duplicated-truth)
 
 ### Q840. Purging national insurance numbers from CDC
 
-> **Scenario.** A consumer lender streams its customer table through Debezium into Event Hubs and a bronze lakehouse. A privacy review finds national insurance numbers and full addresses in every change event, retained in topics, bronze files and stream checkpoints. Where do you mask or drop sensitive columns, and how do you purge what has already landed?
+> **Scenario.** A lender streams its customer table through Debezium into Event Hubs and a bronze (raw) lakehouse. A privacy review finds national insurance numbers and full addresses in every change event, kept in topics, files and stream checkpoints. Where do you hide or drop sensitive columns, and how do you delete what is already there?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Nothing was misconfigured in the narrow sense. Defaults capture everything:
+Strictly, nothing was set up wrongly. The defaults capture everything:
 
 - `sp_cdc_enable_table` with a NULL `@captured_column_list` puts every column in the change table.
-- Debezium emits every captured column, in both the `before` and `after` images.
+- Debezium sends every captured column, in both the `before` and `after` copies of the row.
 
-So the data now sits at every hop, each with its own retention clock:
+So the data is now stored at every step, and each place has its own retention time:
 
 - **SQL Server change tables**, for 3 days by default.
 - **Event Hubs**, for up to 7 days on Standard or 90 days on Premium. Events "can't be explicitly deleted".
 - **Capture Avro files and the bronze Delta files**, plus every older version kept for time travel.
-- **The Delta transaction log.** Its per-file statistics hold the minimum and maximum values of the first 32 columns, and log files live 30 days by default whatever `VACUUM` does.
-- **Checkpoints.** Kafka source offsets hold no payload, but **state stores** do if a stateful operator (de-duplication, aggregation) carries these columns.
+- **The Delta transaction log.** Its statistics for each file store the smallest and largest values of the first 32 columns. Log files stay 30 days by default, whatever `VACUUM` does.
+- **Checkpoints.** Kafka source offsets contain no message data. But **state stores** (the stream's memory) do, if a step such as de-duplication or a running total keeps these columns.
 
-Kafka Connect's offsets topic and SQL Server schema history hold positions and DDL, not rows.
+Kafka Connect's offsets topic and the SQL Server schema history hold positions and table changes, not rows.
 
-**How to prove it:** sample events from each hub, check bronze's stats settings with `DESCRIBE DETAIL`, list the `state/` folders under each checkpoint, and grep error logs and dead-letter topics.
+**How to prove it:** read sample events from each hub. Check bronze's statistics settings with `DESCRIBE DETAIL`. List the `state/` folders under each checkpoint. Search error logs and dead-letter topics (failed messages).
 
 **2. Production architectural fix**
 
-1. **Agree the target with the data protection officer first.** For each column, decide whether it is dropped, pseudonymised or kept on a restricted path. Agree the evidence you will produce.
-   - A salted hash of a national insurance number is still personal data: it is pseudonymised, not anonymised.
-2. **Cut it at the source.**
-   - Create a new capture instance whose `@captured_column_list` excludes the address lines and the raw number, following the Q838 procedure.
-   - In Debezium, set `column.exclude.list` for columns nobody needs. Set `column.mask.hash.<algorithm>.with.salt.<salt>` where analysts need a join key, and `column.mask.with.<n>.chars` where a field must exist but stay blank.
-   - The salt sits in the property name, so keep the connector config in Key Vault.
-   - Primary-key columns always stay in the message key even when excluded from the value, so never key on the number.
-   - If fraud checks need the raw value, send it on a separate hub with tight RBAC and short retention.
-3. **Purge downstream, in order: source, then Event Hubs, then lake, then checkpoints.**
-   - **Event Hubs:** once consumers are past the last dirty event, lower retention. The change applies to existing events. Or delete and recreate the hub. Delete the Capture blobs, including any soft-deleted copies and versions.
-   - **Bronze:** rebuild it rather than patch it. Run a CTAS from the old table without the columns, swap names, then drop the old table. That removes the old files *and* the old log. Set the schema's dropped-table recovery period (`RETAIN DROPPED`), which is in Public Preview, so that the files are purged promptly.
-   - **Patching instead:** null the columns, run `REORG TABLE ... APPLY (PURGE)`, then `VACUUM` after retention. Log statistics persist until log cleanup.
-   - **Clones:** drop shallow clones of bronze first. In Unity Catalog, `VACUUM` keeps source files that any shallow clone still references.
-   - **Checkpoints:** start new checkpoints from an explicit offset after the last dirty event, then delete the old folders. Restarting from the earliest offset would re-ingest dirty events still held in the hub.
-4. **Guardrails.** Tag sensitive columns in the data contract, and have CI reject connector configs that don't mask them. Exclude them from `delta.dataSkippingStatsColumns`. Scan bronze on a schedule for values shaped like national insurance numbers, and record every purge step with timestamps for the DPO.
+1. **Agree the goal with the data protection officer (DPO) first.** For each column, decide: remove it, replace it with a code (pseudonymise), or keep it on a restricted path. Agree what proof you will give.
+   - A salted hash (scrambled code) of a national insurance number is still personal data. It is pseudonymised, not anonymous.
+2. **Stop it at the source.**
+   - Create a new capture instance with a `@captured_column_list` that leaves out the address lines and the raw number. Follow the Q838 procedure.
+   - In Debezium, set `column.exclude.list` for columns that nobody needs.
+   - Set `column.mask.hash.<algorithm>.with.salt.<salt>` where analysts need a key to join on.
+   - Set `column.mask.with.<n>.chars` where a field must exist but stay blank.
+   - The salt is part of the setting name, so keep the connector settings in Key Vault.
+   - Primary key columns always stay in the message key, even if you remove them from the value. So never use the number as a key.
+   - If fraud checks need the real value, send it on a separate hub with strict access rules (RBAC) and short retention.
+3. **Delete it from later steps, in order: source, then Event Hubs, then lake, then checkpoints.**
+   - **Event Hubs:** once all readers have passed the last event with personal data, lower the retention. The change applies to existing events. Or delete the hub and create it again. Delete the Capture blobs, including soft-deleted copies and old versions.
+   - **Bronze:** rebuild it instead of patching it. Create a new table from the old one without the columns (CTAS), swap names, then drop the old table. That removes the old files *and* the old log. Set the schema's recovery time for dropped tables (`RETAIN DROPPED`), which is in Public Preview, so the files are deleted quickly.
+   - **If you patch instead:** set the columns to null, run `REORG TABLE ... APPLY (PURGE)`, then run `VACUUM` after the retention time. Statistics in the log stay until the log is cleaned up.
+   - **Clones:** drop shallow clones of bronze first. In Unity Catalog, `VACUUM` keeps source files that any shallow clone still uses.
+   - **Checkpoints:** start new checkpoints from a chosen offset after the last event with personal data, then delete the old folders. If you restart from the earliest offset, you would load the old events from the hub again.
+4. **Guardrails.**
+   - Label sensitive columns in the data contract.
+   - Make the build (CI) reject connector settings that do not mask them.
+   - Leave them out of `delta.dataSkippingStatsColumns`.
+   - On a schedule, search bronze for values that look like national insurance numbers.
+   - Record every deletion step with its time, for the DPO.
 
 ```json
 {
@@ -3073,67 +3204,67 @@ Kafka Connect's offsets topic and SQL Server schema history hold positions and D
 }
 ```
 
-*Shape only: check the column-name format for your connector version.*
+*Shape only: check the column name format for your connector version.*
 
 **3. Key trade-offs**
 
 | Choice | Gain | Cost |
 |---|---|---|
-| Exclude at the capture instance | Never leaves SQL Server | Needs a capture-instance switch |
-| Debezium masking | One config change | Values still sit in change tables for the retention period |
-| Rebuild bronze | Removes files and log together | Downtime for readers; streams restart |
-| REORG plus VACUUM | In place | Log stats linger, and there is a retention wait |
-| Recreate the hub | Immediate purge | Consumers must reset offsets |
+| Leave out at the capture instance | The data never leaves SQL Server | Needs a switch to a new capture instance |
+| Debezium masking | One setting change | Values still stay in change tables for the retention time |
+| Rebuild bronze | Removes files and log together | Readers have downtime. Streams restart |
+| REORG plus VACUUM | Table stays in place | Log statistics stay, and you must wait for retention |
+| Create the hub again | Deletes immediately | Readers must reset their offsets |
 
-Choose differently if analysts truly need raw values. Then use a restricted silver table with Unity Catalog column masks, and keep everything upstream free of raw values.
+Choose differently if analysts really need the real values. Then use a restricted silver table with Unity Catalog column masks, and keep all earlier steps free of real values.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** An erasure request arrives for one customer next month. Does this design cope?
+> **Follow-up:** Next month one customer asks for their data to be erased. Can this design handle it?
 >
-> **Quick answer:** Upstream now holds no raw identifiers. Hub retention expires the events, and the restricted table needs a `DELETE` plus `REORG` and `VACUUM` within the agreed window. If the hashed key must also go, rotate the salt or use per-person keys, and log each step as evidence.
+> **Quick answer:** Earlier steps now hold no real identity numbers. Events expire with hub retention, and the restricted table needs a `DELETE` plus `REORG` and `VACUUM` within the agreed time. If the hashed key must also go, change the salt or use a key for each person, and record each step as proof.
 
 > 🔗 **Go deeper:** [Q647. National insurance numbers in a 30-day CDC stream](#sa-m13/h-q647-national-insurance-numbers-in-a-30-day-cdc-stream) · [GDPR in an append-only world](#messaging-kafka/h-gdpr-in-an-append-only-world) · [7. Audit snapshots, history and erasure](#de-delta-streaming/h-7-audit-snapshots-history-and-erasure)
 
 ### Q841. Choosing a SQL Server CDC path into Fabric
 
-> **Scenario.** A distributor needs 70 on-premises SQL Server tables in a Fabric lakehouse within 15 minutes, with SCD Type 2 history on 12 of them. Options: Fabric mirroring, a Copy job in CDC mode, Debezium Server writing to Event Hubs, or Eventstream with DeltaFlow, still in preview. Which do you choose, weighing operations, history, ordering and gateway needs?
+> **Scenario.** A distributor needs 70 on-premises SQL Server tables in a Fabric lakehouse within 15 minutes, 12 with SCD Type 2 history (keep old versions). Options are Fabric mirroring, a Copy job in CDC mode, Debezium Server to Event Hubs, or Eventstream with DeltaFlow, still in preview. Which do you choose on running, history, order and gateway needs?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Freshness for 70 tables is a replication problem; history for 12 is a modelling problem. No single tool is strongest at both.
+Keeping 70 tables fresh is a copying (replication) problem. Keeping history for 12 tables is a data design (modelling) problem. No single tool is the best at both.
 
-- **Mirroring** is GA for SQL Server. It uses CDC on 2016–2022 and the Fabric change feed (with Azure Arc) on 2025, through an on-premises or virtual network data gateway. Changes can be published as often as every 15 seconds. The result is a **current-state copy only**: updates overwrite and deletes remove. Delta change data feed on mirrored tables is a paid "extended capability" that is still in preview.
-- **Copy job CDC** lists on-premises SQL Server as a CDC source and supports SCD Type 2 as a write method. Learn marks that write method **preview**. It captures **net changes only**, so history is per run, not per change. It supports the default capture instance only, and SCD2 doesn't work if you pre-create the destination schema.
-- **Eventstream with DeltaFlow** is preview. Its SQL Server CDC source lists SQL Server on Azure VMs, Amazon RDS and Cloud SQL, reached publicly or through connector virtual network injection. On-premises SQL Server isn't listed, the connector supports only Basic authentication, and DeltaFlow's metadata carries a timestamp, not an LSN.
-- **Debezium Server** gives one event per change, ordered by commit LSN then change LSN, but you run it all.
+- **Mirroring** is generally available (GA) for SQL Server. It uses CDC on 2016–2022, and the Fabric change feed (with Azure Arc) on 2025. It goes through an on-premises or virtual network data gateway. Changes can be published as often as every 15 seconds. The result is **only a copy of the current state**: updates replace data and deletes remove it. Delta change data feed on mirrored tables is a paid "extended capability" that is still in preview.
+- **Copy job CDC** lists on-premises SQL Server as a CDC source and supports SCD Type 2 as a way to write. Microsoft Learn marks that write method as **preview**. It captures **net changes only** (the final result since the last run), so history is per run, not per change. It supports only the default capture instance, and SCD2 does not work if you create the destination schema yourself first.
+- **Eventstream with DeltaFlow** is in preview. Its SQL Server CDC source lists SQL Server on Azure VMs, Amazon RDS and Cloud SQL, reached over a public address or through connector VNet injection. On-premises SQL Server is not listed. The connector supports only Basic authentication (user name and password). DeltaFlow's metadata has a timestamp, not an LSN.
+- **Debezium Server** gives one event for each change, ordered by commit LSN and then change LSN, but you run all of it yourself.
 
-**How to prove it.** Count updates per key per run interval on the 12 tables. If auditors need every intermediate version, per-run grain fails.
+**How to prove it.** On the 12 tables, count the updates per key in each run interval. If auditors need every version in between, keeping one version per run is not enough.
 
 **2. Production architectural fix**
 
 | | Mirroring | Copy job CDC | Debezium Server | Eventstream DeltaFlow |
 |---|---|---|---|---|
-| Status | GA | CDC listed; SCD2 preview | Open source, you run it | Preview |
-| Gateway | Yes | Yes | No; outbound to Event Hubs | On-premises source not listed |
+| Status | GA | CDC listed. SCD2 preview | Open source, you run it | Preview |
+| Gateway | Yes | Yes | No. Sends out to Event Hubs | On-premises source not listed |
 | History | Current state | SCD2 per run | Every change | Every change, in an Eventhouse |
-| Ordering | Managed | Managed | Yours: key routing and LSN | Timestamp only |
-| Operations | Lowest | Low | Highest | Low, but preview |
+| Ordering | Managed | Managed | Your job: key routing and LSN | Timestamp only |
+| Work to operate | Lowest | Low | Highest | Low, but preview |
 
-1. **Build a gateway cluster** of at least two hosts near the source. Watch the source's log: open transactions hold truncation.
-2. **Mirror the 58 current-state tables.** No schedule, and replication compute doesn't consume capacity units. A paused capacity stops replication.
-3. **Copy job CDC for the 12 SCD2 tables**, in its own job, because SCD2 applies to every table in a job. Schedule it every 5 minutes (illustrative) and let it create the destination tables. Keep the two table sets disjoint, so each table has exactly one capture owner.
-4. **Escape hatch.** If audit needs every version, or the preview status is unacceptable, move only those 12 tables to Debezium:
-   - Use the `eventhubs` sink with key-based partition routing. Debezium Server's docs describe both round-robin sends and key-based dynamic routing as the default, so test which you get: round-robin breaks per-key order.
-   - Put offsets in a durable store; the default is a local file.
-   - Move schema history off Kafka, which is its default.
-   - Append to bronze, then MERGE into SCD2 ordered by `commit_lsn, change_lsn`.
+1. **Build a gateway cluster** of at least two machines near the source. Watch the source's transaction log: open transactions stop the log from being cleared.
+2. **Mirror the 58 current-state tables.** There is no schedule, and the copy compute does not use capacity units. A paused capacity stops replication.
+3. **Use Copy job CDC for the 12 SCD2 tables**, in their own job, because SCD2 applies to every table in a job. Run it every 5 minutes (illustrative) and let it create the destination tables. Keep the two sets of tables separate, so each table has exactly one capture owner.
+4. **A way out if needed.** If audit needs every version, or preview status is not acceptable, move only those 12 tables to Debezium:
+   - Use the `eventhubs` output (sink) with routing by key. The Debezium Server documents describe both round-robin (in turn) sending and key-based dynamic routing as the default. So test which one you get: round-robin breaks the order for each key.
+   - Store offsets (read positions) in lasting storage. The default is a local file.
+   - Move schema history away from Kafka, which is its default.
+   - Add rows to bronze, then MERGE into SCD2 ordered by `commit_lsn, change_lsn`.
 5. **Guardrails:**
-   - A freshness SLI per table (now minus the last commit time), alerting at 10 minutes.
+   - A freshness measure (SLI) per table (now minus the last commit time), with an alert at 10 minutes.
    - An alert on the CDC cleanup job and on gateway health.
-   - A daily row-count reconciliation against the source.
+   - A daily comparison of row counts with the source.
 
 ```mermaid
 flowchart LR
@@ -3148,47 +3279,47 @@ flowchart LR
 
 **3. Key trade-offs**
 
-- **Two tools** means two monitoring surfaces, but each table has one owner and the bulk sits on the GA path.
-- **Copy job SCD2 is preview and per-run.** If you shorten the interval for finer history, you pay more runs and more gateway load.
-- **Debezium** gives the truest history and no gateway, at the price of a JVM service, offset stores, key routing and MERGE code that you own.
-- **DeltaFlow** fails today on network reach, authentication and ordering; revisit at GA.
+- **Two tools** means two places to monitor. But each table has one owner, and most tables use the generally available path.
+- **Copy job SCD2 is in preview and records one version per run.** If you run more often for finer history, you pay for more runs and put more load on the gateway.
+- **Debezium** gives the most accurate history and needs no gateway. The price is a Java service, offset storage, key routing and MERGE code that you own.
+- **DeltaFlow** fails today on network access, login method and ordering. Look again when it is generally available.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not mirror all 70 tables, turn on change data feed and build SCD2 in Spark?
 >
-> **Quick answer:** It works, but the CDF capability is preview and paid, and it records mirror commits, which may already merge several source changes. It is a reasonable second choice if the business accepts history at the grain of a mirror batch.
+> **Quick answer:** It works, but the change data feed feature is in preview and paid, and it records mirror commits, which may already combine several source changes. It is a fair second choice if the business accepts one history version per mirror batch.
 
 > 🔗 **Go deeper:** [Fabric mirroring: zero-ETL replication](#de-oltp-ingestion/h-fabric-mirroring-zero-etl-replication) · [Debezium into Event Hubs over the Kafka protocol](#de-oltp-ingestion/h-debezium-into-event-hubs-over-the-kafka-protocol) · [Q742. Paused capacity leaves Monday mirror stale](#sa-m15/h-q742-paused-capacity-leaves-monday-mirror-stale)
 
 ### Q842. New checkpoint silently skips idempotent Delta writes
 
-> **Scenario.** A fraud team redeploys a Structured Streaming job with a new checkpoint location to fix a bug, keeping its idempotent foreachBatch Delta writes unchanged. The job runs green, but no new rows reach the Delta table for six hours. Why did Delta silently skip the writes, and what is the safe procedure when a checkpoint must change?
+> **Scenario.** A fraud team redeploys a Structured Streaming job with a new checkpoint location to fix a bug, keeping its repeat-safe foreachBatch Delta writes. The job runs green, but no new rows reach the table for six hours. Why did Delta silently skip the writes, and what is the safe way when a checkpoint must change?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Idempotent writes in `foreachBatch` pass two options:
+Idempotent writes (safe to repeat) in `foreachBatch` pass two options:
 
-- `txnAppId`, a fixed string;
+- `txnAppId`, a fixed string.
 - `txnVersion`, usually the `batch_id`.
 
-Delta records the pair in the transaction log as a transaction identifier, and it ignores any write whose pair it has already seen. That is what makes a retried batch harmless.
+Delta records this pair in the transaction log as a transaction ID. It ignores any write with a pair that it has seen before. That is what makes a repeated batch harmless.
 
-A new checkpoint **restarts batch IDs at 0**. The code kept the same `txnAppId`, and the log remembers that app ID at, say, version 2,160. So every batch from 0 to 2,160 looks like a duplicate and is dropped without error. Databricks warns about exactly this: with a new checkpoint you must supply a different `txnAppId`.
+A new checkpoint (saved stream position) **starts batch IDs again at 0**. The code kept the same `txnAppId`, and the log remembers that app ID at, say, version 2,160. So every batch from 0 to 2,160 looks like a duplicate, and is thrown away with no error. Databricks warns about exactly this: with a new checkpoint you must give a different `txnAppId`.
 
-With a 10-second trigger, 2,160 batches take about 6 hours (illustrative), and then writes "start working" again. That timing explains the six-hour gap.
+With a 10-second trigger, 2,160 batches take about 6 hours (illustrative). After that, writes "start working" again. That explains the six-hour gap.
 
-The rows are not delayed; they are **lost from the stream's point of view**. The new checkpoint committed those source offsets as processed.
+The rows are not late. For the stream, they are **lost**. The new checkpoint recorded those source positions as processed.
 
-There is a second gap. A fresh Kafka-protocol query (Event Hubs included) starts at `startingOffsets`, whose default for streaming is `latest`. Events that arrived between the old job stopping and the new one starting were never read.
+There is a second gap. A new query over the Kafka protocol (also Event Hubs) starts at `startingOffsets`, and the default for streaming is `latest`. Events that arrived between the old job stopping and the new one starting were never read.
 
 **How to prove it:**
 
-- Query progress shows `numInputRows > 0` and a climbing `batchId`.
+- Query progress shows `numInputRows > 0` and a growing `batchId`.
 - `DESCRIBE HISTORY` shows no new versions.
-- The last `txn` entry for the app ID in `_delta_log` has a version above the current `batchId`.
+- The last `txn` entry for the app ID in `_delta_log` has a version higher than the current `batchId`.
 
 ```mermaid
 sequenceDiagram
@@ -3202,12 +3333,12 @@ sequenceDiagram
 
 **2. Production architectural fix**
 
-1. **Stop and size the loss.**
+1. **Stop, and measure the loss.**
    - From the old checkpoint's last `offsets` and `commits` files, read the last committed offset of each partition.
    - From the new checkpoint, find the offsets of the first batch that committed.
-   - Confirm that both ends are still inside the source's retention.
-2. **Backfill the gap** with a bounded batch read between those offsets, using `startingOffsets` and `endingOffsets` as JSON per partition. Write it with a new, one-off `txnAppId`, or with an insert-only MERGE on `transaction_id` so any overlap is harmless.
-3. **Tie the app ID to the checkpoint**, so a new checkpoint can never reuse an old ID:
+   - Confirm that the source still keeps the data at both ends (retention).
+2. **Fill the gap (backfill)** with a batch read between those offsets, using `startingOffsets` and `endingOffsets` as JSON for each partition. Write it with a new, one-time `txnAppId`, or with a MERGE that only inserts, on `transaction_id`. Then any overlap does no harm.
+3. **Link the app ID to the checkpoint**, so a new checkpoint can never reuse an old ID:
 
 ```python
 # shape only - check the current docs
@@ -3222,57 +3353,63 @@ def write_batch(df, batch_id):
        .mode("append").saveAsTable("fraud.silver.scores"))
 ```
 
-   The alternative is to keep the app ID and add an offset to `txnVersion` (last recorded version + 1 + `batch_id`). That works, but it is easier to get wrong.
-4. **Write a checkpoint-change runbook:**
-   - First check whether the change really needs a new checkpoint. Filters, rate limits and trigger changes usually don't. Changes to sources, stateful operators and sink types do.
-   - If it does: stop the old query and record its offsets. Start the new query with explicit `startingOffsets` and a new app ID. Verify the first Delta commit before you walk away. Keep the old checkpoint read-only for a week.
+   Another way is to keep the app ID and add a fixed number to `txnVersion` (last recorded version + 1 + `batch_id`). That works, but it is easier to get wrong.
+4. **Write a runbook (written steps) for changing a checkpoint:**
+   - First check if the change really needs a new checkpoint. Changes to filters, rate limits and triggers usually do not. Changes to sources, stateful steps and sink (output) types do.
+   - If it does: stop the old query and record its offsets. Start the new query with clear `startingOffsets` and a new app ID. Check the first Delta commit before you leave. Keep the old checkpoint, read-only, for a week.
 5. **Guardrails:**
-   - **Freshness alert:** rows read but no table commit for 15 minutes.
-   - **Start-up assertion:** on batch 0, read the latest `txn` version for `APP_ID` and fail loudly if it already exists.
+   - **Freshness alert:** rows are read, but no table commit for 15 minutes.
+   - **Check at start:** on batch 0, read the latest `txn` version for `APP_ID`. Fail with a clear error if it already exists.
 
 **3. Key trade-offs**
 
-- **An app ID derived from the checkpoint** is automatic, but renaming the checkpoint path now changes the identity on purpose. Document that.
-- **A version offset** keeps one app ID for lineage, but a wrong offset reproduces the bug in reverse.
-- **MERGE-based idempotency** survives any checkpoint mistake, but costs a join per batch. Use it for money-moving tables.
-- **Backfill** depends on source retention. Event Hubs or Kafka retention shorter than your detection time turns this incident into permanent loss.
+- **An app ID built from the checkpoint** is automatic. But renaming the checkpoint path now changes the identity, on purpose. Write that down.
+- **A version offset** keeps one app ID for tracking history. But a wrong number causes the same bug in the other direction.
+- **Safety through MERGE** survives any checkpoint mistake, but costs a join per batch. Use it for tables that move money.
+- **Backfill** depends on source retention. If Event Hubs or Kafka retention is shorter than the time you take to notice, the data is lost for ever.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Could you just expire old transaction identifiers with `delta.setTransactionRetentionDuration`?
+> **Follow-up:** Could you just make old transaction IDs expire with `delta.setTransactionRetentionDuration`?
 >
-> **Quick answer:** It bounds how long Delta remembers app IDs. Databricks lists no default, so they are kept indefinitely. But a short expiry weakens the duplicate protection that retries rely on, and it wouldn't have fired within six hours anyway. Fix the identity, not the memory.
+> **Quick answer:** It limits how long Delta remembers app IDs; Databricks lists no default, so they are kept with no time limit. But a short limit weakens the duplicate protection that retries need, and it would not have acted within six hours anyway. Fix the ID, not the memory.
 
 > 🔗 **Go deeper:** [Structured Streaming: a table that never stops growing](#de-delta-streaming/h-structured-streaming-a-table-that-never-stops-growing) · [Idempotency patterns](#de-cheatsheet/h-idempotency-patterns) · [Q282. Recreated checkpoint container silently skips six hours](#sa-m06/h-q282-recreated-checkpoint-container-silently-skips-six-hours)
 
 ### Q843. Dedup state versus hours-late meter readings
 
-> **Scenario.** A smart-meter platform deduplicates readings in Structured Streaming without a watermark; after six weeks, state grows to hundreds of gigabytes and micro-batches slow to minutes. Adding a ten-minute watermark fixes that but drops rural readings that arrive hours late. How do you balance state size against late data?
+> **Scenario.** A smart meter platform removes duplicate readings in Structured Streaming with no watermark (late-data limit). After six weeks, saved state is hundreds of gigabytes and micro-batches take minutes. A ten-minute watermark fixes that but drops rural readings arriving hours late. How do you balance state size against late data?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-`dropDuplicates(["meter_id", "reading_ts"])` without a watermark never evicts state. Every reading is a new key, so state grows for the life of the query.
+`dropDuplicates(["meter_id", "reading_ts"])` without a watermark (a limit on how late data may be) never removes anything from state (the stream's memory). Every reading is a new key. So state grows for as long as the query runs.
 
-Illustratively, 2 million meters × 96 readings a day is 192 million keys a day. Six weeks is about 8 billion keys. Every micro-batch then has to commit and upload state of that size, so batches slow to minutes.
+As an illustration:
 
-The ten-minute watermark fixes size by **dropping data**. The stream has one watermark: the largest event time seen, minus 10 minutes. Urban meters keep that near "now". A rural reading that arrives three hours late is at or before the late-record watermark, so the operator drops it **before the duplicate check**, even if it is the first and only copy. There is no dead-letter queue. The loss shows only in `stateOperators.numRowsDroppedByWatermark`.
+- 2 million meters × 96 readings a day is 192 million keys a day.
+- Six weeks is about 8 billion keys.
+- Every micro-batch must then save and upload state of that size, so batches slow down to minutes.
 
-So the real choice is where dedupe memory lives: in the streaming state, which must be bounded by time, or in the table, which need not be.
+The ten-minute watermark limits the size by **throwing data away**. The stream has one watermark: the newest event time seen, minus 10 minutes. City meters keep that close to "now". A countryside reading that arrives three hours late is older than the watermark. So it is thrown away **before the duplicate check**, even if it is the first and only copy.
+
+There is no queue for failed messages. The only sign of the loss is in `stateOperators.numRowsDroppedByWatermark`.
+
+So the real choice is where to keep the memory for duplicates. It can be in stream state, which must be limited by time. Or it can be in the table, which needs no limit.
 
 **How to prove it:**
 
-- Chart `numRowsDroppedByWatermark` per batch.
-- Plot the distribution of `ingest_ts - reading_ts` by region. Its p99.9 is the lateness you must tolerate, say 26 hours (illustrative).
+- Draw a chart of `numRowsDroppedByWatermark` for each batch.
+- Draw how `ingest_ts - reading_ts` is spread, by region. Its p99.9 is the lateness you must accept, say 26 hours (illustrative).
 
 **2. Production architectural fix**
 
-1. **Stop losing data now.** Land everything in an append-only bronze table, with no dedupe and no watermark. That holds every reading, late or not.
-2. **Move the authoritative dedupe into the table.** Run an insert-only MERGE in `foreachBatch`:
-   - Dedupe within the micro-batch first, because MERGE doesn't.
-   - Bound the target scan with a date window wider than the maximum lateness, and cluster the table on `reading_date, meter_id`.
-   - State is zero, so lateness is unlimited within the window. Readings older than the window go to a daily batch reconciliation, or they would insert as duplicates.
+1. **Stop losing data now.** Save everything in a bronze (raw) table that only adds rows, with no duplicate removal and no watermark. It holds every reading, late or not.
+2. **Move the main duplicate removal into the table.** Run an insert-only MERGE in `foreachBatch`:
+   - Remove duplicates inside the micro-batch first, because MERGE does not.
+   - Limit the search of the target table to a date range wider than the longest lateness. Cluster the table on `reading_date, meter_id`.
+   - No state is needed, so any lateness inside the date range is fine. Send readings older than that to a daily batch check, or they would be inserted as duplicates.
 
 ```python
 # shape only - check the current docs
@@ -3287,59 +3424,59 @@ def upsert(df, batch_id):
       WHEN NOT MATCHED THEN INSERT *""")
 ```
 
-3. **Keep a fast path if dashboards need seconds.** Use `dropDuplicatesWithinWatermark(["meter_id", "reading_ts"])` with a short watermark on RocksDB, and label its output provisional. Silver remains the truth, and late readings restate it there.
-4. **Alternatively, size the watermark to the lateness.** A 26-hour watermark holds about 1.1 days of keys, roughly 210 million (illustrative). RocksDB keeps that on local disk rather than in the JVM heap. It is the default provider from DBR 17.3 LTS. Readings later than 26 hours still go to a reconciliation job.
-5. **Consider processing-time TTL.** `transformWithState` (DBR 16.2 and above) can keep each key with a TTL in `ProcessingTime` mode. Lateness in event time then never drops a reading; a duplicate is caught if it arrives within, say, 48 hours of wall-clock time of the original. TTL isn't supported in `EventTime` mode.
+3. **Keep a fast path if dashboards need data in seconds.** Use `dropDuplicatesWithinWatermark(["meter_id", "reading_ts"])` with a short watermark on RocksDB (a state store on disk). Label its output as provisional. Silver (the cleaned table) stays the official truth, and late readings correct it there.
+4. **Another choice: make the watermark as long as the lateness.** A 26-hour watermark holds about 1.1 days of keys, about 210 million (illustrative). RocksDB keeps them on local disk, not in Java memory. It is the default from DBR 17.3 LTS. Readings more than 26 hours late still go to a matching job.
+5. **Think about a time limit based on clock time (processing-time TTL).** `transformWithState` (DBR 16.2 and above) can keep each key with a TTL in `ProcessingTime` mode. Then late event times never cause a reading to be thrown away. A duplicate is caught if it arrives within, say, 48 real hours of the first one. TTL is not supported in `EventTime` mode.
 6. **Guardrails:**
-   - Alert on any non-zero `numRowsDroppedByWatermark` on the authoritative path.
-   - Alert on state memory or disk growth per operator.
-   - Plan the new checkpoint. Changing a dedupe operator requires one, which brings back the `txnAppId` trap if you use idempotent writes.
+   - Alert if `numRowsDroppedByWatermark` is ever above zero on the main path.
+   - Alert when state memory or disk grows for any step.
+   - Plan for a new checkpoint. Changing a duplicate removal step needs one, and that brings back the `txnAppId` trap if you use idempotent writes.
 
 **3. Key trade-offs**
 
 | Option | State | Late data | Cost |
 |---|---|---|---|
-| Table MERGE | None | Kept, within the MERGE window | A join per batch; clustering matters |
-| Long watermark plus RocksDB | About a day of keys | Kept, up to the watermark | Local disk; slower restarts |
-| Processing-time TTL | TTL of keys | Kept, by arrival time | Custom code; DBR 16.2 and above |
-| Short watermark | Tiny | Dropped silently | Only for provisional views |
+| MERGE into the table | None | Kept, inside the MERGE date range | A join per batch. Clustering matters |
+| Long watermark plus RocksDB | About one day of keys | Kept, up to the watermark | Local disk. Slower restarts |
+| Processing-time TTL | Keys for the TTL period | Kept, based on arrival time | Your own code. DBR 16.2 and above |
+| Short watermark | Very small | Thrown away without a message | Only for provisional views |
 
-Choose the long watermark when latency matters more than the cost of joins. Choose the MERGE when correctness matters for billing.
+Choose the long watermark when speed matters more than the cost of joins. Choose the MERGE when billing must be correct.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Why not give rural meters their own input stream with a longer watermark?
+> **Follow-up:** Why not give countryside meters their own input stream with a longer watermark?
 >
-> **Quick answer:** It works, because each input gets its own watermark and the default global policy, `min`, follows the slowest one. It doubles the jobs, though, and a meter that moves between classes breaks the split, so the table-based dedupe stays the backstop.
+> **Quick answer:** It works, because each input has its own watermark, and the default overall rule, `min`, follows the slowest one. But it doubles the jobs, and a meter that changes group breaks the split, so keep the table-based duplicate check as the safety net.
 
 > 🔗 **Go deeper:** [Streaming semantics](#de-cheatsheet/h-streaming-semantics) · [4. POS events: Event Hubs to bronze, then a watermarked aggregate with restatement](#de-delta-streaming/h-4-pos-events-event-hubs-to-bronze-then-a-watermarked-aggregate-with-restatement)
 
 ### Q844. Auto Loader evolution modes and rescued data alerts
 
-> **Scenario.** A marketplace's Auto Loader stream fails each time a seller feed adds a column, and on-call restarts it at 03:00. Another feed changed a column's type, and its values have landed in the rescued data column for three weeks unnoticed. How do you choose schema evolution modes per feed, and how do you alert on rescued data?
+> **Scenario.** A marketplace's Auto Loader stream fails each time a seller feed adds a column, and on-call restarts it at 03:00. Another feed changed a column's type, and its values went into the rescued data column for three weeks unseen. How do you choose how each feed handles new columns, and how do you alert on rescued data?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Both incidents are Auto Loader working as documented, with nobody watching the right signal.
+In both incidents, Auto Loader (Databricks' tool that picks up new files) worked as documented. Nobody was watching the right signal.
 
-- **The 03:00 failure is by design.** In `addNewColumns`, the default when you don't provide a schema, Auto Loader first merges the new column into the schema location. Then it stops the stream with `UnknownFieldException`, and a restart resumes with the evolved schema. Databricks recommends running such streams as Lakeflow Jobs that restart automatically. This job had no retry, so a human was the retry.
-- **The type change was rescued, not rejected.** A schema hint or typed inference expected `price` as a decimal. The feed started sending text such as "12.50 GBP", so the parsed column went null. The original value went into `_rescued_data`, a JSON blob that holds the column name and the source file path. Nothing failed, so nothing alerted.
+- **The 03:00 failure is intended.** `addNewColumns` is the default when you give no schema (list of columns and types). In this mode, Auto Loader first adds the new column to the saved schema. Then it stops the stream with `UnknownFieldException`. A restart continues with the new schema. Databricks recommends running such streams as Lakeflow Jobs that restart automatically. This job had no retry, so a person had to be the retry.
+- **The type change was saved aside, not refused.** A schema hint or automatic type guessing expected `price` to be a decimal number. The feed started sending text such as "12.50 GBP", so the column became null. The original value went into `_rescued_data`, a JSON field that holds the column name and the source file path. Nothing failed, so nothing alerted.
 
-The modes themselves:
+The modes:
 
-| Mode | On a new column | On a type mismatch |
+| Mode | On a new column | On a wrong type |
 |---|---|---|
-| `addNewColumns` | Updates the schema, fails once, resumes on restart | Rescued |
-| `addNewColumnsWithTypeWidening` | Same, and also widens types such as `int` to `long` (Public Preview, DBR 16.4 and above) | Unsupported changes are rescued |
-| `rescue` | Never evolves and never fails; puts the column in rescued data | Rescued |
+| `addNewColumns` | Updates the schema, fails once, continues after restart | Rescued |
+| `addNewColumnsWithTypeWidening` | Same, and also makes types wider, such as `int` to `long` (Public Preview, DBR 16.4 and above) | Changes it cannot make are rescued |
+| `rescue` | Never changes the schema and never fails. Puts the column in rescued data | Rescued |
 | `failOnNewColumns` | Fails, and stays failed until you change the schema or remove the file | Rescued only if `rescuedDataColumn` is set |
-| `none` | Ignored, not rescued unless `rescuedDataColumn` is set | Depends on that setting |
+| `none` | Ignored, and not rescued unless `rescuedDataColumn` is set | Depends on that setting |
 
-When you provide a schema, `none` is the default, and `addNewColumns` isn't allowed. Schema hints still work with it.
+When you give a schema, `none` is the default, and `addNewColumns` is not allowed. Schema hints still work with it.
 
-**How to prove it:** count rows with rescued data per feed per day; the blob also names the source file.
+**How to prove it:** count the rows with rescued data for each feed for each day. The field also names the source file.
 
 ```sql
 SELECT feed_id, date(_ingest_ts) AS d, count(*) AS rescued
@@ -3350,13 +3487,13 @@ GROUP BY ALL ORDER BY d;
 
 **2. Production architectural fix**
 
-1. **Make the restart automatic.** Run each stream as a Lakeflow Jobs task with retries, or inside a Lakeflow pipeline, which also manages schema locations and checkpoints (check how its update retries handle the restart). An additive column then costs one retry, not a page.
-2. **Choose a mode per feed class, recorded in a feed registry:**
-   - **Open marketplace feeds** (optional attributes): `addNewColumns` with retries. Add a schema-location change alert that tells the feed's owner a column arrived.
-   - **Long-tail, untrusted feeds:** `rescue`. The stream never stops. Promote a column into the schema only after review.
-   - **Contracted finance and payout feeds:** `failOnNewColumns` with a provided schema. A stop is correct here, so route the alert to the owning team's working-hours queue, not the 03:00 pager.
-   - **Numeric drift on trusted feeds:** consider `addNewColumnsWithTypeWidening`, once its preview status is acceptable.
-3. **Pin critical types** with `cloudFiles.schemaHints`, for example `price DECIMAL(12,2), seller_id STRING`. Bad values are then rescued, where the alert below sees them.
+1. **Make the restart automatic.** Run each stream as a Lakeflow Jobs task with retries, or inside a Lakeflow pipeline, which also manages schema locations and checkpoints (check how its update retries handle the restart). Then an added column costs one retry, not a night call.
+2. **Choose a mode for each type of feed, and record it in a feed list (registry):**
+   - **Open marketplace feeds** (extra optional fields): `addNewColumns` with retries. Add an alert on schema location changes that tells the feed's owner a column arrived.
+   - **Many small feeds that you do not trust:** `rescue`. The stream never stops. Add a column to the schema only after a review.
+   - **Finance and payout feeds with a contract:** `failOnNewColumns` with a schema that you give. Stopping is correct here. So send the alert to the owning team's queue for working hours, not to the 03:00 pager.
+   - **Number type changes on trusted feeds:** think about `addNewColumnsWithTypeWidening`, when its preview status is acceptable.
+3. **Fix the important types** with `cloudFiles.schemaHints`, for example `price DECIMAL(12,2), seller_id STRING`. Then bad values are rescued, where the alert below can see them.
 
 ```python
 # shape only - check the current docs
@@ -3369,24 +3506,24 @@ GROUP BY ALL ORDER BY d;
 ```
 
 4. **Alert on rescued data:**
-   - On **critical columns**, page on any non-zero count.
-   - On **other columns**, ticket when the ratio passes a threshold per feed per hour.
-   - Add a warn-only expectation `_rescued_data IS NULL` in silver so the rate is tracked.
-   - Route rescued rows to a quarantine table.
-5. **Repair the three weeks from the blob.** The original values survive in `_rescued_data`, so an UPDATE using `try_cast` recovers them without re-reading files.
+   - For **important columns**, call the on-call person if the count is above zero.
+   - For **other columns**, create a ticket when the share passes a limit for each feed per hour.
+   - Add a warning-only rule (expectation) `_rescued_data IS NULL` in silver, so the rate is recorded.
+   - Send rescued rows to a quarantine table.
+5. **Repair the three weeks from the JSON field.** The original values are still in `_rescued_data`. So an UPDATE with `try_cast` recovers them without reading the files again.
 
 **3. Key trade-offs**
 
-- **`addNewColumns` plus retries** adds columns quickly, but bronze schemas grow without review.
-- **`rescue`** never stops, but useful new data sits in JSON until someone promotes it. Without an alert, it can sit there unseen, as this incident showed.
-- **`failOnNewColumns`** protects contracts, but every change becomes a blocked feed.
-- **Type widening** is preview, so wait for GA on regulated feeds.
+- **`addNewColumns` with retries** adds columns quickly, but bronze schemas grow with no review.
+- **`rescue`** never stops. But useful new data stays in JSON until someone moves it into a column. Without an alert, nobody may see it, as this incident showed.
+- **`failOnNewColumns`** protects contracts, but every change blocks a feed.
+- **Type widening** is in preview, so wait for general availability on regulated feeds.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Why not infer every type with `cloudFiles.inferColumnTypes` and skip the hints?
+> **Follow-up:** Why not let `cloudFiles.inferColumnTypes` guess every type, and skip the hints?
 >
-> **Quick answer:** Inference is fixed from a sample, which by default is 50 GB or 1,000 files, so one odd file can choose the type for ever. Hints state the contract explicitly. Mismatches then land in rescued data, where your alert can see them.
+> **Quick answer:** The guess is made from a sample, by default 50 GB or 1,000 files, and then kept, so one strange file can choose the type for ever. Hints state the contract clearly. Then wrong values go to rescued data, where your alert can see them.
 
 > 🔗 **Go deeper:** [Auto Loader: files in, exactly once](#de-delta-streaming/h-auto-loader-files-in-exactly-once) · [Schema drift: three kinds, three responses](#de-quality-governance/h-schema-drift-three-kinds-three-responses) · [Quarantine: let good data flow, hold bad data for a human](#de-quality-governance/h-quarantine-let-good-data-flow-hold-bad-data-for-a-human)
 
@@ -3394,43 +3531,43 @@ GROUP BY ALL ORDER BY d;
 
 ### Q845. ABAC GA masks data behind owner-rights views
 
-> **Scenario.** After Unity Catalog ABAC went GA, a bank's finance dashboards, built on views owned by a privileged service principal, start showing masked account numbers and fewer rows to analysts, though nothing in the views changed. What changed in policy evaluation, and how do you redesign access so that it is intended and auditable?
+> **Scenario.** Unity Catalog ABAC (access by attributes) became GA. A bank's finance dashboards, built on views owned by a powerful service account, start showing hidden account numbers and fewer rows to analysts. The views did not change. What changed in how rules apply, and how do you redesign access to be intended and auditable?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-ABAC went GA on **2026-04-28**, and the release note flags a breaking change. When a user queries a view or function over ABAC-protected tables, row filters and column masks are now evaluated with the **session user's identity**, not the owner's.
+ABAC (attribute-based access control, rules based on tags) became generally available on **2026-04-28**. The release note warns of a breaking change. When a user queries a view or function over ABAC-protected tables, row filters and column masks are now checked with the identity of the **user who runs the query**, not the owner.
 
-Two identities are now in play:
+Two identities are now involved:
 
-- **The owner's.** Unity Catalog still checks that the view owner can read the base tables, so analysts don't need direct grants.
-- **The querier's.** Policies are matched against the person running the query: their `TO`/`EXCEPT` membership, plus tags and conditions.
+- **The owner's.** Unity Catalog still checks that the view owner can read the base tables. So analysts do not need direct permissions.
+- **The person running the query.** Rules are matched against this person: their `TO`/`EXCEPT` group membership, plus tags and conditions.
 
-Customers that Databricks identified as affected had a three-month grace period. Everyone else got the new behaviour at once.
+Customers that Databricks found to be affected had three months before the change applied. Everyone else got the new behaviour at once.
 
-Before GA, these views were an owner-rights window. Typically the service principal sat in the policies' `EXCEPT` clause, so everyone who could select from the view saw unmasked account numbers and every business unit's rows. Nothing in the views changed; the identity being evaluated changed.
+Before general availability, these views worked with the owner's rights. Usually the service principal (app login) was in the `EXCEPT` list of the rules. So everyone who could select from the view saw full account numbers and the rows of every business unit. Nothing in the views changed. The identity that is checked changed.
 
-For a bank, this is more likely a closed gap than a bug. **Decide that first.**
+For a bank, this is more likely a security gap that was closed than a bug. **Decide that first.**
 
 **How to prove it:**
 
 - Run the same view as an analyst and as the service principal.
-- Run `SHOW EFFECTIVE POLICIES` on the base tables and `DESCRIBE POLICY` on each match.
-- Check the audit table for which identity ran the dashboard queries.
-- Check the date on which your account left the grace period.
+- Run `SHOW EFFECTIVE POLICIES` on the base tables, and `DESCRIBE POLICY` on each one that matches.
+- Check the audit table to see which identity ran the dashboard queries.
+- Check the date on which your account left the three-month waiting period.
 
 **2. Production architectural fix**
 
-1. **Triage with the data owner, not by restoring access.** For each masked column and filtered table, record who should see it and why. Don't hand dashboard users the service principal's identity; that would re-create the gap under a different name.
-2. **Make classification explicit with governed tags**, which are GA:
-   - Use keys such as `pii=account_number` and `domain=finance`.
-   - Restrict who holds `ASSIGN` on those tags. Whoever can tag a column can move it in or out of a policy.
-3. **Write a few broad policies at catalog or schema scope:**
-   - A column mask on `pii=account_number`, `TO` `account users`, `EXCEPT` a small reconciliation group.
-   - A row filter keyed on business unit.
-   - Each user should match **at most one** distinct row filter per table and one mask per column. Otherwise queries fail with a conflict error.
-   - The quota is 20 principals per policy, so use groups.
+1. **Sort it out with the data owner. Do not just give access back.** For each masked column and filtered table, record who should see it and why. Do not give dashboard users the service principal's identity. That would create the same gap again with a different name.
+2. **Label data clearly with governed tags** (controlled labels), which are generally available:
+   - Use keys such as `pii=account_number` (pii means personal data) and `domain=finance`.
+   - Limit who has `ASSIGN` on those tags. Whoever can tag a column can move it into or out of a rule.
+3. **Write a few wide rules (policies) at catalog or schema level:**
+   - A column mask on `pii=account_number`, `TO` `account users`, `EXCEPT` a small group that does account matching.
+   - A row filter based on business unit.
+   - Each user should match **at most one** different row filter per table and one mask per column. Otherwise queries fail with a conflict error.
+   - The limit is 20 principals (users or groups) per rule, so use groups.
 
 ```sql
 -- shape only - check the current docs
@@ -3443,72 +3580,75 @@ MATCH COLUMNS has_tag_value('pii','account_number') AS acct
 ON COLUMN acct;
 ```
 
-4. **Scope service-principal exemptions narrowly:**
-   - Exempt only the ETL and pipeline run-as identities. A materialized view or streaming table refreshed by a masked identity stores masked data permanently.
-   - Exempt clone and sharing owners only where needed.
-   - Never exempt the identity behind interactive dashboards. Run dashboards with each viewer's credentials, so policies apply to the human.
-5. **Add view-level rules only where needed.** ABAC policies on views are GA and need DBR 19 or above. A query can layer at most 5 policies. Stop building owner-rights views as an access pattern.
-6. **Make it auditable:**
-   - Keep policies as code in Git, reviewed by the data owner.
-   - Run CI tests as test principals that assert masked and unmasked results.
-   - Run a weekly `SHOW EFFECTIVE POLICIES` diff.
-   - Query `system.access.audit` for policy and tag changes, and query history by `executed_by`. Check the exact audit action names in the current docs.
-7. **Check compute.** ABAC needs DBR 16.4 or above, or serverless. Older runtimes fail closed, so verify the BI warehouses and every job cluster.
+4. **Keep exceptions for service principals small:**
+   - Exempt only the identities that run the ETL and pipelines. A materialized view or streaming table that is refreshed by a masked identity stores masked data for ever.
+   - Exempt the owners of clones and shares only where needed.
+   - Never exempt the identity behind interactive dashboards. Run dashboards with each viewer's own credentials, so the rules apply to the person.
+5. **Add rules on views only where needed.** ABAC rules on views are generally available and need DBR 19 or above. One query can stack at most 5 rules. Stop building views that use the owner's rights as a way to give access.
+6. **Make it easy to audit:**
+   - Keep the rules as code in Git, reviewed by the data owner.
+   - Run tests in the build (CI) with test accounts that check masked and unmasked results.
+   - Every week, compare the output of `SHOW EFFECTIVE POLICIES` with last week's.
+   - Query `system.access.audit` for changes to rules and tags, and the query history by `executed_by`. Check the exact audit action names in the current docs.
+7. **Check the compute.** ABAC needs DBR 16.4 or above, or serverless. Older runtimes refuse access (fail closed). So check the BI warehouses and every job cluster.
 
 **3. Key trade-offs**
 
-- **Session-user evaluation** is safer and easier to explain, but views can no longer elevate access. Legitimate needs must become explicit group exemptions.
-- **Exemptions** see raw data, so each one is a privileged identity to review every quarter.
-- **Dynamic views** offer flexible logic and good pushdown, but they lack a `SecureView` barrier and tag-level audit. Keep them for reshaping data, not for protecting it.
-- **Identity-attribute and DENY policies** are Beta. Plan for them; don't depend on them.
+- **Checking the person who runs the query** is safer and easier to explain. But views can no longer give extra access. Real needs must become clear group exceptions.
+- **Exempt identities** see raw data. So each one is a powerful identity to review every three months.
+- **Dynamic views** (views with access logic inside) are flexible and run filters early. But they lack a `SecureView` barrier and audit by tag. Use them to reshape data, not to protect it.
+- **Identity-attribute and DENY policies** are in Beta. Plan for them, but do not depend on them.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** A gold materialized view now shows masked account numbers to the reconciliation team, who are exempt. Why?
+> **Follow-up:** A gold materialized view now shows masked account numbers to the account matching (reconciliation) team, who are exempt. Why?
 >
-> **Quick answer:** The materialized view was refreshed under a pipeline identity that the mask policy covers, so it stored masked values. Add that run-as identity to `EXCEPT`, apply the policy to the materialized view itself, and run a full refresh.
+> **Quick answer:** The materialized view was refreshed by a pipeline identity that the mask rule covers, so it stored masked values. Add that identity to `EXCEPT`, apply the rule to the materialized view itself, and run a full refresh.
 
 > 🔗 **Go deeper:** [8. Unity Catalog: grants, tags, an ABAC mask and a lineage query](#de-delta-streaming/h-8-unity-catalog-grants-tags-an-abac-mask-and-a-lineage-query) · [Unity Catalog: one front desk for every table](#de-delta-streaming/h-unity-catalog-one-front-desk-for-every-table) · [Q739. Open engine bypassing masking via storage](#sa-m15/h-q739-open-engine-bypassing-masking-via-storage)
 
 ### Q846. Erasure that survives DELETE in Delta
 
-> **Scenario.** An EU fashion retailer handles erasure requests by running DELETE on its Delta customer tables and marking them complete. An auditor recovers the deleted customers through time travel and by reading Parquet files directly from storage. Why are the rows still there, and what erasure procedure can you prove, including clones and shared copies?
+> **Scenario.** An EU clothing shop handles deletion requests by running DELETE on its Delta customer tables and marking them done. An auditor recovers deleted customers through time travel and by reading Parquet files directly from storage. Why are the rows still there? What deletion process can you prove, including clones and shared copies?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-A Delta `DELETE` writes a new table version; it does not erase bytes. Two mechanisms keep the customer alive:
+A Delta `DELETE` writes a new table version. It does not wipe the stored data. Two things keep the customer's data alive:
 
-- **Old versions.** The files behind earlier versions stay in storage until `VACUUM` removes those older than `delta.deletedFileRetentionDuration` (default 7 days). On Databricks Runtime 18, that table property controls retention, `delta.logRetentionDuration` (default 30 days) must be at least as long, and time travel past the deleted-file window is blocked. But blocking time travel is not erasure: until `VACUUM` runs, the files are still in storage, and older clients can still read them.
-- **Deletion vectors.** With deletion vectors on, `DELETE` marks rows as removed without rewriting the Parquet file. The *current* file still holds the row, so anyone who reads Parquet directly, bypassing the Delta log, sees it. Databricks says you must run `REORG TABLE ... APPLY (PURGE)` and then `VACUUM` to remove the data physically.
+- **Old versions.** The files behind earlier versions stay in storage until `VACUUM` removes those older than `delta.deletedFileRetentionDuration` (default 7 days). On Databricks Runtime 18, that table setting controls retention. `delta.logRetentionDuration` (default 30 days) must be at least as long, and time travel past the deleted-file period is blocked. But blocking time travel is not erasure. Until `VACUUM` runs, the files are still in storage, and older clients can still read them.
+- **Deletion vectors.** With deletion vectors on, `DELETE` marks rows as removed without rewriting the Parquet file. The *current* file still holds the row. So anyone who reads the Parquet file directly, ignoring the Delta log, sees it. Databricks says you must run `REORG TABLE ... APPLY (PURGE)` and then `VACUUM` to remove the data physically.
 
-Then the copies nobody listed:
+Then there are copies that nobody listed:
 
-- **Shallow clones** in Unity Catalog keep source files "valid" for `VACUUM` while any clone references them.
-- **Deep clones** are independent copies, often archives with long retention.
-- **OpenSharing** (the name Databricks now uses for Delta Sharing) recipients can time travel on tables shared with history, and may hold their own extracts.
-- **Raw landing files**, exports, backups, and ADLS blob soft delete, which keeps deleted blobs for 1–365 days. Change data feed files in `_change_data` hold the deleted rows until `VACUUM`. A cluster's disk cache can serve vacuumed data until the cluster restarts.
+- **Shallow clones** (copies that point to the same files) in Unity Catalog keep source files "valid" for `VACUUM` while any clone uses them.
+- **Deep clones** are separate full copies, often archives kept for a long time.
+- **OpenSharing** (the name Databricks now uses for Delta Sharing) recipients can read old versions of tables that are shared with history. They may also keep their own copies.
+- **Other places:** raw landing files, exports, backups, and ADLS blob soft delete, which keeps deleted files for 1–365 days. Change data feed files in `_change_data` keep the deleted rows until `VACUUM`. A cluster's disk cache can still serve removed data until the cluster restarts.
 
-**How to prove it:** `DESCRIBE HISTORY` shows `DELETE` commits with no later `REORG` or `VACUUM`, and `SHOW TBLPROPERTIES` shows deletion vectors enabled.
+**How to prove it:** `DESCRIBE HISTORY` shows `DELETE` commits with no later `REORG` or `VACUUM`. `SHOW TBLPROPERTIES` shows that deletion vectors are on.
 
 **2. Production architectural fix**
 
-1. **"Complete" means verified, not `DELETE` issued.**
-2. **Build a subject-key register.** Record each request with its keys (customer ID, email hash, loyalty ID), received date and legal deadline. Next to it, keep a **PII table inventory** built from Unity Catalog tags, data classification and lineage, listing every table, volume and export that holds those keys.
-3. **Erase in order, driven by the register.** Follow Databricks' order: bronze first, then propagate.
-   - Use `MERGE ... WHEN MATCHED THEN DELETE` against the register.
-   - Delete raw landing files and upstream topics too.
+1. **"Complete" means you have checked it, not only that you ran `DELETE`.**
+2. **Keep a list of erasure requests by person (subject-key register).** Record each request with its keys (customer ID, email hash, loyalty ID), the date received and the legal deadline. Next to it, keep a **list of tables with personal data (PII)**. Build it from Unity Catalog tags, data classification and lineage (data history). It lists every table, volume and export that holds those keys.
+3. **Delete in order, driven by that list.** Follow the Databricks order: bronze (raw) first, then pass it on.
+   - Use `MERGE ... WHEN MATCHED THEN DELETE` against the request list.
+   - Delete raw landing files and source topics (message streams) too.
    - **Streaming tables:** delete in each table, and set `skipChangeCommits` on the streaming reads.
    - **Materialized views:** refresh them.
    - Run `REORG ... APPLY (PURGE)` on every table with deletion vectors.
-4. **Finish physically.** Let `VACUUM` run after the retention window. Predictive optimization does it on Unity Catalog managed tables; otherwise schedule it. Keep the 7-day threshold rather than forcing 0 hours, and plan the soft-delete window into the deadline. Restart long-lived clusters, or clear their disk cache.
+4. **Finish the physical removal.**
+   - Let `VACUUM` run after the retention period. Predictive optimization does this on Unity Catalog managed tables. Otherwise, schedule it.
+   - Keep the 7-day limit. Do not force 0 hours. Include the soft delete period in your deadline.
+   - Restart clusters that run for a long time, or clear their disk cache.
 5. **Clones and shares:**
-   - Run the same steps in every deep clone.
-   - Drop and recreate shallow clones taken before the erasure.
-   - Notify OpenSharing recipients and export recipients, and record their confirmation.
-6. **Keep an append-only run log.** For each request and table, record the `DELETE`, `REORG` and `VACUUM` commit versions, the verification counts, and who ran it. That log is your evidence.
-7. **Guardrails:** keep PII in narrow tables keyed by a surrogate ID, crypto-shred long-retention archives, and block direct storage access for people (managed tables, no account keys).
+   - Do the same steps in every deep clone.
+   - Drop and create again any shallow clones made before the erasure.
+   - Tell OpenSharing recipients and export recipients, and record their confirmation.
+6. **Keep a run log that only adds entries.** For each request and table, record the `DELETE`, `REORG` and `VACUUM` commit versions, the check counts, and who ran it. That log is your proof.
+7. **Guardrails:** keep personal data in narrow tables, linked by a surrogate ID (your own made-up key). For archives kept for a long time, use crypto-shredding (delete the encryption key so the data cannot be read). Stop people from reading storage directly (use managed tables and give out no account keys).
 
 ```sql
 MERGE INTO silver.customer_pii AS t
@@ -3527,43 +3667,43 @@ WHERE customer_id IN (SELECT customer_id FROM gov.erasure_register
                       WHERE status = 'APPROVED');
 ```
 
-**For the DPO, not legal advice:** GDPR Article 12(3) asks for action without undue delay and within one month (extendable in some cases). A 7-day `VACUUM` window plus storage soft delete fits, if designed in. Whether a backup kept beyond use until expiry is acceptable is the DPO's call.
+**For the data protection officer (DPO). This is not legal advice:** GDPR Article 12(3) asks for action without undue delay and within one month (which can be extended in some cases). A 7-day `VACUUM` period plus storage soft delete fits inside this, if you design for it. The DPO decides whether it is acceptable to keep a backup, not used, until it expires.
 
 **3. Key trade-offs**
 
-- **`REORG ... PURGE` per request** rewrites files and is heavy on big tables. Batch requests daily or weekly, within the deadline.
-- **Keeping 7-day retention** delays physical erasure. Never force 0 hours on tables with live streams.
-- **Surrogate keys and crypto-shredding** cost modelling and key-management effort. They pay off for facts and archives kept for years.
+- **`REORG ... PURGE` for each request** rewrites files and is heavy on big tables. Group requests daily or weekly, inside the deadline.
+- **Keeping 7-day retention** delays the physical removal. Never force 0 hours on tables with live streams.
+- **Surrogate keys and crypto-shredding** cost design work and key management. They are worth it for fact tables and archives kept for years.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** The finance team keeps a deep-clone archive with 3,650-day retention for audit. Does erasure break it?
+> **Follow-up:** The finance team keeps a deep clone archive with 3,650-day retention for audit. Does erasure break it?
 >
-> **Quick answer:** Only if the archive holds identifiers. Erase the subject in the archive too: `DELETE`, `REORG` and `VACUUM` with its own retention. Or design the archive to hold only surrogate keys, with the PII mapping kept separately, so erasing the mapping anonymises the archive.
+> **Quick answer:** Only if the archive holds data that identifies people. Erase the person in the archive too: `DELETE`, `REORG` and `VACUUM` with its own retention. Or design the archive to hold only surrogate keys, with the link to personal data stored separately, so deleting the link makes the archive anonymous.
 
 > 🔗 **Go deeper:** [Q828. Zero-retention VACUUM on a points table](#sa-m17/h-q828-zero-retention-vacuum-on-a-points-table) · [Q827. Deletion vectors pile up after cheap merges](#sa-m17/h-q827-deletion-vectors-pile-up-after-cheap-merges) · [Q715. Erasure versus Time Travel, Fail-safe and clones](#sa-m15/h-q715-erasure-versus-time-travel-fail-safe-and-clones)
 
 ### Q847. SQL endpoint bypassing OneLake security
 
-> **Scenario.** An insurer uses OneLake security roles so that each broker sees only its own policies. Spark notebooks honour the rules, but a Power BI report built on the lakehouse's SQL analytics endpoint shows every broker's rows to everyone. Which identity is that path using, and how do you close the gap without breaking the report?
+> **Scenario.** An insurer uses OneLake security roles so each broker sees only its own policies. Spark notebooks follow the rules. A Power BI report on the lakehouse's SQL analytics endpoint shows every broker's rows to everyone. Which identity does that path use, and how do you close the gap without breaking the report?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The SQL analytics endpoint has two data access modes:
+The SQL analytics endpoint (the SQL way into a lakehouse) has two data access modes:
 
-- **Delegated identity mode**, the default for new endpoints. SQL checks its own `GRANT`s and security policies, then reads OneLake **as the lakehouse or endpoint owner**. Learn is explicit that OneLake security rules "will not apply" on this path.
-- **User's identity mode.** This passes the signed-in user through to OneLake, so OneLake roles, including RLS, decide what each user reads.
+- **Delegated identity mode**, the default for new endpoints. SQL checks its own `GRANT`s (permissions) and security policies. Then it reads OneLake **as the owner of the lakehouse or endpoint**. Microsoft Learn says clearly that OneLake security rules "will not apply" on this path.
+- **User's identity mode.** This passes the signed-in user on to OneLake. So OneLake roles, including row-level security (RLS), decide what each user reads.
 
-Spark notebooks call OneLake as the broker, so the RLS works there. The report reaches the data through the endpoint, so the read happens as the owner, who sees every row. If the semantic model also uses a **fixed-identity** cloud connection, every viewer gets that identity's view too.
+Spark notebooks call OneLake as the broker, so the RLS works there. The report reaches the data through the endpoint, so the read happens as the owner, who sees every row. If the semantic model (Power BI data model) also uses a cloud connection with one **fixed identity**, every viewer sees what that identity sees.
 
-Second trap: OneLake security mainly constrains **Viewers**; Admins, Members and Contributors keep Read and ReadAll.
+A second trap: OneLake security mainly limits **Viewers**. Admins, Members and Contributors keep Read and ReadAll.
 
 **How to prove it:**
 
 - **Endpoint mode:** open the endpoint's Security tab and check the data access mode.
-- **Model connection:** check whether it uses SSO or a fixed identity.
+- **Model connection:** check if it uses single sign-on (SSO) or a fixed identity.
 - **Broker roles:** list the brokers' workspace roles.
 - **Direct test:** as a test broker, run `SELECT COUNT(DISTINCT broker_id)` against the endpoint.
 
@@ -3578,22 +3718,22 @@ flowchart LR
 
 **2. Production architectural fix**
 
-1. **Contain it today.** Remove the brokers' access to the report until the fix is tested, and treat it as a data incident: check the audit logs for who viewed what.
-2. **Option A (preferred): OneLake security everywhere.**
-   - Switch the endpoint to **user's identity mode**. This is a workspace-level disruption: SQL endpoints across the workspace go briefly unavailable and running queries are cancelled. Existing SQL roles are deleted and inline functions are removed, so script them first and switch out of hours.
-   - Rebuild the model as **Direct Lake on OneLake with SSO**. It evaluates the broker's OneLake roles in memory.
-   - Don't stay on Direct Lake on SQL. With OneLake security behind an SSO endpoint, Learn says it falls back to DirectQuery 100% of the time.
-   - Know the limit: OneLake RLS is one predicate per table, with no dynamic RLS. You need one role per broker, generated as code.
-3. **Option B: keep delegated mode and define SQL RLS.**
-   - Use `CREATE SECURITY POLICY` with a predicate that joins a broker-to-user mapping table. That gives one dynamic rule.
-   - The costs: Direct Lake on SQL falls back to DirectQuery for those tables, and you now keep Spark rules (OneLake) and SQL rules in step.
-4. **Option C: brokers only consume reports.**
-   - Use semantic-model RLS with `USERPRINCIPALNAME()` and a mapping table.
-   - Bind the model to a fixed identity with SSO off, and give brokers no item permission on the lakehouse.
-   - Learn recommends this pattern for read-only consumers.
+1. **Stop the leak today.** Remove the brokers' access to the report until the fix is tested. Treat it as a data incident: check the audit logs to see who viewed what.
+2. **Option A (best): OneLake security everywhere.**
+   - Switch the endpoint to **user's identity mode**. This disrupts the whole workspace: its SQL endpoints are unavailable for a short time and running queries are cancelled. Existing SQL roles are deleted and inline functions are removed. So save them as scripts first, and switch outside working hours.
+   - Build the model again as **Direct Lake on OneLake with SSO**. It checks the broker's OneLake roles in memory.
+   - Do not stay on Direct Lake on SQL. With OneLake security behind an SSO endpoint, Microsoft Learn says it falls back to DirectQuery (query the source each time) 100% of the time.
+   - Know the limit: OneLake RLS allows one filter condition per table, and no dynamic RLS (a filter based on who is signed in). So you need one role for each broker, created by code.
+3. **Option B: keep delegated mode and define RLS in SQL.**
+   - Use `CREATE SECURITY POLICY` with a filter that joins a table that maps brokers to users. That gives one dynamic rule.
+   - The costs: Direct Lake on SQL falls back to DirectQuery for those tables. And you must now keep Spark rules (OneLake) and SQL rules the same.
+4. **Option C: brokers only view reports.**
+   - Use RLS in the semantic model with `USERPRINCIPALNAME()` and a mapping table.
+   - Connect the model with a fixed identity, with SSO off. Give brokers no permission on the lakehouse.
+   - Microsoft Learn recommends this pattern for users who only read.
 5. **Guardrails:**
    - Brokers are Viewers only.
-   - A scheduled test signs in as two test brokers and compares row counts across Spark, the endpoint and the report.
+   - A scheduled test signs in as two test brokers and compares row counts in Spark, the endpoint and the report.
    - Add a release check that flags any endpoint left in delegated mode while its lakehouse has OneLake roles.
 
 ```sql
@@ -3611,11 +3751,11 @@ WITH (STATE = ON);
 
 **3. Key trade-offs**
 
-| Option | Upside | Cost |
+| Option | Good side | Cost |
 |---|---|---|
-| A: user identity mode with Direct Lake on OneLake | One rule set for every engine; in-memory speed | Mode-switch outage; one role per broker |
-| B: delegated mode with SQL RLS | Dynamic rules; familiar T-SQL | DirectQuery fallback; two rule sets |
-| C: model RLS with fixed identity | Dynamic; fast; brokers isolated from the lake | Rules apply only in this model |
+| A: user identity mode with Direct Lake on OneLake | One set of rules for every engine. Fast, in-memory | Downtime when you switch mode. One role for each broker |
+| B: delegated mode with SQL RLS | Dynamic rules. Familiar T-SQL | Falls back to DirectQuery. Two sets of rules |
+| C: model RLS with a fixed identity | Dynamic. Fast. Brokers are kept away from the lake | Rules apply only in this model |
 
 Choose A when brokers also use notebooks or SQL. Choose C when there are hundreds of brokers who only view reports.
 
@@ -3623,59 +3763,59 @@ Choose A when brokers also use notebooks or SQL. Choose C when there are hundred
 
 > **Follow-up:** One broker is a workspace Contributor. Is that broker covered after you switch to user identity mode?
 >
-> **Quick answer:** Only partly. RLS in user identity mode applies to all users on the endpoint, but a Contributor still has Read and ReadAll in OneLake and can read the files directly from Spark. External brokers should be Viewers with item shares, never workspace members.
+> **Quick answer:** Only partly. RLS in user identity mode applies to all users of the endpoint. But a Contributor still has Read and ReadAll in OneLake and can read the files directly from Spark. Outside brokers should be Viewers with the single item shared with them, never workspace members.
 
 > 🔗 **Go deeper:** [Q624. Row-level security bypassed by the owner role](#sa-m13/h-q624-row-level-security-bypassed-by-the-owner-role) · [Fabric Warehouse vs Fabric Lakehouse](#de-warehouse-showdown/h-fabric-warehouse-vs-fabric-lakehouse)
 
 ### Q848. Governance after Purview Unified Catalog
 
-> **Scenario.** A national rail operator keeps its glossary, data products and lineage in Microsoft Purview Unified Catalog, whose end of support is 2027-11-12, beside Databricks Unity Catalog. Do you move governance to the Fabric OneLake catalog, lean on Unity Catalog or run both, and what happens to sensitivity labels and DLP?
+> **Scenario.** A national rail company keeps its glossary, data products and lineage (data history) in Microsoft Purview Unified Catalog, beside Databricks Unity Catalog. Purview Unified Catalog ends support on 2027-11-12. Do you move to the Fabric OneLake catalog, rely on Unity Catalog or run both? What happens to sensitivity labels and DLP?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The premise checks out. Microsoft announced the change in November 2026, and Learn says:
+The claim in the scenario is correct. Microsoft announced the change in November 2026, and Microsoft Learn says:
 
 - **What retires:** Purview Unified Catalog and classic data governance.
-- **What doesn't:** Purview as a whole. Its **data security and compliance** capabilities, which include sensitivity labels, DLP and audit, are not affected.
+- **What does not:** Purview as a whole. Its **data security and compliance** features are not affected. These include sensitivity labels, DLP (data loss prevention) and audit.
 - **Accounts:** no new data governance accounts can be created.
-- **Timeline:** existing ones stay in maintenance mode until **2027-11-12**.
-- **Direction:** governance consolidates in Fabric, with the **OneLake catalog** as the foundation. The announcement says plainly that some needs "reach beyond what's in Fabric today", so it is not a feature-for-feature replacement.
+- **Timeline:** existing accounts stay in maintenance mode until **2027-11-12**.
+- **Direction:** governance moves together into Fabric, built on the **OneLake catalog**. The announcement says clearly that some needs "reach beyond what's in Fabric today". So it does not replace every feature.
 
-The real problem: one catalogue was the system of record for business meaning (glossary, critical data elements, data products), technical metadata and lineage, and protection. Each now has a different natural owner:
+The real problem: one catalogue was the official record for three things. These were business meaning (glossary, critical data elements, data products), technical metadata and lineage (where data came from), and protection. Each now has a different natural owner:
 
-- **Unity Catalog** already governs the Databricks estate: column lineage, plus governed tags, data classification and ABAC, which reached GA in 2026.
-- **The OneLake catalog** governs Fabric items, and data reached through OneLake via shortcuts, mirroring or a mirrored Azure Databricks catalog. Its Govern section offers domains, endorsement, tags, lineage, impact analysis and governance insights.
-- **Purview security** stays in place.
+- **Unity Catalog** already controls the Databricks systems: column lineage, plus governed tags, data classification and ABAC (tag-based access rules), which became generally available in 2026.
+- **The OneLake catalog** controls Fabric items, and data reached through OneLake with shortcuts, mirroring or a mirrored Azure Databricks catalog. Its Govern section offers domains, endorsement (approval marks), tags, lineage, impact analysis and governance insights.
+- **Purview security** stays where it is.
 
-Learn's Fabric governance overview lists no business glossary, critical data elements or data-quality rules. Treat those as the gap.
+The Microsoft Learn overview of Fabric governance lists no business glossary, critical data elements or data quality rules. Treat those as the gap.
 
-**How to scope it:** export the Unified Catalog inventory and mark each item Databricks-native, Fabric-native or cross-platform.
+**How to size the work:** export the list of items in Unified Catalog. Mark each item as Databricks only, Fabric only or across both platforms.
 
 **2. Production architectural fix**
 
-1. **Freeze now.** No new glossary hierarchies, data products or scans in Unified Catalog. Every addition is migration work later.
-2. **Run both catalogues, each authoritative for its own engine.**
+1. **Stop adding now.** No new glossary trees, data products or scans in Unified Catalog. Every new one is more migration work later.
+2. **Run two catalogues, each the official one for its own engine.**
    - Unity Catalog owns Databricks tables, lineage and access (ABAC on governed tags).
-   - The OneLake catalog owns Fabric workspaces, semantic models and reports, organised by domains that mirror the operator's business areas (timetabling, assets, revenue).
-   - Mirror the Unity Catalog catalogs into Fabric so analysts discover them in one place. Only metadata is mirrored, and data is read through shortcuts.
-3. **Move the business layer out of any tool.**
-   - Put glossary terms, critical data elements and data product definitions in Git, as data contracts (ODCS) and product descriptors.
+   - The OneLake catalog owns Fabric workspaces, semantic models and reports. Organise them in domains that match the operator's business areas (timetabling, assets, revenue).
+   - Mirror the Unity Catalog catalogs into Fabric, so analysts can find them in one place. Only metadata is copied, and data is read through shortcuts.
+3. **Keep the business meaning outside any one tool.**
+   - Put glossary terms, critical data elements and data product definitions in Git, as data contracts (ODCS) and product description files.
    - Publish them into both catalogues: Unity Catalog tags and comments, and OneLake catalog descriptions, tags and endorsement.
-   - Quality rules move into the pipelines as expectations, owned by the producers.
-4. **Leave labels and DLP where they are.**
-   - Sensitivity labels keep working in Fabric, with default labelling, inheritance and labelling by API.
+   - Move quality rules into the pipelines as expectations, owned by the teams that produce the data.
+4. **Keep labels and DLP where they are.**
+   - Sensitivity labels keep working in Fabric, with default labels, inherited labels and labelling through an API.
    - DLP for Fabric covers semantic models, lakehouses, warehouses, KQL databases, mirrored and SQL databases, and Cosmos databases.
-   - Know the limits: Delta tables only, no DirectQuery or live-connection models, and no advanced classifiers such as exact data match.
-   - Databricks tables get no Purview label inside Databricks. Protect them with Unity Catalog classification and ABAC masks, and let labels apply when the data surfaces in Fabric or Power BI.
-5. **Lineage evidence for the regulator:**
+   - Know the limits: Delta tables only, no DirectQuery or live connection models, and no advanced classifiers such as exact data match.
+   - Databricks tables get no Purview label inside Databricks. Protect them with Unity Catalog classification and ABAC masks, and let labels apply when the data appears in Fabric or Power BI.
+5. **Lineage proof for the regulator:**
    - Unity Catalog lineage system tables for Databricks.
    - Fabric lineage and the scanner APIs for Fabric.
-   - OpenLineage events for anything else.
-6. **Run in parallel, then consolidate.** For a quarter, answer lineage and ownership questions from old and new sources, then decommission, by about 2027-08-31 to leave a buffer (illustrative). If one cross-platform glossary is mandatory, evaluate the third-party catalogues Fabric integrates with.
+   - OpenLineage events (an open standard) for anything else.
+6. **Run both for a time, then keep only the new one.** For three months, answer lineage and ownership questions from both old and new sources. Then remove the old one, by about 2027-08-31 to keep spare time (illustrative). If you must have one glossary across both platforms, look at the third-party catalogues that Fabric connects to.
 
-| Capability | New home |
+| Feature | New home |
 |---|---|
 | Databricks metadata, lineage, access | Unity Catalog |
 | Fabric items, domains, endorsement | OneLake catalog |
@@ -3685,69 +3825,69 @@ Learn's Fabric governance overview lists no business glossary, critical data ele
 
 **3. Key trade-offs**
 
-- **Two catalogues** means two places to look; the mirrored catalog and shared contracts soften that.
-- **Contracts in Git** give a portable source of truth, but business stewards need a review workflow they will actually use.
-- **OneLake catalog only** works if Databricks shrinks to a feeder. It is wrong while most data products live in Unity Catalog.
-- **A third-party catalogue** adds licence and integration effort; choose it only when one cross-platform glossary is mandatory.
+- **Two catalogues** means two places to look. The mirrored catalog and shared contracts make this easier.
+- **Contracts in Git** give one source of truth that you can move anywhere. But business data owners (stewards) need a review process that they will really use.
+- **Using only the OneLake catalog** works if Databricks only sends data in. It is wrong while most data products live in Unity Catalog.
+- **A third-party catalogue** adds licence cost and integration work. Choose it only when one glossary across both platforms is required.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** The safety regulator asks for column-level lineage from the signalling feed to a published punctuality figure that crosses both platforms. How do you answer after Purview is gone?
+> **Follow-up:** The safety regulator asks for column-level lineage from the signalling feed to a published punctuality (on time) figure that crosses both platforms. How do you answer after Purview is gone?
 >
-> **Quick answer:** Stitch two lineage graphs at a declared hand-off. Unity Catalog system tables give column lineage up to the gold table. Fabric lineage covers the mirrored catalog through to the semantic model and report. The data contract names the hand-off table, so the evidence is two queries plus one contract, not a screenshot.
+> **Quick answer:** Join two lineage graphs at a named handover point: Unity Catalog system tables give column lineage up to the gold table, and Fabric lineage covers the mirrored catalog through to the semantic model and report. The data contract names the handover table, so the proof is two queries plus one contract, not a screenshot.
 
 > 🔗 **Go deeper:** [Purview data governance is retiring](#de-quality-governance/h-purview-data-governance-is-retiring-what-it-means-and-where-to-move) · [Lineage and catalogue options](#de-quality-governance/h-lineage-and-catalogue-options) · [Classification and lineage: labels and the family tree](#ea-data-ai/h-classification-and-lineage-labels-and-the-family-tree)
 
 ### Q849. Quality gates between drop and fail
 
-> **Scenario.** A delivery platform's silver pipeline uses drop-on-violation expectations. After an upstream app release, 18% of orders are quietly dropped for a week and gold revenue falls with no alert, while a sister pipeline with fail-on-violation halts every night over one bad row. How do you design quality gates, quarantine and alerting between these extremes?
+> **Scenario.** A delivery platform's silver data pipeline drops rows that break its rules (expectations). After an app release, 18% of orders are silently dropped for a week, and revenue falls with no alert. A similar pipeline that stops on a bad row halts every night. How do you design quality checks, quarantine and alerts between these?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Lakeflow expectations have three actions:
+Lakeflow expectations (data quality rules) have three actions:
 
 | Action | SQL | Python | What happens to bad rows |
 |---|---|---|---|
 | Warn (default) | `EXPECT` | `expect` | Written to the target |
-| Drop | `EXPECT ... ON VIOLATION DROP ROW` | `expect_or_drop` | Dropped; the count is logged as `dropped_records` |
-| Fail | `EXPECT ... ON VIOLATION FAIL UPDATE` | `expect_or_fail` | Update fails and the table update rolls back |
+| Drop | `EXPECT ... ON VIOLATION DROP ROW` | `expect_or_drop` | Removed. The count is logged as `dropped_records` |
+| Fail | `EXPECT ... ON VIOLATION FAIL UPDATE` | `expect_or_fail` | The update fails and the table change is undone |
 
 Both pipelines did exactly what they were told:
 
-- **The drop pipeline** completed successfully every night. The 18% sat only in the event log's `flow_progress` data-quality metrics, which nobody queried. The dropped orders were never stored anywhere.
-- **The fail pipeline** treats one malformed row like a broken feed, and a failing expectation records no metrics.
+- **The drop pipeline** finished successfully every night. The 18% showed only in the event log's `flow_progress` data quality numbers, which nobody checked. The dropped orders were not stored anywhere.
+- **The fail pipeline** treats one bad row like a broken feed. And a failing expectation records no numbers.
 
-The design flaw: **row rules were given batch-level consequences.** "Drop" had no alarm, and "fail" had no tolerance.
+The design mistake: **a rule about one row had an effect on the whole batch.** "Drop" had no alarm, and "fail" allowed no bad rows at all.
 
 **How to prove it:**
 
-- From the published event log, plot `dropped_records` against output rows per run. The step change sits on the release date.
+- From the published event log, draw `dropped_records` against output rows for each run. The sudden jump is on the release date.
 - Group `failed_records` by expectation name to find the rule that broke, for example a new status value or a renamed currency field.
-- Reconcile gold revenue against the order service's daily control total.
+- Compare gold revenue with the daily total from the order service.
 
 **2. Production architectural fix**
 
-1. **Recover the week.** Bronze still holds the raw orders.
-   - Fix the rule or the mapping.
-   - Reprocess the affected bronze window with a one-off backfill that MERGEs into silver by order key.
-   - Recompute that week's gold partitions, then reconcile with finance before announcing the corrected figures.
-2. **Classify every rule by what a violation means:**
-   - **Critical row rules** (no order ID, unparseable amount): **quarantine**, never drop.
-   - **Known junk** (test orders): drop, with the reason documented and counted.
+1. **Recover the week.** Bronze (raw data) still holds the raw orders.
+   - Fix the rule or the field mapping.
+   - Process the affected bronze period again with a one-time backfill that MERGEs into silver by order key.
+   - Calculate that week's gold partitions again. Then check them with finance before you announce the corrected numbers.
+2. **Sort every rule by what a broken rule means:**
+   - **Critical row rules** (no order ID, an amount that cannot be read): **quarantine** (put aside), never drop.
+   - **Known junk** (test orders): drop, with the reason written down and counted.
    - **Soft rules** (missing courier rating): warn.
-3. **Quarantine with Databricks' pattern.** A private table flags each row with `is_quarantined`; valid and invalid views split it. Persist the invalid rows with the failed rule, contract version and source batch, so they can be fixed and replayed.
-4. **Fail on batch symptoms, not single rows.**
-   - A separate validation pipeline checks invariants: quarantine rate under a threshold, primary keys unique, and silver row count reconciling with bronze.
-   - It uses `expect_or_fail`, and the job makes gold depend on it.
-   - It must be a separate pipeline: Learn warns a validation table in the same pipeline doesn't gate downstream tables. This replaces the sister pipeline's row-level fail.
-5. **Alert on rates and drift.** After every update, a job task queries the event log for each expectation:
-   - Notify above 0.5% quarantined or dropped (illustrative).
-   - Page above 2%, or above three times the 28-day baseline.
-   - Page when quarantined rows are older than 24 hours.
-   - Page when gold revenue moves outside the expected band against the source total.
-6. **Prevent the next release.** Agree a data contract with the app team, with contract tests in their CI, so a field change fails their pull request rather than your pipeline.
+3. **Quarantine with the Databricks pattern.** A private table marks each row with `is_quarantined`. A "valid" view and an "invalid" view split it. Save the invalid rows with the failed rule, contract version and source batch, so they can be fixed and processed again.
+4. **Fail on problems in the whole batch, not on single rows.**
+   - A separate check pipeline tests facts that must always be true: quarantine rate under a limit, primary keys unique, and silver row count matching bronze.
+   - It uses `expect_or_fail`, and the job makes gold wait for it.
+   - It must be a separate pipeline. Microsoft Learn warns that a check table in the same pipeline does not block later tables. This replaces the other pipeline's fail on single rows.
+5. **Alert on rates and changes.** After every update, a job task queries the event log for each expectation:
+   - Send a notice above 0.5% quarantined or dropped (illustrative).
+   - Call the on-call person above 2%, or above three times the normal level of the last 28 days.
+   - Call when quarantined rows are older than 24 hours.
+   - Call when gold revenue is outside the expected range compared with the source total.
+6. **Stop the next release from breaking it.** Agree a data contract (written rules for the data) with the app team, with contract tests in their build (CI). Then a field change fails their pull request, not your pipeline.
 
 ```python
 # shape based on Databricks' quarantine pattern
@@ -3769,7 +3909,7 @@ def orders_silver():
     return spark.readStream.table("orders_checked").where("NOT is_quarantined")
 ```
 
-*Shape only: also persist the invalid rows to a quarantine table with a reason column.*
+*Shape only: also save the invalid rows to a quarantine table with a reason column.*
 
 ```mermaid
 flowchart LR
@@ -3785,86 +3925,86 @@ flowchart LR
 
 **3. Key trade-offs**
 
-- **Quarantine needs an owner.** A table nobody reads is just a slower drop. Age limits and paging make it real.
-- **Thresholds are judgement.** Too low and you are back to nightly pages. Tune them per feed from baselines.
-- **The batch gate** adds a pipeline and delays gold slightly.
-- **Choose fail-fast on every row** only for money-movement or regulatory feeds, where stale-but-right beats fresh-but-partial.
+- **Quarantine needs an owner.** A table that nobody reads is only a slower drop. Age limits and on-call alerts make it real.
+- **Limits are a judgement.** Too low, and you are back to night calls every time. Set them for each feed from its normal levels.
+- **The batch check** adds a pipeline and makes gold a little later.
+- **Choose to fail on every bad row** only for feeds that move money or go to regulators. There, old but correct data is better than new but incomplete data.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not just use warn everywhere and let gold filter?
 >
-> **Quick answer:** Warn writes the bad rows into silver. Every consumer then has to repeat the filter, and the first one that forgets reports wrong numbers. Quarantine keeps silver clean, keeps the evidence, and still gives you the metrics.
+> **Quick answer:** Warn writes the bad rows into silver. Then every user of silver must repeat the filter, and the first one who forgets reports wrong numbers. Quarantine keeps silver clean, keeps the proof, and still gives you the counts.
 
 > 🔗 **Go deeper:** [Quarantine: let good data flow, hold bad data for a human](#de-quality-governance/h-quarantine-let-good-data-flow-hold-bad-data-for-a-human) · [Lakeflow pipeline: row rules, quarantine and a batch gate](#de-quality-governance/h-3-lakeflow-pipeline-row-rules-quarantine-and-a-batch-gate) · [Freshness and correctness SLIs](#de-quality-governance/h-7-freshness-and-correctness-slis)
 
 ### Q850. Greenfield lakehouse on Fabric or Databricks
 
-> **Scenario.** A greenfield education group with 12 data engineers must build a lakehouse for 40 sources and Power BI. Choices: Fabric or Databricks, one lakehouse with schemas or a workspace per medallion layer, and materialized lake views or notebooks for silver and gold. Which design do you recommend, and where do quality gates and ownership sit?
+> **Scenario.** A new education group with 12 data engineers must build a lakehouse for 40 sources and Power BI. Choose Fabric or Databricks, one lakehouse with schemas or a workspace per layer, and materialized lake views or notebooks for silver and gold. What do you advise, and where do quality checks and ownership sit?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The hard limit is people, not engines. Twelve engineers and 40 sources is about three or four sources each to build, run and answer for, alongside on-call. The design must minimise platform work and make ownership obvious.
+The real limit is people, not tools. Twelve engineers and 40 sources means about three or four sources each to build, run and be responsible for, plus on-call duty. The design must keep platform work small and make ownership clear.
 
-Three facts shape the choice:
+Three facts affect the choice:
 
-- **Power BI is the main consumer.** Direct Lake reads Delta tables in OneLake straight into memory, with no import refresh. Direct Lake needs a Fabric capacity whichever engine builds the data.
-- **Materialized lake views are GA** (March 2026). They are declarative Spark SQL with dependency-ordered refresh. Refresh is incremental when the sources have change data feed on. Constraints are `CHECK ... ON MISMATCH DROP | FAIL`, and the default is **FAIL**. There is no warn mode, UDFs aren't supported, and PySpark authoring is still in preview with full refresh only.
-- **Layout.** MLVs need schema-enabled lakehouses, which are the portal default. Microsoft's medallion guidance recommends each layer's lakehouse in its own workspace "for more control and better governance".
+- **Power BI is the main user of the data.** Direct Lake reads Delta tables in OneLake straight into memory, with no import refresh. Direct Lake needs a Fabric capacity, whichever engine builds the data.
+- **Materialized lake views (MLVs, saved query results that Fabric refreshes) are generally available** (March 2026). You write them as Spark SQL that describes the result, and they refresh in order of dependency. Refresh loads only changes when the sources have change data feed on. Rules are `CHECK ... ON MISMATCH DROP | FAIL`, and the default is **FAIL**. There is no warn mode, UDFs are not supported, and writing them in PySpark is still in preview, with full refresh only.
+- **Layout.** MLVs need lakehouses with schemas turned on, which is the default in the portal. Microsoft's medallion (bronze, silver, gold) advice recommends each layer's lakehouse in its own workspace "for more control and better governance".
 
 **2. Production architectural fix**
 
-My recommendation: **Fabric**, because a 12-person team should run one platform that already holds the BI layer.
+My advice: **Fabric**, because a team of 12 should run one platform that already holds the reporting (BI) layer.
 
-1. **Workspaces where access differs; schemas where it doesn't.** One set per environment (dev, test, prod), each on its own capacity, as Fabric's governance guidance suggests:
+1. **Separate workspaces where access is different. Separate schemas where it is the same.** Make one set for each environment (dev, test, prod), each on its own capacity, as Fabric's governance advice suggests:
 
    | Workspace | Holds | Who has access |
    |---|---|---|
-   | Ingest | Bronze lakehouse, one schema per source system; pipelines, Copy jobs and mirroring | Engineers only, because raw data holds student PII |
-   | Curated | One lakehouse with `silver_*` and `gold_*` schemas per subject area (admissions, attendance, finance) | Engineers |
-   | BI | Semantic models and reports | Consumers as Viewers, with OneLake security on gold |
+   | Ingest | Bronze lakehouse, one schema per source system. Pipelines, Copy jobs and mirroring | Engineers only, because raw data holds students' personal data (PII) |
+   | Curated | One lakehouse with `silver_*` and `gold_*` schemas for each subject area (admissions, attendance, finance) | Engineers |
+   | BI | Semantic models and reports | Readers as Viewers, with OneLake security on gold |
 
-   Keeping silver and gold in one lakehouse keeps MLV lineage and refresh in one place. Bronze arrives through **schema shortcuts**; check MLV support for shortcut sources and CDF before committing.
-2. **MLVs by default, notebooks by exception.**
-   - **MLVs** for SQL-shaped work: cleansing, deduplication, joins and gold aggregates.
-   - **Notebooks** for SCD Type 2 MERGEs, Python parsing, API sources and anything needing a UDF.
-   - Expect most silver and gold to be MLVs (illustrative).
+   Silver and gold in one lakehouse keeps MLV lineage (data history) and refresh in one place. Bronze data comes in through **schema shortcuts** (links to a whole schema). Before you decide, check that MLVs support shortcut sources and CDF.
+2. **Use MLVs by default, and notebooks as the exception.**
+   - **MLVs** for work that fits SQL: cleaning, removing duplicates, joins and gold totals.
+   - **Notebooks** for SCD Type 2 MERGEs (keeping history), Python parsing, API sources and anything that needs a UDF.
+   - Expect most silver and gold tables to be MLVs (illustrative).
    - Schedule MLV refresh from the lakehouse lineage view, not from notebooks.
-3. **Quality gates in three places:**
-   - **Ingest:** a schema contract per source (ODCS in Git). Drift fails the load for that source only.
-   - **Silver:** MLV `DROP` for documented junk only. Critical rows get a notebook quarantine step, because MLVs can't warn or quarantine.
-   - **Gold publish:** reconciliation checks (row counts and control totals against the source) run before reports see new data. Turn off Direct Lake automatic updates and reframe the model only after the gates pass.
+3. **Quality checks in three places:**
+   - **Ingest:** a data contract (agreed structure) for each source (ODCS in Git). A change in structure fails the load for that source only.
+   - **Silver:** MLV `DROP` only for known, documented junk. Important bad rows need a notebook step that puts them aside (quarantine), because MLVs cannot warn or quarantine.
+   - **Gold publish:** matching checks (row counts and control totals against the source) run before reports see new data. Turn off Direct Lake automatic updates, and refresh (reframe) the model only after the checks pass.
 4. **Ownership.**
-   - Four squads of three engineers, each owning about ten sources end to end: ingest, silver, contract and on-call.
-   - Each gold subject area has a named business owner who certifies the semantic model (endorsement).
-   - Map Fabric domains to these owners.
-5. **Operations.** Use Git integration and deployment pipelines between environments. Watch the capacity metrics app for throttling, and keep BI and engineering capacity separate when contention shows.
+   - Four small teams of three engineers. Each owns about ten sources from start to end: loading, silver, contract and on-call.
+   - Each gold subject area has a named business owner who approves the semantic model (endorsement).
+   - Link Fabric domains to these owners.
+5. **Operations.** Use Git integration and deployment pipelines between environments. Watch the capacity metrics app for throttling (slowing down). Separate the BI and engineering capacity when they start to compete.
 
 **When I would choose Databricks instead:**
 
-- Heavy streaming or ML.
-- Engineers already fluent in Databricks.
-- Many non-Power BI consumers.
-- A need for Lakeflow's warn, drop and fail expectations with quarantine, or Unity Catalog ABAC across engines.
+- A lot of streaming or machine learning (ML).
+- Engineers who already know Databricks well.
+- Many users of the data that are not Power BI.
+- A need for Lakeflow's warn, drop and fail expectations with quarantine, or Unity Catalog ABAC (tag-based access rules) across engines.
 
 Power BI would then read gold through a mirrored Azure Databricks catalog or a SQL warehouse.
 
 **3. Key trade-offs**
 
-| Decision | Upside | Cost |
+| Decision | Good side | Cost |
 |---|---|---|
-| Fabric | One platform; Direct Lake; capacity billing | Shared-capacity throttling; younger engineering tooling |
-| Workspace per access boundary | Clean PII isolation; per-layer deployment | More items, shortcuts and roles |
+| Fabric | One platform. Direct Lake. Billing by capacity | Throttling on shared capacity. Engineering tools that are less mature |
+| One workspace for each access boundary | Personal data clearly separated. Each layer deployed on its own | More items, shortcuts and roles |
 | One curated lakehouse | MLV lineage in one place | Silver and gold share one item's permissions |
-| MLVs | Less code; automatic ordering | No warn mode or UDFs; incremental needs CDF |
+| MLVs | Less code. Order is worked out automatically | No warn mode or UDFs. Loading only changes needs CDF |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** In year two, data scientists want Databricks for ML on the same data. Was Fabric the wrong call?
+> **Follow-up:** In year two, data scientists want Databricks for ML on the same data. Was choosing Fabric wrong?
 >
-> **Quick answer:** No, as long as the data stays in open Delta tables. Add Databricks as a consumer of gold through OneLake, checking the supported access path and its identity model, and govern the hand-off with the same contracts. Copy nothing, and don't move the BI estate.
+> **Quick answer:** No, if the data stays in open Delta tables. Add Databricks as a reader of gold through OneLake, check the supported access method and how it handles identity, and control the handover with the same contracts. Copy nothing, and do not move the BI systems.
 
 > 🔗 **Go deeper:** [Q750. Choosing the 2027 warehouse for an airline](#sa-m15/h-q750-choosing-the-2027-warehouse-for-an-airline) · [Where to build the medallion](#de-elt-medallion/h-where-to-build-the-medallion) · [Data analytics: Fabric, Databricks or Data Factory?](#azs-chooser/h-data-analytics-fabric-databricks-or-data-factory)
 
