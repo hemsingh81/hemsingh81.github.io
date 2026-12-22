@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: Every method and tool in the enterprise architecture track in one line, five decision trees, a table that turns technical phrases into business phrases, the architect's weekly routine, simple rules, a list of bad habits and a 30-60-90 day plan for a new enterprise architect.
 ---
 
+This page is a quick reminder of the whole enterprise architecture track. Use it in a meeting to check a term, make a choice or explain a problem in business words.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Find the meaning of an architecture method quickly.
+- Choose how much process a decision needs.
+- Turn a technical problem into business language.
+- Plan your week and your first 90 days.
+
 ## In short
 
 Keep this page open in a second browser tab. It shrinks the whole [Enterprise Architecture track](#ea-story) into things you can read quickly in a meeting:
@@ -20,6 +31,8 @@ This page does not replace the chapters. Every line links to the place where it 
 
 ## How to use this sheet
 
+Start with your situation in the first column. Then follow the link.
+
 | When | Go to |
 |---|---|
 | Someone says a method name and you need the main idea | [The frameworks on one line](#ea-cheatsheet/h-the-frameworks-on-one-line) |
@@ -29,6 +42,8 @@ This page does not replace the chapters. Every line links to the place where it 
 | Your architecture work seems to slow people down | [Anti-pattern quick list](#ea-cheatsheet/h-anti-pattern-quick-list) |
 
 ## The frameworks on one line
+
+These tables give one line for each method and term.
 
 ### The whole toolkit on one page
 
@@ -379,6 +394,8 @@ Taught in [Chapter 9](#ea-exec-communication) and [Chapter 10](#ea-leading-influ
 
 ## Decision trees
 
+Use these trees when you face a common choice. They start your thinking but don't replace your judgement.
+
 You will make these five decisions every week. Each tree helps you start thinking. It does not replace your judgement.
 
 ### Which governance weight for which organisation stage
@@ -565,6 +582,11 @@ sequenceDiagram
 
 ## Translate tech into business
 
+Leaders often reject technical words, not technical work. This table shows a clearer way to say each thing.
+
+> [!TIP]
+> Say what the problem does to risk, income, speed or cost before you name the technology.
+
 Executives do not reject technical work. They reject technical *words*. Every argument needs at least one of four points of view: **risk**, **revenue** (income), **speed** or **cost**.
 
 | You might say | Say instead | Lens |
@@ -589,6 +611,8 @@ Executives do not reject technical work. They reject technical *words*. Every ar
 > **Try this Monday:** Take the last technical proposal you wrote. Mark every word Kamini would not use. Replace each one with a number in pounds, days, incidents or customers.
 
 ## Two skeletons to copy
+
+These are the two outlines you'll use most: a decision record and a one-page memo.
 
 The full, filled-in templates are in [the template library](#ea-templates). You will use these two every week.
 
@@ -627,6 +651,8 @@ A one-page memo, answer first:
 
 ## The architect's weekly rhythm
 
+A fixed weekly routine protects important work from urgent noise.
+
 A fixed routine protects important work from urgent noise. This is the week that NexaCorp's architecture team had settled into by month 6:
 
 ```mermaid
@@ -650,6 +676,8 @@ timeline
 | **Quarterly** | New tech radar; update the roadmap; ask teams about your work | Shows that you change your mind when the facts change |
 
 ## Rules of thumb
+
+These are short rules to check before you act.
 
 1. **If teams go around you, you are the problem.** Shadow IT is a price signal about your process.
 2. **Make the right thing the easy thing.** Every rule you make a default is a review you never need.
@@ -684,6 +712,8 @@ timeline
 
 ## Anti-pattern quick list
 
+An **anti-pattern** is a common habit that causes harm. Each row gives a fix.
+
 | Anti-pattern | What it looks like | The fix | Chapter |
 |---|---|---|---|
 | **Ivory tower** | Architects make documents and approvals but never deliver; teams go around them | Work inside teams, publish defaults, measure results | [1](#ea-what-is) |
@@ -708,6 +738,8 @@ timeline
 | **Decision by HiPPO** (highest-paid person's opinion) | The opinion of the highest-paid person wins, whatever the facts | Write the options with proof before the meeting | [10](#ea-leading-influence) |
 
 ## A 30-60-90 day plan for a new enterprise architect
+
+This plan covers your first three months. Change the details to fit your company.
 
 The first three months decide if teams see you as a road or a toll gate. This is the plan you would follow at NexaCorp. Change the details to fit your company.
 
@@ -740,6 +772,11 @@ gantt
 | **Days 61 to 90 · Enable** | Turn the most common decisions into defaults | Publish radar v1; agree the paved road scope with Ankita; get costs by team running with finance; agree the year's roadmap with Sushant | Forcing the paved road before it is better than the other way | A team chooses the paved road without being told; Kamini asks to see unit cost |
 
 > **Try this Monday:** However long you have been in your job, write your own three questions for team leads. Book the first five coffees. Nobody regrets listening.
+
+## Next steps
+
+- [The NexaCorp story and cross-link map](#ea-story)
+- [The template library](#ea-templates)
 
 ## Sources
 

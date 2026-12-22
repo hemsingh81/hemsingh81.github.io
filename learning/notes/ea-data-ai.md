@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: In month 7 at NexaCorp, seventeen AI pilots run on customer data with no owners. So you build data ownership, data products, contracts, classification, an AI intake with risk tiers, a model and agent register, and a paved AI road, without stopping the pilots.
 ---
 
+Many companies want AI, but few know whose data it uses. This chapter shows how to govern data and AI. The aim is to protect people without saying no to everything.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why data ownership comes first.
+- Describe data products and data contracts.
+- Sort AI ideas into risk tiers.
+- Keep a register of models and agents.
+- Govern in proportion to who could be hurt.
+
 ## In short
 
 Every company wants AI. Very few know **whose data the AI is using**.
@@ -44,6 +56,8 @@ In month 7, NexaCorp finds seventeen AI pilots (trials) running on customer data
 | Shadow AI | AI tools used without approval |
 
 ## The organisational crisis
+
+A support ticket leads to a list of AI pilots that nobody approved. This section follows the problems to their cause.
 
 ### Monday, month 7: the spreadsheet nobody wanted
 
@@ -113,6 +127,8 @@ You now have three jobs that pull in different directions:
 > **Aha!** This is not an AI problem. It is a **data ownership** problem that AI made visible. AI just moves data faster and further than any report did. Fix ownership, classification and lineage first. Then AI governance is a thin, fast layer on top. If you skip them, every AI review becomes a long search through old systems.
 
 ## The framework in plain English
+
+This section starts with data: who owns it, what it means and how it is shared. Then it moves to AI rules, checks, law and cost.
 
 ### Data and AI governance in one picture
 
@@ -1082,6 +1098,13 @@ The council's 60 minutes cover that one case, two exceptions and the dashboard.
 
 ## Boundaries, trade-offs and anti-patterns
 
+Every rule costs product teams time. This section shows when each practice is worth it.
+
+**Think of it like this:** a kitchen knife needs a little care. A chainsaw needs training, a guard and a checklist.
+
+> [!IMPORTANT]
+> Name a business owner for each important dataset first. You can't govern AI on data nobody owns.
+
 ### When to use it
 
 Not every company needs every part of this chapter on day one. Use these size and stage triggers:
@@ -1172,6 +1195,8 @@ Every practice here can go wrong when pushed too far:
 > **The rule:** Govern data and AI in proportion to **who could be hurt and how badly**, and enforce it in the platform, not in meetings. If a use case can't harm a person, leak Confidential data or spend serious money, it should go through in a day. If it can, it gets an owner, evidence and a human who has the time and authority to say no.
 
 ## Templates and artefacts
+
+These filled templates cover a data product, a data contract, AI intake, a risk assessment and a register entry.
 
 Copy these, change the names and use them on Monday. Each one is filled in with real NexaCorp content, so you can see what "good" looks like. The full library is on the [template library page](#ea-templates).
 
@@ -1377,6 +1402,8 @@ Use this one only for Tier 2 and Tier 3. Its sections follow the NIST AI RMF fun
 
 ## The Microsoft and Azure ecosystem
 
+This section matches the ideas to Microsoft tools. Product names change often, so check the current docs.
+
 You do not need every Microsoft product to do this. But NexaCorp uses Azure and Microsoft 365, so the tools match the ideas well. Product names here change often, so check the current docs for exact names and features.
 
 | Concept | Microsoft tooling | What it gives you | Hedge |
@@ -1465,6 +1492,11 @@ The dates are there only so the chart can draw. Read them as weeks 1–13 from t
 
 ## War stories
 
+Read how a protective label stopped payroll.
+
+> [!CAUTION]
+> Try a blocking rule in audit mode first. It can stop normal business work you did not expect.
+
 > **War story: the label that blocked payroll.** A company rolled out sensitivity labels. It set its DLP policy to block any file labelled "Highly confidential" from leaving the tenant. Two weeks later, payroll failed. The payroll export to the outside provider was labelled automatically, because it had bank details. Nobody had listed the proper data flows first.
 >
 > **Lesson:** run DLP in audit mode for a month. Look at what it *would* have blocked. Write clear exceptions for real business flows. Then enforce.
@@ -1478,6 +1510,8 @@ The dates are there only so the chart can draw. Read them as weeks 1–13 from t
 > **Lesson:** an AI risk assessment must ask where the training labels came from. Evaluation must include fairness checks across the groups that matter. At NexaCorp, this story is why the fraud agent drafts cases for analysts instead of blocking payments.
 
 ## Interview corner
+
+The first question is about AI pilots running on customer data without approval.
 
 **Q: Teams are running AI pilots on customer data without approval. What do you do in your first two weeks?**
 
@@ -1576,6 +1610,11 @@ No. By the rule of three, the true rate is probably below about 1.5%, not zero. 
 - **Privacy is part of the path:** lawful basis, purpose compatibility, Article 22 and DPIAs are built into the risk assessment, not added later.
 - **The paved road is the strongest control.** Make the governed way faster than the ungoverned way, and measure AI cost for each unit of value.
 
+## Next steps
+
+- [Chapter 9 · Writing and presenting for executives](#ea-exec-communication)
+- [Chapter 7 · Governance as code, compliance and technical debt](#ea-governance)
+
 ## Sources
 
 - The Open Group, *The TOGAF Standard, 10th Edition* (2022): the Data Architecture domain and architecture principles.
@@ -1590,4 +1629,3 @@ No. By the rule of three, the true rate is probably below about 1.5%, not zero. 
 - Microsoft Learn: Microsoft Purview (Data Map, Unified Catalog, Information Protection, DLP, data security posture management for AI), Microsoft Fabric and OneLake, Microsoft Foundry (evaluations, Content Safety), Azure Policy, Defender for Cloud, Cloud Adoption Framework (AI scenario) and the Well-Architected Framework AI workload guidance.
 - Team Topologies, Matthew Skelton and Manuel Pais (IT Revolution, 2019): platform teams and the X-as-a-Service interaction mode.
 - Thoughtworks Technology Radar: entries on data products, data contracts and AI governance (check the current edition).
-

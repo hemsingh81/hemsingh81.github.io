@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: Eighteen questions about situations with senior leaders, Q41 to Q58. They run from your first 90 days and a £400K bill in a board meeting to leaving suppliers, takeovers, regulator findings, incidents, reorganising teams around value streams, EA ROI and AI governance under the EU AI Act. Each has model answers, red flags and hard CTO follow-ups.
 ---
 
+This page holds eighteen questions that test how you think at director and CTO level. Each one has money, risk and people in it.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Plan your first 90 days in a troubled organisation.
+- Answer leaders in words about money, customers and risk.
+- Handle conflict between teams and leaders.
+- Plan big bets, exits and funding in stages.
+- Make changes to systems and teams without stopping delivery.
+
 ## In short
 
 [Tier 1](#ea-interview-tier1) checked that you know the basic tools: ADRs, governance, capability maps and TOGAF. [Tier 2](#ea-interview-tier2) checked that you can use them on hard problems: FinOps, build or buy, strategy and modernisation. Tier 3 checks something else: **can a CEO, a CFO and a board trust you with the company's technology future?**
@@ -78,6 +90,8 @@ Each question below has a **Short answer** (what you would say in the first 30 s
 
 ### Q41. You've just been made enterprise architect in a chaotic organisation: shadow IT, a ballooning cloud bill, duplicate services and an architecture document nobody reads. What do you do in your first 90 days?
 
+> **The idea:** New architects earn trust by fixing something that hurts. Listen first, then show a result.
+
 **Short answer:** Listen for 30 days. Deliver two visible successes by day 60. Set up a light way of working by day 90. I would not write a target architecture first. I would build trust by fixing something that hurts, make decisions visible with ADRs, and link every step to a number the senior leaders already care about: cost, speed or risk.
 
 **Full answer:**
@@ -149,6 +163,8 @@ I would ask three questions: what slows you down, what scares you, and what woul
 
 ### Q42. You're in a board meeting. A board member asks: "Our Azure bill went from £150K to £400K a month in a year. Revenue grew 30%. Why, and what are you doing about it?" Answer them.
 
+> **The idea:** A board wants a short cause, an action and a date. Say it in business words, not cloud words.
+
 **Short answer:** "Our cloud cost grew about three times faster than revenue. We added infrastructure before we needed it, and nobody owned the bill at team level. We have already found that about a quarter of it is waste. We can remove it in 90 days without affecting customers. The bigger fix is to make each team responsible for cost per customer. We will report that to you every quarter."
 
 **Full answer:**
@@ -200,6 +216,8 @@ Notice what I do not say: Kubernetes node pools, how much is covered by reserved
 ---
 
 ### Q43. Two teams have accidentally built the same payment service. Both are in production. Walk me through the politics and the fix.
+
+> **The idea:** The problem is in how the company shares information, not in the people. Agree how to decide before you compare.
 
 **Short answer:** Treat it as a failure of the system, not of people.
 
@@ -266,6 +284,8 @@ flowchart LR
 
 ### Q44. Anirudh, the CEO, comes back from a conference and says: "I want AI everywhere in this company by next quarter." How do you respond?
 
+> **The idea:** Keep the leader's energy and narrow the plan. A few useful uses with results beat many trials.
+
 **Short answer:** "Yes, and here's how we make it real and not only a slogan." I would turn "everywhere" into three to five valuable uses with results we can measure. I would give every other team a safe paved road to experiment. I would put a fast intake (entry check) that sorts by risk in front of customer data. I would report value for each use, not the number of pilots.
 
 **Full answer:**
@@ -329,6 +349,8 @@ quadrantChart
 ## Part B · Governance, risk and trust
 
 ### Q45. Gayatri, the VP Product, tells the exec team that "architecture has become the bottleneck". She has data: releases needing architecture sign-off take 11 days longer. How do you respond?
+
+> **The idea:** If the data shows a delay, accept it. Then change how decisions are checked, not how you explain it.
 
 **Short answer:** Thank her, because she is right that there is a bottleneck. Treat it as a fault in the design of governance, not a problem of communication. Then redesign:
 
@@ -414,6 +436,8 @@ The idea behind all five: governance should make the right thing **easy**, not m
 
 ### Q46. A financial regulator's review finds that NexaCorp can't evidence that its payment service would recover within its stated tolerance during a severe disruption. The finding lands on your desk. What do you do?
 
+> **The idea:** A regulator needs proof, not promises. Own the finding, plan the repair and test that it works.
+
 **Short answer:** Accept it as your own, and do not argue with it. Brief the senior leaders within a day, agree one responsible leader, and send the regulator a believable repair plan with dates. Then do the real work:
 
 - map the payment service from start to end, including outside suppliers;
@@ -488,6 +512,8 @@ Each fix gets an ADR, a cost and a test.
 
 ### Q47. At 22:40 on a Thursday, the security team finds that a storage account holding customer documents was publicly readable for six days. How do you run the communication with executives?
 
+> **The idea:** One person fixes the incident and another keeps leaders informed. Say what you know and what you don't.
+
 **Short answer:** Keep running the incident separate from communicating about it. The incident commander (the person in charge) runs the technical response. A named communications lead (often the CISO or a person they choose) briefs senior leaders at fixed times, always with three things: what we know, what we do not know yet, and when the next update is. Start counting the legal deadlines at once, because a personal data breach may have to be reported to the regulator within 72 hours.
 
 **Full answer:**
@@ -561,6 +587,8 @@ I would also say honestly that no control is perfect. What we changed is how fas
 
 ### Q48. When do you say no to the CEO, and how do you do it?
 
+> **The idea:** Support the goal and question the method. Bring another way to reach it.
+
 **Short answer:** Rarely, and never to the goal. I say no to a **method** when it creates a risk the CEO has not seen: legal, security, or a cost bigger than the benefit. I do it in private, early, with data and at least one other way to get what he really wants. If he still decides to go ahead, and it is legal and safe, I support it fully and write down the decision. If it is not legal or safe, I take it higher and do not give way.
 
 **Full answer:**
@@ -622,6 +650,8 @@ flowchart TB
 ## Part C · Bets, vendors and money
 
 ### Q49. Two years ago, NexaCorp bet on ClaimFlow, a claims platform vendor, for all claims handling. It hasn't delivered: outages, a stalled roadmap and rising prices. How do you exit?
+
+> **The idea:** Admitting a bad bet is the first step. Leaving is safest one capability at a time.
 
 **Short answer:** Admit early and clearly that the choice failed, and keep the decision to leave separate from the plan for leaving. Then leave step by step:
 
@@ -692,6 +722,8 @@ Every system that calls claims talks to NexaCorp's own claims API. Behind it, ca
 ---
 
 ### Q50. Should NexaCorp build or buy its pricing and underwriting engine for small-business insurance?
+
+> **The idea:** Split the thing into parts. Own the part that sets you apart and buy the common parts.
 
 **Short answer:** Build the part that makes us different and buy the rest. (Underwriting means judging the risk before you insure it.) Pricing and underwriting rules for small businesses are probably NexaCorp's advantage over competitors, so the decision logic and data should be ours. But the common parts around it, such as the software that runs the rules, document generation and payment collection, should be bought or used as managed services. Before you commit, check with evidence that it really makes us different.
 
@@ -771,6 +803,8 @@ If after a year we do not change pricing faster than we could with a supplier, o
 
 ### Q51. Sushant, the CTO, wants a three-year plan to modernise onto Azure PaaS with a second region. Kamini, the CFO, wants cloud costs cut by 25% this year and asks whether cloud is worth it at all. You're asked to recommend a cloud strategy. What do you do?
 
+> **The idea:** The two goals can help each other. Remove waste first, and use the savings to pay for change.
+
 **Short answer:** Do not pick a side. Change the conflict into a question about cost per unit and risk. Both are partly right: the CTO about long-term speed and resilience, the CFO about waste and responsibility. I would suggest a plan that pays for modernisation from savings:
 
 - first cut waste, which is quick and nobody argues about it;
@@ -840,6 +874,8 @@ sequenceDiagram
 
 ### Q52. The modernisation of LedgerOne will take three years and about £6M (illustrative). How do you get it funded, and keep it funded?
 
+> **The idea:** Large budgets are easy to refuse or cut. Ask for one stage that proves its worth, then the next.
+
 **Short answer:** Do not ask for £6M. Ask for the first wave, with a business result you can measure within six months. Fund the rest as a set of stage gates (checkpoints where the next money is approved), each one earned by results. Link every wave to money (cost avoided, revenue made possible) or risk (regulation, resilience). Report progress in these words. Keep the programme small enough that a budget cut slows it but does not kill it.
 
 **Full answer:**
@@ -908,6 +944,8 @@ The dates are only there so the chart can be drawn. Read them as waves over thre
 ---
 
 ### Q53. The CFO asks, "What's the return on our enterprise architecture function?" How do you measure the ROI of EA?
+
+> **The idea:** Show changes the business can feel, such as cost, speed and risk. Counting documents proves nothing.
 
 **Short answer:** (ROI means return on investment: what you get back for what you spend.) Measure the results that EA is responsible for, not the documents it produces. Choose four or five measures that the business cares about, such as cost per customer, lead time for change, number of duplicate capabilities, risk findings closed and time to decide. Set a starting value and report the trend every quarter. Say honestly that the credit is shared: EA influences these results but does not own them alone.
 
@@ -986,6 +1024,8 @@ A smaller EA team that helps teams is worth more than a larger one that inspects
 
 ### Q54. NexaCorp acquires a 120-person competitor with a completely different stack: AWS, a Python monolith, MongoDB and its own identity system. The board wants "synergies" within a year. How do you approach the technology integration?
 
+> **The idea:** First ask why the company was bought, and protect that. Join systems only where it adds value.
+
 **Short answer:** (Synergies means gains from joining two companies.) Integrate to get the value the company paid for, not to make things tidy. First find out why we bought them (customers, product, people or technology), then protect that. In the first 100 days, secure the basics (identity, security, compliance, access to data). Join systems only where this creates value. Many bought systems should run side by side for a year or more, connected by APIs, while the teams keep releasing.
 
 **Full answer:**
@@ -1056,6 +1096,8 @@ flowchart TB
 ---
 
 ### Q55. NexaCorp runs 30 databases across 8 engines. How do you consolidate them, and how far?
+
+> **The idea:** The goal is less risk and cost, not a perfect number. Start with what is unused or unsupported.
 
 **Short answer:** (To consolidate means to combine into fewer.) Combine to reduce risk and cost, not to reach a special number. Sort the databases by business value and technical health. Retire the dead ones. Move the unsupported or unpatched ones first (no security updates). Put new work on a small approved set of database engines on the tech radar. Keep "one database per service" as a principle. The aim is fewer *engines and platforms*, not fewer databases.
 
@@ -1131,6 +1173,8 @@ Everything else moves to **Hold**: no new use.
 
 ### Q56. Sushant asks you to help restructure 22 engineering teams around value streams instead of technology layers. How do you do it without breaking delivery?
 
+> **The idea:** Team changes reshape the system too. Move in steps and design it with the engineers.
+
 **Short answer:** Design the target from the value streams and the architecture together, because Conway's law means that the team structure will shape the system. Use the four team types from Team Topologies. Move in waves, not all at once. Keep on-call and ownership clear at every step. Measure flow before and after. Most of all, involve engineers in the design. A reorganisation done to people fails more often than one done with them.
 
 **Full answer:**
@@ -1196,6 +1240,8 @@ flowchart TB
 
 ### Q57. Your lead architect on the payments modernisation resigns halfway through. He holds most of the design in his head. What do you do?
 
+> **The idea:** The real risk is knowledge held by one person. Write it down, share it and fix how that happened.
+
 **Short answer:** Make things stable, write down the knowledge, share it out, then fix the system that let one person hold so much. Use the notice period (the weeks before he leaves) to record decisions as ADRs and walk-throughs, not to finish more features. Share ownership between two or three people. Give a promising engineer like Saurabh a bigger challenge with real support. Slow the programme if needed, instead of going on with lost knowledge.
 
 **Full answer:**
@@ -1254,6 +1300,8 @@ flowchart LR
 ---
 
 ### Q58. NexaCorp sells to EU customers and uses AI in claims, fraud and premium finance. As CTO, design the AI governance programme in light of the EU AI Act.
+
+> **The idea:** You can't govern what you haven't listed. Then give higher-risk systems more proof and more human checks.
 
 **Short answer:** List every AI system. Put each one into the Act's categories with legal advisers. Run one internal process:
 

@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: Thirty databases, five front-end frameworks and a roadmap nobody believes; learn to write a technology strategy as a set of choices, run a tech radar that teams trust, build golden paths instead of cages, rationalise the portfolio with TIME, plan modernisation waves with the 7 Rs, and turn a three-year vision into quarterly roadmaps that respect capacity.
 ---
 
+A technology strategy is a set of choices about where to spend limited effort. It also says what to stop. This chapter shows how to write one that teams believe and follow.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Tell a strategy apart from a list of technologies.
+- Use a tech radar and golden paths to guide teams.
+- Sort applications and plan how to modernise them.
+- Build a roadmap that people can trust.
+- Avoid common strategy failures.
+
 ## In short
 
 A technology strategy is **not** a list of technologies, a vision statement or a feature roadmap. It is a small set of **choices**: where NexaCorp will put its limited engineering effort, and therefore what it will *stop* doing.
@@ -49,6 +61,8 @@ By the end of this chapter, NexaCorp has:
 | Colocation | Renting space for your own servers in a shared data centre |
 
 ## The organisational crisis
+
+A slide full of logos and a roadmap nobody believes show the problem. This section explains why you must fix it.
 
 ### Month 4: the slide with thirty logos
 
@@ -114,6 +128,8 @@ It made no choices, so it changed nothing.
 > **Aha!** NexaCorp did not get to 30 databases because of bad engineers. It got there because **nobody ever said no**, and saying yes was always free for the team that asked. Every engine was a sensible local decision. Together they became a cost that is too high for the whole company. A strategy's job is to put a price on that company-wide cost.
 
 ## The framework in plain English
+
+This section goes from choices to action: the strategy itself, the radar, ready-made routes, the application list and the roadmap.
 
 ### Strategy is a set of choices: Rumelt's kernel
 
@@ -875,6 +891,13 @@ You do not need all of TOGAF's documents to do any of this well. But it helps to
 
 ## Boundaries, trade-offs and anti-patterns
 
+Not every company needs all these tools. This section shows when each one helps.
+
+**Think of it like this:** when you pack one bag for a trip, choosing what to take also means choosing what stays home.
+
+> [!TIP]
+> Write what you will stop doing. A strategy with no such list has not really chosen.
+
 ### When to use it
 
 | Practice | Use it when… | NexaCorp's trigger |
@@ -916,6 +939,8 @@ You do not need all of TOGAF's documents to do any of this well. But it helps to
 > **Write the strategy as a diagnosis, a guiding policy and a few coherent actions. Publish the choices on a radar that has a clear way in and a paid way out. Pave the defaults before you recommend them. Sort applications with TIME, move them with the 7 Rs in waves, and promise outcomes (not features) only after checking dependencies and capacity.**
 
 ## Templates and artefacts
+
+These filled templates cover the radar, a one-page strategy, application scoring, modernisation waves and roadmaps.
 
 The blank versions are in [the template library](#ea-templates). These are filled in with NexaCorp's month-4 content.
 
@@ -1141,6 +1166,8 @@ cost money 24x7 and drift from production.
 
 ## The Microsoft and Azure ecosystem
 
+This section matches each idea in the chapter to Microsoft tools and guidance.
+
 ```mermaid
 flowchart LR
   subgraph caf["Cloud Adoption Framework"]
@@ -1220,6 +1247,11 @@ resources
 
 ## War stories
 
+Read about a radar that looked good but changed nothing.
+
+> [!IMPORTANT]
+> Fund the removal of old technology. Putting it on Hold does not take it out of production.
+
 > **War story: the radar museum.** A retailer published a beautiful internal radar and moved 40 technologies to Hold in its first year. Nobody paid to remove them. Three years later, all 40 were still in production. People saw the radar as decoration, and teams treated Hold as "old but fine". It took a new CTO to fix it. Every Hold item got a list of use and an end date, retiring got 15% of capacity, and the quarterly radar note started with "retired". NexaCorp took the lesson straight from this. **A Hold item without a paid way out is just an opinion.**
 
 > **War story: the golden cage.** A bank's platform team built one compulsory deployment platform. Every service had to use it, with no exceptions. Changing a template needed a change request and a six-week wait. Within a year, teams were quietly copying the templates and editing them by hand, which was worse than having no platform at all. Things improved when the platform team appointed a product manager, published a roadmap, accepted pull requests to the templates, and started to measure how many teams *chose* to use it. Ankita has this story pinned above her desk.
@@ -1227,6 +1259,8 @@ resources
 > **War story: the rehost that never ended.** An insurer lifted and shifted 300 VMs to the cloud to leave a data centre. The plan was "optimise later". Three years on, most VMs were still too big, running all day and night, with the same patching work as before, and a cloud bill higher than the old data centre. The follow-on waves were never paid for, because "the migration was finished". NexaCorp's plan puts the rearchitect wave for LedgerOne, with dates and capacity, in the *same* document as the rehost. That is also why Kamini signed it.
 
 ## Interview corner
+
+These questions start with how a strategy differs from a roadmap.
 
 These questions are covered more fully, with model answers, in [Interview bank · Tier 2, FinOps, build vs buy, strategy and modernisation](#ea-interview-tier2).
 
@@ -1322,6 +1356,11 @@ The outcome can still be met with a smaller or cheaper scope, but a feature item
 - **Rehost is a step, not the end.** Pay for the follow-on wave in the same plan.
 - **Roadmaps promise outcomes, not features.** Use now, next and later, and promise only after checking dependencies and capacity.
 - **Protect modernisation capacity.** Loans must be clear, time-limited and paid back, or the strategy quietly stops.
+
+## Next steps
+
+- [Chapter 6 · FinOps and cloud economics on Azure](#ea-finops)
+- [Interview bank · Tier 2, strategy and modernisation](#ea-interview-tier2)
 
 ## Sources
 

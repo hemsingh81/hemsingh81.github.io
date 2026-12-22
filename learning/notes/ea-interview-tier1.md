@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: Eighteen basic questions for enterprise and principal architect interviews, from "what is EA actually for?" to TOGAF, capability maps, Team Topologies, ADRs, review boards and fitness functions. Each has a short answer, a full NexaCorp answer, red flags and follow-up questions like a CTO would ask.
 ---
 
+This page holds eighteen interview questions about the basics of enterprise architecture. Practise them to explain the job in plain words, with real examples.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what enterprise architecture is for.
+- Describe what to keep from TOGAF and what to drop.
+- Build and use capability maps and value streams.
+- Record decisions with ADRs and RFCs.
+- Compare gates with guardrails.
+
 ## In short
 
 This is part 1 of the Enterprise Architecture interview bank: **Q1–Q18, the basics**. In the first twenty minutes, these questions show the panel (the interviewers) what you are. Are you an enterprise architect, or a senior engineer with a bigger title? They cover:
@@ -94,6 +106,8 @@ Keep these pages open while you practise:
 
 ### Q1. What's the difference between an enterprise architect, a solution architect and a technical architect?
 
+> **The idea:** Think about how wide each role looks and how far ahead. That matters more than the job title.
+
 **Short answer:** They differ by **scope** (how wide) and **time horizon** (how far ahead).
 
 - An enterprise architect looks across the whole organisation over years. They ask "are we building the right things, so that they fit together, for the strategy?"
@@ -149,6 +163,8 @@ The arrows go both ways on purpose. If an enterprise architect never hears back 
 ---
 
 ### Q2. What is enterprise architecture actually for?
+
+> **The idea:** The point is not diagrams. It is to help the company choose well where to spend on technology.
 
 **Short answer:** EA helps the organisation make **better, faster and more consistent decisions about where to spend on technology**. Then strategy becomes running systems, with less waste and less risk. Its results are decisions, guardrails (safety rules) and a shared map, not documents for their own sake.
 
@@ -231,6 +247,8 @@ At NexaCorp, the first "release" was a one-page capability heatmap (a colour-cod
 
 ### Q3. Explain the TOGAF ADM in plain English.
 
+> **The idea:** It is a repeating loop for planning change. You agree where to go, compare it with today, plan the steps and check them.
+
 **Short answer:** The ADM (Architecture Development Method) is TOGAF's repeatable cycle for changing an organisation's architecture. In simple words:
 
 - get ready and agree the vision;
@@ -300,6 +318,8 @@ In an interview, show that you can run it **at the right size**. For the payment
 
 ### Q4. What is BDAT, and why does it matter?
 
+> **The idea:** One change looks different from four sides. Looking at only one side is how problems get missed.
+
 **Short answer:** BDAT is TOGAF's four architecture areas: **Business, Data, Application and Technology**. It matters because you must look at a change from all four sides. Most architecture failures happen when someone designs one area well and ignores another.
 
 **Full answer:**
@@ -346,6 +366,8 @@ That diagram is a simple **EA metamodel** (a model of how things connect). It le
 ---
 
 ### Q5. What makes a good architecture principle? Give an example.
+
+> **The idea:** A principle should help someone choose between two options. If nobody could disagree, it helps with nothing.
 
 **Short answer:** A good principle is short, **opinionated** (it takes a clear side) and **testable**, and it changes decisions. TOGAF's format is **name, statement, rationale (reason) and implications (what follows)**. If nobody would ever disagree with it ("we value quality"), it is not a principle. It is only a poster.
 
@@ -416,6 +438,8 @@ Keep NexaCorp's list to **seven to ten** principles. With more, nobody remembers
 
 ### Q6. What would you keep from TOGAF, and what would you drop?
 
+> **The idea:** Separate the ways of thinking from the paperwork. The first help you; the second often slows you.
+
 **Short answer:** Keep the **thinking tools**:
 
 - the order of questions in the ADM;
@@ -483,6 +507,8 @@ quadrantChart
 
 ### Q7. What's the difference between a capability, a process and an application?
 
+> **The idea:** Ask three questions: what is done, how it is done, and which software helps. Each answer changes at its own speed.
+
 **Short answer:**
 
 - A **capability** is *what* the business does or must be able to do ("Collect premium"). It does not say how or who.
@@ -548,6 +574,8 @@ Why capabilities are the right base:
 ---
 
 ### Q8. How would you build an L1–L3 capability map for a company like NexaCorp?
+
+> **The idea:** Start wide and go deeper only where a decision needs it. Build it with business people, not for them.
 
 **Short answer:** Start from the top. Take **8–12 level-1 capabilities** from the business model. Break each into **level 2**, and into **level 3** only where you need to make decisions. Build it in workshops with business and product leaders, not alone. Check it by linking real applications, teams and spend to it. Aim for a usable first version in about four weeks, then improve it.
 
@@ -640,6 +668,8 @@ If planning and the bill do not use the map, it goes out of date within a quarte
 
 ### Q9. What is capability heatmapping, and how would you use it?
 
+> **The idea:** Colour turns a list into a picture of where the trouble is. It is most useful when importance and performance disagree.
+
 **Short answer:** A heatmap colours each capability on the map by one or more measures, such as **strategic importance**, **current performance**, **spend** or **risk**. Leaders can then see quickly where to invest, fix or cut. The differences are the useful part: high importance with poor performance is where the money should go.
 
 **Full answer:**
@@ -701,6 +731,8 @@ Read the chart in the order a senior leader would:
 
 ### Q10. What is a value stream, and how is it different from a capability map?
 
+> **The idea:** A map shows what the business can do. A stream shows the order in which that work reaches a customer.
+
 **Short answer:** A **value stream** is the chain of stages, from start to end, that gives value to a customer or stakeholder, such as "Quote to cash" or "Claim to settlement". A capability map shows *what* the business can do, as a stable structure. A value stream shows *how value moves* across those capabilities, in order. Use them together: the value stream shows where things are slow, and the capability map shows which ability is weak.
 
 **Full answer:**
@@ -754,6 +786,8 @@ This one row turns a vague architecture problem into a business case. Two paymen
 ---
 
 ### Q11. Explain Conway's law and how Team Topologies uses it.
+
+> **The idea:** Systems tend to look like the teams that build them. So you can shape the teams to get the design you want.
 
 **Short answer:** **Conway's law** (Melvin Conway, 1968) says that a system's design tends to copy the way the organisation that builds it communicates. **Team Topologies** (by Skelton and Pais) turns this into a design tool: choose the shape of teams on purpose, so that you get the architecture you want. This is called the **inverse Conway manoeuvre** (using the law the other way round). It defines four team types (stream-aligned, enabling, complicated-subsystem, platform) and three interaction modes (ways teams work together: collaboration, X-as-a-Service, facilitating).
 
@@ -823,6 +857,8 @@ Team changes fail because of people, not diagrams. See [Chapter 10](#ea-leading-
 ## Decision records and RFC culture
 
 ### Q12. What is an ADR, and what deserves one?
+
+> **The idea:** Write down choices that someone will question later or that are costly to undo. Keep the note short.
 
 **Short answer:** An **architecture decision record** is a short document that records one important decision: the situation, the decision and the results. Michael Nygard's 2011 format is Title, Status, Context, Decision, Consequences. A decision needs an ADR when it is **costly to undo, affects more than one team, or people will question it later**.
 
@@ -907,6 +943,8 @@ Within a quarter, "is there an ADR?" becomes the team's question, not mine.
 
 ### Q13. Walk me through ADR statuses. How does superseding work?
 
+> **The idea:** A decision has a life. When it changes, you write a new record instead of rewriting history.
+
 **Short answer:** An ADR moves from **Proposed** to **Accepted** (or it is rejected). Later it may become **Deprecated** (no longer used) or **Superseded** (replaced by a newer ADR). You never change the main content of an accepted decision. You write a new ADR and link both ways. You only add to the history.
 
 **Full answer:**
@@ -958,6 +996,8 @@ A NexaCorp example. In year 2, NexaCorp grows into a second EU region and needs 
 ---
 
 ### Q14. What's the difference between an RFC and an ADR? When would you use each?
+
+> **The idea:** One asks for opinions before a choice. The other records the choice after it is made.
 
 **Short answer:** An **RFC** (request for comments) is a *proposal* that asks for input before a decision. It is usually longer and explores ideas. An **ADR** is the short *record* of the decision after it is made. A big change often starts as an RFC and ends as one or more ADRs. Small decisions skip the RFC and go straight to an ADR.
 
@@ -1013,6 +1053,8 @@ Why I would introduce RFCs at NexaCorp: the payment merge affected four teams, f
 ## Governance that unblocks
 
 ### Q15. How do you run an architecture review board that unblocks teams instead of blocking them?
+
+> **The idea:** A board helps when it looks at few things and answers quickly. Everything routine should not need it.
 
 **Short answer:** Make the ARB a **fast, advice-giving group for a small set of decisions with big effects**. Publish what it covers. Give a fixed, short reply time. Review in writing first. Automate everything routine. Measure how long it takes. If teams avoid it, it is failing. If teams *ask* for it, it is working.
 
@@ -1104,6 +1146,8 @@ journey
 
 ### Q16. Compare centralised, federated and decentralised architecture governance. Which would you choose?
 
+> **The idea:** The question is who gets to decide what. More central control gives consistency and costs speed.
+
 **Short answer:**
 
 - **Centralised** means a central team makes and approves most decisions. It is consistent but slow.
@@ -1193,6 +1237,8 @@ The federated design I would suggest:
 
 ### Q17. What's the difference between guardrails and gates? Give examples.
 
+> **The idea:** One makes you stop and wait for a person. The other lets you keep moving inside safe limits.
+
 **Short answer:** A **gate** stops work until someone approves it (a review meeting, an approval form). A **guardrail** lets work continue but keeps it within safe limits automatically (a policy that blocks public storage, a pipeline check, a default template). Guardrails work for any number of teams. Gates do not. Use gates only for rare, high-risk decisions that cannot be undone.
 
 **Full answer:**
@@ -1257,6 +1303,8 @@ flowchart TB
 ---
 
 ### Q18. What are architecture fitness functions, and how would you measure architecture health?
+
+> **The idea:** A quality you care about should be checked with facts. An automatic check tells you when it slips.
 
 **Short answer:** A **fitness function** is a fact-based check, automatic if possible, that a system still has a quality you care about. Examples: "no service calls the payments database directly", "p95 checkout latency under 400 ms" (95 of 100 checkouts are faster), "no new dependency on LedgerOne". The idea comes from the book *Building Evolutionary Architectures* (Ford, Parsons and Kua). Measure architecture health with a few fitness functions plus delivery measures such as DORA.
 
@@ -1345,6 +1393,14 @@ Keep it to **ten measures or fewer**, each with a trend arrow and an owner. DORA
 - ADR statuses on this page: Proposed, Accepted, Rejected, Deprecated, Superseded. (Nygard's basic set is Proposed, Accepted, Deprecated and Superseded. Rejected is a common addition.)
 
 </details>
+
+## Summary
+
+- Enterprise architecture helps a company make better technology choices.
+- Keep TOGAF's thinking tools and shrink the heavy documents.
+- A capability is what the business does; a value stream shows how value moves.
+- Record important decisions, and discuss big ones before you choose.
+- Prefer automatic guardrails, and keep gates for rare, risky choices.
 
 ## Sources
 

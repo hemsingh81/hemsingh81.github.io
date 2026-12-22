@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: How to describe what NexaCorp does as a three-level capability map, trace how value reaches customers through value streams, map 14 payment microservices onto both to expose duplication, turn it into heatmaps and investment decisions the board understands, and align 22 teams to value streams with Conway's law and Team Topologies.
 ---
 
+Engineers and business leaders often use different words for the same problem. A capability map gives them one shared language. This chapter shows how to build it and use it.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what a business capability is.
+- Build a capability map with three levels.
+- Show how value streams cross capabilities.
+- Use heatmaps to guide investment.
+- Match team structure to the systems you want.
+
 ## In short
 
 A **business capability** is something the business does. You describe it without saying *how* or *who*: "Collect payment", "Assess a claim", "Rate a risk". Capabilities change slowly. Org charts, applications and vendors change all the time. Because capabilities are stable, a **capability map** is the best translation between engineering and the board.
@@ -35,6 +47,8 @@ Last, **Conway's law** says your systems copy the way your teams talk to each ot
 | TCO | Total cost of ownership: every cost over time |
 
 ## The organisational crisis
+
+A board question reveals that two teams do the same job with payments. This section shows how the problem came to light.
 
 ### Month 1, Thursday: the board pack question
 
@@ -109,6 +123,8 @@ Also, a separate `payment-notifications` service sends receipts. At the same tim
 > **Aha!** "Why do we have two payment services?" is not a technology question. It is an **ownership** question. Two value streams, *Get covered* and *Get paid*, both need to take money. Nobody named "take money" as one capability with one owner. So the duplication happened automatically.
 
 ## The framework in plain English
+
+This section defines capabilities and value streams. Then it shows how to add systems, colours and team design on top.
 
 ### What a capability is, and what it isn't
 
@@ -848,6 +864,13 @@ Check the interaction modes first. If the two-quarter collaboration has gone on 
 
 ## Boundaries, trade-offs and anti-patterns
 
+A map is worth the work only when it helps a real decision. This section says when to keep it very light.
+
+**Think of it like this:** a road map is useful because it leaves things out. A map with every pebble helps nobody.
+
+> [!TIP]
+> Map the two top levels for the whole company. Go to the third level only where you need it.
+
 ### When to use capability maps and value streams
 
 | Trigger | Typical size or stage | Use |
@@ -889,6 +912,8 @@ Use this rule:
 > **Map L1 and L2 for the whole company, L3 only where a decision is waiting. Colour the map with one measure at a time. Change team boundaries only when the capability map, the cost and the cognitive load all point the same way.**
 
 ## Templates and artefacts
+
+These filled templates give you a starting map, a heatmap, a value stream, a team map and a one-page summary.
 
 ### Template 1: the NexaCorp capability map, L1 to L3
 
@@ -1094,6 +1119,8 @@ Payments are our business. *Payment processing*, *Payment methods* and *Disburse
 
 ## The Microsoft and Azure ecosystem
 
+A map in slides soon goes out of date. This section links it to the Azure tools people use every day.
+
 A capability map that only lives in slides dies within a quarter. The trick is to connect it to the systems people already use every day, so it stays true. Here is how NexaCorp does that on Azure.
 
 ### The EA metamodel: what connects to what
@@ -1255,6 +1282,11 @@ If your teams work in GitHub, the same idea works with **GitHub Projects**: a cu
 
 ## War stories
 
+Read about a capability map that was really an org chart.
+
+> [!IMPORTANT]
+> Test your map by asking if it survives a reorganisation. If not, it shows teams, not capabilities.
+
 > **War story: the map that was really an org chart.** NexaCorp's first try at a capability map was drawn by the old EA team two years earlier. It had six L1 boxes: Commerce, Insurance, Platform, Data, Finance and People. These were the six VPs' organisations. When Commerce took over partner sales in a reorganisation, the map was wrong immediately and nobody updated it. **Lesson:** the test for a capability map is whether it stays the same after a reorganisation. If your L1s are named after departments, start again from what the business *does*.
 
 > **War story: the heatmap that started a war.** In month 2, you send round a technical health heatmap with *Claims assessment* coloured red. The VP who owns it hears about it from a colleague before he hears it from you. He arrives in Sushant's office very angry. The score was fair, but the method had never been agreed and he had never seen it. **Lesson:** heatmaps are political. Agree the scoring method with every capability owner first. Show each owner their own colours privately before anyone else sees them. Present red as "where we should invest", not "who failed".
@@ -1262,6 +1294,8 @@ If your teams work in GitHub, the same idea works with **GitHub Projects**: a cu
 > **War story: the inverse Conway manoeuvre that skipped the people.** At another company you once worked with, an architecture team redrew 12 teams around a beautiful new set of bounded contexts in a slide deck. Leadership approved it in one meeting. Six engineers left in the next quarter. Two of them were among only three people who understood the settlement engine. On paper the new team boundaries were right. But nobody had thought about the cognitive load of the moved engineers, and nobody had asked them. **Lesson:** the inverse Conway manoeuvre is a *change management* task (helping people through change), not a drawing task. NexaCorp's Payments core is made of volunteers, with a two-quarter collaboration period, and Mohit and Nitin present the plan together.
 
 ## Interview corner
+
+These questions start with how a capability differs from a process or an application.
 
 **Q1. What is a business capability, and how is it different from a process or an application?**
 
@@ -1346,6 +1380,11 @@ The tagging policy. Without `capability` and `cost-centre` tags, a third of reso
 - **You cannot switch off Conway's law.** If you want one payments platform, you need one team that owns it.
 - **Team Topologies gives the words**: four team types, three interaction modes and cognitive load as the limit.
 - **Connect the map to Azure.** Capability tags enforced by policy are what turn a diagram into Kamini's numbers.
+
+## Next steps
+
+- [Chapter 3 · Architecture decision records and RFC culture](#ea-adr-rfc)
+- [Chapter 4 · Build vs buy vs open source](#ea-build-buy)
 
 ## Sources
 

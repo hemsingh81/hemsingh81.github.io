@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: Twenty-two questions on cloud costs, build or buy, technology strategy, modernisation and compliance, from unit economics and savings plans to Wardley maps, the 7 Rs, landing zones and the tech debt register. Each has a NexaCorp answer, red flags and follow-up questions like a CTO would ask.
 ---
 
+This page holds twenty-two interview questions on cloud cost, buying choices, strategy and change. It shows how to answer with numbers and clear trade-offs.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain how to start a FinOps practice and share out costs.
+- Decide between building, buying and using open source.
+- Describe a tech radar, a paved road and a believable roadmap.
+- Plan how to modernise many applications.
+- Cover compliance, debt and data rules at a company level.
+
 ## In short
 
 This is part 2 of the Enterprise Architecture interview bank: **Q19–Q40**. Tier 1 asked: "do you understand what EA is for, and how to govern without living in an ivory tower (far from real work)?" Tier 2 asks a harder question: **can you connect architecture to money, buying decisions and risk?** Principal and enterprise architect interviews are usually won or lost here. This is where engineers can no longer answer, and senior leaders start to listen.
@@ -64,6 +76,8 @@ Keep [the cheat sheet](#ea-cheatsheet) and [the template library](#ea-templates)
 
 ### Q19. Explain the FinOps lifecycle. How would you start a FinOps practice?
 
+> **The idea:** You can't improve a cost that nobody owns. So start by making spend visible.
+
 **Short answer:** The FinOps Framework (from the FinOps Foundation) has three phases that repeat:
 
 - **Inform:** make costs visible and give each cost an owner.
@@ -118,6 +132,8 @@ The 2025 version of the Framework added **Scopes** as a core part. So a practice
 
 ### Q20. What are unit economics in cloud cost, and which unit would you choose for NexaCorp?
 
+> **The idea:** A total bill doesn't say if you are doing well. Cost per piece of business does.
+
 **Short answer:** Unit economics divides cloud cost by a **business unit of value** (cost per transaction, per customer, per policy). Then you can judge cost against growth. A bill that rises while the unit cost falls is healthy. A rising unit cost is a warning. Choose units that senior leaders already follow, one for each main capability.
 
 **Full answer:**
@@ -170,6 +186,8 @@ When you charted cost per quote, it explained much of the bill shock. A partner'
 ---
 
 ### Q21. How would you approach tagging and cost allocation across 22 teams?
+
+> **The idea:** Every cost needs an owner. Use a few required labels and let the platform enforce them.
 
 **Short answer:**
 
@@ -244,6 +262,8 @@ Shared costs cannot be tagged to one owner. Examples are the hub network, the Lo
 
 ### Q22. Showback or chargeback? Which would you use, and when?
 
+> **The idea:** One only shows teams their costs; the other takes money from their budget. Trust in the numbers must come first.
+
 **Short answer:** **Showback** shows each team its cloud cost without moving money. **Chargeback** really charges the cost to the team's budget. Start with showback to build trust and accuracy. Move to chargeback only when allocation is reliable (90% or more) and teams really control their spend. Many organisations stay with showback for good.
 
 **Full answer:**
@@ -289,6 +309,8 @@ The trap you should point out: chargeback can **punish good behaviour**. If team
 ---
 
 ### Q23. Azure Reservations or Azure savings plans for compute? How do you decide?
+
+> **The idea:** Both trade a promise for a lower price. The difference is how much freedom you keep.
 
 **Short answer:**
 
@@ -354,6 +376,8 @@ Where both apply, Azure uses the reservation discount before the savings plan. T
 ---
 
 ### Q24. Beyond rates and commitments, what are the architectural levers on cloud cost?
+
+> **The idea:** A discount makes each unit cheaper. A design change can mean you need fewer units.
 
 **Short answer:** Rate discounts lower the **price**. Architecture lowers the **quantity**. The main levers (ways to change cost) are:
 
@@ -428,6 +452,8 @@ Two things to say clearly in an interview:
 
 ### Q25. What is FOCUS, and what is a FinOps hub? Why would an enterprise architect care?
 
+> **The idea:** Cost data from different sellers looks different. A shared format lets you compare it in one place.
+
 **Short answer:** **FOCUS** (the FinOps Open Cost and Usage Specification) is an open standard format for cloud cost and usage data. Version 1.2 is generally available, and AWS, Microsoft, Google Cloud and Oracle support it. **FinOps hubs** are part of Microsoft's open-source **FinOps toolkit**. A hub is a reporting platform built on Azure Data Explorer and Data Lake Storage that takes in cost exports in FOCUS format. An EA cares because a shared format makes cost a proper data set that can be joined with other company data.
 
 **Full answer:**
@@ -483,6 +509,8 @@ FOCUS defines shared columns such as billed cost, effective cost, list cost, cha
 ## Build, buy and vendor strategy
 
 ### Q26. How do you decide between build, buy and open source?
+
+> **The idea:** Ask if this thing makes your company different. If not, you probably shouldn't write it yourself.
 
 **Short answer:**
 
@@ -550,6 +578,8 @@ Notifications scored low on making NexaCorp different: customers do not choose N
 ---
 
 ### Q27. How do you calculate total cost of ownership for a build vs buy decision?
+
+> **The idea:** The first price is a small part of the story. Count every cost until the day you leave.
 
 **Short answer:** TCO counts **every cost over the life of the decision** (usually three to five years):
 
@@ -627,6 +657,8 @@ The line most often left out is **people**. Engineering time is NexaCorp's rares
 
 ### Q28. What is Wardley mapping, and when would you use it?
 
+> **The idea:** It draws what users need and how mature each part is. That helps you see what to build and what to buy.
+
 **Short answer:** A Wardley map (by Simon Wardley) places the parts needed to meet a user's need on two axes:
 
 - **visibility to the user** (the value chain, from top to bottom);
@@ -688,6 +720,8 @@ What the map told NexaCorp:
 ---
 
 ### Q29. How do you manage vendor lock-in and plan an exit?
+
+> **The idea:** Some lock-in is fine if you get enough for it. Plan the way out while you still have the power to ask.
 
 **Short answer:** Lock-in (being hard to leave) is a **cost**, not a wrong act. Accept it where the benefit is bigger than the cost of switching, and limit it where it is not. Manage it with an **exit plan written when you buy**:
 
@@ -769,6 +803,8 @@ flowchart TB
 
 ### Q30. What is a tech radar, and how would you run one at NexaCorp?
 
+> **The idea:** It is a shared list that says what to use, try or stop. It works only if someone keeps it current.
+
 **Short answer:** A tech radar is a published list of the technologies an organisation recommends, updated regularly. Each item sits in a ring:
 
 - **Adopt:** use by default.
@@ -825,6 +861,8 @@ How it is governed: the radar group is three architects plus four senior enginee
 ---
 
 ### Q31. What is a paved road, and how does platform engineering support enterprise architecture?
+
+> **The idea:** People choose the easiest route. Build the good practice into that route, and they follow it.
 
 **Short answer:** A **paved road** (or golden path) is the supported and easiest way to build and run a service. Templates, pipelines, landing zones, monitoring and security are built in. **Platform engineering** builds and runs it as an internal product. For EA, it is the most powerful governance tool there is. If the paved road contains the principles, teams follow them by default, because it is the fastest way to release.
 
@@ -886,6 +924,8 @@ The platform is treated as a **product**: it has a roadmap, users (the 22 teams)
 ## Portfolio and modernisation
 
 ### Q32. How would you rationalise NexaCorp's application portfolio? Explain the TIME model.
+
+> **The idea:** Score each application on two things: worth to the business and technical health. The pair suggests what to do.
 
 **Short answer:** (To rationalise means to decide what to keep, improve, move or remove.) List the applications, link each to capabilities, then score each on **business value** and **technical fitness** (technical health). The **TIME** model (made popular by Gartner) puts each in one of four actions:
 
@@ -967,6 +1007,8 @@ Growth is fine. What you stop is growth of *duplicates*.
 
 ### Q33. Explain the 7 Rs of modernisation. How do you choose between them?
 
+> **The idea:** Not every application deserves a rewrite. Match the amount of change to the value you get.
+
 **Short answer:** The 7 Rs are the choices for each application when you move or modernise:
 
 - **Retire:** switch it off.
@@ -1035,6 +1077,8 @@ The principle you would state: **spend redesign effort only where the business g
 ---
 
 ### Q34. How would you run a strangler-style modernisation at enterprise scale?
+
+> **The idea:** Replace the old system a piece at a time while it keeps working. Then switch the old parts off.
 
 **Short answer:** Replace the old (legacy) system **one capability at a time**. For each capability, send traffic to the new version while the old one keeps running, until you can switch the old one off. In a large company, the routing is not the hard part. The hard parts are:
 
@@ -1105,6 +1149,8 @@ How it runs in a large company:
 
 ### Q35. How do you build a technology roadmap people actually believe?
 
+> **The idea:** Be exact about the near future and honest about the far one. Show results, and show what you will stop.
+
 **Short answer:** Base it on **results**, not on a list of projects. Use a **now / next / later** layout, where you are less sure the further right you go. Link every item to a capability and a business result. Show what you are stopping. Review it at fixed times. People believe it when you deliver the "now" column on time, not because the "later" column has a lot of detail.
 
 **Full answer:**
@@ -1162,6 +1208,8 @@ What makes people believe it:
 ## Governance, risk and compliance
 
 ### Q36. What is an Azure landing zone, and how does Azure Policy fit into enterprise governance?
+
+> **The idea:** Teams start in an environment that is already set up safely. Rules then keep it that way.
 
 **Short answer:** A **landing zone** is a ready-made, controlled Azure environment that workloads "land" in. Subscriptions are arranged under a **management group hierarchy** (a tree of folders for subscriptions). Identity, networking, security, logging and policy are already set up. The Cloud Adoption Framework's model separates **platform** landing zones (identity, management, connectivity) from **application** landing zones. **Azure Policy**, set at management group level, applies guardrails automatically to every subscription below it.
 
@@ -1243,6 +1291,8 @@ One repository, one pipeline.
 
 ### Q37. How do you manage technical debt across an enterprise? Explain the debt quadrant and a debt register.
 
+> **The idea:** Debt competes for money only when people can see it. Give each item an owner and say what it costs.
+
 **Short answer:** (Technical debt is shortcuts in the system that you pay for later.) Martin Fowler's **technical debt quadrant** sorts debt as **reckless (careless) or prudent (sensible)**, and **deliberate or inadvertent (by accident)**. It helps you talk about *how* the debt started, without blame. Across a company, manage it with a **debt register** (a list). Each important item has a capability, an owner, its "interest" (ongoing cost or risk), a fix estimate and a decision. Give it a clear share of team time, and order the work by interest, not by how ugly the code is.
 
 **Full answer:**
@@ -1309,6 +1359,8 @@ This is the register you would introduce, filled in:
 
 ### Q38. What does an enterprise architect need to know about GDPR, SOC 2 and PCI DSS scope?
 
+> **The idea:** You are not the lawyer or the auditor. Your job is to design so that rules are easy to meet and prove.
+
 **Short answer:** Enough to design so that compliance is **built in and cheap to prove**.
 
 - **GDPR** (and UK GDPR) is the law for personal data: a legal reason to use it, keeping only what you need, the rights of the person, security, reporting breaches (leaks) and sending data to other countries.
@@ -1372,6 +1424,8 @@ With a payment provider's hosted fields (input boxes run by the provider) or a r
 ---
 
 ### Q39. What are the basics of data and AI governance an enterprise architect should put in place?
+
+> **The idea:** Start with who owns each dataset and how sensitive it is. The other rules build on those two facts.
 
 **Short answer:** Start with **ownership and classification** (how sensitive each data set is). Every important data set has a named owner, a class and a place in a catalogue. Then add:
 
@@ -1445,6 +1499,8 @@ Purview's product names have been changing (data map, unified catalog, informati
 ## Proving progress
 
 ### Q40. How do you measure modernisation progress, and report it to executives?
+
+> **The idea:** Being busy is not progress. Show what has moved, what has been switched off and what improved.
 
 **Short answer:** Measure **results and movement**, not activity. Follow:
 
@@ -1534,6 +1590,14 @@ How you would report it:
 "Today one capability, Premium collection, is served by two services. That doubles our PCI scope, our on-call work and part of our Azure bill, and 18% of new customers leave at the payment step. Merging them takes two quarters. It cuts cost per payment transaction by about a quarter (illustrative). It reduces PCI in-scope subscriptions from 11 to 4, and lets product release payment changes in days instead of weeks. We'll report traffic moved and cost retired every month, and the second service is switched off in quarter 4."
 
 </details>
+
+## Summary
+
+- Make cloud cost visible and owned, then reduce it.
+- Build what makes you different, and count the full cost of every option.
+- A radar and a paved road turn strategy into daily choices.
+- Modernise in steps, matching the change to the value.
+- Report results to leaders, not activity.
 
 ## Sources
 

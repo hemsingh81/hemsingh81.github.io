@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: In month 2 NexaCorp argues about Cosmos DB vs Azure SQL for the third time, so you give the company a memory (ADRs in the repo), a way to think out loud (RFCs) and a review board that unblocks instead of queues.
 ---
 
+Teams often argue the same technical question again and again. This chapter shows how to record decisions so they stay decided. It also shows how to discuss big ones before you choose.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Write a short architecture decision record.
+- Explain the difference between an RFC and an ADR.
+- Sort decisions into easy and hard to undo.
+- Choose who decides, and by when.
+- Run a review board that helps teams move.
+
 ## In short
 
 If an organisation cannot remember its decisions, it will make them again and again. It pays the full price every time someone new arrives. This chapter fixes that with three small, simple, powerful habits:
@@ -44,6 +56,8 @@ By the end you will have:
 | Pull request | A proposed change that others review before it is added |
 
 ## The organisational crisis
+
+The same database argument happens for the third time. This section shows what that costs and why it keeps happening.
 
 ### Month 2, Tuesday, 10:40: the third time
 
@@ -126,6 +140,8 @@ Sushant gives you the task in one sentence:
 > "Fix how we decide, not what we decide. And I want Gayatri to say architecture got faster."
 
 ## The framework in plain English
+
+This section covers the record itself, its life stages, the written proposal, who decides and how reviews work.
 
 ### An ADR is a ship's log, not a law book
 
@@ -779,6 +795,13 @@ A read copy in a second region probably fits with that. So the team writes a new
 
 ## Boundaries, trade-offs and anti-patterns
 
+Not every choice needs a document. This section helps you give each decision the right amount of process.
+
+**Think of it like this:** you don't write a contract to choose lunch. You do write one to buy a house.
+
+> [!TIP]
+> Match the process to the door. Choices that are easy to undo need very little of it.
+
 ### When to use it
 
 ADRs are cheap enough to start on day one. The rest of the decision system should arrive as the organisation grows.
@@ -831,6 +854,8 @@ Use ADRs in their own repo, in Nygard format, for anything that someone will lat
 </details>
 
 ## Templates and artefacts
+
+These templates are filled with NexaCorp's content, so you can see what a good one looks like.
 
 Everything below is filled in with NexaCorp content, so you can see what "good" looks like. Blank copy-and-paste versions of each are in [the template library](#ea-templates).
 
@@ -1230,6 +1255,8 @@ The index is the front page of `docs/adr/README.md`. A tool can generate it, or 
 
 ## The Microsoft and Azure ecosystem
 
+You don't need a new tool for this. This section sets up GitHub or Azure so the right people find each decision.
+
 None of this needs a new tool. It needs the tools NexaCorp already pays for, set up so the right people see the right decision at the right time.
 
 ```mermaid
@@ -1369,6 +1396,11 @@ An ADR that says "ledger databases use Hyperscale" can be supported by an **Azur
 
 ## War stories
 
+Read how an old decision record answered an auditor's question.
+
+> [!IMPORTANT]
+> Don't edit an accepted decision. Write a new one that replaces it, so the history stays true.
+
 > **War story: the auditor and ADR-0007.** In month 6, a SOC 2 auditor asked why NexaCorp's regulated policy data could not take writes in several regions, and whether anyone had thought about that risk. A year earlier, the answer would have been a week of digging and a nervous email. This time Jagdish sent one link: ADR-0007. It had the context, the four options, the clear consequence "no multi-region writes, accepted", the RPO and RTO (how much data loss and downtime are allowed) it was designed for, and who decided and when. The auditor noted it as evidence of a control designed on purpose. Jagdish forwarded the thread to you with one line: "Do this for everything that touches card data."
 
 > **War story: sixty ADRs in a month.** In month 5 one team took ADRs a little too seriously. They wrote sixty in four weeks, including "Use camelCase for JSON fields" and "Prefer async methods". Nobody, not even the team, could find the four that mattered. You did not ban anything. You ran a 30-minute session with their tech lead using the one-way and two-way door tree. They moved fifty-one of them to a `CONVENTIONS.md` file, deprecated three, and kept six. The lesson went into the ADR-0001 house rules: **"An ADR is for a decision someone might reasonably reverse. A convention is not a decision."** (A convention is just an agreed habit.)
@@ -1376,6 +1408,8 @@ An ADR that says "ledger databases use Hyperscale" can be supported by an **Azur
 > **War story: the RFC that never closed.** Before the closing-date rule, an RFC on API versioning stayed open for eleven weeks. Two principal engineers disagreed, politely and at great length, in 140 comments. Both were right about something. Nobody was named as the decider, so nothing changed, which was the worst option. When you introduced DACI, the RFC got an approver (Ankita, because the API gateway is a platform matter), a closing date five days later, and a decision on day five. The principal engineer who lost wrote the ADR's "Consequences" section himself, including the risks he had argued about. "Disagree and commit" works far better when the person who disagreed can write down what they warned about.
 
 ## Interview corner
+
+These questions ask what a decision record is and when to write one.
 
 These questions come up in interviews for principal and enterprise architect roles. Fuller answers are in [Interview bank · Tier 1, ADRs, governance, capability maps and TOGAF](#ea-interview-tier1), with executive-level scenarios in [Tier 3](#ea-interview-tier3).
 
@@ -1452,6 +1486,11 @@ DACI with a RAPID-style Agree for Jagdish on PCI DSS scope. The change affects t
 - **Advice process by default, DACI for one-way doors, RAPID when compliance needs a formal Agree.** Consensus does not work with 260 engineers.
 - **An ARB should unblock:** written work first, SLAs with "proceed if late", advice and not approval for decisions that can be undone, and public numbers.
 - **Link it all**: RFC → ADR → work item → application → capability, so that "why?" takes one click.
+
+## Next steps
+
+- [Chapter 4 · Build vs buy vs open source](#ea-build-buy)
+- [The template library](#ea-templates)
 
 ## Sources
 

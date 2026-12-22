@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: NexaCorp's Azure bill reached £400K a month and grew three times faster than revenue. You and a new FinOps lead turned a bill nobody could read into cost per policy, per payment and per customer. Then tags, showback, commitments and design changes slowed the growth without slowing teams down.
 ---
 
+Cloud bills grow quietly when nobody owns them. FinOps is a routine that makes spend visible and owned. This chapter shows how to link each cost to business value.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain the Inform, Optimize and Operate loop.
+- Calculate a unit cost that leaders understand.
+- Allocate costs with structure and tags.
+- Choose between showback and chargeback.
+- Decide when to buy commitment discounts.
+
 ## In short
 
 **FinOps** is not "the cloud police". It is a habit. It makes cloud spend **visible, owned and linked to business value**. Then engineers, finance and product can make choices together, quickly.
@@ -51,6 +63,8 @@ On Azure, you do all of this with these tools: **Cost Management + Billing**, th
 | Egress | Data sent out of Azure or between regions |
 
 ## The organisational crisis
+
+One chart in an email starts an argument where everyone blames someone else. This section shows what you find in the bill.
 
 ### Month 5, Monday 07:52: the email with one chart
 
@@ -104,6 +118,8 @@ She also says, kindly, that she does not want to report only to Finance or only 
 Sushant agrees. Vandana reports to him, with a dotted line (a second, weaker reporting line) to Kamini. You become her architecture partner. She owns the **practice**. You own the **design decisions** that treat cost as a main quality goal, next to security and reliability.
 
 ## The framework in plain English
+
+This section explains the routine step by step: who owns what, how to share costs, and where the biggest savings come from.
 
 ### FinOps is a household budget for a house where everyone has a credit card
 
@@ -869,6 +885,13 @@ journey
 
 ## Boundaries, trade-offs and anti-patterns
 
+FinOps takes time, so match the effort to the size of the bill. This section shows when to go lighter.
+
+**Think of it like this:** read the electricity meter before you tell the family to switch off lights.
+
+> [!IMPORTANT]
+> Make cost visible and owned before you try to cut it. In the wrong order, you cut the wrong things.
+
 ### When to use it
 
 FinOps should be a named practice, not just a quick look at the bill every quarter, when one or more of these is true:
@@ -940,6 +963,8 @@ In practice:
 - **Operate** with automatic guardrails. Keep human approval for commitments and unusually large new spend.
 
 ## Templates and artefacts
+
+These filled templates cover tags, a monthly review, unit costs, a purchase proposal and a cost alarm runbook.
 
 All five templates are filled in with NexaCorp content. Copy them and change the details. You can also find them in the [template library](#ea-templates).
 
@@ -1145,6 +1170,8 @@ Trigger: Cost Management anomaly alert, budget forecast alert, or a FinOps hub t
 
 ## The Microsoft and Azure ecosystem
 
+This section shows which Azure tool does each job.
+
 Here is how NexaCorp's FinOps practice maps to Microsoft tools.
 
 ```mermaid
@@ -1230,6 +1257,11 @@ Costs()
 
 ## War stories
 
+Read what happens when a long discount is bought for machines that the team soon stops using.
+
+> [!CAUTION]
+> A long commitment is a design decision. Check the plans for the workload before you buy.
+
 > **War story:** **The Reservation nobody could use.** Two years before you arrived, an earlier platform lead bought 3-year Reservations for one VM family to "save 40%". Six months later, the team moved those workloads to AKS on a different VM family. Nobody told Finance. For eighteen months, NexaCorp paid for capacity nobody used. Utilisation was 41%, and the "saving" was a loss.
 >
 > **Lesson:** commitments are design decisions. Every commitment proposal now goes through you. The ADR template has a line: "Does this change affect any commitment?"
@@ -1243,6 +1275,8 @@ Costs()
 > **Lesson:** cost alerts are slow; **technical limits are instant**. Use both.
 
 ## Interview corner
+
+The first question is from a finance chief who wants to know what is burning money.
 
 **Q1. A CFO asks you, "Which feature is burning our cloud money?" You have a week. What do you do?**
 
@@ -1343,6 +1377,11 @@ Cost data can arrive hours or a day late. So the alert fires after the money is 
 - Commit to the **floor**. Track both **utilisation** and **coverage**. Commitments are design decisions and must match the roadmap.
 - The biggest savings come from **design**: right-size on peak, autoscale with limits, let non-prod sleep, use storage tiers, cut log volume, keep traffic in one region, and limit AI usage.
 - Use **crawl, walk, run** for each capability. Just enough FinOps, never a toll booth.
+
+## Next steps
+
+- [Chapter 7 · Governance as code, compliance and technical debt](#ea-governance)
+- [Chapter 9 · Writing and presenting for executives](#ea-exec-communication)
 
 ## Sources
 

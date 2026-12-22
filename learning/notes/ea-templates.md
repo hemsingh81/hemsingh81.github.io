@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: Twenty-six templates to copy for the enterprise architect's year, from ADRs and RFCs to cost models, FinOps reviews, executive memos and a 30-60-90 plan. Each has a blank version, a short NexaCorp example and a link to the chapter that explains it.
 ---
 
+This page is a library of ready templates for architecture work. Each one comes blank and with a short filled example. Use them to write decisions, plans and requests faster.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Choose the right template for a task.
+- Fill in the hardest section first.
+- Link documents instead of copying facts.
+- Plan when each template is used during the year.
+
 ## In short
 
 This page is the course's `templates/` folder. Each template appears twice:
@@ -45,6 +56,11 @@ Each one has a one-line **when to use** and a link to the chapter that explains 
 | 26 | 30-60-90 plan | Starting a new architecture or leadership role | [Ch 1](#ea-what-is), [Ch 10](#ea-leading-influence) |
 
 ## How to use these templates
+
+Read this before you copy anything. It gives five rules and shows how the templates work together.
+
+> [!TIP]
+> Delete sections you don't need. Each template shows the most you might write, not the least.
 
 ### Five rules before you copy anything
 
@@ -129,6 +145,8 @@ mindmap
 ```
 
 ## Decision records
+
+These templates help you write down a decision, discuss it first and ask a review board for advice.
 
 ### 1. ADR (Nygard)
 
@@ -352,6 +370,8 @@ Azure Policy audits the ledger's SKU.
 ```
 
 ## Strategy and portfolio
+
+These templates help you decide where to invest and what to change. They cover principles, maps, scoring, radar and roadmaps.
 
 ### 5. Architecture principle card
 
@@ -699,6 +719,8 @@ Attendees: [architects, platform, 3–5 rotating engineers]   Time: 90 minutes
 
 ## Cloud economics
 
+These templates help teams see cloud cost and give every part of it an owner.
+
 ### 15. FinOps monthly review
 
 **When to use:** the monthly talk between engineering, finance and product about cloud spending. Explained in [Chapter 6](#ea-finops).
@@ -776,6 +798,8 @@ Rules:
 - exceptions go through template 18.
 
 ## Governance and risk
+
+These templates record new rules, technical debt, risks and design reviews.
 
 ### 18. Governance policy request
 
@@ -927,6 +951,8 @@ Outcome: Accept | Accept with changes | Revisit   SLA met: Yes/No
 
 ## Communication
 
+These templates help you ask leaders for a decision or explain a strategy in writing.
+
 ### 22. One-page executive memo
 
 **When to use:** asking an executive for a decision. Give the answer first (the Minto pyramid): the decision, then three reasons, then detail they can skip. Explained in [Chapter 9](#ea-exec-communication).
@@ -1026,6 +1052,10 @@ Appendices: FAQ (anticipated hard questions), data tables, ADR links
 | FAQ | "Will teams lose their freedom?" "What if React becomes unpopular?" "Who pays for migrations?" |
 
 ## Leadership
+
+These templates help you work with people: stakeholders, a mentoring plan and your first 90 days.
+
+**Think of it like this:** a recipe card saves you from starting again each time. You still change it to suit the meal.
 
 ### 24. Stakeholder map
 
@@ -1132,6 +1162,45 @@ pyramid principle.
 | Days 61–90 | Promise change that can be measured | ARB SLAs (promised times) start; RFC-012 opened; draft tagging standard with platform and finance | ARB scorecard; quarterly roadmap one-pager; RFC-012 | Typical (median) ARB decision time under 2 weeks; Gayatri Khanna agrees the scorecard measures |
 
 > **Try this Monday:** Pick the three templates that would have saved you most time last quarter. Copy them into your team's repo under `docs/templates`. Delete every section you would not fill in. Use them on the next real decision. Then improve them in a later pull request.
+
+## Check your knowledge
+
+**1. Which section should you fill in first?**
+
+<details><summary>Show answer</summary>
+
+The hardest one. For an ADR it is Consequences, for a cost model the exit cost, and for a memo the one-sentence request.
+
+</details>
+
+**2. Why should documents link to each other and not copy?**
+
+<details><summary>Show answer</summary>
+
+So that one fact lives in one place. For example, an ADR links to its RFC.
+
+</details>
+
+**3. What does it mean if nobody uses a template?**
+
+<details><summary>Show answer</summary>
+
+The template is wrong, not the teams. Measure use, not obedience.
+
+</details>
+
+## Summary
+
+- Each template has a blank version and a filled example.
+- Delete what you don't need and fill the hardest part first.
+- Keep templates in the repo and change them through pull requests.
+- Link documents to each other so each fact lives in one place.
+- Templates should save time, not act as a forced checklist.
+
+## Next steps
+
+- [Chapter 3 · Architecture decision records and RFC culture](#ea-adr-rfc)
+- [Enterprise architect and leader cheat sheet](#ea-cheatsheet)
 
 ## Sources
 

@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: The story, people and problems behind a course on enterprise architecture and technical leadership, how the architecture work changes over one year, and a map of every link into the Services, Messaging, System Design, Design Patterns, Agentic SDLC and Azure AI tutorials.
 ---
 
+This page tells the story behind the enterprise architecture track. You'll meet a company called NexaCorp, its people and its problems. It also shows you where to find each topic.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Describe NexaCorp and the problems you take over.
+- Explain why architecture should help teams, not block them.
+- Follow the five steps that every chapter uses.
+- Choose a reading path that fits your needs.
+
 ## In short
 
 This track teaches **enterprise architecture (EA) and technical leadership**. EA is the work of helping hundreds of engineers move in about the same direction. It must not make any of them slower.
@@ -49,6 +60,8 @@ Every chapter uses the same five steps, called the **leadership mastery loop**. 
 | Stream-aligned team | A team that delivers one flow of business work |
 
 ## Week 1: the 40-page document
+
+The story starts on your first morning as principal architect. This section shows what the CTO puts on the table.
 
 It is 10:00 on Monday in week 1. Two hours ago, the 07:52 email made you principal architect. Sushant Grover, the CTO (head of technology), has booked the small meeting room with the broken blind. He has brought three things.
 
@@ -133,6 +146,8 @@ By Friday you have a page of notes, and the pattern is very clear. Nobody asks f
 That is the job. It is not to draw box number 141. It is to make the right thing the easy thing. It is also to explain it in words that a CEO, a CFO (head of finance) and a stream-aligned team can all use.
 
 ## The premise
+
+Here you learn what NexaCorp sells and what has gone wrong. You'll also see the difference between blocking teams and helping them.
 
 ### What NexaCorp is
 
@@ -246,6 +261,8 @@ erDiagram
 
 ## Meet the cast
 
+These are the people you'll meet on every page. Each one keeps the same role and cares about different things.
+
 These are the people of NexaCorp. Each one keeps the same role on every page of this track.
 
 | Who | Role | Where they shine | What they care about |
@@ -300,6 +317,8 @@ quadrantChart
 > **Try this Monday:** Draw this grid for your own organisation from memory, in ten minutes. Then ask: who is top-left (powerful but not interested)? Most architecture efforts die quietly there. In [Chapter 10](#ea-leading-influence) you learn to move those people to the right. You talk about their problem, not yours.
 
 ## The crisis map
+
+This table shows each chapter and the problem that starts it.
 
 Every chapter starts with a crisis in the company. Here is the full map, in story order:
 
@@ -359,6 +378,8 @@ journey
 > **Aha!** Look at the drop in month 6. A safety rule always costs something on the day it stops you. A complaint alone does not tell you if the rule is good. A good rule makes people say "this stopped me doing something risky". A bad rule makes them say "this stopped me doing my job". [Chapter 7](#ea-governance) teaches how to tell them apart.
 
 ## How NexaCorp's architecture practice evolves
+
+This section shows the work at four points in the year. Each change answers one of the problems.
 
 Here is the architecture work at four points in time. Each change answers a crisis. Each stage keeps what worked before. Some things disappear: approvals, documents and meetings. Other things appear: defaults, records, code and numbers.
 
@@ -513,6 +534,11 @@ gantt
 
 ## The 5-step leadership mastery loop
 
+Chapters 1 to 10 share the same shape. Once you know it, you can use it on your own problems.
+
+> [!TIP]
+> Pay close attention to step 3 in each chapter. It shows when a method should not be used.
+
 Chapters 1 to 10 all use the same five steps, in the same order. After a few chapters, you can use the loop on problems in your own company.
 
 ```mermaid
@@ -563,6 +589,8 @@ You will see these boxes often:
 The NexaCorp story is illustrative. It shows the kind of thing that happens in real companies, told through one company. The standards, methods and Microsoft products are real. Money in examples is illustrative and in pounds. No real seller prices are given. Azure often renames things, so check product names and features in Microsoft Learn before you depend on them.
 
 ## The cross-link map
+
+Some engineering topics are taught elsewhere on this site. This section tells you where to find them.
 
 This track has one main rule: **explain the company decision, then link to the engineering**. This site already has detailed tutorials on:
 
@@ -639,6 +667,8 @@ This is the full map. The left column is the company decision. The middle column
 
 ## Master table of contents
 
+This is the list of every page in the track, with the question each one answers.
+
 | Ch | Page | The question it answers |
 |---|---|---|
 | — | [The NexaCorp story and cross-link map](#ea-story) | What is the story, who is in it, and where is every deep dive? (You are here.) |
@@ -659,6 +689,8 @@ This is the full map. The left column is the company decision. The middle column
 | — | [Interview bank · Tier 3](#ea-interview-tier3) | Executive scenarios and CTO-level cases |
 
 ## Choose your reading path
+
+You don't have to read in order. Start from what you need in the next three months.
 
 Start from what you need in the next three months:
 
@@ -698,6 +730,8 @@ flowchart TB
 | 10 | Tier 3 bank | One full situation: tell a panel about your first 90 days as NexaCorp's enterprise architect |
 
 ## Vocabulary
+
+This table gives a plain meaning for the main terms.
 
 | Term | Plain meaning | Taught in |
 |---|---|---|
@@ -739,11 +773,52 @@ flowchart TB
 
 ## A promise before you begin
 
+This last section says what you should be able to do when you finish.
+
 Nobody became an enterprise architect because they love meetings. Most of us got here because we were good engineers who cared about the whole system. Then we found that the whole system includes the CFO, the board, the audit committee and 22 teams with opinions.
 
 This track will not make you love meetings. It will make them shorter and more useful. At the end, you can answer Anirudh's one line, "make us faster without making us riskier", with one page that he reads to the end.
 
 Start with [Chapter 1](#ea-what-is), or open the [cheat sheet](#ea-cheatsheet) and keep it next to you.
+
+## Check your knowledge
+
+**1. What problems do you take over at NexaCorp?**
+
+<details><summary>Show answer</summary>
+
+They include shadow IT, a large Azure bill, two teams building the same payment service, and a long document nobody reads.
+
+</details>
+
+**2. What does "enablement" mean here?**
+
+<details><summary>Show answer</summary>
+
+Teams decide inside safety rules and write their decisions down. Architects provide paved roads, principles, records and maps.
+
+</details>
+
+**3. Which of the five steps does the page call most important?**
+
+<details><summary>Show answer</summary>
+
+Step 3, boundaries, trade-offs and anti-patterns. It shows when to use a method, when not to, and how it fails.
+
+</details>
+
+## Summary
+
+- NexaCorp is a company that sells insurance and payments to small businesses.
+- You take over slow reviews, duplicated work, high costs and unrecorded decisions.
+- Good architecture helps teams move safely instead of stopping them.
+- Every chapter follows the same five steps.
+- The story and its money figures are illustrative.
+
+## Next steps
+
+- [Chapter 1 · What enterprise architecture actually is](#ea-what-is)
+- [Enterprise architect and leader cheat sheet](#ea-cheatsheet)
 
 ## Sources
 

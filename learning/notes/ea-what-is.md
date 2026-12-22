@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: What an enterprise architect really does, compared with solution and technical architects and staff engineers. Why modern EA helps teams instead of controlling them. TOGAF in plain English, with what to keep, change or drop. NexaCorp's eight architecture principles, the three EA operating models and how to prove that EA is worth its cost.
 ---
 
+Enterprise architecture helps many teams make technology choices that fit together. This chapter explains what the job really is. You'll see how it can help teams instead of slowing them.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what enterprise architecture is and what it isn't.
+- Compare the four architect roles.
+- Choose between helping teams and controlling them.
+- Decide which parts of TOGAF to keep.
+- Measure whether an architecture team adds value.
+
 ## In short
 
 **Enterprise architecture (EA)** is the work of helping a whole organisation make technology decisions that fit together. A solution architect makes one system work. An enterprise architect makes the systems of 22 teams work *together*. They must be cheap and safe enough to run, and serve the business strategy.
@@ -53,6 +65,8 @@ It ends with three templates you can copy on Monday: principle cards, an EA char
 | Lead time | The time from asking to getting the result |
 
 ## The organisational crisis
+
+You are promoted and find an old architecture practice that teams avoid. This section shows what went wrong before you arrived.
 
 ### Monday, week 1: the promotion
 
@@ -157,6 +171,8 @@ On Friday you take your notes back to Sushant. He listens. Then he tells you the
 You leave with a blank page and one hard question: *what is enterprise architecture really for?*
 
 ## The framework in plain English
+
+This section explains the ideas one by one: the roles, two ways of keeping systems safe, TOGAF, team models and value.
 
 ### EA is city planning, not designing every house
 
@@ -804,6 +820,13 @@ The old team spent most of its time writing the target document and running revi
 
 ## Boundaries, trade-offs and anti-patterns
 
+Not every company needs a formal architecture team. This section shows when it helps and when it gets in the way.
+
+**Think of it like this:** a small village needs no planning office. A growing city soon does.
+
+> [!TIP]
+> Automate a rule if you can. A safety check that runs by itself is quicker than a meeting.
+
 ### When to use a formal EA function
 
 Not every company needs an enterprise architect. These signs tell you it is time.
@@ -858,6 +881,8 @@ Use this rule:
 For the operating model: **embedded below about 100 engineers, federated from about 100 to a few thousand, centralised only as a temporary reset with an end date written in the charter.**
 
 ## Templates and artefacts
+
+These are filled examples you can copy: principle cards, a one-page charter and a 90-day plan.
 
 ### Template 1: architecture principle cards (eight, filled in)
 
@@ -1076,6 +1101,8 @@ timeline
 
 ## The Microsoft and Azure ecosystem
 
+You don't need one special product for this work. This section matches each idea to a tool.
+
 You do not need one "EA product". You need a few tools, linked together, that each hold one kind of information. This is how NexaCorp matches the ideas of this chapter to Microsoft tools and a few specialist tools.
 
 | EA concept | Tool | What it holds | Notes |
@@ -1165,6 +1192,11 @@ Running audit first shows you exactly which accounts those are.
 
 ## War stories
 
+Read how a long, correct document cost a year because nobody owned the first step.
+
+> [!IMPORTANT]
+> A target design needs a funded first step. Without one, it looks like progress when there is none.
+
 > **War story: the 40-page document that cost a year.** NexaCorp's *Target State Architecture v3.2* named one event bus for the whole company. Technically it was right. But it did not say who would build it or when. So teams waiting for "the bus" each built a temporary queue. Fourteen months later there were four messaging technologies in production. People ignored the document, but it still did harm: leaders believed the problem was solved. **Lesson:** a target design without a funded first step is worse than none, because it looks like progress when there is none. Always deliver the first part of the road together with the map.
 
 > 🔗 **Deep dive:** When NexaCorp finally chooses a broker, the technical comparison is in [Messaging · Ch 7 · Choosing a broker — The five questions, in order](#messaging-choosing/h-the-five-questions-in-order). The EA decision is about *how many* brokers and *who owns the platform*. The messaging track covers *which one*.
@@ -1174,6 +1206,8 @@ Running audit first shows you exactly which accounts those are.
 > **War story: the architect who said yes too fast.** In month 2, you want to prove you are not the ivory tower. In office hours, you approve a team's request to use a new document database "for this one service". Three weeks later, two more teams point to your approval as an example. You have set a standard by accident. **Lesson:** helping teams does not mean always saying yes. Some decisions look local but set an example for others, such as a new data store technology. That is exactly why review triggers exist. The fix was simple and made you humble: an ADR saying the decision applies to one service only, and a tech radar entry ([Chapter 5](#ea-tech-strategy)) marking the technology as *Assess*, not *Adopt*.
 
 ## Interview corner
+
+These questions start with the difference between the architect roles. Answer with how widely and how far ahead each looks.
 
 **Q1. What's the difference between a solution architect, an enterprise architect and a staff engineer?**
 
@@ -1255,6 +1289,11 @@ They keep running, marked non-compliant, until someone repairs them.
 - **A principle that nobody can disagree with cannot guide a decision.** The implications are the part that matters.
 - **Choose the operating model by size.** Federated fits NexaCorp's 260 engineers and 22 teams.
 - **Measure results.** Decision lead time is the number that proves you are not the ivory tower.
+
+## Next steps
+
+- [Chapter 2 · Business capability maps and value streams](#ea-capabilities)
+- [Chapter 3 · Architecture decision records and RFC culture](#ea-adr-rfc)
 
 ## Sources
 

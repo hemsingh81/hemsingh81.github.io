@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: A SOC 2 audit, a PCI scope surprise and a public storage account full of claim documents made NexaCorp move from manual checklists to governance as code. It added landing zones, Azure Policy in a pipeline, one control mapped to many frameworks, exceptions with end dates, and a technical debt register that showed the real interest cost.
 ---
 
+Some things must stay true while many teams release every day. This chapter shows how to make rules check themselves. It also covers audits, old systems and risk.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Compare checklists with governance as code.
+- Choose between a guardrail and a human approval.
+- Explain landing zones and Azure Policy.
+- Keep proof for auditors all year.
+- Manage technical debt, risk and exceptions.
+
 ## In short
 
 **Governance** is how a company makes sure that the things that must be true **stay** true while 22 teams release every day. Examples: data is not public, card numbers are not logged, old runtimes get upgraded.
@@ -50,6 +62,8 @@ This chapter also covers another thing nobody owns: **technical debt** (the futu
 | Risk appetite | How much risk the company is willing to take |
 
 ## The organisational crisis
+
+An audit, a card data surprise and unowned debt all arrive in one week. Two leaders want opposite answers.
 
 ### Month 6, Tuesday 09:30: the auditor's first question
 
@@ -133,6 +147,8 @@ Jagdish wants a **deployment freeze** (no releases) until the audit ends. After 
 > "I don't want a freeze and I don't want another committee. I want the rules built into the platform, so teams can move fast **because** the platform won't let them do the dangerous things. Bring me a plan by Monday."
 
 ## The framework in plain English
+
+This section moves from checklists to automatic rules. Then it covers Azure setup, compliance, debt and risk.
 
 ### Checklists vs governance as code: road signs, guardrails and speed cameras
 
@@ -967,6 +983,13 @@ journey
 
 ## Boundaries, trade-offs and anti-patterns
 
+Too much governance slows teams, and too little causes harm. This section helps you find the right amount.
+
+**Think of it like this:** a railing on a bridge protects everyone without stopping them. A guard who checks each walker causes a queue.
+
+> [!TIP]
+> Start a new rule in audit mode. It shows what would be blocked before anything is.
+
 ### When to use it
 
 | Trigger | Typical threshold | NexaCorp |
@@ -1015,6 +1038,8 @@ journey
 > **Automate what's clear and common as a guardrail. Keep human gates for what's rare and requires judgement. Give every rule an owner, a reason and a way out with an expiry date.**
 
 ## Templates and artefacts
+
+These filled templates cover policy design, requests, exceptions, debt, risk and compliance controls.
 
 All six templates are filled in with NexaCorp content. Copy them and change the details. You can also find them in the [template library](#ea-templates).
 
@@ -1194,6 +1219,8 @@ The criteria and requirement references are shortened here. In your GRC tool, ma
 
 ## The Microsoft and Azure ecosystem
 
+This section shows which Microsoft tool supports each idea.
+
 ```mermaid
 flowchart TB
   subgraph build["Build time"]
@@ -1269,6 +1296,11 @@ This is an exemption, stored as code in the policy repository. It shows only the
 
 ## War stories
 
+Read how a rule that blocked too early broke the month-end work.
+
+> [!WARNING]
+> Don't switch a policy from audit to deny without a safe rollout. It can stop critical work.
+
 > **War story:** **The deny that broke month-end.** In month 7, on a Thursday afternoon, the platform team switched "diagnostic settings required" from audit to deny across Landing zones. They skipped the audit ring because "everyone already complies". The policy-admin team's month-end batch created temporary storage accounts with an old script that did not set diagnostics. Month-end billing failed at 02:00 on Friday.
 >
 > **Lesson:** every new deny goes through audit first. Before you enforce it, the compliance report must show zero violations from **every** deployment path, including scripts and batch jobs. The fix was a **deployIfNotExists** policy for diagnostics, not a deny.
@@ -1282,6 +1314,8 @@ This is an exemption, stored as code in the policy repository. It shows only the
 > **Lesson:** debt with a stated interest gets money. Debt described only in technical words does not. You will see this again in [Chapter 9](#ea-exec-communication).
 
 ## Interview corner
+
+The first question asks what you would do with manual checks and an audit coming soon.
 
 **Q1. Your company relies on manual security checklists and has a SOC 2 Type II audit in three months. What do you do?**
 
@@ -1365,6 +1399,11 @@ If no NexaCorp server gets a card number, most of the platform leaves scope. The
 - A **risk appetite** approved by the board turns endless "yes or no" arguments into "is this within appetite?"
 - A green dashboard means "our rules are met", not "we're secure". Check the rules against real incidents and threat models.
 
+## Next steps
+
+- [Chapter 8 · Data and AI architecture governance](#ea-data-ai)
+- [The template library](#ea-templates)
+
 ## Sources
 
 - Microsoft Learn, *Cloud Adoption Framework: Azure landing zones* (conceptual architecture, management groups, subscription vending, design areas).
@@ -1381,4 +1420,3 @@ If no NexaCorp server gets a card number, most of the platform leaves scope. The
 - Martin Fowler, *TechnicalDebtQuadrant* (martinfowler.com, 2009); Ward Cunningham, *The WyCash Portfolio Management System* (OOPSLA 1992), origin of the debt metaphor.
 - The Open Group, *The TOGAF Standard, 10th Edition* (2022), Phase G Implementation Governance and Phase H Architecture Change Management.
 - Tanya Reilly, *The Staff Engineer's Path* (O'Reilly, 2022), on making the case for technical investment.
-

@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: Two teams want to build their own notification and auth engines while two vendors promise magic; learn to separate core from context, read the Wardley evolution axis, model five-year TCO in pounds, judge open source honestly, price lock-in, and run a weighted decision matrix whose weights are agreed before anyone scores.
 ---
 
+You can often build a tool, buy it, rent it or assemble it from parts. This chapter helps you choose. The choice decides where your engineers spend their time for years.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Separate what makes your company special from what it only needs.
+- Compare building, buying, renting and composing.
+- Work out the five-year total cost of an option.
+- Judge the risks of open source and lock-in.
+- Score options fairly with weights agreed first.
+
 ## In short
 
 NexaCorp can get every capability it needs in several ways: **build** it, **buy** it, **rent** it, or **compose** it from open source and other parts. The question is never just "which is cheaper this year". It is "where should NexaCorp spend its limited engineering time for the next five years?"
@@ -38,6 +50,8 @@ In this chapter, NexaCorp's result is to **say no** to both home-made engines. C
 | DPA | Data processing agreement: the contract about personal data |
 
 ## The organisational crisis
+
+Two proposals arrive on the same morning, and vendors are already giving demos. Someone has to decide how to decide.
 
 ### Month 3, Monday: two proposals before nine o'clock
 
@@ -135,6 +149,8 @@ There is one exception inside notifications: proof that regulated documents were
 </details>
 
 ## The framework in plain English
+
+This section gives you the tools for the choice: what is core, what has become common, and what it really costs.
 
 ### Core vs context: you cook the food, you rent the electricity
 
@@ -913,6 +929,13 @@ Today the index is 52 hours per upgrade, more than a week of one engineer's time
 
 ## Boundaries, trade-offs and anti-patterns
 
+A formal process costs time, so save it for big choices. This section says which those are.
+
+**Think of it like this:** you may bake your own special cake, but you don't build your own oven.
+
+> [!IMPORTANT]
+> Agree the weights before you score the options. Otherwise people can bend the result towards a favourite.
+
 ### When to use a formal build-vs-buy process
 
 A formal process costs time. It is worth it only when the decision is big enough. These are NexaCorp's triggers:
@@ -971,6 +994,8 @@ They need a short ADR in their own repo and Jagdish's standard SaaS security que
 </details>
 
 ## Templates and artefacts
+
+These filled templates cover scoring, five-year cost, vendor checks, an exit plan and a short brief for leaders.
 
 Copy these into your own repository. Each one is filled in with NexaCorp's month-3 decisions, so you can see how much detail makes a template useful. The blank versions are in [the template library](#ea-templates).
 
@@ -1250,6 +1275,8 @@ enterprise contracts, with the conditions listed in SRC-003 and SRC-004.
 
 ## The Microsoft and Azure ecosystem
 
+The method works anywhere. This section shows the Azure tools that support it.
+
 The method works anywhere. In an Azure-based organisation like NexaCorp, this is where it meets real tools.
 
 ```mermaid
@@ -1303,6 +1330,11 @@ flowchart LR
 
 ## War stories
 
+Read about a home-built login server that stayed after all its authors had left.
+
+> [!CAUTION]
+> Open source is free to get, not free to run. Count the care it needs, and who will help at 3 a.m.
+
 > **War story: the auth server that outlived its authors.** A payments company built its own OAuth server in year 2, "because the vendors didn't support our flows". It worked well. By year 5, all three original authors had left. A bank partnership needed a new standard flow, and nobody understood the token-signing code well enough to change it safely. The company spent nine months, and a large consultancy bill, moving to a product that supported the flow from the start. The lesson NexaCorp took: **the true cost of a build arrives when its authors leave**. So model that year, not year 1.
 
 > **War story: the notification vendor and the regulator.** An insurer moved all customer messages to a popular SaaS for many channels. It went live in three weeks and everyone celebrated. Two years later, a regulator asked the insurer to prove that a group of customers had received certain renewal notices. The vendor kept delivery logs for only 90 days. The insurer could prove that it had *asked* for messages to be sent, but not that they had arrived. Fixing this cost more than the platform. That is why NexaCorp gives evidence a weight of 20, and why the delivery-event webhook is a must-have in the NotifyHub contract.
@@ -1310,6 +1342,8 @@ flowchart LR
 > **War story: the open-source fork nobody owned.** A team used an open-source workflow engine, then changed it "just once" to add a feature for separate customers. Three upstream releases later, their change clashed with a security fix. The team stayed on the old version for 14 months, until a penetration test (a friendly attack test) found the known weakness. Fixing it took two engineers a quarter. NexaCorp's rule about private forks, "contribute upstream, use extension points, or don't adopt", comes from stories like this.
 
 ## Interview corner
+
+These questions ask how you decide between building and buying. Start with what makes customers choose you.
 
 These questions are covered more fully, with model answers, in [Interview bank · Tier 2, FinOps, build vs buy, strategy and modernisation](#ea-interview-tier2).
 
@@ -1403,6 +1437,11 @@ Only when all three are true: the vendor interface is private, many callers use 
 - **Weights before scores, then sensitivity.** Show which assumption would change the decision, and let the owner of that risk set it.
 - **Watch both traps.** "We'll just build a small one" and "buy, then customise to death" are opposites, and the same questions cure both.
 - **Make it self-service.** Limits and templates let teams decide most cases alone. The architecture function reviews only the big ones that cannot be undone.
+
+## Next steps
+
+- [Chapter 5 · Technology strategy, tech radar and roadmaps](#ea-tech-strategy)
+- [Chapter 6 · FinOps and cloud economics on Azure](#ea-finops)
 
 ## Sources
 

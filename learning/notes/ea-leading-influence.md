@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: How an enterprise architect gets things done across 22 teams that run themselves, without managing any of them. You will help two VPs agree, fix a review board people call too slow, coach a very good but harsh engineer into an architect, and change culture through writing and communities of practice.
 ---
 
+An architect often has a lot of responsibility and no power to give orders. This chapter shows how to lead anyway. You'll learn to earn trust, settle disagreements and help others grow.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain where influence comes from without job power.
+- Map the people who affect a decision.
+- Prepare people before a big meeting, in an honest way.
+- Help two leaders with different aims agree.
+- Mentor engineers and spread good habits.
+
 ## In short
 
 You manage nobody. Not one of NexaCorp's 260 engineers reports to you. The VPs (vice presidents) do not report to you either, but your decisions change their plans. Still, you must make sure 22 teams that run themselves build one platform that fits together. This is the basic fact of enterprise architecture: **all of the responsibility, none of the authority**.
@@ -15,15 +27,6 @@ This chapter covers months 9 to 12. In that time, four problems test this at onc
 - a VP says your architecture review board is too slow, in writing, to your boss;
 - a very good senior engineer writes code reviews that push people away;
 - the culture must change, across teams that you cannot give orders to.
-
-You will learn:
-
-- where influence comes from when you have no job-title power;
-- how to map stakeholders (people who affect a decision or are affected by it);
-- how to talk to people before a meeting, handle politics honestly and use disagree-and-commit properly;
-- how to fix governance (the rules for who decides what) **on a Monday morning** when it slows releases;
-- how to help senior engineers grow into architects;
-- how to change culture through writing and communities of practice, and how to check if it works.
 
 > **Aha!** The goal of an enterprise architect is not to make good decisions. It is to build an organisation that makes good decisions **without you in the room**. We judge every method in this chapter by that test.
 
@@ -48,6 +51,8 @@ You will learn:
 | Community of practice | A volunteer group of people who care about the same subject |
 
 ## The organisational crisis
+
+Four problems arrive over four months: two leaders, a slow review board, harsh code reviews and culture change.
 
 It is 07:52 on a Monday in month 9. You are on the platform at the station. Your phone buzzes twice. Sushant has sent you two emails that arrived with him eleven minutes apart.
 
@@ -124,6 +129,8 @@ By month 12, you can see one pattern under all three problems. NexaCorp's 22 tea
 You cannot solve this by giving orders. You do not have the authority. If you did, orders would destroy the freedom that makes the teams work well. You have to **lead without authority**.
 
 ## The framework in plain English
+
+This section covers trust, people maps, talks before meetings, disagreement, mentoring, writing and culture.
 
 ### Authority versus influence
 
@@ -917,6 +924,13 @@ It is both, and you should look closer. More people making decisions is the goal
 
 ## Boundaries, trade-offs and anti-patterns
 
+Influence work takes time from design work. This section says when it is worth it.
+
+**Think of it like this:** you can't pull a plant to make it grow. You can give it water and good soil.
+
+> [!IMPORTANT]
+> Stay honest when you work with people. Ask yourself if you would be happy for everyone to read your messages.
+
 ### When to use it
 
 Influence work takes time. One-to-ones, pre-wiring, mentoring and communities all take time from design work. The planned, step-by-step way in this chapter is worth it when one of these signs is true:
@@ -963,6 +977,8 @@ Influence work takes time. One-to-ones, pre-wiring, mentoring and communities al
 > **The rule:** sometimes you need people to act and you cannot order them. Then start from **their** interests, not your position. Make decisions faster by putting them in tiers by risk and reversibility, and send only one-way doors to a board. Grow people by giving them problems that can only be solved through others. If a method makes you more central, it is the wrong one. Choose the method that makes you less necessary.
 
 ## Templates and artefacts
+
+These filled templates cover a people map, an influence plan, a mentoring plan, a review redesign and a community charter.
 
 All templates are filled in with NexaCorp content and illustrative numbers. Copy them into your own code repository or wiki. The [template library](#ea-templates) collects these with the other documents from the course.
 
@@ -1180,6 +1196,8 @@ Tooling: a GitHub Discussions category and a Teams channel (see below).
 
 ## The Microsoft and Azure ecosystem
 
+Put decisions and talks where engineers already work. This section shows the tools for that.
+
 Influence is work between people. But your choice of tools decides if it can grow. The rule is simple: **put decisions, roadmaps (plans over time) and talks where the engineers already work**. Make the data about them visible without extra manual work.
 
 ```mermaid
@@ -1257,6 +1275,11 @@ EA repository tools (catalogues of systems and owners) such as SAP LeanIX and Ar
 
 ## War stories
 
+Read about a review board that chose to change itself completely.
+
+> [!TIP]
+> Meet the people most likely to object first. Ask for their ideas, not their vote.
+
 > **War story: the ARB that voted to abolish itself.** A financial services company had about 30 teams. Its architecture review board had a six-week queue, and people called it "the department of no". A new chief architect did not close it. She asked the board to look at its own last 50 decisions and mark the ones it had really changed. The answer was 7. The board voted to move to an advice process for everything except one-way doors, and to measure its own delay. A year later, the same board members were the most active advisers in the new process. When you attack an institution, people defend it. When you trust them to fix it, they reform it.
 
 > **War story: the brilliant jerk who wasn't.** ("Jerk" means a rude person.) At a fast-growing company, a principal engineer was famous for harsh reviews and was close to losing his job. His mentor saw that every harsh comment was about the same few mistakes: concurrency, retries and idempotency. They agreed that he would write these up as a guide, and link to it instead of repeating himself. Within two quarters, the guide was the most-read page in the engineering wiki. His reviews had become short and friendly ("see section 3 of the guide; happy to pair"). He was promoted to staff engineer. His anger in reviews came from having to repeat himself to an organisation that had no memory. Give a blunt (very direct) expert a way to reach many people, and the bluntness often goes away.
@@ -1264,6 +1287,8 @@ EA repository tools (catalogues of systems and owners) such as SAP LeanIX and Ar
 > **War story: Gayatri's second email.** Three months after the governance redesign at NexaCorp, Gayatri sent another email to Sushant, again with a copy to you. It said that the median time from idea to release in her squads had fallen by a third. It also said that "the architecture advice process is now one of the reasons we're fast, not the reason we're slow". You did not forward it to anyone. Sushant did, to the whole leadership team. Influence is when someone else tells your story.
 
 ## Interview corner
+
+The first question is about two leaders who want opposite things from the platform.
 
 **Q: Two VPs want opposite things from the platform, and the CTO asks you to sort it out. What do you do?**
 
@@ -1356,6 +1381,11 @@ A task that can only succeed through other people, such as an RFC that other tea
 - Grow architects by giving them problems that **can only be solved through other people**. Saurabh moves from Solver to Architect through reviews that teach, an RFC that others accept and a community that he helps to run.
 - **Writing culture** and **communities of practice** carry your thinking further than your own calendar can. Use ADKAR to plan culture change, and change the system instead of blaming people.
 - Measure your impact by how many good decisions happen **without you**.
+
+## Next steps
+
+- [Interview bank · Tier 3, executive scenarios](#ea-interview-tier3)
+- [The NexaCorp story and cross-link map](#ea-story)
 
 ## Sources
 

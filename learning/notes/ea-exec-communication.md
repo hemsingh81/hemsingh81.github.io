@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: How to turn a technically correct architecture proposal into a decision an executive can make in minutes. It uses the Pyramid Principle, a table that translates technical risk into money, risk-adjusted numbers, a complete one-page memo and a plan for handling pushback.
 ---
 
+Good ideas get refused when leaders can't judge them. This chapter shows how to ask for money or approval clearly. You'll learn to answer what they get, what it costs and what could go wrong.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Put the answer first in a document or talk.
+- Turn a technical risk into revenue, risk, speed or cost.
+- Show honest numbers with ranges.
+- Offer three options with a clear request.
+- Handle a "no" and keep support.
+
 ## In short
 
 Executives do not reject good architecture. They reject proposals they cannot judge.
@@ -49,6 +61,8 @@ At the end you will have a complete one-page memo. It asks for the same £500K a
 | Confidence | How sure you are, as a percentage |
 
 ## The organisational crisis
+
+A CFO refuses a £500K request in five minutes. This section shows what she heard and which questions were not answered.
 
 ### Month 8, Tuesday, 09:00: the five-minute meeting
 
@@ -114,6 +128,8 @@ That is your task for the next two weeks: the same refactor, presented again so 
 > **Try this Monday:** take the last technical proposal you wrote. Mark every sentence that has a pound sign, a date or a customer. If less than a third of the page is marked, it is not ready for an executive.
 
 ## The framework in plain English
+
+This section shows how leaders read and how to build your case. It ends with reviews, board updates and follow-up.
 
 ### How executives read: time, risk, money, options
 
@@ -855,6 +871,13 @@ journey
 
 ## Boundaries, trade-offs and anti-patterns
 
+Not every decision needs a memo and meetings. This section says when to keep it simple.
+
+**Think of it like this:** a doctor first tells you what is wrong and what to do. The lab details come later, if you ask.
+
+> [!IMPORTANT]
+> Put the decision you need at the start. A reader may stop after the first page.
+
 ### When to use it
 
 Not every decision needs a memo, a round of one-to-one talks and three options. Executive-level communication is worth the effort when one of these is true:
@@ -911,6 +934,8 @@ Only (b). It cannot easily be undone, it costs money outside a budget line and i
 > **The rule:** if a decision needs someone else's money or authority, write one page with the answer first, three options and honest numbers. Then talk to people one-to-one first. If it is unclear and strategic, write a six-page narrative instead. If it is neither, do not write for executives at all. Let the teams decide and record it in an ADR.
 
 ## Templates and artefacts
+
+These are filled examples: a one-page memo, a longer outline, board slides, a checklist and answers to pushback.
 
 Every template below is filled in with NexaCorp's numbers, which are **illustrative**. Copy the structure and put in your own content. The [template library](#ea-templates) collects them with the ADR, RFC and scorecard templates from earlier chapters.
 
@@ -1110,6 +1135,8 @@ Keep this next to you when you prepare. Each row is real pushback that NexaCorp'
 
 ## The Microsoft and Azure ecosystem
 
+Leaders trust numbers from trusted systems. This section shows where each kind of proof comes from.
+
 Executive communication is not a tool problem, but **evidence** is. Every number in the memo came from a system NexaCorp already runs on Azure. That is the point. If the numbers come from tools that finance and operations trust, nobody argues about whether they are real.
 
 ```mermaid
@@ -1217,6 +1244,11 @@ A good executive dashboard for the payments programme has five tiles, no more:
 
 ## War stories
 
+Read how a real failure finally made a technical problem clear to leaders.
+
+> [!TIP]
+> Offer doing nothing as one of the options, and say honestly what it costs.
+
 > **War story: the outage that sold the refactor.** At a payments company about NexaCorp's size, an architect had asked for a year for budget to separate a settlement system, always in technical words. Then a settlement failure delayed payments to merchants for two days. The architect did not say "I told you so". Instead, within a week they wrote a one-page memo. It had the incident's cost (refunds, support contacts, a partner's service credit). It said how many similar failures the current design made likely. It gave three options with gates. It was approved in one meeting.
 >
 > Lesson: the facts had been the same for a year. The memo arrived when people could see the cost, and it was written in the currency of the people who felt it.
@@ -1228,6 +1260,8 @@ A good executive dashboard for the payments programme has five tiles, no more:
 > **War story: the honest gate.** At NexaCorp, wave 1 of the consolidation cut serious incidents from 6 a quarter to 4, a 33% fall. That met the gate, but only just. The Azure savings were £9K a month, below the £15K plan, because a parallel-running environment stayed up longer than expected. You reported both numbers to Kamini on the day of the gate review, with the reason and the date the parallel environment would close. She released tranche 2 the same afternoon. Two months later she told Sushant it was the first engineering business case she had seen that reported a shortfall before finance found it.
 
 ## Interview corner
+
+The first question is about an engineer who says leaders don't understand technical debt.
 
 **Q: An engineer on your team says executives "just don't understand technical debt". How do you respond?**
 
@@ -1313,6 +1347,11 @@ Both numbers, on the day of the gate review, with the reason (the parallel-runni
 - **Follow up** at every gate without being asked, especially when the numbers disappoint. Honest reporting gets your next proposal approved.
 - Take your evidence from tools finance and operations already trust: **Cost Management**, **Azure Monitor and Application Insights**, **Azure Boards**, shown in **Power BI**.
 
+## Next steps
+
+- [Chapter 10 · Leading without authority, mentoring and influence](#ea-leading-influence)
+- [Interview bank · Tier 3, executive scenarios](#ea-interview-tier3)
+
 ## Sources
 
 - Barbara Minto, *The Minto Pyramid Principle: Logic in Writing, Thinking and Problem Solving* (Minto International; first published 1987, expanded editions since).
@@ -1329,4 +1368,3 @@ Both numbers, on the day of the gate review, with the reason (the parallel-runni
 - Microsoft Learn: Azure DevOps lead time and cycle time widgets, Analytics views and Power BI integration.
 - Microsoft Learn: Cloud Adoption Framework (Strategy and Plan methodologies, building a business case) and the Well-Architected Framework (Cost Optimization and Reliability pillars).
 - The Open Group, *The TOGAF Standard, 10th Edition* (2022), on stakeholder concerns and architecture views.
-
