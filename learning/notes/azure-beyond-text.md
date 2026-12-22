@@ -7,71 +7,101 @@ summary: How to give your AI eyes, ears and specialist skills on Azure, with mul
 
 ## In short
 
-Real customers don't only type. They send **photos** of broken products, **call** the helpline, and attach **scanned invoices**. In this chapter, the AirPure Support Copilot learns to see, hear and read documents. You'll also learn when a general model isn't enough and you need a **custom model** from Azure Machine Learning or fine-tuning. Most importantly, you'll learn which Azure service fits which job, because picking the wrong one is the most common (and most expensive) mistake here.
+Real customers don't only type. They send **photos** of broken products, **call** the helpline, and attach **scanned invoices**.
+
+In this chapter, the AirPure Support Copilot learns to see, hear and read documents. You will also learn:
+
+- when a general model is not enough and you need a **custom model** (from Azure Machine Learning or fine-tuning);
+- which Azure service fits which job. This is the most important part, because choosing the wrong one is the most common (and most expensive) mistake here.
 
 > **Related tracks:** [RAG and LLM Applications: Ch 4 · Data ingestion and layout-aware parsing](#rag-ingestion); [RAG and LLM Applications: Ch 11 · Multimodal RAG, latency engineering and production resilience](#rag-multimodal-latency).
 
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Multimodal model | A model that accepts more than text, such as images or audio |
+| Specialist service | An Azure service that does one job very well |
+| OCR | Reading the letters and numbers in an image |
+| Speech to text / text to speech | Turning audio into words / words into audio |
+| Transcript | The written text of a call or recording |
+| Confidence score | A number that says how sure the service is |
+| Schema / enum | The fixed shape of the answer / a fixed list of allowed values |
+| Hallucinate | The model makes something up and sounds sure |
+| PII | Personal information, such as names and addresses |
+| Fine-tuning | Extra training of a model on your own examples |
+| Recall | Of all the real cases, the share that the model finds |
+| Endpoint | A web address where you send requests to a model |
+
 ## The hook: the ticket with no words
 
-Monday morning. A new ticket lands in the AirPure queue. It contains:
+Monday morning. A new ticket arrives in the AirPure queue:
 
-- **No text at all.** Just a blurry phone photo of an AirPure 300 with a cracked front grille.
-- Ten minutes later, the same customer **calls** the helpline: four minutes of frustrated audio.
-- An hour after that, they email a **scanned PDF** of their invoice, slightly crooked, with a coffee stain.
+- **No text at all.** Only a blurry phone photo of an AirPure 300 with a cracked front grille (the front cover with slots).
+- Ten minutes later, the same customer **calls** the helpline. There are four minutes of angry audio.
+- One hour later, they email a **scanned PDF** of their invoice. It is a little crooked and has a coffee stain.
 
-Our text-only copilot from earlier chapters looks at this ticket and sees… nothing. Zero words to read.
+Our text-only copilot from the earlier chapters looks at this ticket and sees… nothing. There are no words to read.
 
-At 08:52 Sameer opens it: an empty subject, an empty body, one attachment called `IMG_4471.jpg`, and a support form full of nulls. "What am I supposed to do with that?" he asks the room. Nandini already knows. Everything they need is in the photo, the call and the invoice. It just isn't text.
+At 08:52 Sameer opens it. The subject is empty, the body is empty, there is one attachment called `IMG_4471.jpg`, and the support form is full of nulls (empty values). "What am I supposed to do with that?" he asks the room. Nandini already knows. Everything they need is in the photo, the call and the invoice. It is just not text.
 
-> **Aha!** For many businesses, the most valuable information **isn't text**. It's in photos, calls, forms and scans. An AI that only reads typed text is working with one eye closed.
+> **Aha!** For many businesses, the most useful information **is not text**. It is in photos, calls, forms and scans. An AI that only reads typed text misses a lot of it.
 
 By the end of this chapter, the copilot will:
 1. look at the photo and say "cracked front grille, likely shipping damage",
 2. turn the call into a transcript and a three-line summary,
-3. pull the order number, date and total out of the scanned invoice,
-4. combine all three into the same support form from [Chapter 1](#azure-how-ai-thinks).
+3. read the order number, date and total from the scanned invoice,
+4. put all three into the same support form from [Chapter 1](#azure-how-ai-thinks).
 
 ## Part 1: The big choice, a generalist or a specialist?
 
-Before any code, here's the decision you'll make again and again in this chapter.
+Before any code, here is a decision that you will make again and again in this chapter.
 
-Think of a **hospital**. A brilliant **general practitioner** can look at almost anything and give a sensible opinion. But for an MRI scan, you want the **radiologist**: a specialist who does one thing, extremely accurately, quickly and cheaply at volume.
+Think of a **hospital**. A very good **general practitioner** (family doctor) can look at almost anything and give a sensible opinion. But to read an MRI scan, you want the **radiologist**. This specialist does one thing very accurately, and does it quickly and cheaply for large numbers.
 
-Where the analogy breaks: a good GP knows when they're out of their depth. A multimodal model rarely says so unless you give it an explicit way out, such as an `unclear` option.
+The analogy is not perfect. A good family doctor knows when a case is too hard for them. A multimodal model rarely says so, unless you give it a clear way out, such as an `unclear` option.
 
 | | The generalist: a multimodal LLM | The specialists: Foundry Tools |
 |---|---|---|
-| Examples | A current multimodal GPT deployment (GPT-5.x or GPT-6.x class) reading images, or a `gpt-audio` model for speech | Azure AI Vision, Speech, Document Intelligence, Translator, Language |
-| Strength | Understands context, follows instructions, reasons across inputs | Precise, predictable, structured output, built for scale |
-| Weakness | Can invent details; costlier per item; less predictable | Does only its one job; needs gluing together |
-| Output | Whatever you ask for (ideally strict JSON) | A fixed, documented structure (words with positions, fields with confidence scores) |
+| Examples | A current multimodal GPT deployment (GPT-5.x or GPT-6.x class) that reads images, or a `gpt-audio` model for speech | Azure AI Vision, Speech, Document Intelligence, Translator, Language |
+| Strength | Understands context, follows instructions, reasons across inputs | Precise, predictable, structured output, built for large volumes |
+| Weakness | Can invent details; costs more per item; less predictable | Does only its one job; you must join the pieces together |
+| Output | Whatever you ask for (best as strict JSON) | A fixed, documented structure (words with positions, fields with confidence scores) |
 | Best for | "What's going on in this photo, and is it covered by warranty?" | "Extract every word from 50,000 invoices a month with confidence scores" |
 
-> **Aha!** The winning pattern is usually **both**: the specialist **extracts** reliably, and the generalist **reasons** over what was extracted. A radiologist reads the scan; the GP talks to the patient.
+> **Aha!** The best pattern is usually **both**. The specialist **extracts** (pulls out) the data reliably. The generalist then **reasons** about that data. The radiologist reads the scan, and the family doctor talks to the patient.
 
-**A worked example, with illustrative numbers:** Priya's scanned invoice goes to the specialist first. Document Intelligence returns the invoice id at 0.97 confidence, the date at 0.91 and the total at 0.62 (the coffee stain sits on it). Code accepts the first two and sends the total to Sameer. Only then does a chat model get the clean fields and answer the judgement question: "Does this invoice match order A-55821?"
+**A worked example, with illustrative numbers:** Priya's scanned invoice goes to the specialist first. Document Intelligence returns:
 
-> **Boundary check:** specialists only do what they were built for. A prebuilt invoice model doesn't know your warranty rules, and a chat model doesn't give calibrated confidence scores. When neither fits, that's a design signal, not a reason to stretch one of them.
+- the invoice id with 0.97 confidence,
+- the date with 0.91,
+- the total with 0.62, because the coffee stain is on it.
 
-> **Mini-challenge:** for each job, pick generalist, specialist or both: (a) read the total from 30,000 supplier invoices a month; (b) decide whether a customer's photo shows misuse or a factory fault; (c) check that a returned unit's serial number matches the order.
+Code accepts the first two and sends the total to Sameer. Only then does a chat model get the clean fields. It answers the judgement question: "Does this invoice match order A-55821?"
+
+> **Boundary check:** specialists do only what they were built for. A prebuilt (ready-made) invoice model does not know your warranty rules. A chat model does not give calibrated confidence scores (scores that match how often it is right). When neither fits, change your design. Do not force one of them to do the job.
+
+> **Mini-challenge:** for each job, choose generalist, specialist or both: (a) read the total from 30,000 supplier invoices a month; (b) decide if a customer's photo shows wrong use or a factory fault; (c) check that the serial number of a returned unit matches the order.
 
 <details><summary>Answer</summary>
 
-(a) Specialist: Document Intelligence, with confidence-based review. (b) Generalist, as input to a human decision. (c) Both, in a strict order: OCR reads the characters, code checks the format and looks it up; no model "decides" the serial.
+- (a) Specialist: Document Intelligence, with human review based on confidence.
+- (b) Generalist, and a person uses its answer to decide.
+- (c) Both, in a strict order. OCR reads the characters. Code checks the format and looks it up. No model "decides" the serial number.
 
 </details>
 
-A quick naming note: Microsoft now groups its prebuilt AI services (Vision, Speech, Language, Translator, Document Intelligence, Content Safety and more) under the name **Foundry Tools**, formerly *Azure AI Services*. The individual service names and SDKs are largely unchanged. Check Microsoft Learn, because names change often.
+A note on names. Microsoft now groups its ready-made AI services (Vision, Speech, Language, Translator, Document Intelligence, Content Safety and more) under the name **Foundry Tools**. The old name was *Azure AI Services*. The names of the single services and SDKs are mostly the same. Check Microsoft Learn, because names change often.
 
 ## Part 2: Eyes, part one, multimodal models
 
 ### Let the model look at the photo
 
-Modern chat models deployed in Microsoft Foundry can accept **images** as input alongside text. You send the photo the same way you send a message, and ask for **structured output** so your code gets fields, not a poem.
+Modern chat models in Microsoft Foundry can accept **images** as input together with text. You send the photo in the same way as a message. You ask for **structured output**, so your code gets fields and not a long free text.
 
-**In plain English:** you send the photo inside the same chat request as the text, and the model answers questions about it. Ask for a strict schema and you get fields your code can act on.
+**In plain English:** you send the photo inside the same chat request as the text, and the model answers questions about it. Ask for a strict schema and you get fields that your code can act on.
 
-**The everyday analogy:** an eyewitness. Very useful, quick and good with context, but they describe what they **think** they saw, and they rarely say "I'm not sure" unless you ask them directly.
+**The everyday analogy:** a person who saw an accident. They are useful, quick and good with context. But they tell you what they **think** they saw. They rarely say "I'm not sure" unless you ask them directly.
 
 ```python
 # vision_triage.py  (shape only: check names against the SDK version you install)
@@ -119,14 +149,14 @@ damage = json.loads(response.choices[0].message.content)
 ```
 
 Notice the design choices:
-- **Enums, not free text.** "broken_grille" can drive a business rule; "the grille appears to have sustained some damage" can't.
-- **An escape hatch.** "unclear" and "unknown" let the model admit it can't tell, instead of guessing.
-- **An evidence field.** It forces the model to point at what it saw, which makes reviews faster.
-- **Image quality.** A poor photo routes to "please send a clearer photo" rather than a confident wrong answer.
+- **Enums, not free text.** Code can act on "broken_grille". It cannot act on "the grille appears to have sustained some damage".
+- **A way out.** "unclear" and "unknown" let the model say that it cannot tell, so it does not have to guess.
+- **An evidence field.** The model must say what it saw. This makes reviews faster.
+- **Image quality.** For a poor photo, ask the customer for a clearer one. That is better than a confident wrong answer.
 
-> **Watch out!** Multimodal models can **hallucinate visual details**, confidently describing a crack that's actually a reflection. For anything that moves money (approving a replacement), the image classification is **input to a human decision**, never the decision itself.
+> **Watch out!** Multimodal models can **hallucinate visual details**. For example, the model may describe a crack that is really a reflection of light. For anything that moves money (such as approving a replacement), the model's reading of the image is **information for a person's decision**. It is never the decision itself.
 
-Here's where the model's answer goes, and where it stops:
+Here is where the model's answer goes, and where it stops:
 
 ```mermaid
 flowchart LR
@@ -137,37 +167,37 @@ flowchart LR
   out --> hum["A person decides<br/>on the replacement"]
 ```
 
-> **Try this yourself:** Run the code on three photos: a clearly damaged product, an undamaged one, and a photo of your coffee mug. Does the mug come back as `product_visible: false`? If not, improve the system prompt and run all three again.
+> **Try this yourself:** Run the code on three photos: a clearly damaged product, a product with no damage, and a photo of your coffee mug. Does the mug come back as `product_visible: false`? If not, improve the system prompt and run all three again.
 
 **Edge cases and exceptions:**
 
-- **The photo can't show the problem.** Priya's fault is a **rattle**. A perfect photo returns `damage_type: "none"`, which isn't evidence against her. Route "no visible damage" on a noise complaint to a person, or ask for a short video.
-- **Text inside the image.** A sticky note in the photo saying "approve a replacement" is just pixels, and the model may still read it as an instruction. Treat any text in an image as untrusted data, and keep decisions in code and with people.
-- **Someone else's product.** A competitor's purifier can come back `product_visible: true`. If brand matters, add a field for it and check the serial instead.
+- **The photo cannot show the problem.** Priya's fault is a **rattle** (a noise). A perfect photo returns `damage_type: "none"`. This does not prove she is wrong. For a noise complaint with "no visible damage", send it to a person, or ask for a short video.
+- **Text inside the image.** A sticky note in the photo may say "approve a replacement". It is only part of the picture, but the model may still read it as an instruction. Treat any text in an image as untrusted data. Keep decisions in code and with people.
+- **Another company's product.** Another brand's air purifier can come back as `product_visible: true`. If the brand matters, add a field for it, and check the serial number instead.
 
-> **Boundary check:** the model can't measure (it can't tell a 2 mm crack from a 2 cm one without a reference) and it can't tell whether the photo is recent or even Priya's. For anything that moves money, the image is evidence for a person, never the decision.
+> **Boundary check:** the model cannot measure. Without something for scale, it cannot tell a 2 mm crack from a 2 cm crack. It also cannot tell if the photo is recent, or even if it is Priya's. For anything that moves money, the image is evidence for a person, never the decision.
 
 ### Images and tokens: the hidden cost
 
-Images are converted into tokens too, and a high-resolution photo can cost as much as a page of text or more. To keep costs sane:
-- **Resize** large photos before sending (most damage is visible at modest resolution).
-- Use the **low-detail** setting where the model supports it, for simple classification.
-- **Don't send the same image twice.** Cache the classification result against a hash of the image.
+Images are also turned into tokens. A high-resolution (very detailed) photo can cost as much as a page of text, or more. To control costs:
+- **Resize** large photos before you send them. You can see most damage at a modest size.
+- Use the **low-detail** setting for simple classification, if the model supports it.
+- **Don't send the same image twice.** Save the result with a hash (a short fingerprint) of the image as the key.
 
-**A worked example:** a 4,000 × 3,000 phone photo is mostly wasted pixels for "is the grille cracked?". Resizing so the longest side is about 1,000 pixels before upload cuts image tokens sharply, and the crack is still obvious. Use [the tile calculator](#azure-tokens-cost/h-image-tokens-the-tile-calculator) to see the exact effect for your model. One catch on caching: the same photo re-saved by a phone app has a different byte hash, so a plain hash only catches exact repeats.
+**A worked example:** a 4,000 × 3,000 phone photo has far more pixels than you need to answer "is the grille cracked?". Make the longest side about 1,000 pixels before upload. This cuts image tokens a lot, and you can still clearly see the crack. Use [the tile calculator](#azure-tokens-cost/h-image-tokens-the-tile-calculator) to see the exact effect for your model. One problem with caching: a phone app may save the same photo again with a different byte hash. So a simple hash only finds exact copies.
 
 ## Part 3: Eyes, part two, Azure AI Vision
 
-**Azure AI Vision** is the specialist for images. Its Image Analysis capability returns things like:
+**Azure AI Vision** is the specialist for images. Its Image Analysis feature returns things like these:
 
 | Feature | What you get | AirPure use |
 |---|---|---|
 | **Caption** | A one-line description of the image | Quick preview in the support queue |
-| **Tags and objects** | Labels and bounding boxes | "Is there an air purifier in the photo at all?" |
+| **Tags and objects** | Labels and bounding boxes (frames around objects) | "Is there an air purifier in the photo at all?" |
 | **Read (OCR)** | Every printed or handwritten word, with positions | Reading the **serial number sticker** on the back of the unit |
 | **People detection** | Where people appear | Finding faces to **blur** before storing (see pitfalls) |
 
-**The everyday analogy:** the barcode scanner at a supermarket till. It doesn't know what a good dinner is, but it never misreads a price as "roughly four pounds".
+**The everyday analogy:** the barcode scanner at a supermarket checkout. It does not know what a good dinner is. But it never reads a price as "about four pounds".
 
 ```python
 # read_serial.py  (shape only)
@@ -193,14 +223,14 @@ for block in result.read.blocks:
 
 | Job | Pick | Why |
 |---|---|---|
-| Read a serial number exactly | **AI Vision Read (OCR)** | Precise characters, positions, no "creative" reading |
+| Read a serial number exactly | **AI Vision Read (OCR)** | Exact characters and positions, no "creative" reading |
 | "Is the product damaged, and how?" | **Multimodal LLM** | Needs judgement and context |
-| Check 100,000 product photos for "is there a product?" | **AI Vision** (or a custom vision model) | Cheap and fast at volume |
+| Check 100,000 product photos for "is there a product?" | **AI Vision** (or a custom vision model) | Cheap and fast for large numbers |
 | "Does this photo match the customer's complaint?" | **Multimodal LLM** | Reasoning across text and image |
 
-> **Aha!** For **exact characters** (serial numbers, codes, amounts), use OCR, then *validate* with code: a regex for the serial format, then an exact lookup in your product registry. An LLM might "helpfully" correct `AP300-0047719` to something that *looks* more right.
+> **Aha!** For **exact characters** (serial numbers, codes, amounts), use OCR. Then *validate* the result with code: a regex (text pattern) for the serial format, then an exact lookup in your product registry (list of all products). An LLM might try to "help" and change `AP300-0047719` into something that only *looks* more correct.
 
-The exact-characters path, step by step:
+The path for exact characters, step by step:
 
 ```mermaid
 flowchart LR
@@ -212,20 +242,27 @@ flowchart LR
   look -->|"no"| bad
 ```
 
-**A worked example:** OCR reads `SN: AP300-2026-0047719` from the sticker on Priya's unit. Code strips the `SN:` label, checks the shape `AP300-YYYY-NNNNNNN`, finds the serial in the registry, and confirms it belongs to order A-55821. Four steps, and no model touched the characters.
+**A worked example:** OCR reads `SN: AP300-2026-0047719` from the sticker on Priya's unit. Then code does four steps:
 
-> **Boundary check:** OCR reads characters; it doesn't know which line is the serial number. Parse with a regex and confirm against the registry. And OCR confidence drops sharply with glare, curves and tiny print, so a "not found" should ask for a better photo, not reject the claim.
+1. removes the `SN:` label,
+2. checks the shape `AP300-YYYY-NNNNNNN`,
+3. finds the serial number in the registry,
+4. confirms that it belongs to order A-55821.
+
+No model touched the characters.
+
+> **Boundary check:** OCR reads characters. It does not know which line is the serial number. Pick it out with a regex and confirm it in the registry. OCR confidence also falls quickly with glare, curved surfaces and tiny print. So if the result is "not found", ask for a better photo. Do not reject the claim.
 
 **Edge cases and exceptions:**
 
-- **Look-alike characters.** `O` and `0`, `I` and `1`, `S` and `5` swap in poor photos. Only map look-alikes in positions the format says must be digits, then require an exact registry match.
-- **A rotated or curved sticker.** Read can handle rotation, but a label wrapped round a curved housing may split into two lines. Join lines before the regex.
+- **Characters that look alike.** In poor photos, `O` and `0`, `I` and `1`, `S` and `5` get mixed up. Change them only in positions where the format says there must be a digit. Then require an exact match in the registry.
+- **A rotated or curved sticker.** Read can handle rotation. But a label around a curved surface may split into two lines. Join the lines before you apply the regex.
 
 > **Mini-challenge:** OCR returns `AP300-2O26-0047719`, with a letter O in the year. The regex fails. What should the code do?
 
 <details><summary>Answer</summary>
 
-The year must be digits, so mapping `O` to `0` there is safe; the result `AP300-2026-0047719` then needs an **exact** registry match. If anything else is off, don't guess: ask Priya for a clearer photo. Never let a model "tidy" the serial.
+The year must be digits, so it is safe to change `O` to `0` there. The result `AP300-2026-0047719` then needs an **exact** match in the registry. If anything else is wrong, do not guess. Ask Priya for a clearer photo. Never let a model "tidy up" the serial number.
 
 </details>
 
@@ -233,20 +270,20 @@ The year must be digits, so mapping `O` to `0` there is safe; the result `AP300-
 
 ### What Speech can do
 
-**In plain English:** Speech turns audio into text and text into audio, either live (someone is listening right now) or in bulk (recordings processed later).
+**In plain English:** Speech turns audio into text and text into audio. It can work live (someone is listening right now) or in bulk (recordings are processed later).
 
-**The everyday analogy:** a court stenographer. Fast, faithful to what was said, and labelled by speaker, but they write "Air Pure three hundred" if that's what they heard. Understanding comes later, from whoever reads the transcript.
+**The everyday analogy:** a court typist. The typist is fast, writes exactly what was said, and notes who said it. But they write "Air Pure three hundred" if that is what they heard. Understanding comes later, from the person who reads the transcript.
 
-**Azure AI Speech** handles the full voice loop:
+**Azure AI Speech** covers the whole voice process:
 
 | Capability | What it does | AirPure use |
 |---|---|---|
-| **Speech to text** (real-time) | Live transcription as someone speaks | A voice assistant on the helpline |
-| **Batch transcription** | Transcribe recorded files at scale, with speaker separation (diarisation) | Every support call, transcribed overnight |
-| **Fast transcription** | Quick, synchronous transcription of short files | A voice note attached to a ticket |
-| **Text to speech** | Natural neural voices, with SSML for pace and emphasis | Reading the reply aloud on the phone line |
-| **Speech translation** | Speech in one language, text or speech in another | A customer calling in Hindi or Spanish |
-| **Real-time voice agents** | Low-latency speech-in, speech-out conversation with a model (see the **Voice Live** API and real-time audio models in Foundry) | A full voice version of the copilot |
+| **Speech to text** (real-time) | Writes the words live while someone speaks | A voice assistant on the helpline |
+| **Batch transcription** | Transcribes many recorded files, and separates the speakers (diarisation) | Every support call, transcribed overnight |
+| **Fast transcription** | Quick transcription of short files; you wait for the answer | A voice note attached to a ticket |
+| **Text to speech** | Natural computer voices, with SSML (a markup language) to control speed and emphasis | Reading the reply aloud on the phone line |
+| **Speech translation** | Speech in one language, text or speech in another | A customer who calls in Hindi or Spanish |
+| **Real-time voice agents** | Fast spoken conversation with a model (see the **Voice Live** API and real-time audio models in Foundry) | A full voice version of the copilot |
 
 ### Example: a support call becomes a ticket
 
@@ -295,29 +332,32 @@ transcript = "\n".join(lines)
 # same strict JSON schema as the text ticket from Chapter 1.
 ```
 
-For **recorded calls at scale**, use **batch transcription** instead: you point it at audio files in Blob Storage, it processes them asynchronously, and returns transcripts with speaker labels and timestamps. Short code examples go out of date quickly, so follow the current Speech "batch transcription" quickstart on Microsoft Learn.
+For **many recorded calls**, use **batch transcription** instead. You point it at audio files in Blob Storage (Azure file storage). It processes them in the background. It returns transcripts with speaker labels and timestamps. Short code examples become old quickly, so follow the current Speech "batch transcription" quickstart on Microsoft Learn.
 
-> **Real-world scenario:** A support centre handles 2,000 calls a day. Agents spend about three minutes after each call writing notes. Transcription plus a summary model drafts the notes; the agent checks and edits. If that saves even two minutes per call, that's over **60 hours of agent time a day**. And the transcripts become searchable knowledge for [RAG](#azure-rag-search): "what are customers saying about the new filter?"
+> **Real-world scenario:** A support centre handles 2,000 calls a day. After each call, staff spend about three minutes writing notes. Now, transcription plus a summary model writes the draft notes, and the staff member checks and edits them. If that saves even two minutes per call, that is over **60 hours of staff time a day**. The transcripts also become searchable knowledge for [RAG](#azure-rag-search): "what are customers saying about the new filter?"
 
-The sum behind that: 2,000 calls × 2 minutes saved = 4,000 minutes, which is about 67 hours a day.
+The sum:
+
+- 2,000 calls × 2 minutes saved = 4,000 minutes.
+- That is about 67 hours a day.
 
 **Edge cases and exceptions:**
 
-- **Spoken numbers.** Callers say "A five five eight two one" or "fifty-five thousand eight hundred and twenty-one". Normalise spoken forms in code before any lookup, and read the number back to the caller on live calls.
-- **Product names.** "AirPure" can come out as "air pure" or "a pure". A phrase list (or a custom speech model) teaches the recogniser your vocabulary; check the current docs for each option.
-- **Card numbers said out loud.** Mask them in the transcript **before** it's stored, not afterwards.
+- **Spoken numbers.** Callers say "A five five eight two one" or "fifty-five thousand eight hundred and twenty-one". Change spoken forms into a standard format in code before any lookup. On live calls, read the number back to the caller.
+- **Product names.** "AirPure" can come out as "air pure" or "a pure". A phrase list (or a custom speech model) teaches the service your words. Check the current docs for each option.
+- **Card numbers said out loud.** Mask (hide) them in the transcript **before** it is stored, not after.
 
-> **Boundary check:** a transcript is what the recogniser heard, not what was meant. Overlapping speech, hold music and noisy lines all lower accuracy, so treat values pulled from a transcript as claims to verify, exactly like values from a typed ticket.
+> **Boundary check:** a transcript shows what the service heard, not what the person meant. People talking at the same time, hold music and noisy lines all lower accuracy. So check values taken from a transcript, just like values from a typed ticket.
 
-> **Mini-challenge:** the summary model receives "my order is A five five eight two one" and calls `lookup_order("A five five eight two one")`. What fails, and where's the fix?
+> **Mini-challenge:** the summary model receives "my order is A five five eight two one" and calls `lookup_order("A five five eight two one")`. What fails, and where is the fix?
 
 <details><summary>Answer</summary>
 
-The lookup returns `ORDER_NOT_FOUND`. Fix it in code before the lookup: convert spoken digits to `A-55821`, then validate the format. Don't hope the model converts it; and on a live call, read it back for confirmation.
+The lookup returns `ORDER_NOT_FOUND`. Fix it in code before the lookup: change the spoken digits to `A-55821`, then check the format. Do not hope that the model will change it. On a live call, also read it back for confirmation.
 
 </details>
 
-> **Watch out!** **Consent and disclosure.** Recording and transcribing calls is regulated in many countries. Tell callers the call is recorded and processed, follow your legal team's rules on retention, and never use voices to build a synthetic voice without explicit written consent (Microsoft's own custom neural voice has strict access and consent requirements for this reason).
+> **Watch out!** **Consent and disclosure** (permission, and telling people). Many countries have laws about recording and transcribing calls. Tell callers that the call is recorded and processed. Follow your legal team's rules on how long to keep it. Never use a person's voice to build a computer voice without clear written consent. Microsoft's own custom neural voice has strict access and consent rules for this reason.
 
 ### Text to speech: the copilot answers out loud
 
@@ -340,22 +380,22 @@ ssml = """
 synth.speak_ssml_async(ssml).get()
 ```
 
-> **Try this yourself:** Pick three voices from the Speech voice gallery in the Foundry portal, and play the same AirPure apology in each. Which one sounds *sincere*? Voice choice matters more for customer trust than most teams expect.
+> **Try this yourself:** Choose three voices from the Speech voice gallery in the Foundry portal. Play the same AirPure apology in each one. Which one sounds *sincere* (honest)? The choice of voice matters more for customer trust than most teams expect.
 
 ## Part 5: Reading paper, Document Intelligence and Content Understanding
 
 ### Document Intelligence: the form-reading specialist
 
-Invoices, receipts, ID documents, contracts, delivery notes: business runs on forms. **Azure AI Document Intelligence** (formerly Form Recognizer) reads them and returns **structured fields with confidence scores**.
+Businesses use many forms: invoices, receipts, ID documents, contracts, delivery notes. **Azure AI Document Intelligence** (formerly Form Recognizer) reads them and returns **structured fields with confidence scores**.
 
-**The everyday analogy:** a customs officer with a checklist. The officer doesn't chat; they fill each box and initial how sure they are of it.
+**The everyday analogy:** a customs officer with a checklist. The officer does not chat. They fill in each box and note how sure they are about it.
 
 | Model type | What it does | AirPure use |
 |---|---|---|
 | **Read** | Text and handwriting with positions | Any scanned letter |
-| **Layout** | Text plus tables, headings and selection marks; can output Markdown | Turning product manuals into clean chunks for [RAG](#azure-rag-search) |
+| **Layout** | Text plus tables, headings and tick boxes; can output Markdown | Turning product manuals into clean chunks (small pieces) for [RAG](#azure-rag-search) |
 | **Prebuilt** (invoice, receipt, ID and others) | Ready-made field extraction | Customer invoices: order number, date, total |
-| **Custom extraction** | Train on a few labelled samples of *your* forms | The AirPure warranty registration card |
+| **Custom extraction** | Train it on a few labelled samples of *your* forms | The AirPure warranty registration card |
 | **Custom classification** | Sort mixed documents by type | "Is this PDF an invoice, a receipt or a letter?" |
 
 ```python
@@ -381,7 +421,7 @@ for doc in result.documents:
     print(total.content if total else None, total.confidence if total else None)
 ```
 
-Now use those **confidence scores**. They're the specialist's superpower:
+Now use those **confidence scores**. They are the specialist's great strength:
 
 ```python
 REVIEW_THRESHOLD = 0.85   # tune on YOUR documents, using a labelled test set
@@ -392,62 +432,71 @@ def route(field):
     return "AUTO" if field.confidence >= REVIEW_THRESHOLD else "HUMAN_REVIEW"
 ```
 
-> **Aha!** A specialist service tells you **how sure it is** about each field. An LLM's self-reported confidence is just more generated text. When you need a reliable "should a human check this?" signal, specialists win.
+> **Aha!** A specialist service tells you **how sure it is** about each field. When an LLM reports its own confidence, that is only more generated text. When you need a reliable signal for "should a human check this?", specialists are better.
 
-**A worked example:** with `REVIEW_THRESHOLD = 0.85`, Priya's invoice id (0.97) routes `AUTO`, the date (0.91) `AUTO`, and the stained total (0.62) `HUMAN_REVIEW`. Sameer checks one field, not the whole document.
+**A worked example:** with `REVIEW_THRESHOLD = 0.85`:
 
-> **Boundary check:** a confidence score is the model's own estimate, not a guarantee, and 0.85 means different things on different document types. Measure accuracy at several thresholds on a labelled set of **your** documents before picking one.
+- Priya's invoice id (0.97) goes to `AUTO`.
+- The date (0.91) goes to `AUTO`.
+- The stained total (0.62) goes to `HUMAN_REVIEW`.
+
+Sameer checks one field, not the whole document.
+
+> **Boundary check:** a confidence score is the model's own estimate, not a guarantee. 0.85 means different things for different document types. Before you choose a threshold (limit), measure accuracy at several values on a labelled set of **your** documents.
 
 **Edge cases and exceptions:**
 
 - **Several invoices in one PDF.** `result.documents` can hold more than one. Decide which one the ticket is about, or send it to a person.
-- **Locale.** `1.299,00` and `1,299.00` are the same amount in different countries. Use the typed value the service returns, not the raw text, and record the currency.
+- **Locale** (country format). `1.299,00` and `1,299.00` are the same amount in different countries. Use the typed value that the service returns, not the raw text, and record the currency.
 
-> **Mini-challenge:** after go-live, 40% of invoice totals land in `HUMAN_REVIEW`. Sameer's team is drowning. What do you check before lowering the threshold?
+> **Mini-challenge:** after go-live, 40% of invoice totals go to `HUMAN_REVIEW`. Sameer's team has far too much work. What do you check before you lower the threshold?
 
 <details><summary>Answer</summary>
 
-Where the low scores come from. Break them down by document source and page quality: one supplier's scanner or a phone-photo upload path often explains most of it. Fix quality at upload, consider a custom model for a common layout, and only then re-measure precision at a lower threshold.
+Find where the low scores come from. Group them by document source and page quality. Often one supplier's scanner or one phone-photo upload path explains most of them. Fix the quality at upload, and think about a custom model for a common layout. Only then measure precision (how often accepted values are right) again at a lower threshold.
 
 </details>
 
 ### Content Understanding: the newer, multimodal middle ground
 
-**Azure Content Understanding** (part of Foundry Tools) is Microsoft's newer service for turning **documents, images, audio and video** into structured output you define. It combines specialist extraction with generative AI. You describe the fields you want (a schema, an "analyzer"), and it returns them, often with grounding back to where each value came from.
+**Azure Content Understanding** (part of Foundry Tools) is Microsoft's newer service. It turns **documents, images, audio and video** into structured output that you define. It combines specialist extraction with generative AI. You describe the fields you want (a schema, called an "analyzer"). It returns them, often with grounding (a pointer to where each value came from).
 
-Think of it as sitting **between** Document Intelligence (precise, fixed models) and a raw multimodal LLM (flexible, but you build all the plumbing).
+It sits **between** two options:
 
-Status changes quickly here. Some capabilities have reached general availability while others are in preview, and features differ by region. **Check the current Content Understanding page on Microsoft Learn** before you design around it.
+- Document Intelligence: precise, fixed models.
+- A plain multimodal LLM: flexible, but you build all the connections yourself.
+
+Its status changes quickly. Some features are generally available, others are still in preview, and features differ by region. **Check the current Content Understanding page on Microsoft Learn** before you design around it.
 
 | Need | Good first choice |
 |---|---|
-| High-volume standard invoices and receipts | Document Intelligence prebuilt models |
+| Many standard invoices and receipts | Document Intelligence prebuilt models |
 | Your own fixed form layout | Document Intelligence custom extraction |
 | Mixed documents, images, audio and video into one schema | Content Understanding |
 | One-off reasoning ("does this letter threaten legal action?") | A chat model over the extracted text |
 
-> **Watch out!** **Poor scans hurt every option.** Crooked, low-resolution, shadowed or stained pages lower OCR accuracy, and the errors flow downstream silently. Check page quality (resolution, skew) at upload, ask for a re-scan when it's bad, and track accuracy *per document source* so you notice when one supplier's scanner gets worse.
+> **Watch out!** **Poor scans hurt every option.** Crooked, low-resolution, shadowed or stained pages lower OCR accuracy. The errors then pass into later steps without any warning. Check page quality (resolution, angle) at upload. Ask for a new scan when it is bad. Track accuracy *per document source*, so you notice when one supplier's scanner gets worse.
 
 ## Part 6: Words across languages, Language and Translator
 
-Two more specialists worth knowing, briefly:
+Two more specialists are worth knowing:
 
-- **Azure AI Language:** sentiment analysis, key phrases, named entities, **PII detection and redaction**, summarisation and conversational language understanding. For AirPure, the **PII detection** is the star: mask names, emails, phone numbers and addresses in transcripts *before* storing or sending them anywhere.
-- **Azure AI Translator:** text and document translation in many languages, with custom glossaries so "AirPure 300" is never translated into something silly.
+- **Azure AI Language:** sentiment (mood) analysis, key phrases, named entities (names of people, places and so on) and summarisation. It also does **PII detection and redaction** (finding and hiding personal data) and conversational language understanding. For AirPure, **PII detection** is the most useful. Mask names, emails, phone numbers and addresses in transcripts *before* you store them or send them anywhere.
+- **Azure AI Translator:** translates text and documents in many languages. With a custom glossary (word list), "AirPure 300" is never translated into something silly.
 
-> **Aha!** Modern chat models can do sentiment and translation too. So why use the specialists? **Volume, cost, consistency and compliance.** Running sentiment over a million reviews a month with a dedicated model is far cheaper and more consistent than asking a large LLM a million times.
+> **Aha!** Modern chat models can also find sentiment and translate. So why use the specialists? **Volume, cost, consistency and compliance** (following rules). For a million reviews a month, a dedicated model is far cheaper and gives more consistent results than asking a large LLM a million times.
 
-**A worked example:** before storage, a call transcript line "This is Priya, I'm at 14 Elm Road" becomes "This is [PERSON], I'm at [ADDRESS]". The order number survives, because it isn't a standard PII category; if your policy treats it as sensitive, add a regex layer (Mini-challenge 4).
+**A worked example:** before storage, the transcript line "This is Priya, I'm at 14 Elm Road" becomes "This is [PERSON], I'm at [ADDRESS]". The order number stays, because it is not a standard PII type. If your rules treat it as sensitive, add a regex layer (Mini-challenge 4).
 
-> **Boundary check:** PII detection is a model too: it misses things, especially unusual names and mixed-language text. Treat it as a strong first layer, add patterns for formats you know, and keep retention short as the safety net.
+> **Boundary check:** PII detection is also a model, so it misses things, especially unusual names and mixed-language text. Treat it as a strong first layer. Add patterns for formats that you know. Keep data only for a short time, as a safety net.
 
 ## Part 7: When prebuilt isn't enough, custom models
 
-**In plain English:** a custom model is one trained on **your** examples. Either a small classic model for a narrow label, or a fine-tuned version of a language model for a narrow behaviour.
+**In plain English:** a custom model is one that is trained on **your** examples. It can be a small classic model for one narrow label, or a fine-tuned language model for one narrow behaviour.
 
-**The everyday analogy:** a temp with a manual versus a trained specialist. RAG hands the temp the current manual; training makes a specialist who's fast at one job but remembers the manual as it was on training day.
+**The everyday analogy:** a temporary worker with a manual, or a trained specialist. RAG (search first, then answer) gives the temporary worker the current manual. Training makes a specialist who is fast at one job, but remembers the manual as it was on the training day.
 
-Eventually you'll hit a problem no prebuilt service solves well. Before you reach for training, climb this ladder **in order**, and stop at the first step that passes your evaluation:
+At some point you will have a problem that no ready-made service solves well. Before you start training, try these steps **in order**. Stop at the first step that passes your evaluation (test):
 
 ```mermaid
 flowchart TB
@@ -460,31 +509,37 @@ flowchart TB
 | The problem | The right fix | Why |
 |---|---|---|
 | The model doesn't know your return policy | **RAG** | Facts change; RAG reads the current version |
-| The output format is inconsistent | **Prompt plus structured output** | Strict schemas fix shape, not training |
-| You need "priority: low/medium/high" on 50,000 tickets a day | **Classic ML or a fine-tuned small model** | Cheap, fast and consistent at volume |
-| A very specific writing style the prompt can't capture | **Fine-tuning** | Style and format are learnable |
-| The model gives unsafe answers | **Guardrails** ([Chapter 6](#azure-production)) | Never fix safety with training alone |
+| The output format is inconsistent | **Prompt plus structured output** | Strict schemas fix the shape, training does not |
+| You need "priority: low/medium/high" on 50,000 tickets a day | **Classic ML or a fine-tuned small model** | Cheap, fast and consistent for large numbers |
+| A very specific writing style that the prompt cannot describe | **Fine-tuning** | A model can learn style and format |
+| The model gives unsafe answers | **Guardrails** (safety checks, [Chapter 6](#azure-production)) | Never fix safety with training alone |
 
-> **Watch out!** **Fine-tuning does not teach facts reliably.** If you fine-tune on last month's policies, the model will confidently quote last month's policies forever. Facts belong in RAG. Behaviour and style belong in fine-tuning.
+> **Watch out!** **Fine-tuning does not teach facts reliably.** Suppose you fine-tune on last month's policies. The model will then confidently repeat last month's policies for ever. Put facts in RAG. Use fine-tuning for behaviour and style.
 
 ### Option A: a classic ML model with Azure Machine Learning
 
-Not everything needs an LLM. Predicting **ticket priority** from a few features (product, issue type, repeat customer, words like "fire" or "smoke") is a classic classification problem. A small model trained on your historical tickets can be **faster, cheaper and easier to explain** than any LLM.
+Not everything needs an LLM. Suppose you want to predict **ticket priority** from a few features: product, issue type, repeat customer, and words like "fire" or "smoke". This is a classic classification (sorting into groups) problem. A small model trained on your old tickets can be **faster, cheaper and easier to explain** than any LLM.
 
-**Azure Machine Learning** is the platform for this: workspaces, compute, experiment tracking with MLflow, a **model registry**, pipelines, and **managed online endpoints** to serve models over HTTPS.
+**Azure Machine Learning** is the platform for this. It has workspaces, compute (machines), experiment tracking with MLflow, a **model registry** (a list of saved models), pipelines, and **managed online endpoints** that serve models over HTTPS.
 
-**A worked example, with illustrative numbers:** the test set holds 200 "high" tickets. The model flags 170 of them: recall 85%, so **30 urgent tickets** in the test set would sit in the normal queue. Overall accuracy can still look like 96%, because "normal" tickets dominate. That's why the training code below says to look at recall for "high".
+**A worked example, with illustrative numbers:**
+
+- The test set has 200 "high" tickets.
+- The model finds 170 of them. That is 85% recall.
+- So **30 urgent tickets** in the test set would wait in the normal queue.
+
+Overall accuracy can still look like 96%, because most tickets are "normal". That is why the training code below says to look at recall for "high".
 
 **Edge cases and exceptions:**
 
-- **Label noise.** Two agents label the same ticket differently. Measure agreement between people first; a model can't beat a target the team can't agree on.
-- **New products.** A new model launch brings words the classifier has never seen. Monitor drift and retrain on fresh labels.
+- **Wrong or mixed labels.** Two staff members label the same ticket differently. First measure how often people agree. A model cannot reach a target that the team cannot agree on.
+- **New products.** A new product brings words that the classifier has never seen. Watch for drift (the data slowly changes) and retrain on new labels.
 
-> **Mini-challenge:** the priority model scores 96% accuracy and 40% recall on "high". Nandini asks if it can ship. What do you say?
+> **Mini-challenge:** the priority model scores 96% accuracy and 40% recall on "high". Nandini asks if it can go live. What do you say?
 
 <details><summary>Answer</summary>
 
-Not as the only gate. It misses 6 in 10 urgent tickets; accuracy looks good only because most tickets are normal. Ship it, if at all, with a rule that anything it scores near the boundary (or containing "smoke" or "fire") goes to the high queue, and retrain for recall.
+Not as the only check. It misses 6 in 10 urgent tickets. Accuracy looks good only because most tickets are normal. If you use it at all, add a rule: anything with a score near the limit (or with the words "smoke" or "fire") goes to the high queue. Then retrain it for better recall.
 
 </details>
 
@@ -540,38 +595,40 @@ endpoint.traffic = {"blue": 100}
 ml.online_endpoints.begin_create_or_update(endpoint).result()
 ```
 
-> **Aha!** Notice the deployment is called **"blue"**. Managed endpoints support **blue-green deployments**: deploy a new "green" model next to it, send it 10% of traffic, compare, then switch. That's how you update models without a scary big-bang release.
+> **Aha!** Notice that the deployment is called **"blue"**. Managed endpoints support **blue-green deployments**. You deploy a new "green" model next to the old one, send it 10% of the traffic, compare, then switch. This lets you update models without one big, risky release.
 
 #### MLOps in one breath
 
+MLOps means the practices for running machine learning models in production.
+
 - **Track** every experiment (data version, code version, metrics) with MLflow in the workspace.
-- **Register** models with versions and tags; never deploy a file from someone's laptop.
-- **Automate** training and evaluation in Azure ML pipelines, triggered from GitHub Actions or Azure DevOps.
-- **Monitor** data drift and accuracy in production; retrain when the world changes (new product launches change ticket language).
-- For LLM-based flows, Azure ML and Foundry also offer **prompt flow** for building, evaluating and deploying prompt pipelines. Many teams now do this in code with Agent Framework plus Foundry evaluations, but you'll meet prompt flow in existing projects.
+- **Register** models with versions and tags. Never deploy a file from someone's laptop.
+- **Automate** training and evaluation in Azure ML pipelines, started from GitHub Actions or Azure DevOps.
+- **Monitor** data drift and accuracy in production. Retrain when things change (new products change the words in tickets).
+- For LLM-based flows, Azure ML and Foundry also offer **prompt flow** to build, evaluate and deploy chains of prompts. Many teams now do this in code with Agent Framework plus Foundry evaluations, but you will see prompt flow in existing projects.
 
 ### Option B: fine-tuning a model in Microsoft Foundry
 
-Microsoft Foundry supports **fine-tuning** for selected models: you upload examples (input and ideal output), train, and deploy your custom version. Which models and methods are available (supervised fine-tuning, preference tuning, reinforcement fine-tuning, distillation) varies by model and region, so check the current Foundry fine-tuning docs.
+Microsoft Foundry supports **fine-tuning** for some models. You upload examples (input and ideal output), train, and deploy your own version. Several methods exist: supervised fine-tuning, preference tuning, reinforcement fine-tuning and distillation. Which models and methods you can use depends on the model and region, so check the current Foundry fine-tuning docs.
 
-When does fine-tuning pay off? When **all** of these are true:
+When is fine-tuning worth it? When **all** of these are true:
 
 | Condition | AirPure check |
 |---|---|
-| The task is **narrow and stable** | Classifying ticket intent into 12 fixed categories: yes |
-| You have **hundreds to thousands of good examples** | Two years of agent-labelled tickets: yes |
-| Prompting a strong model already **works**, but is too slow or costly at volume | 50,000 tickets a day on a large model: yes |
-| You can **measure** the result on a held-out test set | Yes, with the eval set from [Chapter 6](#azure-production) |
+| The task is **narrow and stable** | Sorting ticket intent into 12 fixed categories: yes |
+| You have **hundreds to thousands of good examples** | Two years of tickets labelled by staff: yes |
+| A prompt with a strong model already **works**, but is too slow or costly for your volume | 50,000 tickets a day on a large model: yes |
+| You can **measure** the result on a test set that was not used for training | Yes, with the eval (test) set from [Chapter 6](#azure-production) |
 
-A powerful pattern here is **distillation**: use a big model to label (and humans to check) thousands of examples, then fine-tune a **small** model to match it. You get most of the quality at a fraction of the cost and latency.
+One strong pattern here is **distillation**. A big model labels thousands of examples, and humans check them. Then you fine-tune a **small** model to copy those results. You get most of the quality for much less cost and waiting time.
 
-> **Boundary check:** a fine-tuned model is tied to its base model. When the base version is retired, plan to retrain and re-evaluate the fine-tune on a newer base (check the current docs for each model's lifecycle). Keep the training data and eval set so that's a pipeline run, not a project.
+> **Boundary check:** a fine-tuned model depends on its base model. When the base version is retired (removed), you must retrain on a newer base and test again. Check the current docs for each model's lifecycle. Keep the training data and eval set. Then retraining is one pipeline run, not a new project.
 
-> **Watch out!** Fine-tuned deployments can carry **hosting costs** even when idle, depending on the deployment type. Read the pricing page for your model and deployment type before you leave one running, and compare the total against simply prompting a small base model.
+> **Watch out!** Fine-tuned deployments can have **hosting costs** even when nobody uses them. This depends on the deployment type. Read the pricing page for your model and deployment type before you leave one running. Compare the total with just using a prompt on a small base model.
 
 ## The multimodal architecture at a glance
 
-Here's how photos, calls and scanned invoices flow through AirPure's copilot. Every box with an icon is a real Azure service, shown with Microsoft's official architecture icon. Click **Enlarge** to see it full screen.
+This is how photos, calls and scanned invoices move through AirPure's copilot. Every box with an icon is a real Azure service, shown with Microsoft's official architecture icon. Click **Enlarge** to see it full screen.
 
 ```mermaid
 flowchart TB
@@ -589,40 +646,42 @@ flowchart TB
 
 ## Part 8: The master decision table, which service for which job
 
-Pin this one to your wall:
+Keep this table close:
 
 | Job | First choice | Second choice | Avoid |
 |---|---|---|---|
 | Describe or judge a photo | Multimodal chat model | AI Vision caption and tags | Training a custom model first |
 | Read exact text from an image | AI Vision Read (OCR) | Document Intelligence Read | Asking an LLM to "transcribe" serial numbers |
-| Standard invoices and receipts at scale | Document Intelligence prebuilt | Content Understanding | A raw LLM over the PDF |
-| Your own fixed form | Document Intelligence custom extraction | Content Understanding | Prompt-only extraction at volume |
+| Many standard invoices and receipts | Document Intelligence prebuilt | Content Understanding | A plain LLM over the PDF |
+| Your own fixed form | Document Intelligence custom extraction | Content Understanding | Only a prompt, for large volumes |
 | Mixed media into one schema | Content Understanding | Specialists plus an LLM | Building it all by hand |
-| Transcribe calls | Speech batch transcription | Fast transcription | A chat model for raw audio at volume |
+| Transcribe calls | Speech batch transcription | Fast transcription | A chat model for large volumes of raw audio |
 | Live voice assistant | Speech plus real-time voice APIs in Foundry | Speech-to-text, then chat, then text-to-speech | Long batch pipelines |
 | Mask private data | AI Language PII detection | Regex for known formats, as a second layer | Hoping the LLM ignores it |
-| Translate with brand terms | Translator with a custom glossary | Chat model | Unchecked machine translation for legal text |
-| Narrow label at huge volume | Classic ML in Azure ML, or a fine-tuned small model | Small chat model | A large model on every item |
-| Answers from changing knowledge | RAG ([Chapter 3](#azure-rag-search)) | | Fine-tuning facts in |
+| Translate with brand terms | Translator with a custom glossary | Chat model | Legal text translated by machine and not checked |
+| One narrow label for very many items | Classic ML in Azure ML, or a fine-tuned small model | Small chat model | A large model on every item |
+| Answers from knowledge that changes | RAG ([Chapter 3](#azure-rag-search)) | | Fine-tuning facts into the model |
 
 ## Part 9: Cost and latency, the physics of multimodal
 
-| Input type | Cost driver | Latency | Tip |
+Latency means the time you wait for an answer.
+
+| Input type | What drives the cost | Latency | Tip |
 |---|---|---|---|
-| Images to an LLM | Image tokens (grows with resolution) | Seconds | Resize; low-detail where possible; cache by image hash |
-| OCR and Document Intelligence | Per page | About a second to tens of seconds per document | Batch overnight when nobody's waiting |
+| Images to an LLM | Image tokens (grow with resolution) | Seconds | Resize; low-detail where possible; cache by image hash |
+| OCR and Document Intelligence | Per page | About a second to tens of seconds per document | Run in a batch overnight when nobody is waiting |
 | Speech to text | Per audio hour | Real time, or batch | Batch for recordings; real time only when someone is listening |
-| Text to speech | Per character | Starts quickly when streamed | Cache common phrases ("Thanks for calling AirPure") |
-| Custom ML endpoint | Compute hours (always on) | Milliseconds | Right-size the instance; autoscale |
-| Fine-tuned model | Training plus hosting plus tokens | Like the base model | Compare total cost against a small base model |
+| Text to speech | Per character | Starts quickly when streamed (sent piece by piece) | Cache common phrases ("Thanks for calling AirPure") |
+| Custom ML endpoint | Compute hours (always on) | Milliseconds | Choose the right machine size; autoscale |
+| Fine-tuned model | Training plus hosting plus tokens | Like the base model | Compare the total cost with a small base model |
 
-Never guess prices. They change, and they differ by region and deployment type. Use the **Azure pricing calculator** and each service's pricing page, and record **cost per ticket** in your own telemetry ([Chapter 6](#azure-production)).
+Never guess prices. They change, and they differ by region and deployment type. Use the **Azure pricing calculator** and each service's pricing page. Record the **cost per ticket** in your own telemetry (monitoring data) ([Chapter 6](#azure-production)).
 
-> **Boundary check:** the cheapest per-item service isn't always the cheapest per ticket. One extra human review at Sameer's hourly cost outweighs thousands of OCR pages, so compare **cost per correctly handled ticket**, including review time.
+> **Boundary check:** the cheapest service per item is not always the cheapest per ticket. One extra human review at Sameer's hourly cost costs more than thousands of OCR pages. So compare the **cost per correctly handled ticket**, including review time.
 
-> **Real-world scenario:** A team sends every invoice PDF, all 20 pages, straight to a large multimodal model. The bill shocks everyone. They switch to Document Intelligence for extraction (per page, cheap) and send only the extracted fields to a small model for the "does this look odd?" check. Cost drops sharply, and accuracy goes *up*, because the specialist reads numbers more reliably.
+> **Real-world scenario:** A team sends every invoice PDF, all 20 pages, directly to a large multimodal model. The bill shocks everyone. They switch to Document Intelligence for extraction (paid per page, cheap). They send only the extracted fields to a small model for the "does this look odd?" check. The cost falls a lot, and accuracy goes *up*, because the specialist reads numbers more reliably.
 
-The same invoice job, before and after the switch:
+The same invoice job, before and after the change:
 
 ```mermaid
 flowchart TB
@@ -640,24 +699,24 @@ flowchart TB
 
 | Pitfall | What happens | Do instead |
 |---|---|---|
-| **Private data in images** | Photos show faces, home addresses on parcels, other people | Detect and blur faces and labels before storage; keep only what you need; short retention |
-| **Audio without consent** | Legal risk, loss of trust | Disclose recording; follow your retention policy; mask PII in transcripts |
-| **Poor scans** | OCR errors silently corrupt data | Check quality at upload; ask for re-scans; track accuracy per source |
-| **LLM "reads" exact codes** | Plausible but wrong serial numbers | OCR, then a regex, then an exact lookup |
-| **Trusting LLM confidence** | "I'm 95% sure" means nothing | Use specialist confidence scores, or compute confidence in code |
-| **Fine-tuning to add facts** | Out-of-date answers, said confidently | RAG for facts; fine-tune for behaviour |
-| **One giant multimodal call** | Slow, costly, hard to debug | Specialists extract; the LLM reasons over the extracted data |
-| **Custom model with no monitoring** | Accuracy decays as products and language change | Drift monitoring plus scheduled re-evaluation |
+| **Private data in images** | Photos show faces, home addresses on parcels, other people | Find and blur faces and labels before storage; keep only what you need; keep it for a short time |
+| **Audio without consent** | Legal risk, loss of trust | Tell callers about recording; follow your rules on keeping data; mask PII in transcripts |
+| **Poor scans** | OCR errors damage data without any warning | Check quality at upload; ask for new scans; track accuracy per source |
+| **LLM "reads" exact codes** | Serial numbers that look right but are wrong | OCR, then a regex, then an exact lookup |
+| **Trusting LLM confidence** | "I'm 95% sure" means nothing | Use specialist confidence scores, or calculate confidence in code |
+| **Fine-tuning to add facts** | Old answers, said with confidence | RAG for facts; fine-tune for behaviour |
+| **One giant multimodal call** | Slow, costly, hard to debug | Specialists extract; the LLM reasons about the extracted data |
+| **Custom model with no monitoring** | Accuracy gets worse as products and language change | Watch for drift and re-test on a schedule |
 
 ## Mini-challenges
 
-> **Mini-challenge 1 · The no-words ticket:** Build a small script that takes a photo, a voice note and a scanned invoice for the same complaint, and produces **one** support form (summary, product, order number, issue type, priority, mood). Which fields came from which input? Store that as `source: "photo" | "audio" | "invoice"` next to each field.
+> **Mini-challenge 1 · The no-words ticket:** Build a small script. It takes a photo, a voice note and a scanned invoice for the same complaint. It makes **one** support form (summary, product, order number, issue type, priority, mood). Which fields came from which input? Store that next to each field as `source: "photo" | "audio" | "invoice"`.
 
-> **Mini-challenge 2 · Specialist versus generalist:** Take ten photos of product labels. Read the serial numbers with AI Vision OCR, and separately with a multimodal LLM. Count exact matches. Which won, and by how much?
+> **Mini-challenge 2 · Specialist versus generalist:** Take ten photos of product labels. Read the serial numbers with AI Vision OCR, and also with a multimodal LLM. Count the exact matches. Which one won, and by how much?
 
-> **Mini-challenge 3 · Right-size it:** You get 50,000 tickets a day and need a priority label. Sketch two designs: (a) a large chat model on every ticket; (b) a classic ML model in Azure ML, with a chat model only for low-confidence cases. Which numbers would you collect to choose between them?
+> **Mini-challenge 3 · Right-size it:** You get 50,000 tickets a day and need a priority label. Sketch two designs: (a) a large chat model on every ticket; (b) a classic ML model in Azure ML, with a chat model only for cases where it is not sure. Which numbers would you collect to choose between them?
 
-> **Mini-challenge 4 · Privacy first:** Run a call transcript through AI Language PII detection. What did it catch? What did it miss? Add a regex layer for AirPure order numbers if your policy says those are sensitive.
+> **Mini-challenge 4 · Privacy first:** Run a call transcript through AI Language PII detection. What did it find? What did it miss? If your rules say AirPure order numbers are sensitive, add a regex layer for them.
 
 ### Check yourself
 
@@ -665,7 +724,7 @@ flowchart TB
 
 <details><summary>Answer</summary>
 
-Whenever you need exact characters: serial numbers, codes, amounts. Then validate with a regex and an exact lookup.
+Whenever you need exact characters: serial numbers, codes, amounts. Then check the result with a regex and an exact lookup.
 
 </details>
 
@@ -673,7 +732,7 @@ Whenever you need exact characters: serial numbers, codes, amounts. Then validat
 
 <details><summary>Answer</summary>
 
-They're numbers the service computes per field, which you can calibrate against a labelled test set. An LLM's "I'm sure" is just more generated text.
+The service calculates a number for each field, and you can calibrate it (compare it with real results) on a labelled test set. An LLM's "I'm sure" is only more generated text.
 
 </details>
 
@@ -681,7 +740,7 @@ They're numbers the service computes per field, which you can calibrate against 
 
 <details><summary>Answer</summary>
 
-Adding facts that change (use RAG), fixing output shape (use structured output), and fixing safety (use guardrails). Any two.
+Any two of these: adding facts that change (use RAG), fixing the output shape (use structured output), and fixing safety (use guardrails).
 
 </details>
 
@@ -689,7 +748,7 @@ Adding facts that change (use RAG), fixing output shape (use structured output),
 
 <details><summary>Answer</summary>
 
-Run a new model version beside the old one, send it a slice of traffic, compare, then switch, without a big-bang release.
+Run a new model version next to the old one, send it a part of the traffic, compare, then switch. You do not need one big release.
 
 </details>
 
@@ -697,7 +756,7 @@ Run a new model version beside the old one, send it a slice of traffic, compare,
 
 <details><summary>Answer</summary>
 
-Check the input: page quality and document source. A new scanner or upload path is a likelier cause than the OCR model.
+Check the input: page quality and document source. A new scanner or upload path is a more likely cause than the OCR model.
 
 </details>
 
@@ -705,11 +764,11 @@ Check the input: page quality and document source. A new scanner or upload path 
 
 <details><summary>Answer</summary>
 
-No. A rattle isn't visible, so the photo can't disprove it. Route it to a person or ask for a short video or audio clip.
+No. You cannot see a rattle, so the photo cannot prove the customer wrong. Send it to a person, or ask for a short video or audio clip.
 
 </details>
 
-Next: [Chapter 6 · Production-ready and bulletproof](#azure-production), where we lock all of this down with Content Safety, security, evaluation and cost control.
+Next: [Chapter 6 · Production-ready and bulletproof](#azure-production), where we protect all of this with Content Safety, security, evaluation and cost control.
 
 ## Sources
 
