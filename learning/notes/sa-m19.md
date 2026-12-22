@@ -2,62 +2,86 @@
 title: Module 19 answers · Zero Trust and DevSecOps (Q901–Q950)
 track: Solution Architect Interview Encyclopedia
 date: 2026-12-12
-summary: Full architectural answers to the Module 19 scenarios on making security controls and release machinery dependable in production: Key Vault, Managed HSM and secret rotation, customer-managed keys and confidential computing, WAF tuning and DDoS Protection, infrastructure as code, drift and policy guardrails, supply chain, pipeline secrets and GitOps, and progressive delivery with zero-downtime database change, each with the root cause, the production fix, the trade-offs and a bar-raiser follow-up.
+summary: Full answers to the Module 19 scenarios. They cover how to make security controls and release tools work reliably in production. Topics are Key Vault, Managed HSM and secret rotation, customer-managed keys and confidential computing, WAF tuning and DDoS Protection, infrastructure as code, drift and policy guardrails, supply chain, pipeline secrets and GitOps, and progressive delivery with zero-downtime database change. Each answer gives the root cause, the production fix, the trade-offs and a follow-up from a strict senior interviewer.
 ---
 
 ## In short
 
-This page holds the full answers to Module 19 of the [Solution Architect Interview Encyclopedia](#sa-index-4). The questions ask you to treat every security control and release mechanism as something that can itself fail: Key Vault, Managed HSM and secret rotation; customer-managed keys and confidential computing; WAF tuning and DDoS Protection; infrastructure as code, drift and policy guardrails; supply chain, pipeline secrets and GitOps; and progressive delivery with zero-downtime database change.
+This page holds the full answers to Module 19 of the [Solution Architect Interview Encyclopedia](#sa-index-4). The main idea is simple. Every security control and release tool can fail too, so you must plan for that. The topics are:
 
-**All 50 answers are here: Q901–Q950.** The next module continues in [Module 20 answers](#sa-m20). The titles are also listed in [Index Part 4](#sa-index-4/h-module-19-zero-trust-security-compliance-devsecops-q901-q950). Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers), [Module 3 answers](#sa-m03) (cloud networking and hybrid), [Module 4 answers](#sa-m04) (edge, load balancing and API gateways), [Module 5 answers](#sa-m05) (microservices and distributed patterns), [Module 6 answers](#sa-m06) (messaging and event streaming), [Module 7 answers](#sa-m07) (GenAI, LLMs and RAG), [Module 8 answers](#sa-m08) (AI agents and Responsible AI), [Module 9 answers](#sa-m09) (.NET runtime and concurrency), [Module 10 answers](#sa-m10) (.NET web APIs and data access), [Module 11 answers](#sa-m11) (caching and distributed state), [Module 12 answers](#sa-m12) (Azure SQL and SQL Server), [Module 13 answers](#sa-m13) (PostgreSQL at scale), [Module 14 answers](#sa-m14) (NoSQL and globally distributed databases), [Module 15 answers](#sa-m15) (cloud data warehouses, Snowflake and analytics), [Module 16 answers](#sa-m16) (vector databases and hybrid search), [Module 17 answers](#sa-m17) (data engineering and lakehouse pipelines) and [Module 18 answers](#sa-m18) (identity protocols).
+- Key Vault, Managed HSM (hardware security module, a device that protects keys) and secret rotation (changing passwords regularly).
+- Customer-managed keys (encryption keys you control) and confidential computing (data stays protected while it is processed).
+- WAF (web application firewall) tuning and DDoS Protection (defence against traffic floods).
+- Infrastructure as code (servers and settings described in files), drift (the live system differs from the files) and policy guardrails (rules that block bad changes).
+- Supply chain (everything your software is built from), pipeline secrets and GitOps (Git holds the desired state).
+- Progressive delivery (release to a few users first) with zero-downtime database change.
 
-Product behaviour, defaults, limits, versions and dates were checked against Microsoft Learn, the HashiCorp, Flux, Argo and other project documentation in December 2026, and the pages relied on are listed under Sources. Where a scenario assumes something the documentation does not confirm, the answer says so. Anything that could not be confirmed is marked "check the current docs", and Bicep, Terraform, KQL, YAML, JSON or shell snippets marked "shape only" show the idea rather than a tested script. The security answers describe attacks only as far as needed to defend against them. Timings and volumes not in a scenario are illustrative. No prices are given. All companies and numbers in the scenarios are invented.
+**All 50 answers are here: Q901–Q950.** The next module continues in [Module 20 answers](#sa-m20). The titles are also listed in [Index Part 4](#sa-index-4/h-module-19-zero-trust-security-compliance-devsecops-q901-q950).
+
+Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers), [Module 3 answers](#sa-m03) (cloud networking and hybrid), [Module 4 answers](#sa-m04) (edge, load balancing and API gateways), [Module 5 answers](#sa-m05) (microservices and distributed patterns), [Module 6 answers](#sa-m06) (messaging and event streaming), [Module 7 answers](#sa-m07) (GenAI, LLMs and RAG), [Module 8 answers](#sa-m08) (AI agents and Responsible AI), [Module 9 answers](#sa-m09) (.NET runtime and concurrency), [Module 10 answers](#sa-m10) (.NET web APIs and data access), [Module 11 answers](#sa-m11) (caching and distributed state), [Module 12 answers](#sa-m12) (Azure SQL and SQL Server), [Module 13 answers](#sa-m13) (PostgreSQL at scale), [Module 14 answers](#sa-m14) (NoSQL and globally distributed databases), [Module 15 answers](#sa-m15) (cloud data warehouses, Snowflake and analytics), [Module 16 answers](#sa-m16) (vector databases and hybrid search), [Module 17 answers](#sa-m17) (data engineering and lakehouse pipelines) and [Module 18 answers](#sa-m18) (identity protocols).
+
+Product behaviour, defaults, limits, versions and dates were checked in December 2026. The checks used Microsoft Learn and the documents of HashiCorp, Flux, Argo and other projects. The pages used are listed under Sources.
+
+- Sometimes a scenario assumes something the documents do not confirm. The answer says so.
+- Anything that could not be confirmed is marked "check the current docs".
+- Bicep, Terraform, KQL, YAML, JSON or shell snippets marked "shape only" show the idea. They are not tested scripts.
+- The security answers describe attacks only as much as you need to defend against them.
+- Timings and volumes not in a scenario are illustrative. No prices are given.
+- All companies and numbers in the scenarios are invented.
 
 ## How each answer is built
 
 | Part | What you get |
 |---|---|
 | **Scenario** | The production situation, word for word from the index. |
-| **1. Root cause / core challenge** | What is really happening, the hidden limit or coupling, and how to prove it with a metric, log or query. |
-| **2. Production architectural fix** | Mitigate first, then the durable fix, then the guardrail, with the exact Azure settings and a short snippet where it helps. |
-| **3. Key trade-offs** | What the fix costs and when you would choose differently. |
-| **Follow-up** | The bar-raiser's next question, with a 2–3 sentence answer. |
+| **1. Root cause / core challenge** | What is really happening. The hidden limit or link between parts. How to prove it with a metric, log or query. |
+| **2. Production architectural fix** | First reduce the harm, then the lasting fix, then the guardrail. It gives the exact Azure settings and a short snippet where it helps. |
+| **3. Key trade-offs** | What the fix costs, and when you would choose differently. |
+| **Follow-up** | The next question from a strict senior interviewer (bar-raiser), with a 2–3 sentence answer. |
 
-> **Interview tip:** Answer out loud before you read. Spend 30 seconds on the root cause and how you would prove it, two minutes on the fix in order, and 30 seconds on trade-offs. Interviewers notice when you jump to a bigger SKU before naming the real limit.
+> **Interview tip:** Answer out loud before you read. Spend 30 seconds on the root cause and how you would prove it. Spend two minutes on the fix, in order. Spend 30 seconds on trade-offs. Interviewers notice when you ask for a bigger SKU (size or tier) before you name the real limit.
 
 ## Key Vault, Managed HSM and secret rotation (Q901–Q909)
 
 ### Q901. Key Vault 429s during a checkout on-sale
 
-> **Scenario.** A global ticketing marketplace's 300 checkout pods read 12 secrets from Key Vault on every request rather than at start-up. During a big on-sale the vault starts returning 429s, token signing fails and checkout errors reach 18%. What is the fix in the read path, and how do you balance caching against rotation freshness?
+> **Scenario.** A global ticket site's 300 checkout pods read 12 secrets from Key Vault on every request, not at start-up. In a big ticket sale, the vault returns 429 errors, token signing fails and checkout errors reach 18%. What is the fix in the read path? How do you balance caching with fresh secrets?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Key Vault is being used as a database, and Learn says plainly that its limits aren't designed for that. For secret reads, the limit is **4,000 transactions per 10 seconds, per vault, per region**: about 400 a second. A subscription-wide cap of five times the per-vault limit covers all transaction types.
+The team uses Key Vault as a database. Learn says clearly that its limits are not designed for that. For secret reads, the limit is **4,000 transactions per 10 seconds, per vault, per region**. That is about 400 a second. There is also a cap for the whole subscription: five times the per-vault limit, across all transaction types.
 
-Do the arithmetic. At 12 secret reads per checkout, 400 reads a second supports about **33 checkouts a second across the whole fleet**, however many pods you add.
+Do the maths:
 
-Signing failed because the signing key sits in the same throttled vault, and each `sign` call has its own smaller budget: 2,000 per 10 seconds for an RSA 2,048-bit HSM key. Failed 429s don't count towards the limit, but 300 pods retrying at once keep the vault pinned at it.
+- Each checkout reads 12 secrets.
+- The vault allows 400 reads a second.
+- So the **whole fleet** can do only about **33 checkouts a second**, however many pods you add.
+
+Signing failed because the signing key is in the same throttled (limited) vault. Each `sign` call also has its own smaller limit: 2,000 per 10 seconds for an RSA 2,048-bit HSM key. Rejected calls (429) do not count towards the limit. But 300 pods retrying at once keep the vault stuck at the limit.
 
 **How to prove it:**
 
-- Vault metrics: `ServiceApiResult` split by status code shows 429s rising with traffic.
-- `AuditEvent` logs show `SecretGet` volume roughly equal to checkout RPS × 12.
+- Vault metrics: split `ServiceApiResult` by status code. It shows 429s going up with traffic.
+- `AuditEvent` logs show the number of `SecretGet` calls is about checkout RPS (requests per second) × 12.
 
 **2. Production architectural fix**
 
-1. **Stop the bleeding.** Set the SDK retry to exponential back-off with jitter (Learn's sample: 2-second delay, 16-second maximum, 5 retries). Ship a hotfix that reads the 12 secrets once at start-up and holds them in memory.
-2. **Cache in memory, refresh in the background.** Learn's guidance is to cache retrieved secrets in memory, reuse them, and re-read only when the cached copy stops working. Build a small secret cache:
-   - Refresh each secret on a timer, for example every 5 minutes, with random jitter so 300 pods don't refresh together.
-   - Force a refresh when a dependency rejects the credential (401, login failed), at most once per interval.
-   - If a refresh fails, keep serving the last good value and alert. Never fail a checkout because a refresh failed.
-3. **On AKS, let the CSI driver do the polling.** The Secrets Store CSI driver with `--enable-secret-rotation` polls every 2 minutes by default (`--rotation-poll-interval` changes it) and rewrites the mounted files. The app must watch those files. Environment variables from a synced Kubernetes Secret don't change until the pod restarts. Load scales with pods × secrets ÷ interval. At 300 × 12 ÷ 120 s, that is about 30 reads a second, far below the limit.
-4. **Take signing off the hot path.**
-   - Verification never needs the vault. Cache the public key, as Learn recommends.
-   - A remote `sign` call per checkout won't scale. Either give each pod a short-lived signing key, endorsed once by the Key Vault key, or move signing to Managed HSM, whose dedicated pools have higher limits; size it from its scaling guidance.
-5. **Remove secrets you don't need.** Learn suggests Microsoft Entra authentication where the target supports it, so database, storage and messaging credentials become managed-identity tokens. Learn also recommends one vault per app per region.
+1. **Stop the damage.** Set the SDK retry to exponential back-off with jitter (wait longer each time, plus a random amount). Learn's sample uses a 2-second delay, 16-second maximum and 5 retries. Release a hotfix that reads the 12 secrets once at start-up and keeps them in memory.
+2. **Cache in memory, refresh in the background.** Learn's advice is to cache secrets in memory and reuse them. Read again only when the cached copy stops working. Build a small secret cache:
+   - Refresh each secret on a timer, for example every 5 minutes. Add random jitter so 300 pods do not refresh together.
+   - Force a refresh when a service rejects the password (401, login failed). Do this at most once per interval.
+   - If a refresh fails, keep using the last good value and raise an alert. Never fail a checkout because a refresh failed.
+3. **On AKS, let the CSI driver check for changes.** The Secrets Store CSI driver puts secrets into pods as files.
+   - With `--enable-secret-rotation`, it checks every 2 minutes by default. `--rotation-poll-interval` changes this.
+   - It rewrites the mounted files. The app must watch those files.
+   - Environment variables from a synced Kubernetes Secret do not change until the pod restarts.
+   - Load grows with pods × secrets ÷ interval. At 300 × 12 ÷ 120 s, that is about 30 reads a second. This is far below the limit.
+4. **Remove signing from the busy path.**
+   - Checking a signature never needs the vault. Cache the public key, as Learn recommends.
+   - A remote `sign` call for each checkout will not scale. You can give each pod a short-lived signing key, approved once by the Key Vault key. Or you can move signing to Managed HSM. Its dedicated pools have higher limits. Size it using its scaling advice.
+5. **Remove secrets you do not need.** Learn suggests Microsoft Entra sign-in where the target supports it. Then database, storage and messaging passwords become managed-identity tokens (Azure gives the app its own identity). Learn also recommends one vault per app per region.
 6. **Guardrail.** Alert on any 429 from the vault. Add a load test that fails if Key Vault calls grow with RPS.
 
 ```csharp
@@ -70,46 +94,46 @@ builder.Configuration.AddAzureKeyVault(
 // swaps values without a restart.
 ```
 
-**Caching versus freshness.** The cache TTL is the longest a pod can run on an old value. That is safe only if the old value still works. So freshness isn't something to fix with a short TTL. Fix it with rotation that overlaps old and new credentials (see [Q902](#sa-m19/h-q902-two-alternating-credentials-for-zero-downtime-rotation)). Then a 5-minute or even 1-hour cache is harmless.
+**Caching versus fresh values.** The cache TTL (time to live) is the longest time a pod can use an old value. That is safe only if the old value still works. So do not solve freshness with a short TTL. Solve it with rotation where old and new passwords both work for a while (see [Q902](#sa-m19/h-q902-two-alternating-credentials-for-zero-downtime-rotation)). Then a 5-minute or even 1-hour cache does no harm.
 
 **3. Key trade-offs**
 
 | Choice | Gain | Cost |
 |---|---|---|
-| Start-up read only | Simplest; zero runtime calls | A rotation needs a restart |
-| Timed refresh plus refresh on auth failure | Fresh within minutes; low load | Cache code to own and test |
-| CSI driver mount | No SDK code; predictable load | App must watch files; AKS only |
+| Read only at start-up | Simplest. No calls while running. | A rotation needs a restart. |
+| Timed refresh, plus refresh on login failure | New values within minutes. Low load. | You must own and test the cache code. |
+| CSI driver mount | No SDK code. Load is predictable. | App must watch files. AKS only. |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** A secret is leaked mid-on-sale. Your caches hold it for 5 minutes. Is that acceptable?
+> **Follow-up:** A secret leaks in the middle of the sale. Your caches keep it for 5 minutes. Is that acceptable?
 >
-> **Quick answer:** The cache is not the exposure; the credential at the source is. Disable or rotate it there first, so the leaked value stops working everywhere. Pods then hit an auth failure and force-refresh to the new version within seconds. If you want more speed, push an invalidation from the `SecretNewVersionCreated` Event Grid event.
+> **Quick answer:** The cache is not the danger. The password at its source is. Disable or rotate it there first, so the leaked value stops working everywhere. Pods then get a login failure and fetch the new version within seconds. To go faster, use the `SecretNewVersionCreated` Event Grid event to tell caches to clear.
 
 > 🔗 **Go deeper:** [Rotation: the two-minute poll](#k8s-secrets-config/h-rotation-the-two-minute-poll) · [Reloading apps when a secret rotates](#k8s-secrets-config/h-reloading-apps-when-a-secret-rotates) · [Q518. HybridCache stampede protection stops at the pod](#sa-m11/h-q518-hybridcache-stampede-protection-stops-at-the-pod)
 
 ### Q902. Two alternating credentials for zero-downtime rotation
 
-> **Scenario.** An insurer's Event Grid-triggered function rotates a partner database password in place and writes it to Key Vault, but services cache the old value for an hour, so every rotation brings 40 minutes of login failures across 25 services. How do you redesign rotation around two alternating credentials, and what do you rotate first?
+> **Scenario.** An insurer's Event Grid function changes a partner database password in place and writes it to Key Vault. Services cache the old value for an hour, so each change causes 40 minutes of login failures in 25 services. How do you redesign with two passwords used in turn, and what do you change first?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-In-place rotation has a gap. The moment the function changes the password, the old one stops working at the database. But each of the 25 services keeps using it until its one-hour cache expires.
+Changing the password in place leaves a gap. When the function changes the password, the old one stops working at the database at once. But each of the 25 services keeps using it until its one-hour cache expires.
 
-Each cache was loaded at a random time, so each service fails for between zero and 60 minutes; about 40 minutes of fleet-wide failure is what a one-hour TTL predicts. Open pooled connections survive the change, then every new connection fails.
+Each cache was loaded at a different time. So each service fails for between zero and 60 minutes. A one-hour TTL predicts about 40 minutes of failures across the fleet. Connections that are already open keep working. Then every new connection fails.
 
-Shortening the TTL only shrinks the gap. It never closes it. Learn's secrets guidance names the real fix: for zero-downtime rotation, give the resource **two sets of credentials**.
+A shorter TTL only makes the gap smaller. It never removes it. Learn's secrets advice gives the real fix. For rotation with no downtime, give the resource **two sets of credentials** (user name and password).
 
 **How to prove it:**
 
-- Line up the time the `SecretNewVersionCreated` event fired with the database's failed-login log, split by service.
-- The failures for each service should stop at that service's next cache refresh.
+- Compare the time the `SecretNewVersionCreated` event fired with the database's failed-login log. Split it by service.
+- Each service's failures should stop at that service's next cache refresh.
 
 **2. Production architectural fix**
 
-Follow the pattern of Learn's dual-credential tutorial. It alternates the two storage keys in successive versions of one secret. The alternate key is regenerated while the current one stays live, which gives every client "a full rotation cycle" to pick up the new value.
+Follow the pattern in Learn's two-credential tutorial. It switches between the two storage keys in each new version of one secret. It creates a new value for the spare key while the current key still works. So every client has "a full rotation cycle" to pick up the new value.
 
 ```mermaid
 flowchart LR
@@ -120,22 +144,22 @@ flowchart LR
   APPS["25 services<br/>cache up to 1 hour"] -->|"still log in as userA"| DB
 ```
 
-**What to rotate first, in order:**
+**What to change first, in order:**
 
-1. **Fix the readers before the rotator.** Every service must:
-   - read the versionless secret;
+1. **Fix the services that read the secret before you fix the rotator.** Every service must:
+   - read the secret without a version number;
    - refresh on a timer;
    - force a refresh when a login fails (see [Q901](#sa-m19/h-q901-key-vault-429s-during-a-checkout-on-sale)).
 
-   Store the user name and password together as JSON or a connection string, as Learn advises, so a version always carries a matching pair.
-2. **Create the second login with the partner.** `app_svc_a` and `app_svc_b` get identical rights through one database role, never through grants on the login itself. Test each service with both logins before going on.
+   Store the user name and password together, as JSON or a connection string. Learn advises this, so each version always holds a matching pair.
+2. **Create the second login with the partner.** `app_svc_a` and `app_svc_b` get the same rights through one database role. Never give rights to the login itself. Test each service with both logins before you go on.
 3. **Seed the secret** with the credential that is live today. Add the tutorial's tags:
    - `CredentialId=app_svc_a`;
    - `ProviderAddress=<server>`;
    - `ValidityPeriodDays=60`;
-   - an expiry 60 days out.
-4. **Rotate the inactive login first.** The first automated run resets `app_svc_b`, which nothing uses yet, and publishes it as the new version. Services drift to B over the next hour, while A still works.
-5. **Gate the next turn.** Before A is ever reset, the database login audit must show no sign-ins as A for longer than the maximum cache TTL. Rotation is now safe whenever the overlap (30 days) is much longer than the TTL (1 hour).
+   - an expiry 60 days from now.
+4. **Change the unused login first.** The first automatic run resets `app_svc_b`, which nothing uses yet. It publishes it as the new version. Services move to B over the next hour, while A still works.
+5. **Check before the next turn.** Before you ever reset A, look at the database login audit. It must show no sign-ins as A for longer than the longest cache TTL. Rotation is safe when the overlap (30 days) is much longer than the TTL (1 hour).
 
 ```csharp
 // shape only - check the current docs
@@ -152,65 +176,71 @@ s.Properties.ExpiresOn = DateTimeOffset.UtcNow.AddDays(60);
 await kv.SetSecretAsync(s);
 ```
 
-**Timing.** Key Vault publishes the near-expiry event **30 days before** a secret version expires. With a 60-day validity, the tutorial's function therefore runs every 30 days. Each login lives about 60 days and overlaps the other for 30. Make the function idempotent and filter on the event's topic and subject. Learn advises not to assume an event came from the vault you expect.
+**Timing.** Key Vault sends the near-expiry event **30 days before** a secret version expires. With 60 days of validity, the tutorial's function therefore runs every 30 days. Each login lives about 60 days and overlaps the other for 30.
 
-**Guardrails:** alert on rotation-function failures and on logins as the idle credential, and audit with the built-in policy "Secrets should have more than the specified number of days before expiration".
+Make the function idempotent (running it twice does no harm). Filter on the event's topic and subject. Learn advises you not to assume an event came from the vault you expect.
+
+**Guardrails:**
+
+- Alert on failures of the rotation function.
+- Alert on logins using the login that should be unused.
+- Check with the built-in policy "Secrets should have more than the specified number of days before expiration".
 
 **3. Key trade-offs**
 
-- **Two live credentials double the exposure** during the overlap; only one is handed out.
-- **It depends on the partner.** If they can't create a second login, fall back to a planned rotation window. Push a refresh signal from the Event Grid event so caches reload within seconds instead of an hour.
-- **Emergency rotation is different.** If a credential leaks, reset the leaked one at once and accept a short failure window. The alternating scheme protects routine rotation, not incident response.
-- **The best fix is no password.** If the partner database accepts Microsoft Entra or federated authentication, rotation disappears.
+- **Two working credentials mean double the risk** during the overlap. Only one of them is given to services.
+- **It depends on the partner.** If they cannot create a second login, plan a time window for rotation. Use the Event Grid event to tell caches to reload within seconds instead of an hour.
+- **Emergency rotation is different.** If a credential leaks, reset it at once and accept a short time of failures. Switching between two logins protects normal rotation, not a security incident.
+- **The best fix is no password.** If the partner database accepts Microsoft Entra or federated sign-in (trusting another system's login), you no longer need rotation.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** A service pins a secret version in its config. What happens after two rotations?
+> **Follow-up:** A service is fixed to one secret version in its config. What happens after two rotations?
 >
-> **Quick answer:** It keeps sending the credential from that version. After the second rotation, that login has been reset and its logins fail. Ban version-pinned secret URIs for rotating credentials in code review and in a CI check, and alert on any sign-in as the login that should be idle.
+> **Quick answer:** It keeps sending the password from that version. After the second rotation, that login has been reset, so its logins fail. Do not allow fixed secret versions for rotating credentials, and check this in code review and in CI. Alert on any sign-in using the login that should be unused.
 
 > 🔗 **Go deeper:** [5. Near-expiry events to a rotation Function](#sec-managed-identity/h-5-near-expiry-events-to-a-rotation-function) · [Q47. Design key and secret rotation across VaultPay](#sec-interview-tier3/h-q47-design-key-and-secret-rotation-across-vaultpay-so-that-nothing-goes-down-when-a-key-changes)
 
 ### Q903. Contributor self-grants vault access, then RBAC migration
 
-> **Scenario.** During an access review at a retail bank, a penetration tester holding only Contributor on a resource group grants themselves get and list on secrets in a vault still using access policies. Why is that possible, and how do you migrate 400 vaults to Azure RBAC without breaking the applications that read them?
+> **Scenario.** In an access review at a retail bank, a security tester has only Contributor on a resource group. They grant themselves rights to read secrets in a vault still using access policies. Why is this possible? How do you move 400 vaults to Azure RBAC without breaking the apps that read them?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-In the access-policy model, data-plane permissions are a property of the vault resource itself. Anyone who can write the vault can edit that list. Learn states it directly: users with Contributor, Key Vault Contributor, or any role that includes `Microsoft.KeyVault/vaults/write` "can grant themselves data plane access by configuring a Key Vault access policy". The tester did nothing clever. The model allows it.
+Azure has two ways to control vault access. In the access-policy model, the list of who can read data is a setting on the vault itself. Anyone who can change the vault can change that list. Learn says it directly. Users with Contributor, Key Vault Contributor, or any role that includes `Microsoft.KeyVault/vaults/write` "can grant themselves data plane access by configuring a Key Vault access policy". (Data plane means the secrets and keys themselves.) The tester did nothing clever. The model allows it.
 
-Under Azure RBAC, granting data access needs `Microsoft.Authorization/roleAssignments/write`, which Owner and User Access Administrator hold and Contributor doesn't.
+Azure RBAC (role-based access control) is the other model. Here, giving data access needs `Microsoft.Authorization/roleAssignments/write`. Owner and User Access Administrator have it. Contributor does not.
 
-There is a second trap. Changing `enableRbacAuthorization` needs only `vaults/write`, so a Contributor could switch an RBAC vault **back** to access policies and then grant themselves access. The portal also asks for role-assignment rights; the API doesn't. Migration without a guardrail is reversible by the same people.
+There is a second trap. Changing `enableRbacAuthorization` needs only `vaults/write`. So a Contributor could switch an RBAC vault **back** to access policies, then give themselves access. The portal also asks for role-assignment rights, but the API does not. Without a guardrail, the same people can undo your migration.
 
 **How to prove it:**
 
-- The Activity Log shows a `vaults/write` (access-policy change) by the tester's principal.
+- The Activity Log shows a `vaults/write` (access-policy change) by the tester's identity.
 - Key Vault `AuditEvent` logs then show `SecretGet` and `SecretList` from the same object ID.
-- Azure Resource Graph lists the vaults where `enableRbacAuthorization` is false or null. These are all exposed in the same way.
+- Azure Resource Graph (a query tool over all resources) lists the vaults where `enableRbacAuthorization` is false or empty. All of these have the same weakness.
 
 **2. Production architectural fix**
 
-1. **Contain now.**
-   - Remove standing Contributor from people on vault resource groups. Use PIM for elevation.
-   - Add an Activity Log alert on `Microsoft.KeyVault/vaults/write` and access-policy writes.
-   - Assign the built-in policy **"Azure Key Vault should use RBAC permission model"** in Audit mode to size the problem.
-2. **Inventory what is used, not what is granted.** Expand each vault's `accessPolicies` from Resource Graph. Then join it with 30 to 90 days of `AuditEvent` logs to see which identities actually read what. Unused policies are not migrated, so least privilege comes free.
-3. **Map to roles.** Use Learn's mapping:
+1. **Limit the risk now.**
+   - Remove permanent Contributor rights from people on vault resource groups. Use PIM (Privileged Identity Management, temporary admin rights) instead.
+   - Add an Activity Log alert on `Microsoft.KeyVault/vaults/write` and access-policy changes.
+   - Assign the built-in policy **"Azure Key Vault should use RBAC permission model"** in Audit mode (report only) to see how big the problem is.
+2. **List what is used, not just what is granted.** Get each vault's `accessPolicies` from Resource Graph. Then compare with 30 to 90 days of `AuditEvent` logs to see which identities really read what. Do not copy unused policies. So you get least privilege (only the rights needed) for free.
+3. **Match each policy to a role.** Use Learn's mapping:
    - Secret Management → Key Vault Secrets Officer;
    - Key Management → Key Vault Crypto Officer;
    - SQL Server Connector → Key Vault Crypto Service Encryption User.
 
-   The Azure Storage, Azure Backup and Azure Information BYOK templates need custom roles. Applications get **Key Vault Secrets User** at vault scope, or at a single secret's scope where secrets are shared. People get group-based roles through PIM.
-4. **Fix the IaC before any vault.** Every template must set `enableRbacAuthorization: true`, create the role assignments, and drop the `accessPolicies` resources. Otherwise the next `terraform apply` or Bicep deployment reverts the switch as drift.
-5. **Migrate in waves of about 20 to 40 vaults, lowest risk first.**
-   - Create the role assignments a day ahead; Learn warns that they take minutes to propagate.
-   - Flip the property and watch `AuditEvent` for `Forbidden` results for an hour.
-   - Rollback means flipping the property back. Rehearse it on a test vault, and check the current docs on how the stored policies behave.
-   - Learn also links a community comparison tool, provided as-is, that checks the assigned roles cover the old policies.
-6. **Lock it.** After the last wave, set the policy to **Deny**. Nobody can then create an access-policy vault or flip one back. Give app teams a custom role without `vaults/write` on vaults, or protect vaults with deployment-stack deny settings.
+   The Azure Storage, Azure Backup and Azure Information BYOK templates need custom roles. Applications get **Key Vault Secrets User** on the vault. Where secrets are shared, give it on a single secret. People get group-based roles through PIM.
+4. **Fix the IaC (infrastructure as code) before you touch any vault.** Every template must set `enableRbacAuthorization: true`, create the role assignments, and remove the `accessPolicies` resources. If not, the next `terraform apply` or Bicep deployment switches the vault back, because it sees drift.
+5. **Migrate in groups of about 20 to 40 vaults, lowest risk first.**
+   - Create the role assignments a day early. Learn warns that they take minutes to take effect.
+   - Change the property and watch `AuditEvent` for `Forbidden` results for an hour.
+   - To roll back, change the property back. Practise this on a test vault. Check the current docs for what happens to the stored policies.
+   - Learn also links a community comparison tool, provided as-is. It checks that the new roles cover the old policies.
+6. **Lock it.** After the last group, set the policy to **Deny** (block). Then nobody can create an access-policy vault or switch one back. Give app teams a custom role without `vaults/write` on vaults. Or protect vaults with deployment-stack deny settings.
 
 ```kusto
 // shape only - check the current docs
@@ -228,43 +258,43 @@ resources
 
 | Choice | Gain | Cost |
 |---|---|---|
-| Usage-based mapping | Removes dead access | Needs logs first; rare jobs may be missed |
-| Secret-scope assignments | Shared secrets without shared vaults | More role assignments to manage |
-| Deny policy after migration | Stops regression and self-grant | Legacy tools that create access-policy vaults fail |
-| Waves with rollback | Small blast radius | Weeks of mixed estate |
+| Roles based on real use | Removes access nobody uses | Needs logs first. Rare jobs may be missed. |
+| Roles on single secrets | Share a secret without sharing the vault | More role assignments to manage |
+| Deny policy after migration | Stops going back and stops self-granting | Old tools that create access-policy vaults fail |
+| Groups with rollback | Little is affected if something goes wrong | Weeks with both models in use |
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** After migration, can an Owner still read any secret?
 >
-> **Quick answer:** Yes, by assigning themselves a data role. RBAC narrows who can grant access; it doesn't remove that power. Make Owner and User Access Administrator eligible-only through PIM with approval, and alert on role assignments at vault scope. For the keys that matter most, consider a deny assignment or Managed HSM's local RBAC.
+> **Quick answer:** Yes, by giving themselves a data role. RBAC reduces who can grant access, but it does not remove that power. Make Owner and User Access Administrator available only on request through PIM with approval, and alert on new role assignments on vaults. For the most important keys, consider a deny assignment or Managed HSM's own local RBAC.
 
 > 🔗 **Go deeper:** [Q32. Key Vault: Azure RBAC or access policies?](#sec-interview-tier2/h-q32-key-vault-azure-rbac-or-access-policies-what-changed-recently) · [Template 2: role assignment matrix](#sec-managed-identity/h-template-2-role-assignment-matrix-data-plane-per-service-per-environment) · [Q884. Just-in-time admin roles for night-time incidents](#sa-m18/h-q884-just-in-time-admin-roles-for-night-time-incidents)
 
 ### Q904. Key Vault API retirement and the RBAC default
 
-> **Scenario.** A public-sector body has 1,100 vaults across 300 subscriptions, created through the portal, ARM templates, Terraform and old PowerShell runbooks. Key Vault control-plane API versions before 2026-02-01 retire on 27 February 2027, and new vaults now default to Azure RBAC. How do you find what will break, and in what order do you fix it?
+> **Scenario.** A government body has 1,100 vaults in 300 subscriptions, created by portal, ARM templates, Terraform and old PowerShell scripts. Old Key Vault management API versions before 2026-02-01 retire on 27 February 2027, and new vaults default to Azure RBAC. How do you find what will break, and in what order do you fix it?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The premise checks out. Learn says all control-plane API versions before `2026-02-01` retire on **27 February 2027**, with "no exception or extension". After that date, vaults keep working, but you can manage them only through `2026-02-01` or later. Learn now marks `2026-05-15` as the recommended stable version.
+The scenario is correct. Learn says all control-plane API versions before `2026-02-01` stop working on **27 February 2027**, with "no exception or extension". (The control plane is where you manage the vault itself.) After that date, vaults keep working. But you can manage them only with `2026-02-01` or later. Learn now marks `2026-05-15` as the recommended stable version.
 
-Two separate changes are hiding here:
+Two separate changes are hidden here:
 
-1. **Retirement.** It breaks **management callers**: templates, Terraform, runbooks, SDK-based tools and pipelines that create or update vaults, access policies, network rules or ARM child resources (`vaults/secrets`, `vaults/accessPolicies`). The **data plane is unaffected**, so applications reading secrets keep working.
-2. **The RBAC default.** With `2026-02-01` or later, a **create** that omits `enableRbacAuthorization` produces an RBAC vault. A template that still declares `accessPolicies` then creates a vault where those policies grant nothing, and its applications get 403. Updates don't change an existing vault's model, and vaults where the property is null keep using access policies.
+1. **Retirement.** It breaks tools that **manage** vaults. These include templates, Terraform, runbooks, SDK-based tools and pipelines that create or update vaults, access policies, network rules or ARM child resources (`vaults/secrets`, `vaults/accessPolicies`). The **data plane is not affected**, so applications that read secrets keep working.
+2. **The new RBAC default.** With `2026-02-01` or later, a **create** that does not set `enableRbacAuthorization` makes an RBAC vault. A template that still lists `accessPolicies` then creates a vault where those policies give no access. Its applications get 403 (forbidden). Updates do not change an existing vault's model. Vaults where the property is empty keep using access policies.
 
-So the version bump itself can cause the outage the deadline was meant to prevent.
+So changing the version can itself cause the outage that the deadline was meant to prevent.
 
-**How to find callers.** The Activity Log doesn't record API versions; Key Vault `AuditEvent` logs do. They cover only requests made while a diagnostic setting was active, with no backfill and up to 90 minutes of latency. A quarterly DR runbook that hasn't run since you turned logging on is invisible. So the logs are evidence, not proof, and you must also scan the code.
+**How to find the callers.** The Activity Log does not record API versions. Key Vault `AuditEvent` logs do. But they only include requests made while a diagnostic setting (log export) was switched on. There is no backfill, and they can be up to 90 minutes late. A quarterly disaster recovery script that has not run since you turned logging on is invisible. So the logs are evidence, not proof. You must also search the code.
 
 **2. Production architectural fix**
 
-Eleven weeks remain, so in this order:
+Eleven weeks remain, so work in this order:
 
-1. **This week, turn on logging everywhere.** Deploy diagnostic settings to one workspace for all 1,100 vaults with the built-in Azure Policy for diagnostic settings at scale. Run Learn's query every week:
+1. **This week, turn on logging everywhere.** Send logs from all 1,100 vaults to one workspace. Use the built-in Azure Policy that sets up diagnostic settings at scale. Run Learn's query every week:
 
 ```kusto
 AzureDiagnostics
@@ -276,18 +306,18 @@ AzureDiagnostics
     Operations = make_set(OperationName) by _ResourceId, OperationVersion
 ```
 
-2. **Scan the code.**
-   - Search the repositories for `Microsoft.KeyVault/vaults@` and `apiVersion`. Each child resource declares its own version, so bumping the parent doesn't bump the children.
-   - For AzAPI, the version is in the type string. For AzureRM, the provider version decides; check its changelog for which release calls a supported version.
+2. **Search the code.**
+   - Search the repositories for `Microsoft.KeyVault/vaults@` and `apiVersion`. Each child resource has its own version. Changing the parent does not change the children.
+   - For AzAPI, the version is inside the type string. For AzureRM, the provider version decides. Check its changelog to see which release calls a supported version.
    - Upgrade SDKs to `Azure.ResourceManager.KeyVault` 1.4.0 or later.
    - Upgrade every build agent and Automation account to Azure CLI 2.90.0 or later and Az PowerShell 16.3.0 or later. Runbooks still on the retired AzureRM PowerShell module must be rewritten.
-3. **Fix the vault creators before bumping any version.** Add an explicit `enableRbacAuthorization` to every module that creates vaults. Use `true` for new vaults; use `false` only for an access-policy vault you haven't migrated yet, and record it as an exemption. The bump is then a no-op for behaviour.
-4. **Bump the shared modules and pipelines next.** They touch the most vaults. Then do the long tail of runbooks, ordered by `LastSeen` and how critical they are.
-5. **Exercise the rare jobs on purpose.** Run DR, certificate-renewal and break-glass scripts as dry runs against a test vault before February. Portal operations already use `2026-02-01`.
+3. **Fix the code that creates vaults before you change any version.** Set `enableRbacAuthorization` explicitly in every module that creates vaults. Use `true` for new vaults. Use `false` only for an access-policy vault you have not migrated yet, and record it as an exception. Then changing the version does not change behaviour.
+4. **Next, change the version in shared modules and pipelines.** They touch the most vaults. Then handle the many smaller runbooks. Order them by `LastSeen` and by how important they are.
+5. **Run the rare jobs on purpose.** Run disaster recovery, certificate renewal and break-glass (emergency access) scripts as dry runs against a test vault before February. Portal operations already use `2026-02-01`.
 6. **Guardrails:**
-   - A CI lint rule fails any Key Vault API version below `2026-02-01`.
-   - The policy **"Azure Key Vault should use RBAC permission model"** denies new access-policy vaults.
-   - Migrating the remaining vaults is a separate programme; see [Q903](#sa-m19/h-q903-contributor-self-grants-vault-access-then-rbac-migration).
+   - A CI check fails any Key Vault API version below `2026-02-01`.
+   - The policy **"Azure Key Vault should use RBAC permission model"** blocks new access-policy vaults.
+   - Moving the remaining vaults is a separate project. See [Q903](#sa-m19/h-q903-contributor-self-grants-vault-access-then-rbac-migration).
 
 ```mermaid
 flowchart TD
@@ -305,55 +335,59 @@ flowchart TD
 
 **3. Key trade-offs**
 
-- **An explicit flag everywhere** adds verbosity, but it removes the dependency on API defaults. Keep it even after every vault uses RBAC.
-- **Logs versus scanning.** Logs find what ran; scanning finds what exists. You need both, and neither finds a script on a laptop. Announce the date and enforce it through the CI lint.
-- **Bumping versions while migrating to RBAC** is tempting. Keep them apart, so an access failure has one cause.
+- **Setting the flag everywhere** makes the code longer. But you no longer depend on API defaults. Keep it even after every vault uses RBAC.
+- **Logs versus code search.** Logs find what ran. A search finds what exists. You need both, and neither finds a script on a laptop. Announce the date and enforce it with the CI check.
+- **Changing versions while moving to RBAC** is tempting. Keep them separate, so an access failure has only one possible cause.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** A Terraform-managed vault is replaced during the upgrade. What breaks?
+> **Follow-up:** A vault managed by Terraform is replaced during the upgrade. What breaks?
 >
-> **Quick answer:** A replacement is a create. Unless the configuration pins the access model, the new vault may come up with RBAC, and the soft-deleted old vault holds the name. Role assignments and Event Grid subscriptions don't survive a recover either. Gate plans on "no replace" for vaults, and treat any replacement as a change that needs approval.
+> **Quick answer:** A replacement is a create. Unless the config sets the access model, the new vault may use RBAC, and the soft-deleted (deleted but recoverable) old vault still holds the name. Role assignments and Event Grid subscriptions also do not come back after a recover. Block any plan that replaces a vault, and require approval for every replacement.
 
 > 🔗 **Go deeper:** [Drift: detect, prevent, decide](#az-iac/h-drift-detect-prevent-decide) · [Q167. Key Vault rotation stalls after a vault rebuild](#sa-m04/h-q167-key-vault-rotation-stalls-after-a-vault-rebuild)
 
 ### Q905. Per-PR vaults collide with purge protection
 
-> **Scenario.** A SaaS company's preview-environment pipeline creates and destroys a Key Vault for every pull request. Once a new policy makes purge protection mandatory, every recreate fails with a name conflict and 600 soft-deleted vaults pile up. What is happening, and how do you redesign naming, retention and the environment lifecycle?
+> **Scenario.** A software company's preview pipeline creates and deletes a Key Vault for every pull request. A new rule makes purge protection required, so every re-create fails with a name conflict and 600 deleted-but-kept vaults pile up. What is happening, and how do you redesign names, keeping time and environment life?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Three documented behaviours combine:
+Three documented behaviours work together:
 
-1. **Names are global and reserved after delete.** A deleted vault is soft-deleted, and "you can't reuse the name of a key vault that was soft-deleted, until the retention period expires". Retention is 7 to 90 days, 90 by default. It is set at creation and can't be changed afterwards.
-2. **Purge protection removes the escape hatch.** Before the policy, the pipeline could purge and reuse `kv-pr-1234`. With purge protection, Learn says it "cannot be disabled or overridden by anyone including Microsoft". The name stays locked until retention ends.
-3. **A deterministic name plus destroy-and-recreate on every push** means the second run of any pull request fails.
+1. **Names are global and stay reserved after delete.** A deleted vault is soft-deleted (kept so you can recover it). Learn says "you can't reuse the name of a key vault that was soft-deleted, until the retention period expires". Retention (how long it is kept) is 7 to 90 days, 90 by default. You set it at creation and cannot change it later.
+2. **Purge protection removes the way out.** (Purge means delete for good.) Before the new rule, the pipeline could purge and reuse `kv-pr-1234`. With purge protection, Learn says it "cannot be disabled or overridden by anyone including Microsoft". The name stays locked until retention ends.
+3. **The pipeline uses the same name each time and recreates the vault on every push.** So the second run of any pull request fails.
 
-At the default 90 days, 600 soft-deleted vaults is about seven destroy cycles a day. They purge themselves when retention ends and, in the deleted state, cost almost nothing (HSM key versions used in the last 30 days excepted). The cost is collisions, clutter and audit noise.
+At the default 90 days, 600 soft-deleted vaults is about seven delete cycles a day. They purge themselves when retention ends. While deleted, they cost almost nothing (except HSM key versions used in the last 30 days). The real cost is name clashes, clutter and noisy audit logs.
 
 **How to prove it:**
 
-- `az keyvault list-deleted --resource-type vault` shows the pile and scheduled purge dates.
-- The failing deployment's conflicting name appears in that list.
+- `az keyvault list-deleted --resource-type vault` shows the pile and the planned purge dates.
+- The name that the failing deployment reports is in that list.
 
 **2. Production architectural fix**
 
 1. **Unblock today.**
-   - Make the name unique for each creation, for example `kvpr1234` plus a short hash of the run ID. It must stay within the 3 to 24 character rule: alphanumerics and hyphens, starting with a letter, with no consecutive hyphens.
-   - Or recover the soft-deleted vault when a pull request is reopened. Recovery doesn't restore role assignments or Event Grid subscriptions, so the pipeline must recreate them.
-   - Terraform's `recover_soft_deleted_key_vaults` defaults to true. Know whether you want that, because a recovered vault brings back stale secrets.
-2. **Fix the lifecycle.** Create the vault once when the pull request opens and keep it until it closes. Destroy on close only, not on every push.
-3. **Scope the policy to what it protects.** Purge protection exists so that nobody can destroy irreplaceable key material, such as customer-managed keys or signing keys. Preview vaults hold copies.
+   - Make the name unique for each creation, for example `kvpr1234` plus a short hash of the run ID. It must follow the naming rule: 3 to 24 characters, letters, numbers and hyphens, starting with a letter, with no two hyphens in a row.
+   - Or recover the soft-deleted vault when a pull request is reopened. Recovery does not bring back role assignments or Event Grid subscriptions, so the pipeline must create them again.
+   - Terraform's `recover_soft_deleted_key_vaults` is true by default. Decide if you want that, because a recovered vault brings back old secrets.
+2. **Fix the lifecycle.** Create the vault once when the pull request opens. Keep it until the pull request closes. Delete only on close, not on every push.
+3. **Apply the policy only where it protects something.** Purge protection exists so that nobody can destroy keys that cannot be replaced, such as customer-managed keys or signing keys. Preview vaults only hold copies.
    - Assign the "Key vaults should have deletion protection enabled" policy with Deny at the production management groups.
-   - Give the preview subscription a policy exemption, with `exemptionCategory` set to **Mitigated** (the intent is met because nothing in it is irreplaceable). Add `expiresOn` and an approver in its metadata, and review it each quarter.
+   - Give the preview subscription a policy exemption. Set `exemptionCategory` to **Mitigated** (the goal is met, because nothing in it is irreplaceable). Add `expiresOn` and an approver in its metadata, and review it each quarter.
    - If a preview uses a customer-managed key, keep that key in one long-lived preview vault that does have purge protection.
-4. **Better still, share one vault per preview environment.** A single vault with purge protection holds the per-PR secrets. Each pull request's managed identity gets Key Vault Secrets User at **secret scope**. Secret names are also reserved while soft-deleted, so include the run suffix in them, or let secrets expire instead of deleting them. One vault per region is well within the 4,000 operations per 10 seconds for preview traffic.
-5. **Best of all, remove secrets from previews.** Use managed identities with Microsoft Entra authentication to shared development databases and storage.
+4. **Better still, share one vault for the preview environment.**
+   - One vault with purge protection holds the secrets for all PRs.
+   - Each pull request's managed identity gets Key Vault Secrets User on **its own secrets only** (secret scope).
+   - Secret names are also reserved while soft-deleted. So include the run suffix in them, or let secrets expire instead of deleting them.
+   - One vault per region is well within the 4,000 operations per 10 seconds for preview traffic.
+5. **Best of all, use no secrets in previews.** Use managed identities with Microsoft Entra sign-in to shared development databases and storage.
 6. **If per-PR vaults stay and are exempt:**
    - create them with `softDeleteRetentionInDays: 7` and without purge protection;
-   - have the teardown job delete and then purge, using an identity with `Microsoft.KeyVault/locations/deletedVaults/purge/action`, such as Key Vault Purge Operator.
+   - have the cleanup job delete and then purge. Its identity needs `Microsoft.KeyVault/locations/deletedVaults/purge/action`, for example the Key Vault Purge Operator role.
 
 ```bicep
 // shape only - check the current docs
@@ -374,44 +408,51 @@ resource kv 'Microsoft.KeyVault/vaults@2026-02-01' = {
 }
 ```
 
-7. **Guardrails:** unit-test name generation against the naming rule, report soft-deleted vaults nightly, and raise a ticket before the exemption expires.
+7. **Guardrails:**
+   - Unit-test the name generator against the naming rule.
+   - Report soft-deleted vaults every night.
+   - Raise a ticket before the exemption expires.
 
 **3. Key trade-offs**
 
 | Option | Gain | Cost |
 |---|---|---|
 | Unique name per creation | Unblocks at once | Names pile up for the retention period |
-| Exempt previews, 7-day retention and purge | Clean lifecycle | A reviewed exception to a security policy |
-| One shared preview vault | One protected vault; no name churn | Per-secret RBAC; shared throttling budget |
-| No secrets in previews | Nothing to rotate or purge | Every dependency must support Entra auth |
+| Exempt previews, 7-day retention and purge | Clean lifecycle | An exception to a security policy, which you must review |
+| One shared preview vault | One protected vault. Names stop changing. | RBAC on each secret. All PRs share one throttling limit. |
+| No secrets in previews | Nothing to rotate or purge | Every dependency must support Entra sign-in |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** An attacker with pipeline rights deletes the production vault. What does purge protection buy you, and what does it not?
+> **Follow-up:** An attacker with pipeline rights deletes the production vault. What does purge protection give you, and what does it not give?
 >
-> **Quick answer:** It guarantees you can recover the vault and its keys for the whole retention period, so customer-managed-key data stays readable. It doesn't restore role assignments, Event Grid subscriptions or downtime. Add a CanNotDelete lock or deployment-stack deny settings, and alert on any vault delete.
+> **Quick answer:** It promises you can recover the vault and its keys for the whole retention period. So data encrypted with customer-managed keys stays readable. It does not restore role assignments or Event Grid subscriptions, and it does not prevent downtime. Add a CanNotDelete lock or deployment-stack deny settings, and alert on any vault delete.
 
 > 🔗 **Go deeper:** [Template 3: Key Vault standard](#sec-managed-identity/h-template-3-key-vault-standard) · [Initiatives, assignments, parameters and exemptions](#az-governance-policy/h-initiatives-assignments-parameters-and-exemptions)
 
 ### Q906. Recovered vault still breaks 30 apps
 
-> **Scenario.** A cleanup script running under an automation identity with Key Vault Contributor deletes a media company's production vault. The team recovers it from soft delete within 10 minutes, yet 30 applications keep failing for two hours. Walk me through what you check after recovery, and which controls stop a repeat.
+> **Scenario.** A clean-up script with an automation identity (Key Vault Contributor) deletes a media company's production vault. The team recovers it from soft delete in 10 minutes, but 30 apps keep failing for two hours. Explain what you check after recovery, and which controls stop a repeat.
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Soft delete brings back the vault and its objects, but not everything wired to it. Learn is explicit: when a vault is soft-deleted, integrated services such as **Azure RBAC role assignments and Event Grid subscriptions are deleted**, and recovering the vault "does not restore these services. They must be recreated."
+Soft delete brings back the vault and its contents. It does not bring back everything connected to it. Learn says clearly: when a vault is soft-deleted, connected services such as **Azure RBAC role assignments and Event Grid subscriptions are deleted**. Recovering the vault "does not restore these services. They must be recreated."
 
-So the vault came back at minute 10 with every secret intact and almost nobody allowed to read it. The two hours were spent on three things:
+So the vault was back at minute 10 with every secret safe, but almost nobody could read it. The two hours went on three things:
 
-- **Lost role assignments.** If the vault uses the RBAC model, every app's `Key Vault Secrets User` assignment at vault scope was gone. Assignments at resource-group or subscription scope survived, which is why some apps recovered and others didn't. Access policies are a property of the vault itself, so a vault on the legacy model behaves differently. Check which model it used.
-- **Cached failures.** App Service caches Key Vault references and refetches every 24 hours. A reference that fails to resolve gives the app the literal `@Microsoft.KeyVault(...)` string. An app restarted during the outage keeps that bad value until a restart or a refresh call. Pods whose CSI mounts failed sat in `ContainerCreating` or crash-loop back-off.
-- **Lost wiring.** Event Grid subscriptions for near-expiry rotation were gone. The private endpoint connection also needs checking: Learn's private-link diagnostics say a Rejected, Failed or Disconnected connection means you create a new private endpoint.
+- **Lost role assignments.** If the vault uses the RBAC model, every app's `Key Vault Secrets User` assignment on the vault was gone. Assignments on the resource group or subscription stayed. That is why some apps recovered and others did not. Access policies are part of the vault itself, so a vault on the old model behaves differently. Check which model it used.
+- **Cached failures.** App Service caches Key Vault references and reads them again every 24 hours. If a reference cannot be resolved, the app gets the text `@Microsoft.KeyVault(...)` instead of the secret. An app restarted during the outage keeps that bad value until another restart or a refresh call. Pods whose CSI mounts failed stayed in `ContainerCreating` or crash-loop back-off.
+- **Lost connections between services.** The Event Grid subscriptions for near-expiry rotation were gone. The private endpoint connection also needs a check. Learn's private-link guide says that for a Rejected, Failed or Disconnected connection, you create a new private endpoint.
 
-The automation identity could delete the vault because Key Vault Contributor grants `Microsoft.KeyVault/*`. Its NotActions exclude only purge and Managed HSM, so delete is allowed.
+The automation identity could delete the vault because Key Vault Contributor grants `Microsoft.KeyVault/*`. Its exclusions (NotActions) cover only purge and Managed HSM. So delete is allowed.
 
-**How to prove it:** the Activity Log shows the `vaults/delete` call and its caller. The vault's diagnostic logs show 403s by caller object ID after recovery. Compare those IDs with last week's role-assignment export.
+**How to prove it:**
+
+- The Activity Log shows the `vaults/delete` call and who made it.
+- The vault's diagnostic logs show 403s after recovery, by caller object ID.
+- Compare those IDs with last week's export of role assignments.
 
 ```kusto
 // shape only - check the current docs
@@ -427,70 +468,80 @@ AzureDiagnostics
 
 **After recovery, in this order:**
 
-1. **Recreate access.** Re-run the IaC that owns the vault's role assignments. If no IaC owns them, rebuild from the 403 list above and from Activity Log role-assignment deletes. Allow several minutes for RBAC to propagate.
-2. **Restore the network path.** Check the private endpoint connection state, confirm DNS resolves to the private IP, and check the firewall rules.
-3. **Flush caches.** Call App Service's `config/configreferences/appsettings/refresh` endpoint, or restart each app. Run a rolling restart of pods stuck on CSI mounts. Check the portal's Key Vault reference status for each app.
-4. **Rewire the integrations:** Event Grid subscriptions, diagnostic settings and alerts. Then verify that rotation still fires.
-5. **Smoke test** every consumer before closing.
+1. **Create access again.** Run the IaC that owns the vault's role assignments again. If no IaC owns them, rebuild from the 403 list above and from role-assignment deletes in the Activity Log. Allow several minutes for RBAC to take effect.
+2. **Restore the network path.** Check the state of the private endpoint connection. Confirm DNS gives the private IP. Check the firewall rules.
+3. **Clear caches.** Call App Service's `config/configreferences/appsettings/refresh` endpoint, or restart each app. Do a rolling restart of pods stuck on CSI mounts. Check the portal's Key Vault reference status for each app.
+4. **Reconnect the other services:** Event Grid subscriptions, diagnostic settings and alerts. Then check that rotation still runs.
+5. **Run a quick test** of every consumer before you close the incident.
 
-**Controls that stop a repeat:**
+**Controls that stop it happening again:**
 
-6. **A `CanNotDelete` lock** on every production vault. Key Vault Contributor has only `Microsoft.Authorization/*/read`, so it can't remove locks. Removing one needs Owner or User Access Administrator, ideally through PIM.
-7. **An Azure Policy `denyAction` on delete** for vaults tagged `environment=prod`, with `cascadeBehaviors` set to deny, so resource-group deletion is blocked too. It doesn't block subscription deletion. Learn exempts locks themselves from denyAction, so the two layers complement each other. Run it as `auditAction` first.
-8. **Least privilege for cleanup.** The cleanup identity works only in non-production subscriptions. It deletes only resources carrying an `expires` tag, using a custom role without production scope.
-9. **Purge protection on.** It doesn't stop a delete, but it makes sure a delete can always be undone during the retention period.
-10. **Vault configuration as code,** including role assignments, private endpoints and Event Grid subscriptions. The recovery runbook then becomes "recover, then redeploy". Export role assignments nightly as evidence.
+6. **A `CanNotDelete` lock** on every production vault. Key Vault Contributor has only `Microsoft.Authorization/*/read`, so it cannot remove locks. Removing a lock needs Owner or User Access Administrator, best through PIM.
+7. **An Azure Policy `denyAction` on delete** for vaults tagged `environment=prod`. Set `cascadeBehaviors` to deny, so deleting the resource group is also blocked. It does not block deleting a subscription. Learn says denyAction does not apply to locks themselves, so the two layers support each other. Run it as `auditAction` (report only) first.
+8. **Least privilege for cleanup.** The cleanup identity works only in non-production subscriptions. It deletes only resources with an `expires` tag, using a custom role with no production access.
+9. **Purge protection on.** It does not stop a delete. But it means you can always undo a delete during the retention period.
+10. **Vault configuration as code,** including role assignments, private endpoints and Event Grid subscriptions. Then the recovery steps become "recover, then deploy again". Export role assignments every night as a record.
 11. **Alert** on any `Microsoft.KeyVault/vaults/delete` in the Activity Log.
 
 **3. Key trade-offs**
 
 | Control | Gain | Cost |
 |---|---|---|
-| Lock plus denyAction | Two independent barriers | Legitimate decommissioning needs a break-glass step |
-| Role assignments at vault scope | Least privilege | They die with the vault; IaC must own them |
-| Purge protection | Delete is always reversible | The name stays reserved for the retention period |
+| Lock plus denyAction | Two separate barriers | Planned removal needs an emergency-access step |
+| Role assignments on the vault | Least privilege | They are lost with the vault. IaC must own them. |
+| Purge protection | A delete can always be undone | The name stays reserved for the retention period |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Would putting role assignments at resource-group scope have avoided the outage?
+> **Follow-up:** Would role assignments on the resource group have avoided the outage?
 >
-> **Quick answer:** Yes for access, because they live outside the vault. But every app could then read every vault in that group, which breaks the vault-per-app-per-environment guidance. Keep vault-scope assignments and make IaC the source of truth, so restoring them is one pipeline run.
+> **Quick answer:** Yes for access, because they are stored outside the vault. But then every app could read every vault in that group. That breaks the advice of one vault per app per environment. Keep assignments on the vault and make IaC the main record, so restoring them is one pipeline run.
 
 > 🔗 **Go deeper:** [Resource locks and their traps](#az-governance-policy/h-resource-locks-and-their-traps) · [Template 3: Key Vault standard](#sec-managed-identity/h-template-3-key-vault-standard) · [Q167. Key Vault rotation stalls after a vault rebuild](#sa-m04/h-q167-key-vault-rotation-stalls-after-a-vault-rebuild)
 
 ### Q907. Key Vault Premium, Managed HSM or Cloud HSM
 
-> **Scenario.** A payments processor must keep card-encryption keys in single-tenant FIPS 140-3 Level 3 hardware it controls, and sign 8,000 operations a second at peak. Do you choose Key Vault Premium, Managed HSM or Azure Cloud HSM, and what does each cost in operations, key custody and disaster recovery?
+> **Scenario.** A payments company must keep card encryption keys in its own single-tenant FIPS 140-3 Level 3 hardware, and sign 8,000 operations a second at peak. Do you choose Key Vault Premium, Managed HSM (hardware key store) or Azure Cloud HSM? What does each cost in work, key control and disaster recovery?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-There are three separate requirements here: tenancy and custody, FIPS level, and throughput. Each one rules out a different option.
+There are three separate needs here:
 
-**Check the premise first.** Learn's comparison table (updated December 2026) gives these levels:
+- tenancy and custody (who shares the hardware, and who controls the keys);
+- FIPS level (a government security standard);
+- throughput (operations per second).
 
-- **Key Vault Premium:** FIPS 140-3 Level 3, but only for keys created on HSM Platform 2. Keys on the older Platform 1 are FIPS 140-2 Level 2. It is also **multi-tenant**, and Microsoft holds HSM administrative control, so it fails "single-tenant hardware it controls".
-- **Managed HSM:** FIPS 140-3 Level 3, single-tenant, with a customer-controlled security domain.
-- **Azure Cloud HSM:** FIPS 140-3 Level 3, single-tenant, with full customer administrative control. It is GA and the successor to Dedicated HSM.
+Each one rules out a different option.
 
-**Now the throughput arithmetic, using RSA-2048 sign:**
+**Check the facts first.** Learn's comparison table (updated December 2026) gives these levels:
 
-- **Premium.** The limit is 2,000 HSM-key operations per 10 seconds per vault, which is 200 a second. The subscription-wide limit is five times the per-vault limit, so about 1,000 a second per subscription. 8,000 a second would need about 40 vaults across 8 subscriptions. That is not a design.
-- **Managed HSM.** Learn's benchmark is about 900 signs a second per instance with one partition, and up to three times that with all three. Planning on two partitions gives roughly 1,800 a second, so 8,000 needs **5 instances**. A one-partition guarantee needs **9**. The limit is 5 instances per subscription per region. EC P-256 signs only about 330 a second, so the curve choice matters.
-- **Cloud HSM.** It is a three-HSM cluster with client-side load balancing. Learn publishes no throughput figure, so you must load-test before you commit.
+- **Key Vault Premium:** FIPS 140-3 Level 3, but only for keys created on HSM Platform 2. Keys on the older Platform 1 are FIPS 140-2 Level 2. It is also **multi-tenant** (shared with other customers), and Microsoft has admin control of the HSM. So it fails "single-tenant hardware it controls".
+- **Managed HSM:** FIPS 140-3 Level 3, single-tenant, with a security domain that the customer controls.
+- **Azure Cloud HSM:** FIPS 140-3 Level 3, single-tenant, with full admin control by the customer. It is GA (generally available) and replaces Dedicated HSM.
 
-**Card-data scope.** If the "card-encryption keys" include PIN processing or payment key management, only Azure Payment HSM (or the Payment HSM v2 preview) carries PCI PIN. Ask this question first.
+**Now the throughput maths, using RSA-2048 sign:**
+
+- **Premium.** The limit is 2,000 HSM-key operations per 10 seconds per vault, which is 200 a second. The subscription limit is five times the per-vault limit, so about 1,000 a second per subscription. To reach 8,000 a second you would need about 40 vaults across 8 subscriptions. That is not a real design.
+- **Managed HSM.** Learn's test result is about 900 signs a second per instance with one partition (a slice of the HSM), and up to three times that with all three.
+  - With two partitions, plan for roughly 1,800 a second. So 8,000 needs **5 instances**.
+  - With only one partition guaranteed, you need **9**.
+  - The limit is 5 instances per subscription per region.
+  - EC P-256 signs only about 330 a second, so the choice of curve matters.
+- **Cloud HSM.** It is a cluster of three HSMs, and the client spreads the load. Learn publishes no throughput figure. So you must load-test before you commit.
+
+**Card-data scope.** Ask this first: do the "card-encryption keys" include PIN processing or payment key management? If yes, only Azure Payment HSM (or the Payment HSM v2 preview) has PCI PIN certification.
 
 **2. Production architectural fix**
 
-1. **Cut the HSM call rate before you buy hardware.** If the workload encrypts card data, use envelope encryption. The HSM wraps data keys, and AES runs in the app with a short-lived, cached data key. Learn's scaling guidance recommends this hierarchy. Keep HSM calls for operations that truly must be signed with a hardware key.
-2. **For the 8,000 signs a second, choose Azure Cloud HSM** when the signers run on VMs or AKS and can use PKCS#11, JCE, OpenSSL or CNG. The keys never leave customer-administered hardware. The cluster spreads load across three HSMs. Size by load test: start one cluster, measure, and add clusters per region if needed.
-3. **Use Managed HSM for Azure PaaS customer-managed keys** (Storage, SQL TDE, disks). Cloud HSM does not integrate with Azure PaaS, so most processors end up running both.
+1. **Reduce HSM calls before you buy hardware.** If the app encrypts card data, use envelope encryption. The HSM encrypts (wraps) data keys. The app does the AES encryption with a short-lived, cached data key. Learn's scaling advice recommends this two-level design. Call the HSM only when something really must be signed with a hardware key.
+2. **For the 8,000 signs a second, choose Azure Cloud HSM** when the signers run on VMs or AKS and can use PKCS#11, JCE, OpenSSL or CNG (standard crypto interfaces). The keys never leave hardware the customer controls. The cluster spreads load across three HSMs. Size it by load test: start one cluster, measure, and add clusters per region if needed.
+3. **Use Managed HSM for customer-managed keys in Azure platform services** (Storage, SQL TDE, disks). Cloud HSM does not work with Azure platform services. So most processors end up running both.
 4. **Disaster recovery for each:**
-   - **Cloud HSM:** back up to your own storage account through a managed identity, then restore into a non-activated cluster in any region. Cross-region recovery is **manual**, and the endpoint changes.
-   - **Managed HSM:** multi-region replication into one extended region, with both regions active, Traffic Manager DNS and writes replicated within about 6 minutes. The cost is a second pool (Learn says billing doubles). You still need the security domain for a purge or full-loss scenario.
-5. **Custody.** For Cloud HSM, you own crypto-officer and crypto-user credentials. Lockout after failed attempts is enforced. Run quorum and dual control for CO actions in your own process. For Managed HSM, you own the security-domain quorum (see Q908).
+   - **Cloud HSM:** back up to your own storage account through a managed identity. Then restore into a cluster that is not yet activated, in any region. Recovery across regions is **manual**, and the endpoint changes.
+   - **Managed HSM:** replicate to one extended (second) region. Both regions are active. Traffic Manager handles DNS, and writes are copied within about 6 minutes. The cost is a second pool (Learn says billing doubles). You still need the security domain after a purge or total loss.
+5. **Who holds control.** For Cloud HSM, you own the crypto-officer (CO) and crypto-user logins. The account locks after failed attempts. Your own process must require several people (quorum and dual control) for CO actions. For Managed HSM, you own the security-domain quorum (see Q908).
 
 ```text
 Need            Premium      Managed HSM   Cloud HSM
@@ -505,64 +556,69 @@ RSA-2048 sign/s ~200/vault   ~900-2,700    load test
 
 **3. Key trade-offs**
 
-- **Premium:** the cheapest and least operational effort, but it fails both custody and throughput here.
-- **Managed HSM:** a PaaS experience and Entra RBAC. Sign throughput forces several instances and key replication across them.
-- **Cloud HSM:** the best fit for custody and PKCS#11 signing. You run users, client SDKs, the client daemon, backups and cross-region failover yourself.
-- **Payment HSM:** required only for PIN-class work, and it carries the heaviest operational load.
+- **Premium:** the cheapest and easiest to run. But it fails both custody and throughput here.
+- **Managed HSM:** a managed service with Entra RBAC. Sign throughput forces several instances, with keys copied across them.
+- **Cloud HSM:** the best fit for custody and PKCS#11 signing. You run users, client SDKs, the client daemon (background program), backups and region failover yourself.
+- **Payment HSM:** needed only for PIN-type work. It is the hardest to run.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not run nine Managed HSM instances and share the signing key across them?
 >
-> **Quick answer:** Key material can't move between HSMs with different security domains. You would have to clone one security domain and restore backups into every instance, and that multiplies custody, cost and the replication lag for new keys. Envelope encryption plus one Cloud HSM cluster, sized by load test, is simpler to prove to a PCI assessor.
+> **Quick answer:** Key material cannot move between HSMs with different security domains. You would have to copy one security domain and restore backups into every instance. That multiplies custody work, cost and the delay before new keys arrive. Envelope encryption plus one Cloud HSM cluster, sized by load test, is easier to prove to a PCI auditor.
 
 > 🔗 **Go deeper:** [Azure Key Vault and Managed HSM](#azs-security/h-azure-key-vault-and-managed-hsm)
 
 ### Q908. Managed HSM security domain quorum lost
 
-> **Scenario.** During a disaster-recovery drill, a bank restores its Managed HSM into a new region but cannot activate it: two of the three security-domain key holders have left, and the quorum key shares sat on a decommissioned laptop. What should security-domain custody look like, and how do you rehearse it without exposing the keys?
+> **Scenario.** In a recovery drill, a bank restores its Managed HSM into a new region but cannot activate it. Two of three security domain key holders have left, and the key shares were on a retired laptop. How should this custody look, and how do you practise it without showing the keys?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-A Managed HSM restored into a new instance needs three things:
+To restore a Managed HSM into a new instance, you need three things:
 
-- the **security domain** file;
-- **at least a quorum** of the RSA private keys that encrypt it;
+- the **security domain** file (the encrypted master data of the HSM);
+- **at least a quorum** (the minimum number) of the RSA private keys that encrypt it;
 - the latest **full backup**.
 
-Learn is blunt: without the security domain, "all keys are permanently and irrecoverably lost". Microsoft cannot recover it. The bank had the file and the backup, but only one of the private keys it needed.
+Learn is very direct. Without the security domain, "all keys are permanently and irrecoverably lost". Microsoft cannot recover it. The bank had the file and the backup, but only one of the private keys it needed.
 
-The failure is custody, not technology:
+The failure is in how the keys were looked after, not in the technology:
 
 - Three keys is the minimum Learn allows.
-- Shares sat on one general-purpose laptop. Learn forbids storing them on an internet-connected computer and requires each share on a separate device, in separate locations.
-- No leaver review: Learn asks for a quorum review when a holder leaves, and at least quarterly.
+- The key shares sat on one ordinary laptop. Learn does not allow them on a computer connected to the internet. Each share must be on a separate device, in a separate place.
+- Nobody reviewed holders who left. Learn asks for a quorum review when a holder leaves, and at least every quarter.
 
-**Two facts change the response:**
+**Two facts change what you do:**
 
-1. **This is a drill, so the source HSM still runs.** A Managed HSM Administrator can download the security domain again with a **new set of wrapping keys and a new quorum**. Learn says this "does not impact any existing keys in the HSM"; only the protecting keys change. The bank can heal its custody today.
-2. **The laptop is a confidentiality question too.** If its disposal can't be proven, treat those shares as exposed. Whoever holds a quorum of keys plus a security-domain copy plus a backup could rebuild the HSM. Learn's fix for a compromised security domain is a new HSM.
+1. **This is a drill, so the original HSM still runs.** A Managed HSM Administrator can download the security domain again with **new wrapping keys and a new quorum**. Learn says this "does not impact any existing keys in the HSM". Only the protecting keys change. So the bank can fix the problem today.
+2. **The laptop is also a secrecy risk.** If you cannot prove it was wiped, treat those shares as exposed. Someone with a quorum of keys, a copy of the security domain and a backup could rebuild the HSM. Learn's fix for a compromised security domain is a new HSM.
 
 **2. Production architectural fix**
 
 **Immediately:**
 
-1. **Re-download the security domain from the live HSM** with five new wrapping keys and a quorum of 3. Generate the keys on an air-gapped machine or an offline HSM, as Learn ranks them. Test the new set on a throwaway HSM before you destroy the old copy.
-2. **Assess exposure.** If the laptop's wipe certificate exists, record it. If not, plan a migration to a new Managed HSM with a new security domain: re-wrap customer-managed keys and re-encrypt application data under new keys.
+1. **Download the security domain again from the live HSM** with five new wrapping keys and a quorum of 3. Create the keys on an air-gapped machine (never on a network) or an offline HSM, as Learn ranks them. Test the new set on a temporary HSM before you destroy the old copy.
+2. **Assess the exposure.** If there is a certificate that the laptop was wiped, record it. If not, plan a move to a new Managed HSM with a new security domain. Re-wrap customer-managed keys and re-encrypt application data with new keys.
 
-**Custody design:**
+**How to look after the keys:**
 
-3. **Use m-of-n with slack,** for example 3-of-5. Learn recommends m ≥ 3, and the maximum quorum is 10. One holder never has physical access to a quorum.
-4. **One share per device and per site.** Use encrypted USB tokens or smart cards in safes in different cities, held by people in different reporting lines: security, platform and risk.
-5. **Keep a custody register** that records every hand-off. HR leaver events trigger a review, and the bar is "below m + 1 available holders → rekey now".
-6. **Guard the admin path.** Put PIM on Managed HSM Administrator, and alert on `SecurityDomainBackup` and `SecurityDomainBackupStatusGet`, as Learn advises.
-7. **Reduce how often you need it.** Multi-region replication covers a regional outage without the security domain. A purge or total loss still needs it.
+3. **Use m-of-n with spare holders,** for example 3-of-5 (any 3 of 5 holders are enough). Learn recommends m ≥ 3, and the largest quorum is 10. No single person ever has physical access to a quorum.
+4. **One share per device and per site.** Use encrypted USB tokens or smart cards. Keep them in safes in different cities, held by people who report to different managers: security, platform and risk.
+5. **Keep a custody register** that records every hand-over. When HR reports a leaver, review it. The rule is "fewer than m + 1 holders available → create new keys now".
+6. **Protect the admin path.** Use PIM for Managed HSM Administrator. Alert on `SecurityDomainBackup` and `SecurityDomainBackupStatusGet`, as Learn advises.
+7. **Reduce how often you need it.** Multi-region replication covers a region outage without the security domain. A purge or total loss still needs it.
 
-**Rehearse without exposing keys:**
+**Practise without exposing keys:**
 
-8. Run a **quarterly ceremony.** Create an HSM in an isolated drill subscription and run `init-recovery` to get its exchange key. Holders then run `restore-blob` **offline**: their private keys are used locally to decrypt the domain, and the result is re-encrypted to the exchange key. Learn says the private keys "never" leave that machine. Upload with `--restore-blob`, restore the latest backup, and verify a known key ID. Leave purge protection off on the drill HSM, because Learn says purge protection bills the whole retention period.
+8. Run a **quarterly ceremony** (a planned practice with the holders present):
+   - Create an HSM in a separate drill subscription.
+   - Run `init-recovery` to get its exchange key.
+   - Holders then run `restore-blob` **offline**. Their private keys decrypt the domain on their own machine. The result is encrypted again for the exchange key. Learn says the private keys "never" leave that machine.
+   - Upload with `--restore-blob`, restore the latest backup, and check a known key ID.
+   - Leave purge protection off on the drill HSM. Learn says purge protection bills the whole retention period.
 
 ```shell
 # shape only - check the current docs
@@ -580,49 +636,49 @@ az keyvault security-domain upload --hsm-name drill-hsm \
 
 | Choice | Gain | Cost |
 |---|---|---|
-| 3-of-5 over 2-of-3 | Survives two leavers | More holders to vet and track |
-| Offline HSM for the wrapping keys | Strongest custody | Hardware and ceremony overhead |
-| Quarterly live ceremony | Proves recovery, not intent | Gathers three senior people each quarter |
-| Multi-region replication | Regional failover without the security domain | Second pool billed; not a purge defence |
+| 3-of-5 instead of 2-of-3 | Still works after two people leave | More holders to check and track |
+| Offline HSM for the wrapping keys | Strongest protection | Hardware and ceremony effort |
+| Live ceremony every quarter | Proves recovery works, not just the plan | Needs three senior people each quarter |
+| Multi-region replication | Region failover without the security domain | You pay for a second pool. It does not protect against purge. |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** The auditor asks for proof the drill worked without seeing any key. What do you give them?
+> **Follow-up:** The auditor asks for proof that the drill worked, without seeing any key. What do you give them?
 >
-> **Quick answer:** Give them the drill HSM's activation and restore operation records, and a signed test showing the restored key ID verifying a signature made by production. Add the custody register showing which three holders attended, and the purge record of the drill HSM. Nothing in that pack contains key material.
+> **Quick answer:** Give them the drill HSM's activation and restore records. Add a signed test where the restored key ID verifies a signature made by production. Add the custody register showing which three holders attended, and the purge record of the drill HSM. Nothing in that pack contains key material.
 
 > 🔗 **Go deeper:** [Azure Key Vault and Managed HSM](#azs-security/h-azure-key-vault-and-managed-hsm) · [Just-in-time access and PIM](#sec-zero-trust/h-just-in-time-access-and-pim)
 
 ### Q909. CSI rotation reaches files but not processes
 
-> **Scenario.** A telecom's AKS workloads use the Secrets Store CSI driver with Key Vault rotation enabled, yet after a database password rotation half the pods fail for six hours, even though the mounted files changed within minutes. Why did the processes keep the old value, and how do you make rotation reach running code?
+> **Scenario.** A telecom's AKS apps use the Secrets Store CSI driver with Key Vault rotation on. After a database password change, half the pods fail for six hours, though mounted files changed within minutes. Why did the apps keep the old value, and how do you make changes reach running code?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The CSI driver did its job. With `enableSecretRotation` on, it polls Key Vault (every 2 minutes by default) and updates the pod mount and any synced Kubernetes Secret.
+The CSI driver did its job. With `enableSecretRotation` on, it checks Key Vault (every 2 minutes by default). It updates the files in the pod and any synced Kubernetes Secret.
 
-Learn then puts the rest on you:
+Learn says the rest is your job:
 
-- An app reading files "needs to watch for the file change".
-- An app using an environment variable must be restarted. Learn suggests a tool such as Reloader.
+- An app that reads files "needs to watch for the file change".
+- An app that uses an environment variable must be restarted. Learn suggests a tool such as Reloader.
 
 **Why half the pods failed:**
 
-- **Read once at start-up.** The password was read into a connection string at start-up and never read again. Pods that happened to restart after the rotation picked up the new value. The rest kept the old one.
-- **The pool hid it, then exposed it.** Physical connections already authenticated keep working until they are recycled. Failures appeared only as pools opened new connections, so the outage was gradual and partial.
+- **Read once at start-up.** The app read the password into a connection string at start-up and never read it again. Pods that happened to restart after the rotation got the new value. The others kept the old one.
+- **The connection pool hid the problem, then showed it.** A pool keeps open database connections for reuse. Connections already signed in keep working until they are replaced. Failures appeared only when pools opened new connections. So the outage was slow and partial.
 - **Environment variables from a synced Secret.** These never change in a running process.
-- **Watchers that miss the update.** Kubelet volumes update by an atomic symlink swap, and some file watchers, .NET's default among them, miss it. A `subPath` mount never sees an update at all. Check your driver version's write behaviour.
-- **In-place rotation.** The database invalidated the old password at once, so there was no overlap window.
+- **File watchers that miss the change.** Kubelet updates volumes by swapping a symlink (a file link) in one step. Some file watchers miss this, including .NET's default one. A `subPath` mount never sees an update at all. Check how your driver version writes files.
+- **Password changed in place.** The database cancelled the old password at once, so there was no overlap time.
 
-Six hours was simply how long it took for enough pods to restart naturally.
+Six hours was just the time it took for enough pods to restart on their own.
 
 **How to prove it:**
 
 - `SecretProviderClassPodStatus` shows the new version mounted in each pod.
-- The database's failed-login log, grouped by pod IP, matches pods whose start time predates the rotation.
-- `kubectl exec` shows the file is new while the app's view (through a debug endpoint) is old.
+- Group the database's failed-login log by pod IP. It matches pods that started before the rotation.
+- `kubectl exec` shows the file is new, but the app still uses the old value (check through a debug endpoint).
 
 ```mermaid
 sequenceDiagram
@@ -642,10 +698,14 @@ sequenceDiagram
 
 **2. Production architectural fix**
 
-1. **Mitigate:** run `kubectl rollout restart` on every deployment that uses the secret. Watch the failed-login rate fall to zero.
-2. **Remove the password if you can.** Azure SQL and Azure Database for PostgreSQL accept Entra tokens. Workload identity plus token authentication means there is nothing to rotate. This is the durable fix for Azure-hosted databases.
-3. **If a password must stay, rotate with two credentials.** Use two database logins and alternate between them: create or reset the inactive one, publish it, wait, and only then disable the old one. The overlap absorbs propagation delay.
-4. **Make the app reload.** Read the mounted directory as configuration with reload enabled. Set `DOTNET_USE_POLLING_FILE_WATCHER=true` because of the symlink swap. On change, rebuild the connection string and clear the pool. Also, on an authentication failure, re-read the file once before failing.
+1. **Reduce the harm:** run `kubectl rollout restart` on every deployment that uses the secret. Watch the failed-login rate drop to zero.
+2. **Remove the password if you can.** Azure SQL and Azure Database for PostgreSQL accept Entra tokens. With workload identity and token sign-in, there is nothing to rotate. This is the lasting fix for databases hosted in Azure.
+3. **If a password must stay, rotate with two logins.** Use two database logins and take turns. Create or reset the unused one, publish it, wait, and only then disable the old one. The overlap covers the delay while the new value spreads.
+4. **Make the app reload.**
+   - Read the mounted folder as configuration with reload turned on.
+   - Set `DOTNET_USE_POLLING_FILE_WATCHER=true` because of the symlink swap.
+   - On a change, build the connection string again and clear the pool.
+   - Also, when a login fails, read the file again once before you fail.
 
 ```csharp
 // shape only - check the current docs
@@ -658,26 +718,26 @@ monitor.OnChange(cfg => {
 });
 ```
 
-5. **For apps you can't change,** sync to a Kubernetes Secret and annotate the deployment for Reloader. Each rotation then becomes a rolling restart.
+5. **For apps you cannot change,** sync to a Kubernetes Secret and add the Reloader annotation to the deployment. Then each rotation becomes a rolling restart.
 6. **Guardrails:**
-   - The rotation pipeline disables the old credential only after every `SecretProviderClassPodStatus` reports the new version, plus at least two poll intervals and any Reloader rollout.
-   - An admission policy rejects `subPath` mounts of CSI volumes, and rejects environment variables sourced from database-credential Secrets.
-   - A monthly rotation runs in staging with chaos traffic.
+   - The rotation pipeline disables the old password only after every `SecretProviderClassPodStatus` reports the new version. It also waits at least two check intervals and any Reloader rollout.
+   - An admission policy (a cluster rule checked at deploy time) rejects `subPath` mounts of CSI volumes. It also rejects environment variables taken from database-password Secrets.
+   - A monthly rotation runs in staging while test failures are injected (chaos traffic).
 
 **3. Key trade-offs**
 
 | Option | Gain | Cost |
 |---|---|---|
-| Entra token auth | Nothing to rotate | Work in the database and the app; not every engine or tool supports it |
-| Two alternating logins | Rotation with no outage | Two logins to grant and audit |
-| In-process reload | No restarts | Code in every service; pool clearing causes brief reconnect spikes |
-| Reloader restarts | No code change | A rollout per rotation; capacity dips |
+| Entra token sign-in | Nothing to rotate | Work in the database and the app. Not every engine or tool supports it. |
+| Two logins used in turn | Rotation with no outage | Two logins to set up and audit |
+| Reload inside the app | No restarts | Code in every service. Clearing the pool causes short bursts of reconnects. |
+| Reloader restarts | No code change | A rollout for each rotation. Less capacity for a short time. |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Why not shorten the CSI poll interval to 30 seconds?
+> **Follow-up:** Why not make the CSI check interval shorter, at 30 seconds?
 >
-> **Quick answer:** That speeds up file delivery, which was never the bottleneck. The processes ignored the file. A shorter interval also multiplies Key Vault reads across every pod and node, which pushes you toward throttling. Fix reload and overlap, and keep the default.
+> **Quick answer:** That gets files to the pod faster, but that was never the slow part. The processes ignored the file. A shorter interval also means many more Key Vault reads from every pod and node, which leads toward throttling. Fix reload and overlap, and keep the default.
 
 > 🔗 **Go deeper:** [Reloading apps when a secret rotates](#k8s-secrets-config/h-reloading-apps-when-a-secret-rotates) · [Under the kubelet: the atomic symlink swap](#k8s-secrets-config/h-under-the-kubelet-the-atomic-symlink-swap) · [Entra auth to data services: no connection strings](#sec-managed-identity/h-entra-auth-to-data-services-no-connection-strings)
 
@@ -685,34 +745,39 @@ monitor.OnChange(cfg => {
 
 ### Q910. One CMK takes down four services
 
-> **Scenario.** A clinic-scheduling SaaS encrypts storage, Azure SQL TDE, Cosmos DB and Service Bus for every tenant with one customer-managed key in one vault. A key disabled by mistake during a rotation drill takes all four services down, one after another, over the next hour. How do you redesign the key hierarchy and its blast radius?
+> **Scenario.** A clinic scheduling software encrypts storage, Azure SQL TDE, Cosmos DB and Service Bus for all customers with one customer-managed key (CMK) in one vault. A key disabled by mistake in a drill takes all four down in turn within an hour. How do you redesign key levels and limit the damage?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-One key was a single failure domain for every service and every tenant. The services fell "one after another" because each one checks the key on its own schedule:
+A CMK is a customer-managed key, an encryption key that you control. Here one key was a single point of failure for every service and every tenant (customer). The services failed "one after another" because each one checks the key on its own schedule:
 
-- **Service Bus Premium** polls its keys every 5 minutes. If none of its listed keys is accessible, every queue and topic becomes unavailable.
+- **Service Bus Premium** checks its keys every 5 minutes. If it cannot reach any of its listed keys, every queue and topic stops working.
 - **Storage** returns 403 on reads and writes of blobs and files once the key is disabled.
-- **Azure SQL** denies connections within up to 10 minutes. For a Key Vault 4XX error such as a disabled key, the database moves to **Inaccessible after 30 minutes**. If access isn't restored within those 30 minutes, automatic recovery is no longer possible: you must revalidate the original key. Learn warns you may then lose settings such as failover groups, read scale and long-term retention policies.
-- **Cosmos DB:** once the key is revoked, deleting the account is the only operation allowed.
+- **Azure SQL** refuses connections within up to 10 minutes. For a Key Vault 4XX error, such as a disabled key, the database moves to **Inaccessible after 30 minutes**. If access does not come back within those 30 minutes, it can no longer recover by itself. You must then check the original key again by hand. Learn warns you may lose settings such as failover groups, read scale and long-term retention policies.
+- **Cosmos DB:** once the key is revoked (access removed), the only thing you can do is delete the account.
 
-**The drill itself was wrong.** Rotation means creating a new key version. Disabling a version is a revocation. Learn's guidance is to rotate, wait about 24 hours, confirm in the vault's audit logs that no service still uses the old version, and only then disable it.
+**The drill itself was wrong.** Rotation means creating a new key version. Disabling a version is revoking it. Learn's advice is:
+
+1. Rotate.
+2. Wait about 24 hours.
+3. Check the vault's audit logs to confirm no service still uses the old version.
+4. Only then disable it.
 
 **How to prove it:**
 
-- Key Vault audit logs show the `KeyUpdate` that disabled the key, and its caller.
-- Then the failing `unwrapKey` calls from each service identity, timestamped, line up with each service's outage start.
+- Key Vault audit logs show the `KeyUpdate` that disabled the key, and who made it.
+- Then the failing `unwrapKey` calls from each service identity, with times, match the start of each service's outage.
 - Resource Health shows the SQL database as Unavailable.
 
 **2. Production architectural fix**
 
 **Recover now:**
 
-1. **Re-enable the key version.** It was disabled, not deleted. For SQL, act inside 30 minutes so it heals on its own within an hour. After that, use **Validate key** on the server, then re-check failover groups, elastic pool membership and retention policies.
+1. **Turn the key version back on.** It was disabled, not deleted. For SQL, act within 30 minutes so it recovers by itself within an hour. After that, use **Validate key** on the server. Then check failover groups, elastic pool membership and retention policies again.
 
-**Redesign the hierarchy:**
+**Redesign the key layout:**
 
 ```mermaid
 flowchart TB
@@ -732,62 +797,65 @@ flowchart TB
   DBK --> SQL
 ```
 
-2. **One key per service per stamp,** in vaults split by stamp and service family. Disabling one key now takes out one service in one stamp. The data keys underneath stay service-managed and are wrapped by your key-encryption keys (KEKs).
-3. **Use the redundancy each service offers.** Service Bus accepts up to three keys and keeps working while at least one is reachable. List two keys, ideally in two vaults; Learn says all of them must use the same encryption identity. SQL supports database-level customer-managed keys, which allows per-tenant keys for the tenants that pay for them. Cosmos DB keys are per account (container-level keys are not available), so a tenant that needs its own key needs its own account. That is a stamp decision.
-4. **Versionless key URIs and automatic rotation:**
-   - Storage checks daily for a new version.
-   - SQL rotates the TDE protector within 24 hours when auto-rotation is on.
-   - Cosmos DB supports autorotation as long as the previous version stays enabled.
-5. **Separation of duties.** Disabling a key is a key-update data action. Only a crypto officer role can do it, granted through PIM, and never to the drill pipeline in production.
+2. **One key per service per stamp** (a stamp is one full copy of the platform). Put them in vaults split by stamp and service type. Disabling one key now affects only one service in one stamp. The data keys underneath are still managed by the service, and your key-encryption keys (KEKs, keys that encrypt other keys) protect them.
+3. **Use the backup options each service gives.**
+   - Service Bus accepts up to three keys and keeps working while at least one can be reached. List two keys, best in two vaults. Learn says all of them must use the same encryption identity.
+   - SQL supports customer-managed keys per database. This allows a key per tenant for the tenants that pay for it.
+   - Cosmos DB keys are per account (keys per container are not available). So a tenant that needs its own key needs its own account. That is a decision about stamps.
+4. **Use key URIs without a version number, and rotate automatically:**
+   - Storage checks for a new version every day.
+   - SQL rotates the TDE (transparent data encryption) protector key within 24 hours when auto-rotation is on.
+   - Cosmos DB supports auto-rotation as long as the previous version stays enabled.
+5. **Separation of duties.** Disabling a key is a key-update action on the data plane. Only a crypto officer role can do it, given through PIM. Never give it to the drill pipeline in production.
 6. **Guardrails:**
    - Alert on any key `KeyUpdate` that changes `enabled`, and on near-expiry events.
-   - Run a "revoke game day" in a production-shaped stamp, with timings measured for each service.
-   - Keep a runbook that encodes the SQL 30-minute window.
+   - Run a "revoke game day" (a planned failure test) in a stamp that looks like production. Measure the timing for each service.
+   - Keep a runbook (written steps) that includes the SQL 30-minute limit.
 
 **3. Key trade-offs**
 
-| Design | Blast radius | Cost |
+| Design | How much fails | Cost |
 |---|---|---|
-| One key everywhere | Every service, every tenant | Cheapest; one outage takes everything |
-| Key per service per stamp | One service, one stamp | More keys, role assignments and rotation evidence |
-| Per-tenant keys | One tenant | SQL per database; Cosmos and Storage per account or scope; large operational overhead |
-| Managed HSM for KEKs | Same; stronger custody | Higher cost; security-domain duties |
+| One key everywhere | Every service, every tenant | Cheapest. One outage takes everything. |
+| Key per service per stamp | One service, one stamp | More keys, role assignments and rotation records |
+| Key per tenant | One tenant | SQL per database. Cosmos and Storage per account or scope. A lot of operations work. |
+| Managed HSM for KEKs | Same. Stronger protection of keys. | Higher cost. You must look after the security domain. |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** A bank tenant wants to crypto-shred by revoking its key. How does that fit this hierarchy?
+> **Follow-up:** A bank tenant wants to crypto-shred (destroy data by destroying its key) by revoking its key. How does that fit this design?
 >
-> **Quick answer:** Give that tenant a dedicated stamp, or at least a dedicated database and Cosmos DB account, each wrapped by its own key that the tenant controls. Revocation then affects only its data. Shared Service Bus and Storage need per-tenant encryption scopes, or application-level envelope encryption, before that promise is true.
+> **Quick answer:** Give that tenant its own stamp, or at least its own database and Cosmos DB account. Protect each with a key that the tenant controls. Then revoking affects only its data. Shared Service Bus and Storage need per-tenant encryption scopes, or envelope encryption in the app, before you can promise that.
 
 > 🔗 **Go deeper:** [Azure Key Vault and Managed HSM](#azs-security/h-azure-key-vault-and-managed-hsm)
 
 ### Q911. Purged CMK vault without purge protection
 
-> **Scenario.** An insurer's CMK vault lived in a subscription that began as a sandbox, and an expiry cleanup purged it while purge protection was off. Three storage accounts and an Azure SQL database encrypted with that key are now unreadable. What, if anything, can be recovered, and which guardrails make this impossible next time?
+> **Scenario.** An insurer's CMK vault was in a subscription that started as a test area, and an expiry clean-up purged it while purge protection was off. Three storage accounts and an Azure SQL database using that key are now unreadable. What, if anything, can be recovered, and what safety rules prevent it next time?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The data is intact. What has gone is the key that unwraps each service's data encryption key: Storage's account encryption key and SQL's database encryption key are both wrapped by it. Microsoft can't help: Learn calls a purge "immediate and irrecoverable".
+The data is safe. What is gone is the key that unlocks each service's data encryption key. Storage's account encryption key and SQL's database encryption key are both protected by it. Microsoft cannot help. Learn calls a purge "immediate and irrecoverable".
 
-Start with a contradiction. Both services **require** soft delete and purge protection on the vault, and Azure SQL refuses to set the TDE protector without them. Once purge protection is on, nobody can turn it off, Microsoft included. Yet the purge succeeded, which proves protection was off at that moment. So the key was wired up through a path or an era that skipped the check, and nothing re-verified it afterwards: a finding in its own right.
+There is a contradiction to notice first. Both services **require** soft delete and purge protection on the vault. Azure SQL refuses to set the TDE protector without them. Once purge protection is on, nobody can turn it off, not even Microsoft. But the purge worked. That proves protection was off at that moment. So the key was connected through a path, or at a time, that skipped the check. Nothing checked it again later. That is an audit finding by itself.
 
-The cleanup identity needed only `Microsoft.KeyVault/locations/deletedVaults/purge/action`. Wildcard roles such as Contributor carry it.
+The cleanup identity needed only `Microsoft.KeyVault/locations/deletedVaults/purge/action`. Broad roles such as Contributor include it.
 
 **How to prove the state:**
 
 - `az keyvault list-deleted` shows whether the vault is only soft-deleted. If it is, recover it and stop here.
-- The Activity Log shows the purge and its caller; Storage returns 403 on reads and writes.
-- Within about 10 minutes the SQL database denies connections and turns *Inaccessible*; the only action allowed is deleting it. After 30 minutes without the key, automatic recovery is no longer possible.
+- The Activity Log shows the purge and who made it. Storage returns 403 on reads and writes.
+- Within about 10 minutes, the SQL database refuses connections and becomes *Inaccessible*. The only action allowed is deleting it. After 30 minutes without the key, it can no longer recover by itself.
 
 **2. Production architectural fix**
 
-**Recovery: look for any surviving copy of the key material.**
+**Recovery: look for any copy of the key that still exists.**
 
-1. **Key backup blobs** from `az keyvault key backup`. They restore only into a vault in the **same subscription and Azure geography**. A purged name is free again, so recreate the vault under the same name with purge protection on, restore the key, and re-grant the Storage and SQL identities their crypto role.
-2. **The source HSM**, if the key was imported (BYOK).
-3. **A copy restored into another vault**, which stays fully independent of the original.
+1. **Key backup files** from `az keyvault key backup`. They can be restored only into a vault in the **same subscription and Azure geography**. A purged name is free again. So create the vault again with the same name, with purge protection on. Restore the key, and give the Storage and SQL identities their crypto role again.
+2. **The original HSM**, if the key was imported (BYOK, bring your own key).
+3. **A copy restored into another vault.** Such a copy is fully separate from the original.
 
 ```shell
 # shape only - check the current docs
@@ -799,80 +867,85 @@ az keyvault key restore --vault-name kv-claims-cmk \
 ```
 
 4. **Bring the services back.**
-   - **Storage:** it resumes once the key is reachable.
-   - **SQL:** run *Retry existing key*, then *Validate key*. Revalidation needs the **original** key; a new version won't do. Then re-check failover groups, pool membership and retention policies, which Learn warns can be lost.
-5. **If no copy exists, the data under that key is gone**, and so are the SQL point-in-time, geo and long-term retention backups, because each backup needs the protector it was taken under. What survives is anything held outside that key's reach:
-   - long-term retention backups taken **before** the switch to CMK;
+   - **Storage:** it works again once the key can be reached.
+   - **SQL:** run *Retry existing key*, then *Validate key*. This check needs the **original** key. A new version will not work. Then check failover groups, pool membership and retention policies again. Learn warns these can be lost.
+5. **If no copy exists, the data protected by that key is gone.** So are the SQL point-in-time, geo and long-term retention backups, because each backup needs the key it was made with. What survives is anything kept outside that key:
+   - long-term retention backups made **before** the switch to CMK;
    - vaulted blob backups, which Azure Backup copies into its own Backup vault storage (check how that vault is encrypted);
-   - BACPAC exports, and downstream lake or warehouse copies.
+   - BACPAC (database export) files, and copies in a downstream lake or warehouse.
 
 **Guardrails:**
 
-6. **Policy at the management-group root.** Assign *Key vaults should have deletion protection enabled* and *Azure Key Vault Managed HSM should have purge protection enabled* with **Deny**. Add a custom deny so CMK key URIs point only at approved production vaults.
-7. **Separate deletion from purging.** No standing identity gets the purge action: use a custom role with it in `NotActions`, and grant *Key Vault Purge Operator* only just in time through PIM. Add a `CanNotDelete` lock, or deployment-stack deny settings, to CMK vaults.
-8. **Make cleanup dependency-aware.** Before deleting a vault, query Resource Graph for any resource whose encryption settings reference that vault's URI. Cleanup deletes but never purges.
-9. **Escrow and alert.** Keep scheduled key backups, or Managed HSM full backups, in a separate subscription in the same geography. Alert on any `deletedVaults/purge` operation, and on a SQL database going *Inaccessible*.
+6. **Policy at the top management group.** Assign *Key vaults should have deletion protection enabled* and *Azure Key Vault Managed HSM should have purge protection enabled* with **Deny**. Add a custom deny rule so CMK key URIs can point only at approved production vaults.
+7. **Keep delete and purge separate.** No permanent identity gets the purge action. Use a custom role with it in `NotActions`. Give *Key Vault Purge Operator* only when needed, through PIM. Add a `CanNotDelete` lock, or deployment-stack deny settings, to CMK vaults.
+8. **Make cleanup check what depends on the vault.** Before you delete a vault, ask Resource Graph for any resource whose encryption settings point to that vault's URI. Cleanup can delete but never purge.
+9. **Keep a safe copy and set alerts.** Keep scheduled key backups, or Managed HSM full backups, in a separate subscription in the same geography. Alert on any `deletedVaults/purge` operation, and on a SQL database becoming *Inaccessible*.
 
 **3. Key trade-offs**
 
 | Control | Gain | Cost |
 |---|---|---|
-| Purge protection enforced by Deny | A deleted key can't be destroyed | A vault name stays blocked for 7–90 days; fast-recreate pipelines must change |
-| Key backup escrow | Survives a purge | A key copy that can't be revoked, so it needs its own custody and logging |
-| No standing purge rights | Protects against rogue or buggy automation | Genuine purges need a PIM request |
+| Purge protection enforced by Deny | A deleted key cannot be destroyed | A vault name stays blocked for 7–90 days. Pipelines that recreate quickly must change. |
+| Stored copy of key backups | Survives a purge | A key copy that cannot be revoked. It needs its own protection and logging. |
+| No permanent purge rights | Protects against bad or buggy automation | A real purge needs a PIM request |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** If purge protection makes keys indestructible for up to 90 days, how do you crypto-shred on purpose?
+> **Follow-up:** Purge protection keeps keys safe for up to 90 days. So how do you crypto-shred on purpose?
 >
-> **Quick answer:** Disable the key first, which revokes access at once and is reversible. Then delete it and let the retention period expire, giving a documented destruction date. Destroy escrowed backups under the same change record, because restored copies survive.
+> **Quick answer:** Disable the key first. This removes access at once, and you can undo it. Then delete it and let the retention period end, which gives a documented destruction date. Destroy stored backup copies under the same change record, because restored copies still work.
 
 > 🔗 **Go deeper:** [Azure Key Vault and Managed HSM](#azs-security/h-azure-key-vault-and-managed-hsm) · [Resource locks and their traps](#az-governance-policy/h-resource-locks-and-their-traps)
 
 ### Q912. Tenant-held keys for 1,500 SaaS tenants
 
-> **Scenario.** A B2B SaaS winning its first bank customers is asked for tenant-held keys that each customer can revoke to crypto-shred its data. With 1,500 tenants in shared Cosmos DB and Azure SQL, do you adopt per-tenant CMK, application-level envelope encryption, or dedicated stamps for key-holding tenants? What does each cost?
+> **Scenario.** A B2B software company winning its first bank customers must offer keys each customer holds and can cancel to make their data unreadable. It has 1,500 customers in shared Cosmos DB and Azure SQL. Do you use per-customer CMK, encryption in the app (envelope), or separate copies for those customers? What does each cost?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-A CMK protects the **unit** it is attached to, and the two stores attach it at different levels:
+A CMK protects the **unit** it is attached to. The two data stores attach it at different levels:
 
-- **Cosmos DB** keys are account-level only. Learn says container-level keys are "being considered", nothing more. Per-tenant CMK therefore means one account per tenant, but the default limit is 250 accounts per subscription, raisable only to 1,000.
-- **Azure SQL** supports **database-level CMK**, including keys held in another tenant through a federated client ID, and those databases can share one elastic pool. A tenant needs its own database, though, not just rows in a shared one.
+- **Cosmos DB** keys work only for a whole account. Learn says keys per container are "being considered", nothing more. So a CMK per tenant means one account per tenant. But the default limit is 250 accounts per subscription, and it can be raised only to 1,000.
+- **Azure SQL** supports a **CMK per database**. The key can even live in another tenant (organisation), using a federated client ID (trusting another system's identity). Those databases can share one elastic pool. But a tenant needs its own database, not just rows in a shared one.
 
-"Crypto-shred" is also a stronger promise than CMK alone keeps:
+"Crypto-shred" is also a bigger promise than CMK alone can keep:
 
-- Cosmos DB doesn't encrypt partition key values with the CMK, nor account, database and container names. A `tenantId` partition key stays readable.
-- Learn says continuous-backup and Synapse Link copies don't get the CMK layer.
-- Every copy you make downstream (search indexes, logs, the lake) is outside the key entirely.
+- Cosmos DB does not encrypt partition key values with the CMK. It also does not encrypt account, database and container names. A `tenantId` partition key stays readable.
+- Learn says continuous-backup and Synapse Link copies do not get the CMK layer.
+- Every copy you make elsewhere (search indexes, logs, the data lake) is completely outside the key.
 
-So prove revocation copy by copy, with a per-tenant data-flow inventory of each store, its encryption unit and its key.
+So prove revocation copy by copy. Keep a list, per tenant, of where data flows: each store, its encryption unit and its key.
 
 **2. Production architectural fix**
 
-**The three options, costed:**
+**The three options and their costs:**
 
-| | Per-tenant CMK for all 1,500 | App-level envelope encryption | Dedicated stamps for key-holders |
+| | CMK per tenant for all 1,500 | Envelope encryption in the app | Separate stamps for tenants who hold keys |
 |---|---|---|---|
-| Cosmos DB | 1,500 accounts: past the quota | Per-tenant data key wrapped by the tenant's key; Cosmos DB Always Encrypted supports equality queries only | One account per bank, with account-level CMK |
-| Azure SQL | 1,500 databases with database-level CMK | Always Encrypted-style columns; you lose range queries, sorting and LIKE | One database per bank in a pool, with database-level CMK |
-| Revocation reach | Primary store only | Every copy carrying the ciphertext, including logs and indexes, if you enforce that | All of the stamp's services |
-| Run cost | Thousands of resources and identities | Engineering effort plus key-unwrap traffic | A fixed baseline per stamp |
+| Cosmos DB | 1,500 accounts. This is over the quota. | A data key per tenant, protected by the tenant's key. Cosmos DB Always Encrypted supports only equality queries. | One account per bank, with a CMK for the account |
+| Azure SQL | 1,500 databases, each with its own CMK | Columns in the style of Always Encrypted. You lose range queries, sorting and LIKE. | One database per bank in a pool, each with its own CMK |
+| What revocation covers | Only the main store | Every copy that holds the encrypted text, including logs and indexes, if you enforce that | All of the stamp's services |
+| Running cost | Thousands of resources and identities | Engineering work plus traffic to unlock keys | A fixed base cost per stamp |
 
-**Recommend tiering:**
+**Recommend levels of service:**
 
-1. **Standard tenants stay pooled** on provider-managed keys. Crypto-shredding is a paid tier, not the default.
-2. **Key-holding banks get a stamp.** Each stamp has its own Cosmos account, its own SQL database with database-level CMK, and its own storage and Service Bus namespace. The CMK sits in the **bank's** Key Vault or Managed HSM, reached cross-tenant through a multi-tenant app and a federated credential. The bank grants *Key Vault Crypto Service Encryption User*, and the bank alone can disable the key. Deploy every stamp from one template.
-3. **Envelope-encrypt only what leaves the stamp.** Encrypt the fields that flow into shared search, analytics or support tooling under a per-bank data key, wrapped by the bank's key, and cache unwrapped keys for a short, stated TTL. Revoking the key then also blinds the shared copies within that TTL.
-4. **Write revocation semantics into the contract:**
-   - disabling the key is immediate but reversible;
-   - destruction completes only after the vault's 7–90-day purge-protection window;
-   - backups age out on their own retention (up to 30 days for Cosmos DB continuous backup).
-5. **Run a drill per bank.** Disable the key in staging and record what fails and when: SQL becomes inaccessible within 30 minutes, and Cosmos DB allows only account deletion once the key is revoked.
+1. **Standard tenants stay shared** on keys managed by the provider. Crypto-shredding is a paid level, not the default.
+2. **Banks that hold their own keys get a stamp.**
+   - Each stamp has its own Cosmos account, its own SQL database with its own CMK, and its own storage and Service Bus namespace.
+   - The CMK sits in the **bank's** Key Vault or Managed HSM.
+   - You reach it across organisations through a multi-tenant app and a federated credential.
+   - The bank grants *Key Vault Crypto Service Encryption User*. Only the bank can disable the key.
+   - Deploy every stamp from one template.
+3. **Use envelope encryption only for data that leaves the stamp.** Encrypt the fields that go into shared search, analytics or support tools with a data key per bank. Protect that key with the bank's key. Cache unlocked keys for a short, stated TTL. Revoking the key then also blocks the shared copies within that TTL.
+4. **Write what revocation means into the contract:**
+   - disabling the key takes effect at once but can be undone;
+   - destruction is complete only after the vault's 7–90-day purge-protection period;
+   - backups expire after their own retention time (up to 30 days for Cosmos DB continuous backup).
+5. **Practise with each bank.** Disable the key in staging and record what fails and when. SQL becomes inaccessible within 30 minutes. Cosmos DB allows only deleting the account once the key is revoked.
 
-**Guardrails:** a policy that every stamp resource uses a CMK from its registered tenant vault, and an alert on any `UnwrapKey` failure.
+**Guardrails:** a policy that every stamp resource uses a CMK from its registered tenant vault. Also an alert on any `UnwrapKey` failure.
 
 ```mermaid
 flowchart LR
@@ -887,48 +960,51 @@ flowchart LR
 
 **3. Key trade-offs**
 
-- **Stamps** have a fixed floor: Cosmos DB has a minimum RU/s per container, and CMK adds about 5% RU to point reads, 6% to writes and 15% to queries. Price the tier to cover it.
-- **Envelope encryption everywhere** gives the widest reach, but it removes server-side querying on the encrypted fields and puts a key cache in your critical path.
-- **Per-tenant CMK for everyone** fails on quota and operations long before it fails on cost.
+- **Stamps** have a fixed minimum cost. Cosmos DB has a minimum RU/s (request units per second) per container. CMK adds about 5% RU to point reads, 6% to writes and 15% to queries. Set the price of this level to cover it.
+- **Envelope encryption everywhere** covers the most. But the server can no longer query the encrypted fields, and a key cache sits in your most important path.
+- **A CMK per tenant for everyone** fails on quota and operations work long before it fails on cost.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** A bank revokes its key mid-month by mistake. What does your platform do?
+> **Follow-up:** A bank revokes its key in the middle of the month by mistake. What does your platform do?
 >
-> **Quick answer:** That bank's stamp fails closed: SQL becomes inaccessible within 30 minutes, and Cosmos DB refuses everything except deletion. The other tenants are untouched because nothing is shared. A runbook tells the bank to re-enable the key within 30 minutes so SQL heals itself; after that, you revalidate by hand.
+> **Quick answer:** That bank's stamp stops serving (it fails closed). SQL becomes inaccessible within 30 minutes, and Cosmos DB refuses everything except deletion. The other tenants are not affected, because nothing is shared. A runbook tells the bank to turn the key back on within 30 minutes, so SQL recovers by itself. After that, you must check the key again by hand.
 
 > 🔗 **Go deeper:** [Geode, deployment stamps and active-active](#dp-geode-stamps) · [Q223. Crypto-shredding erasure across projections and a lake](#sa-m05/h-q223-crypto-shredding-erasure-across-projections-and-a-lake) · [Q782. Tiered Qdrant isolation for clinics and hospital groups](#sa-m16/h-q782-tiered-qdrant-isolation-for-clinics-and-hospital-groups)
 
 ### Q913. Key rotation that never reached the data services
 
-> **Scenario.** A retail bank enables automatic 90-day rotation for its CMKs, but storage accounts and disk encryption sets pinned to a specific key version keep using the old one, and an audit flags keys past their permitted age. Why did rotation never reach the data services, and how do you design versionless references and rotation evidence?
+> **Scenario.** A retail bank turns on automatic 90-day key rotation for its CMKs. Storage accounts and disk encryption sets fixed to one key version keep using the old one, and an audit flags over-age keys. Why did rotation never reach the data services, and how do you design version-free links and proof?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Key Vault rotation only **creates a new version**. Whether a consumer ever uses it is that consumer's setting, and each service behaves differently:
+Key Vault rotation only **creates a new version**. Whether a service ever uses it depends on that service's own setting. Each service behaves differently:
 
-| Consumer | Pinned when | Follows new versions when | Delay |
+| Service that uses the key | Stays on an old version when | Picks up new versions when | Delay |
 |---|---|---|---|
 | Storage | `keyversion` is set | `keyversion` is empty | Checked daily |
-| Disk encryption set | `rotationToLatestKeyVersionEnabled` is false | The flag is true (`keyUrl` is always versioned) | Within one hour |
-| Azure SQL TDE | Auto-rotation is off, which is the default | Auto-rotation is on | Within 24 hours |
-| Cosmos DB | The key URI includes a version | The key URI has no version | Old version idle after about 24 hours |
-| Azure Disk Encryption | Always: KEK URLs are versioned | Never: not compatible with auto-rotation | n/a |
+| Disk encryption set | `rotationToLatestKeyVersionEnabled` is false | The flag is true (`keyUrl` always has a version) | Within one hour |
+| Azure SQL TDE | Auto-rotation is off. Off is the default. | Auto-rotation is on | Within 24 hours |
+| Cosmos DB | The key URI includes a version | The key URI has no version | Old version unused after about 24 hours |
+| Azure Disk Encryption | Always, because KEK URLs include a version | Never. It does not work with auto-rotation. | n/a |
 | Confidential VM OS disk | Always | Offline rotation only | n/a |
 
-The auditor is right, too. Rotation re-wraps data encryption keys rather than re-encrypting data, so the age that matters is the age of **the version each service is actually using**, not the newest version in the vault.
+The auditor is right too. Rotation encrypts the data encryption keys again (re-wraps them). It does not encrypt the data again. So what matters is the age of **the version each service really uses**, not the newest version in the vault.
 
-**How to prove it:** Resource Graph lists storage accounts with a non-empty `keyversion` and disk encryption sets with the flag off. Key Vault audit logs, grouped by caller and key version for `UnwrapKey`, show which version each identity really uses.
+**How to prove it:**
+
+- Resource Graph lists storage accounts where `keyversion` is not empty, and disk encryption sets with the flag off.
+- Key Vault audit logs for `UnwrapKey`, grouped by caller and key version, show which version each identity really uses.
 
 **2. Production architectural fix**
 
-1. **Unpin, one consumer class at a time.**
+1. **Remove fixed versions, one type of service at a time.**
    - **Storage:** set `keyversion` to an empty string.
-   - **Disk encryption sets:** enable `rotationToLatestKeyVersionEnabled`. VMs aren't rebooted.
-   - **SQL:** enable automatic rotation on the server, or per database.
-   - **Cosmos DB:** move to a versionless key URI.
+   - **Disk encryption sets:** turn on `rotationToLatestKeyVersionEnabled`. VMs are not restarted.
+   - **SQL:** turn on automatic rotation on the server, or for each database.
+   - **Cosmos DB:** move to a key URI without a version.
 
 ```bicep
 // shape only - check the current docs
@@ -952,59 +1028,59 @@ resource des 'Microsoft.Compute/diskEncryptionSets@2026-03-02' = {
 
 2. **Never disable old versions on a timer.**
    - Storage and Cosmos DB need at least 24 hours of overlap.
-   - SQL needs **every** protector version that any retained backup was taken under, long-term retention included.
+   - SQL needs **every** key version that any kept backup was made with, including long-term retention backups.
    - A Cosmos DB periodic restore needs the version that was current at backup time.
 
-   Retire a version only when the logs show no unwraps for it **and** no retained backup references it.
-3. **Make the rotation policy safe for lagging consumers.**
-   - Set `lifetimeActions` to rotate at `P90D`, plus a `Notify` trigger before expiry.
-   - Set `expiryTime` well beyond 90 days plus the slowest consumer's delay. A pinned consumer whose version **expires** goes down: SQL becomes inaccessible, and VMs using that disk key shut down.
-   - Rotation can't be shorter than 7 days.
-4. **Keep an exceptions register:**
-   - VMs still on Azure Disk Encryption: migrate them to encryption at host before ADE retires on 15 September 2028;
+   Retire a version only when the logs show no unwraps for it **and** no kept backup needs it.
+3. **Make the rotation policy safe for slow services.**
+   - Set `lifetimeActions` to rotate at `P90D` (every 90 days), plus a `Notify` trigger before expiry.
+   - Set `expiryTime` well beyond 90 days plus the slowest service's delay. A service stuck on a version that **expires** stops working. SQL becomes inaccessible, and VMs using that disk key shut down.
+   - Rotation cannot be more often than every 7 days.
+4. **Keep a list of exceptions:**
+   - VMs still on Azure Disk Encryption (ADE): move them to encryption at host before ADE retires on 15 September 2028;
    - confidential VM OS disks, which need offline rotation;
-   - imported BYOK keys, which are rotated by hand when Event Grid raises `KeyNearExpiry`.
-5. **Produce evidence, not intentions.** Each month, export for each consumer its key URI, the version in use, that version's creation date and its age, calculated from Resource Graph and the audit logs.
+   - imported BYOK keys, which you rotate by hand when Event Grid sends `KeyNearExpiry`.
+5. **Show proof, not plans.** Each month, export for each service its key URI, the version in use, that version's creation date and its age. Calculate these from Resource Graph and the audit logs.
 6. **Guardrails:**
-   - Assign *Keys should have a rotation policy ensuring that their rotation is scheduled within the specified number of days after creation*. It supports Audit only, so add custom Deny policies for a non-empty storage `keyversion` and for disk encryption sets with the flag off.
-   - Alert when any consumer's effective key age goes past 100 days.
+   - Assign *Keys should have a rotation policy ensuring that their rotation is scheduled within the specified number of days after creation*. It only supports Audit. So add custom Deny policies for a storage `keyversion` that is not empty, and for disk encryption sets with the flag off.
+   - Alert when any service's real key age goes over 100 days.
 
 **3. Key trade-offs**
 
-- **Versionless everywhere** is zero-touch, but a bad new version reaches every consumer within a day; drill rotation in staging.
-- **Expiry dates** satisfy the auditor but turn a lagging consumer into an outage. Set them generously and alert early.
-- **Keeping old versions** for backup restores means "rotated" never means "destroyed". Explain that to the auditor up front.
+- **No fixed versions anywhere** needs no manual work. But a bad new version reaches every service within a day. So practise rotation in staging.
+- **Expiry dates** please the auditor, but turn a slow service into an outage. Set them generously and alert early.
+- **Keeping old versions** for backup restores means "rotated" never means "destroyed". Explain that to the auditor at the start.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** The auditor says a 90-day rotation should mean no data is protected by a key older than 90 days. Is that true?
 >
-> **Quick answer:** No. Rotation re-wraps the data encryption keys, not the data, and backups keep their original protector. If the requirement really is about the data itself, you need a new data encryption key, which means re-encryption through a migration or copy. Show the auditor the effective-key-age report, and agree whether the control applies to the key-encryption key or to the data.
+> **Quick answer:** No. Rotation encrypts the data encryption keys again, not the data, and backups keep their original key. If the rule really is about the data, you need a new data encryption key. That means encrypting the data again through a migration or copy. Show the auditor the report of real key age, and agree whether the rule applies to the key-encryption key or to the data.
 
 > 🔗 **Go deeper:** [Q167. Key Vault rotation stalls after a vault rebuild](#sa-m04/h-q167-key-vault-rotation-stalls-after-a-vault-rebuild) · [Compliance states and how long they take](#az-governance-policy/h-compliance-states-and-how-long-they-take)
 
 ### Q914. Private CMK vault strands VM disks at reboot
 
-> **Scenario.** A security team disables public network access on the vault holding CMKs for a manufacturer's 400 VM disks. After the weekend's patch reboots, dozens of VMs fail to start. Which service-to-vault access path broke, and how do you lock down a CMK vault without stranding the resources it encrypts?
+> **Scenario.** A security team turns off public network access on the vault with CMKs for a manufacturer's 400 VM disks. After weekend patch restarts, dozens of VMs fail to start. Which service-to-vault access path broke, and how do you lock a CMK vault without stranding what it encrypts?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-A VM never talks to the CMK vault. **Azure Disk Storage** does, using the disk encryption set's managed identity to wrap and unwrap each disk's data encryption key. That call comes from the platform. It never uses your private endpoint; it uses the **trusted-services bypass**. Azure Disk Storage is on that list when configured with a disk encryption set.
+A VM never talks to the CMK vault. **Azure Disk Storage** does. It uses the disk encryption set's managed identity to lock and unlock (wrap and unwrap) each disk's data encryption key. That call comes from the Azure platform. It never uses your private endpoint. It uses the **trusted-services bypass** (a firewall exception for some Microsoft services). Azure Disk Storage is on that list when it is set up with a disk encryption set.
 
-The detail that matters: current Learn says `publicNetworkAccess: Disabled` **does not** suppress the bypass. So the change did more than the ticket said. The likely culprits:
+One detail matters. Current Learn says `publicNetworkAccess: Disabled` **does not** turn off the bypass. So the change did more than the ticket said. The likely causes are:
 
 - the hardening template also set `networkAcls.bypass` to `None`;
-- the vault was associated with a Network Security Perimeter in enforced mode ("Secure by perimeter"), which overrides the bypass;
+- the vault was added to a Network Security Perimeter (a shared network boundary) in enforced mode ("Secure by perimeter"), which overrides the bypass;
 - some VMs use **Azure Disk Encryption**, whose vault needs both `enabledForDiskEncryption` and the trusted-services exception.
 
-Why only "dozens" after the reboots? Starting a VM needs a fresh unwrap. Learn documents that a disabled key stops disk I/O about an hour later. It doesn't document the timing for a network block, and here the failures appeared when the patch reboots forced fresh unwraps.
+Why only "dozens" after the restarts? Starting a VM needs a new unwrap. Learn documents that a disabled key stops disk reads and writes about an hour later. It does not document the timing for a network block. Here the failures appeared when the patch restarts forced new unwraps.
 
 **How to prove it:**
 
-- Key Vault audit logs show `UnwrapKey` returning 403 for the disk encryption set's identity from the moment of the change.
-- The Activity Log shows the `vaults/write` that changed `networkAcls`, or the perimeter association, and a key-access error on each failed VM start.
+- From the moment of the change, Key Vault audit logs show `UnwrapKey` returning 403 for the disk encryption set's identity.
+- The Activity Log shows the `vaults/write` that changed `networkAcls`, or the perimeter link. It also shows a key-access error on each failed VM start.
 
 ```mermaid
 flowchart LR
@@ -1016,8 +1092,8 @@ flowchart LR
 
 **2. Production architectural fix**
 
-1. **Mitigate.** Set the bypass back to `AzureServices`, or put the perimeter association into Transition mode, and leave public access disabled. Then start the failed VMs and sweep the rest of the 400 for any that stopped.
-2. **Lock down by identity, not only by network.** A trusted service still needs Entra authentication and RBAC. Grant only *Key Vault Crypto Service Encryption User*, scoped to the **key**, to each disk encryption set's identity. Nothing else gets data-plane rights.
+1. **Reduce the harm.** Set the bypass back to `AzureServices`, or put the perimeter link into Transition mode. Leave public access disabled. Then start the failed VMs and check the rest of the 400 for any that stopped.
+2. **Control access by identity, not only by network.** A trusted service still needs Entra sign-in and RBAC. Give only *Key Vault Crypto Service Encryption User*, on the **key** only, to each disk encryption set's identity. Nothing else gets access to the keys.
 
 ```bicep
 // shape only - check the current docs
@@ -1029,73 +1105,73 @@ properties: {
 }
 ```
 
-3. **Separate the vaults.** Keep CMK vaults apart from application-secret vaults, so a network change for app teams can't touch encryption paths. Remember other consumers: Cosmos DB can't use a vault reachable **only** through private endpoints, and SQL TDE also needs the bypass unless it uses private endpoints.
-4. **If you adopt a Network Security Perimeter,** run it in Transition mode first and read its access logs for denied trusted-service calls. Enforce only once there is a tested rule, or an exemption, for every consumer.
-5. **Gate every network change on the vault.** After any change, the pipeline stops and starts one canary VM per disk encryption set and checks that its disks attach, before the change reaches the next ring. Roll out by ring, never to all 400 disks at once.
+3. **Use separate vaults.** Keep CMK vaults apart from vaults for application secrets. Then a network change for app teams cannot affect encryption. Remember other users of keys. Cosmos DB cannot use a vault that is reachable **only** through private endpoints. SQL TDE also needs the bypass unless it uses private endpoints.
+4. **If you use a Network Security Perimeter,** run it in Transition mode first. Read its access logs for blocked trusted-service calls. Enforce only when every service has a tested rule or an exception.
+5. **Test every network change on the vault.** After any change, the pipeline stops and starts one canary (test) VM for each disk encryption set. It checks that its disks attach before the change moves to the next ring (group). Roll out ring by ring, never to all 400 disks at once.
 6. **Guardrails:**
-   - Assign *Azure Key Vault should disable public network access* (Deny), paired with a custom Deny when a vault tagged `purpose=cmk` has a bypass other than `AzureServices`.
-   - Alert at severity 1 on any 403 for an encryption identity.
-7. **Retire Azure Disk Encryption.** It retires on 15 September 2028, after which ADE disks fail to unlock on reboot. Migrate to encryption at host with disk encryption sets; that needs new disks, because Learn supports no in-place conversion.
+   - Assign *Azure Key Vault should disable public network access* (Deny). Pair it with a custom Deny for a vault tagged `purpose=cmk` whose bypass is not `AzureServices`.
+   - Raise a severity 1 (most urgent) alert on any 403 for an encryption identity.
+7. **Retire Azure Disk Encryption.** It retires on 15 September 2028. After that, ADE disks fail to unlock on restart. Move to encryption at host with disk encryption sets. That needs new disks, because Learn supports no in-place conversion.
 
 **3. Key trade-offs**
 
 | Choice | Gain | Cost |
 |---|---|---|
-| Public access disabled plus trusted bypass | No internet path; the platform still works | Any listed trusted service can reach the vault, so RBAC must be tight |
-| Perimeter enforced | One boundary, with logs, across services | Overrides the bypass; needs explicit rules and a careful migration |
-| Separate CMK vaults | Smaller blast radius for changes | More vaults to govern |
-| Canary stop and start | Catches breaks before the weekend | Slower network changes |
+| Public access disabled, plus trusted bypass | No internet path. The platform still works. | Any listed trusted service can reach the vault, so RBAC must be strict |
+| Perimeter enforced | One boundary across services, with logs | Overrides the bypass. Needs clear rules and a careful migration. |
+| Separate CMK vaults | A change affects less | More vaults to manage |
+| Canary stop and start | Finds failures before the weekend | Network changes are slower |
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** The security team says a trusted-services exception is a hole. How do you answer?
 >
-> **Quick answer:** It is a narrow, authenticated path. Only listed Microsoft services can use it, and only with an identity you have granted a crypto role on one key. Every call is logged. Removing it breaks encryption at rest. Show the audit-log query proving only the disk encryption set identities ever unwrap.
+> **Quick answer:** It is a narrow path that requires sign-in. Only listed Microsoft services can use it, and only with an identity that you gave a crypto role on one key. Every call is logged. Removing it breaks encryption of stored data. Show the audit-log query that proves only the disk encryption set identities ever unwrap.
 
 > 🔗 **Go deeper:** [Disabling public network access, the right way round](#az-private-endpoints-dns/h-disabling-public-network-access-the-right-way-round) · [Q121. P2S contractors cannot resolve a private Key Vault](#sa-m03/h-q121-p2s-contractors-cannot-resolve-a-private-key-vault)
 
 ### Q915. Five-insurer fraud model with attested key release
 
-> **Scenario.** Five insurers want to pool claims data to train a shared fraud model without any member, or the cloud operator, seeing another member's rows. Do you use confidential VMs, confidential containers on AKS, or a clean room with attestation-gated key release, and how do you prove the guarantee to each member's regulator?
+> **Scenario.** Five insurers want to combine claims data to train a shared fraud model, with no member or cloud operator seeing another's rows. Do you use confidential VMs, confidential containers on AKS, or a clean room with keys released only after attestation? How do you prove it to each regulator?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-There are three adversaries, not one:
+There are three possible attackers, not one:
 
 - the cloud operator;
-- whoever **runs** the compute, which may be one of the members;
+- whoever **runs** the servers, which may be one of the members;
 - the other members.
 
-Memory encryption only deals with the first. The guarantee comes from **what code may receive the keys**. Check each option, and its status, against that:
+Memory encryption only stops the first. The real guarantee comes from **which code is allowed to receive the keys**. Check each option, and its release status, against that:
 
-- **Confidential VMs** (AMD SEV-SNP, Intel TDX) isolate the guest from the host and hypervisor. Anyone with admin rights **inside** the guest still sees everything, though. The standard secure key release claim, `x-ms-compliance-status: azure-compliant-cvm`, proves the platform, not your training code.
-- **Confidential containers on AKS** are effectively unavailable, and this is where the status is mixed. Learn pages still describe a preview, but Microsoft's retirement notice (AZ502044, October 2025) closed the preview. Existing `KataCcIsolation` node pools were supported only until 2 March 2026.
-- **Azure Confidential Clean Rooms**, the managed multiparty analytics service, is in **limited preview**. Learn says not to use it for personal or regulated data, and it covers Spark SQL; ML training goes through a request form.
+- **Confidential VMs** (using AMD SEV-SNP or Intel TDX) keep the guest VM hidden from the host and hypervisor. But anyone with admin rights **inside** the guest still sees everything. The standard secure key release check (claim), `x-ms-compliance-status: azure-compliant-cvm`, proves the platform, not your training code.
+- **Confidential containers on AKS** are in practice not available, and the status is unclear. Learn pages still describe a preview. But Microsoft's retirement notice (AZ502044, October 2025) closed the preview. Existing `KataCcIsolation` node pools were supported only until 2 March 2026.
+- **Azure Confidential Clean Rooms**, the managed service for analysis by several parties, is in **limited preview**. Learn says not to use it for personal or regulated data. It covers Spark SQL. For ML training you must send a request form.
 
-The production choice in December 2026 is therefore a **self-built clean room**:
+So the production choice in December 2026 is a clean room **that you build yourself**:
 
-- **Confidential containers on Azure Container Instances** (Linux; Windows is in preview). Their confidential computing enforcement (CCE) policy pins the exact container images and configuration, and the policy's hash appears in the attestation as `x-ms-sevsnpvm-hostdata`.
-- **Secure key release** from each member's own Key Vault Premium or Managed HSM, granted only to that hash.
+- **Confidential containers on Azure Container Instances** (Linux; Windows is in preview). Their confidential computing enforcement (CCE) policy fixes the exact container images and settings. The hash (fingerprint) of the policy appears in the attestation (a signed proof of what is running) as `x-ms-sevsnpvm-hostdata`.
+- **Secure key release** from each member's own Key Vault Premium or Managed HSM, given only to that hash.
 
 **2. Production architectural fix**
 
-1. **Each member encrypts its own data.** It holds an exportable, HSM-backed key in its **own** tenant, and uses it to encrypt its claims extract into storage. The key's release policy requires all three of:
+1. **Each member encrypts its own data.** It holds an exportable, HSM-backed key in its **own** tenant. It uses that key to encrypt its claims data into storage. The key's release policy requires all three of:
    - `x-ms-attestation-type` = `sevsnpvm`;
    - `x-ms-compliance-status` = `azure-compliant-uvm`;
-   - `x-ms-sevsnpvm-hostdata` = the agreed CCE policy hash.
-2. **The training job runs as a confidential container group** with the secure-key-release and encrypted-filesystem sidecars. It requests an Azure Attestation token, and each member's vault releases a key only on a matching token.
-   - Disable `exec` and log streaming in the policy. Any debug path changes the hash.
-   - Allow egress only to the output store.
-3. **Unanimous consent comes for free.** A code change produces a new hash, so the job can't read a member's data until that member updates its own release policy. Each insurer has a veto that it enforces itself.
-4. **Protect the output, not just the input.**
-   - The model is written encrypted under a key whose release policy needs the same attestation.
-   - Only aggregate metrics leave the enclave.
-   - Test for membership inference before release, because a model can memorise rows.
-5. **Mind the limits.**
-   - Key Vault allows 10 HSM-key `CREATE` and `RELEASE` calls combined per 10 seconds, so release one data key per member per job, not per batch. Use Managed HSM if you need more.
-   - If training needs GPUs, fall back to confidential H100 VMs with a measured, admin-less image and a release policy pinned to its measurements; the code-identity story is weaker.
+   - `x-ms-sevsnpvm-hostdata` = the hash of the agreed CCE policy.
+2. **The training job runs as a confidential container group.** It has helper containers (sidecars) for secure key release and the encrypted file system. It asks Azure Attestation for a token. Each member's vault releases a key only for a matching token.
+   - Turn off `exec` (running commands inside) and log streaming in the policy. Any debug path changes the hash.
+   - Allow outgoing traffic only to the output store.
+3. **Every member must agree, with no extra work.** A code change gives a new hash. So the job cannot read a member's data until that member updates its own release policy. Each insurer has a veto that it controls itself.
+4. **Protect the output, not only the input.**
+   - The model is saved encrypted, under a key whose release policy needs the same attestation.
+   - Only summary numbers leave the secure area (enclave).
+   - Before release, test for membership inference (finding whether a person was in the training data), because a model can memorise rows.
+5. **Know the limits.**
+   - Key Vault allows 10 HSM-key `CREATE` and `RELEASE` calls combined per 10 seconds. So release one data key per member per job, not per batch. Use Managed HSM if you need more.
+   - If training needs GPUs, use confidential H100 VMs instead. Use a measured image with no admin access, and fix the release policy to its measurements. The proof of which code runs is weaker.
 
 ```mermaid
 flowchart LR
@@ -1107,63 +1183,63 @@ flowchart LR
 
 **Proving it to each regulator:**
 
-- the open-source training code, the image digests and their build provenance (artifact attestations);
-- the CCE policy, which each member regenerates independently with the `confcom` CLI extension to show the same hash;
-- each member's release policy as exported JSON;
+- the open-source training code, the image digests (fingerprints) and proof of how they were built (artifact attestations);
+- the CCE policy. Each member creates it again on its own with the `confcom` CLI extension, and gets the same hash.
+- each member's release policy, exported as JSON;
 - the member's own vault logs of every key release, with the attestation tokens kept;
-- a data protection impact assessment and contract stating that no party holds keys outside this path.
+- a data protection impact assessment (privacy risk review) and a contract that say no party holds keys outside this path.
 
-The evidence sits in each member's own tenant, so no regulator has to trust the other four.
+The evidence sits in each member's own tenant. So no regulator has to trust the other four.
 
 **3. Key trade-offs**
 
 | Option | Strength | Weakness |
 |---|---|---|
-| ACI confidential containers with key release | Code identity is pinned; each member has a veto | Every code change needs five policy updates; CPU-centric |
-| Confidential VMs with key release | GPUs, lift and shift | Guest admins and a platform-level claim weaken the "no member sees" promise |
-| Managed Confidential Clean Rooms | Governance and audit built in | Limited preview; not for regulated data yet |
+| ACI confidential containers with key release | The exact code is fixed. Each member has a veto. | Every code change needs five policy updates. Mainly for CPU work. |
+| Confidential VMs with key release | GPUs, and easy to move existing work | Guest admins and a platform-only check weaken the promise that no member sees the data |
+| Managed Confidential Clean Rooms | Governance and audit built in | Limited preview. Not for regulated data yet. |
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** A member's data scientist wants to debug a failed training run. What do you allow?
 >
-> **Quick answer:** Debug on synthetic data in a non-confidential copy of the pipeline. Enabling `exec` or logs in production changes the policy hash, so no member's key would release anyway. Error output from production stays aggregate and is reviewed by all five members before it leaves.
+> **Quick answer:** Debug with made-up data in a copy of the pipeline that is not confidential. Turning on `exec` or logs in production changes the policy hash, so no member's key would be released anyway. Error output from production stays in summary form, and all five members review it before it leaves.
 
 > 🔗 **Go deeper:** [Q75. Confidential-only nodes for regulated pods](#sa-m02/h-q75-confidential-only-nodes-for-regulated-pods) · [Signing and verifying images](#sec-devsecops/h-signing-and-verifying-images)
 
 ### Q916. Secure key release breaks after a guest image patch
 
-> **Scenario.** A bank's confidential VM batch releases its data key from Managed HSM only after Microsoft Azure Attestation verifies the VM. After a routine guest image patch, key release fails and the batch misses its settlement deadline. How do you write a release policy that is strict but not brittle, and test it before patching?
+> **Scenario.** A bank's confidential VM batch releases its data key from Managed HSM only after Microsoft Azure Attestation checks the VM. After a normal OS patch, key release fails and the batch misses its deadline. How do you write a rule that is strict but not fragile, and test before patching?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The release policy is an exact-match contract between the key and one specific boot. The batch attests, gets a Microsoft Azure Attestation (MAA) token, and calls `release` on an **exportable** key. Managed HSM checks the token against the key's release policy and returns the key only if every claim matches.
+The release policy demands an exact match between the key and one specific boot. The batch job proves what it is (attests) and gets a Microsoft Azure Attestation (MAA) token. Then it calls `release` on an **exportable** key. Managed HSM checks the token against the key's release policy. It returns the key only if every claim (fact in the token) matches.
 
-Claims fall into two families:
+There are two kinds of claim:
 
-- **Platform claims barely move.** These include `x-ms-isolation-tee.x-ms-attestation-type` = `sevsnpvm`, `x-ms-isolation-tee.x-ms-compliance-status` = `azure-compliant-cvm`, and `secureboot`.
-- **Image claims change on every boot-chain change.** The vTPM measures the boot chain into PCRs. Learn's examples pin `x-ms-azurevm-attested-pcr-values.pcr4` (boot loader and kernel) and `pcr7` (Secure Boot state). A guest patch that updates the kernel or shim changes `pcr4`. A policy that pins `x-ms-azurevm-vmid` also breaks when the patch rebuilds the VM.
+- **Platform claims almost never change.** These include `x-ms-isolation-tee.x-ms-attestation-type` = `sevsnpvm`, `x-ms-isolation-tee.x-ms-compliance-status` = `azure-compliant-cvm`, and `secureboot`.
+- **Image claims change whenever the boot chain changes.** The vTPM (virtual security chip) records the boot chain into PCRs (measurement registers). Learn's examples fix `x-ms-azurevm-attested-pcr-values.pcr4` (boot loader and kernel) and `pcr7` (Secure Boot state). A guest patch that updates the kernel or shim changes `pcr4`. A policy that fixes `x-ms-azurevm-vmid` also breaks when the patch rebuilds the VM.
 
-The check worked as designed: it can't tell an approved change from a malicious one.
+The check worked as designed. It cannot tell an approved change from a harmful one.
 
 **How to prove it:**
 
 - Decode the MAA token from the failing VM.
-- Diff its claims against the decoded release policy on the key.
-- Check the HSM's diagnostic log for the failed release. The mismatch is usually one PCR.
+- Compare its claims with the decoded release policy on the key.
+- Check the HSM's diagnostic log for the failed release. Usually one PCR does not match.
 
 **2. Production architectural fix**
 
 **Tonight:**
 
-1. **Roll back, don't loosen.** Redeploy the batch from the previous Azure Compute Gallery image version, which the policy still matches. Dropping the PCR conditions under deadline pressure turns a missed deadline into a security finding.
+1. **Roll back, do not loosen.** Deploy the batch again from the previous Azure Compute Gallery image version, which still matches the policy. If you drop the PCR conditions under deadline pressure, a missed deadline becomes a security finding.
 
-**The durable fix: a policy with two layers and two images.**
+**The lasting fix: a policy with two layers and two images.**
 
-2. **Platform layer, always required:** your own MAA authority, attestation type, compliance status, and Secure Boot.
-3. **Image layer, N and N+1 side by side.** A release policy is an `anyOf` list of authority blocks. Keep one `allOf` block for the current image's PCRs, add one for the approved next image, and remove the old one after the soak. Learn documents the same "before, during, after" pattern for rotating SGX `mrsigner` values.
+2. **Platform layer, always required:** your own MAA authority, attestation type, compliance status and Secure Boot.
+3. **Image layer, current (N) and next (N+1) side by side.** A release policy is an `anyOf` list of authority blocks (any one can match). Keep one `allOf` block (all must match) for the current image's PCRs. Add one for the approved next image. Remove the old one after a test period (soak). Learn documents the same "before, during, after" pattern for changing SGX `mrsigner` values.
 
 ```json
 { "version": "1.0.0",
@@ -1180,16 +1256,16 @@ The check worked as designed: it can't tell an approved change from a malicious 
         { "claim": "x-ms-azurevm-attested-pcr-values.pcr4", "equals": "IMAGE_N1_PCR4" } ] } ] }
 ```
 
-*Shape only. Check the current docs and test it: one Learn page says `anyOf` and `allOf` can't yet be nested or combined, while the grammar page shows nesting. The grammar also lists range operators, but its text says only `equals` is supported.*
+*Shape only. Check the current docs and test it. One Learn page says `anyOf` and `allOf` cannot yet be nested or combined, but the grammar page shows nesting. The grammar also lists range operators, but its text says only `equals` is supported.*
 
-4. **Don't set `immutable` on this key's policy.** The REST API says an immutable policy "cannot be changed under any circumstances". If regulation demands it, plan a new key per image train and rewrap the data keys.
-5. **Make the policy part of the image pipeline** (below). A staging CVM boots image N+1 and attests, and its claims open a pull request against the policy file.
+4. **Do not set `immutable` on this key's policy.** The REST API says an immutable policy "cannot be changed under any circumstances". If the law demands it, plan a new key for each image series and encrypt the data keys again with it.
+5. **Make the policy part of the image pipeline** (below). A test confidential VM (CVM) in staging boots image N+1 and attests. Its claims then open a pull request against the policy file.
 6. **Test before patching, in three gates:**
-   - An offline evaluator in CI checks the policy against the N and N+1 tokens and a negative token, such as one with Secure Boot off.
-   - A staging HSM key carrying the same policy must release to the N+1 VM and refuse a modified image. Learn's walkthrough calls this "verify the negative case".
-   - In production, a canary job attests and releases the key into memory, then discards it, before every batch window.
-7. **Separation of duties.** In Managed HSM local RBAC, the batch identity holds **Managed HSM Crypto Service Release User**. Only the policy pipeline, with two approvers, may update keys. Watch out: **Managed HSM Crypto User** includes both `keys/write` and `keys/release`.
-8. **Change calendar.** No patching inside the settlement window; keep image N deployable until N+1 passes a full batch.
+   - An offline checker in CI tests the policy against the N and N+1 tokens. It also tests a token that must fail, such as one with Secure Boot off.
+   - A staging HSM key with the same policy must release to the N+1 VM and refuse a changed image. Learn's guide calls this "verify the negative case".
+   - In production, before every batch window, a canary (test) job attests, releases the key into memory, then throws it away.
+7. **Separation of duties.** In Managed HSM local RBAC, the batch identity has **Managed HSM Crypto Service Release User**. Only the policy pipeline, with two approvers, can update keys. Be careful: **Managed HSM Crypto User** includes both `keys/write` and `keys/release`.
+8. **Change calendar.** No patching during the settlement window. Keep image N ready to deploy until N+1 passes a full batch.
 
 ```mermaid
 flowchart LR
@@ -1207,80 +1283,85 @@ flowchart LR
 
 | Choice | Gain | Cost |
 |---|---|---|
-| Platform claims only | Never breaks on patching | Any compliant CVM in the authority's scope gets the key, including a modified image |
-| Exact PCR pinning, one image | Strongest image binding | Every patch is an outage unless the pipeline is perfect |
-| N and N+1 allow-list | Strict and patchable | A policy change for every image; needs pipeline discipline and dual approval |
-| Immutable policy | Auditors like it | Every image change means a new key and a rewrap |
+| Platform claims only | Patching never breaks it | Any compliant CVM covered by the authority gets the key, even with a changed image |
+| Exact PCR match, one image | Strongest link to the image | Every patch is an outage unless the pipeline is perfect |
+| Allow list with N and N+1 | Strict, and you can still patch | A policy change for every image. Needs a disciplined pipeline and two approvers. |
+| Immutable policy | Auditors like it | Every image change needs a new key and re-encryption of data keys |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Azure updates the confidential VM's paravisor (HCL) firmware, not your image. Does that break release too?
+> **Follow-up:** Azure updates the confidential VM's paravisor (HCL) firmware (the low layer below your guest), not your image. Does that also break release?
 >
-> **Quick answer:** It can if you pin HCL or launch-measurement claims such as `x-ms-sevsnpvm-launchmeasurement`, which Microsoft controls. Gate on `azure-compliant-cvm` for the platform, and pin only measurements of what you build. The daily canary release check catches platform drift before the batch does.
+> **Quick answer:** It can, if you fix HCL or launch-measurement claims such as `x-ms-sevsnpvm-launchmeasurement`, which Microsoft controls. Require `azure-compliant-cvm` for the platform, and fix only the measurements of what you build yourself. The daily canary release check finds platform changes before the batch does.
 
 > 🔗 **Go deeper:** [Azure Key Vault and Managed HSM](#azs-security/h-azure-key-vault-and-managed-hsm) · [Q75. Confidential-only nodes for regulated pods](#sa-m02/h-q75-confidential-only-nodes-for-regulated-pods)
 
 ### Q917. Confidential Spark against the real threat model
 
-> **Scenario.** A tax authority's analytics team wants confidential computing for a 600-vCPU Spark workload over citizen records, but the pilot runs 15% slower and the GPU stage has no confidential option in its chosen region. Is confidential computing the right control here, or do CMK, Private Link and just-in-time access meet the actual threat model?
+> **Scenario.** A tax authority's analytics team wants confidential computing for a 600 virtual CPU Spark job on citizen records. The trial runs 15% slower, and the GPU step has no confidential option in its region. Is this the right control, or do CMK, Private Link and just-in-time access meet the real threats?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The team chose a control before naming the attacker. Each control answers a different question:
+The team chose a security control before they named the attacker. Each control answers a different question:
 
-| Threat | Control that answers it |
+| Threat | Control that stops it |
 |---|---|
-| Internet attacker reaching data endpoints | Private Link, no public network access, egress control |
-| The authority's own admins and analysts | PIM and just-in-time access, fine-grained data permissions, logging |
-| Stolen disks, backups or storage keys | Encryption at rest; CMK adds revocation and crypto-shredding |
-| Microsoft support engineers | Customer Lockbox, which requires approval for data access on supported services |
+| Attacker on the internet reaching data endpoints | Private Link, no public network access, control of outgoing traffic |
+| The tax authority's own admins and analysts | PIM and just-in-time access, detailed data permissions, logging |
+| Stolen disks, backups or storage keys | Encryption at rest (stored data). CMK adds revocation and crypto-shredding. |
+| Microsoft support engineers | Customer Lockbox, which needs your approval for data access on supported services |
 | Host or hypervisor reading memory during processing | **Only** confidential computing |
 
-Learn describes confidential computing as protecting data **in use**, including from the cloud operator, using a hardware root of trust. It does nothing against an analyst with legitimate access, a leaky notebook or a public endpoint. Customer Lockbox has documented exclusions, such as emergency "break glass" events and incidental exposure during troubleshooting. That gap is the real argument for confidential computing.
+Learn says confidential computing protects data **in use**, including from the cloud operator. It does this with a hardware root of trust (the chip itself proves what runs). It does nothing against an analyst with proper access, a leaky notebook or a public endpoint. Customer Lockbox has documented exceptions, such as emergency "break glass" events and data seen by accident during troubleshooting. That gap is the real reason for confidential computing.
 
-The 15% also needs testing before it decides anything. `DCasv5` sizes have **no local temp disk** and list **Accelerated Networking as not supported**. Spark shuffle spills to remote disks and moves a lot of data across the network, so part of the slowdown may come from the size choice, not from memory encryption.
+Also test the 15% before it decides anything. `DCasv5` sizes have **no local temporary disk**. They list **Accelerated Networking as not supported**. Spark shuffle (moving data between nodes) spills to remote disks and sends a lot of data over the network. So part of the slowdown may come from the VM size, not from memory encryption.
 
 **How to prove it:**
 
-- Rerun the pilot on matched non-confidential sizes with the same disk layout.
-- Compare Spark stage metrics: shuffle read and write time, spill, and GC time.
+- Run the pilot again on matching non-confidential sizes with the same disk layout.
+- Compare Spark stage metrics: shuffle read and write time, spill, and GC (memory clean-up) time.
 
 **2. Production architectural fix**
 
-1. **Write the threat model first.** Use STRIDE per data flow, and write down what the regulator or statute actually requires. "Data must be unreadable to the cloud operator while processed" is a requirement for confidential computing. "Citizen data must be protected" isn't.
-2. **Build the baseline every option needs:**
+1. **Write the threat model first** (a list of who can attack what). Use STRIDE (a standard list of six threat types) for each data flow. Write down what the regulator or law really requires. "The cloud operator must not be able to read data while it is processed" requires confidential computing. "Citizen data must be protected" does not.
+2. **Build the base that every option needs:**
    - Private Link for Storage, the Spark workspace and Key Vault, with public access disabled;
    - CMK in Managed HSM for storage and disks;
-   - PIM with approval for every admin role, and no standing access to production data;
-   - column and row-level permissions in the catalogue;
-   - diagnostic logs to an immutable workspace;
-   - Customer Lockbox enabled, checked against its supported-services list.
-3. **If operator-in-use protection is required, apply it where identifiable data is processed.**
-   - Microsoft announced GA of AMD confidential VMs (`DCasv5`, `ECasv5`) for Azure Databricks cluster nodes in November 2023, in a limited set of regions. Check yours.
-   - Put the stages that join and transform **direct identifiers** on confidential nodes.
-   - Use confidential OS disk encryption with Secure Key Release, so data keys go only to attested nodes (Q916).
-4. **Fix the GPU stage by design, not by exception.** The only confidential GPU family is `NCCadsH100v5`, and the GPU options page doesn't list its regions; check region availability yourself. The options are:
-   - **Pseudonymise before the GPU.** A confidential stage swaps identifiers for keyed tokens, so the GPU stage only ever sees pseudonymised features. The token key never leaves the HSM path.
-   - **Move the stage** to a region with `NCCadsH100v5`, if data residency allows it. For a tax authority it usually doesn't.
+   - PIM with approval for every admin role, and no permanent access to production data;
+   - column and row permissions in the data catalogue;
+   - diagnostic logs to a workspace where logs cannot be changed;
+   - Customer Lockbox turned on, checked against its list of supported services.
+3. **If you must protect data in use from the operator, do it where people can be identified.**
+   - In November 2023, Microsoft announced that AMD confidential VMs (`DCasv5`, `ECasv5`) are generally available (GA) for Azure Databricks cluster nodes. This is only in some regions. Check yours.
+   - Put the steps that join and change **direct identifiers** (names, tax numbers) on confidential nodes.
+   - Use confidential OS disk encryption with Secure Key Release, so data keys go only to proven (attested) nodes (Q916).
+4. **Solve the GPU stage in the design, not as an exception.** The only confidential GPU family is `NCCadsH100v5`. The GPU options page does not list its regions, so check availability yourself. The options are:
+   - **Pseudonymise before the GPU** (replace identities with codes). A confidential stage swaps identifiers for keyed tokens. So the GPU stage only sees coded data. The token key never leaves the HSM.
+   - **Move the stage** to a region with `NCCadsH100v5`, if data residency rules (where data may be kept) allow it. For a tax authority, they usually do not.
    - **Run it on CPU** on confidential nodes, if the model allows.
-   - **Accept a documented residual risk**, signed by the data owner.
-5. **Size for the overhead honestly.** Illustrative: if the job takes 4 hours on 600 vCPU, a 15% slowdown makes it about 4.6 hours. Holding 4 hours needs about 690 vCPU, assuming near-linear scaling. Then check the quota for the confidential families.
-6. **Evidence for the auditor:** attestation tokens logged per cluster start, the Secure Key Release policy in source control, PIM approval history and Lockbox request logs.
+   - **Accept a written remaining risk**, signed by the data owner.
+5. **Be honest about the extra size needed.** Example only:
+   - The job takes 4 hours on 600 vCPU.
+   - A 15% slowdown makes it about 4.6 hours.
+   - To stay at 4 hours, you need about 690 vCPU, if scaling is almost linear.
+
+   Then check your quota for the confidential VM families.
+6. **Proof for the auditor:** attestation tokens logged at each cluster start, the Secure Key Release policy in source control, PIM approval history and Lockbox request logs.
 
 **3. Key trade-offs**
 
-- **Confidential computing everywhere:** the strongest story for the regulator, but it costs more, narrows the size and region choice, and leaves the GPU stage unsolved.
-- **Baseline only (CMK, Private Link, JIT):** cheaper and faster. It covers insiders and outsiders but not operator access to memory. That is acceptable only if the threat model says so in writing.
-- **Hybrid with pseudonymisation:** confidential computing where identities live, ordinary compute elsewhere. It adds a tokenisation service and key custody to run, but it is usually the right answer.
-- **Moving regions:** solves the GPU problem, but it is often blocked by residency rules.
+- **Confidential computing everywhere:** the strongest case for the regulator. But it costs more, limits size and region choice, and does not solve the GPU stage.
+- **Base controls only (CMK, Private Link, just-in-time access):** cheaper and faster. It covers insiders and outsiders, but not operator access to memory. This is acceptable only if the threat model says so in writing.
+- **Mix with pseudonymisation:** confidential computing where identities are, normal servers elsewhere. It adds a token service and key care, but it is usually the right answer.
+- **Moving region:** solves the GPU problem, but residency rules often block it.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Isn't pseudonymised data still personal data, so the GPU stage is still in scope?
+> **Follow-up:** Pseudonymised data is still personal data. So is the GPU stage still in scope?
 >
-> **Quick answer:** Yes. Under data-protection law it remains personal data, so the baseline controls still apply. What changes is the attack: a host-level memory read in the GPU stage yields tokens, not identities, unless the attacker also breaks the HSM-held token key. Write that reasoning into the threat model, and have the data protection officer sign it.
+> **Quick answer:** Yes. Under data-protection law it is still personal data, so the base controls still apply. What changes is the attack. Someone who reads memory on the GPU host gets tokens, not identities, unless they also break the token key in the HSM. Write this reasoning into the threat model and have the data protection officer sign it.
 
 > 🔗 **Go deeper:** [Step 3: STRIDE per element](#sec-threat-modeling/h-step-3-stride-per-element) · [Q75. Confidential-only nodes for regulated pods](#sa-m02/h-q75-confidential-only-nodes-for-regulated-pods)
 
@@ -1288,17 +1369,19 @@ The 15% also needs testing before it decides anything. `DCasv5` sizes have **no 
 
 ### Q918. DRS 2.2 blocks apostrophes in bet JSON
 
-> **Scenario.** After a sportsbook moves its Front Door WAF to DRS 2.2, 6% of bet-placement requests are blocked by SQL-injection rules matching team names with apostrophes inside a JSON field. Walk me through your tuning choice between exclusions, per-rule overrides and custom rules, and how you avoid opening a real injection path.
+> **Scenario.** A betting company moves its Front Door WAF to DRS 2.2. SQL injection rules now block 6% of bet requests, matching team names with apostrophes in a JSON field. Explain your choice between exclusions, per-rule overrides and custom rules, and how you avoid opening a real attack path.
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-From DRS 2.0 onwards, the Front Door WAF parses and inspects **JSON request bodies**, so a free-text field such as `selection.teamName` is now visible to the SQLi rules. DRS 2.x uses anomaly scoring with a threshold of 5. A **Critical** rule contributes 5, so one critical match blocks the request on its own. At PL1, DRS 2.2's SQLi group includes critical rules such as 942100, which uses libinjection. A quote character in a name can look like the start of an injection to such rules.
+A WAF (web application firewall) checks web requests for attacks. From DRS 2.0 (Default Rule Set) onwards, the Front Door WAF reads and checks **JSON request bodies**. So the SQL injection (SQLi) rules now see a free-text field such as `selection.teamName`.
 
-There is a design smell underneath: a bet-placement API should carry selection IDs, not display names. The 6% are bets on fixtures whose team names include an apostrophe.
+DRS 2.x uses anomaly scoring (points added up) with a limit of 5. A **Critical** rule adds 5. So one critical match blocks the request by itself. At PL1 (paranoia level 1, the least strict), DRS 2.2's SQLi group includes critical rules such as 942100, which uses libinjection. To these rules, a quote mark in a name can look like the start of an injection.
 
-**How to prove it.** Group blocked bet requests by rule and matched variable:
+There is also a design problem underneath. A bet API should send selection IDs, not display names. The 6% are bets on matches whose team names include an apostrophe.
+
+**How to prove it.** Group the blocked bet requests by rule and by the field that matched:
 
 ```kusto
 AzureDiagnostics
@@ -1313,22 +1396,22 @@ AzureDiagnostics
 
 **2. Production architectural fix**
 
-Compare the three tools by how much they leave uninspected:
+Compare the three tools by how much they leave unchecked:
 
-| Tool | What it does | Blast radius |
+| Tool | What it does | How much it affects |
 |---|---|---|
-| **Per-rule exclusion** | Skips one field's value for the named rules only | Smallest. Other SQLi, XSS and RCE rules still inspect the field |
-| **Rule override** (disable, or action Log) | The rule stops blocking on **every** field and route under the policy | Large |
-| **Custom rule, Allow** | Custom rules run first, and a match stops all further evaluation | Largest. The request bypasses every managed rule |
+| **Per-rule exclusion** | Skips one field's value for the named rules only | The least. Other SQLi, XSS and RCE rules still check the field. |
+| **Rule override** (disable, or action Log) | The rule stops blocking on **every** field and route under the policy | A lot |
+| **Custom rule, Allow** | Custom rules run first. A match stops all further checks. | The most. The request skips every managed rule. |
 
 The steps, in order:
 
-1. **Mitigate in Prevention mode.** Add a per-rule exclusion, `Request body JSON args name` `Equals` `selection.teamName`, scoped to only the rule IDs the logs show. JSON argument names are case sensitive, and nested names use dot notation. Don't switch the policy to Detection mode.
-2. **Shrink the scope with a route-level policy.** Exclusions apply to everything the policy covers. Microsoft announced GA on 27 October 2026 of WAF policies at profile, domain and route scope on Front Door Premium, and the most specific scope wins. Give `/api/bets/*` its own policy so the exclusion can't reach login or account routes.
-3. **Close the real injection path in the app, not at the WAF.** Prove that the bet service uses parameterised queries only. SAST rules and a code-owner review on data-access code give you that evidence. Validate `teamName` against the fixture catalogue, or better, ignore it and look the name up from `selectionId` on the server.
-4. **Then remove the need.** Change the client contract to send IDs only, and delete the exclusion when the old client version is retired.
-5. **Use custom rules for positive security, not to allow traffic.** For example, block requests to the bets route without `application/json`, or with bodies over the expected size. Never add an Allow rule for the route.
-6. **Regression test.** Replay sanitised blocked requests against a staging policy. Also run the security team's DAST suite there, to show that the other fields on the route are still inspected.
+1. **Fix quickly and stay in Prevention mode** (blocking mode). Add a per-rule exclusion, `Request body JSON args name` `Equals` `selection.teamName`, only for the rule IDs that the logs show. JSON argument names are case sensitive, and nested names use dot notation. Do not switch the policy to Detection mode (log only).
+2. **Make the scope smaller with a route-level policy.** Exclusions apply to everything the policy covers. On 27 October 2026, Microsoft announced GA of WAF policies at profile, domain and route level on Front Door Premium. The most specific one wins. Give `/api/bets/*` its own policy, so the exclusion cannot affect login or account routes.
+3. **Close the real injection path in the app, not at the WAF.** Prove that the bet service uses only parameterised queries (input is never pasted into SQL). Static code scan (SAST) rules and code-owner review of data-access code give that proof. Check `teamName` against the list of matches. Better still, ignore it and look up the name from `selectionId` on the server.
+4. **Then remove the need.** Change the client so it sends only IDs. Delete the exclusion when the old client version is gone.
+5. **Use custom rules to allow only expected requests, not to skip checks.** For example, block requests to the bets route that are not `application/json`, or whose body is larger than expected. Never add an Allow rule for the route.
+6. **Regression test.** Replay cleaned copies of blocked requests against a staging policy. Also run the security team's DAST suite (live attack tests) there, to show that the other fields on the route are still checked.
 
 ```bicep
 // Shape only - check property names in the current docs
@@ -1352,32 +1435,32 @@ managedRuleSets: [ {
 } ]
 ```
 
-Upgrade through the template, not the portal. Learn says assigning a new rule set in the portal resets rule states, actions and rule-level exclusions.
+Upgrade the rule set through the template, not the portal. Learn says assigning a new rule set in the portal resets rule states, actions and rule-level exclusions.
 
 **3. Key trade-offs**
 
-- **Per-rule exclusion:** precise, but the logs only tell you which rules fired, so a new rule in a later DRS may fire again and need its own exclusion.
-- **Route-level policy:** a small blast radius, but one more policy to keep in step with the baseline. Generate both from one template.
-- **ID-only contract:** the cleanest end state, but it needs a client release and a period supporting both versions.
-- **Detection mode, "just for the weekend":** it fixes the 6% and protects nothing. These switch-backs tend to outlive their weekend.
+- **Per-rule exclusion:** precise. But the logs only show which rules fired now. A new rule in a later DRS may fire again and need its own exclusion.
+- **Route-level policy:** affects little, but it is one more policy to keep in line with the base one. Create both from one template.
+- **IDs only in the request:** the cleanest result. But it needs a client release and a time when both versions are supported.
+- **Detection mode, "just for the weekend":** it fixes the 6% and protects nothing. Such temporary changes often stay.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Why not add the exclusion to the whole SQLI rule group? It's simpler, and you won't be back next release.
+> **Follow-up:** Why not add the exclusion to the whole SQLI rule group? It is simpler, and the problem will not come back in the next release.
 >
-> **Quick answer:** A group exclusion takes the field out of every SQLi rule, including ones that would catch a real attack shaped nothing like an apostrophe. Per-rule exclusions cost a little more upkeep, but each one is justified by a log entry. If the field is free text, the real fix is to stop trusting it, not to widen the exclusion.
+> **Quick answer:** A group exclusion hides the field from every SQLi rule. That includes rules that would catch a real attack that looks nothing like an apostrophe. Per-rule exclusions need a bit more care, but each one has a log entry as its reason. If the field is free text, the real fix is to stop trusting it, not to make the exclusion wider.
 
 > 🔗 **Go deeper:** [WAF rule sets: DRS 2.2 and the anomaly score](#az-load-balancing/h-waf-rule-sets-drs-2-2-and-the-anomaly-score) · [The WAF that blocked the payouts it was meant to protect](#sec-zero-trust/h-the-waf-that-blocked-the-payouts-it-was-meant-to-protect) · [Q161. WAF geo-filter and rate limit block monitors and partner](#sa-m04/h-q161-waf-geo-filter-and-rate-limit-block-monitors-and-partner)
 
 ### Q919. Multipart CV uploads cross the anomaly threshold
 
-> **Scenario.** A recruitment platform runs its Application Gateway WAF in Prevention mode with anomaly scoring. CV uploads sent as multipart forms trip several low-severity rules that together cross the threshold, and 12% of applications fail. Why do individually harmless matches add up, and how do you tune without falling back to Detection mode?
+> **Scenario.** A hiring platform runs its Application Gateway WAF in Prevention mode with anomaly scoring (points per rule). CV uploads as multipart forms trigger several low rules that together pass the limit, and 12% of applications fail. Why do small matches add up, and how do you tune without returning to Detection mode?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Anomaly scoring adds up the severity of **every** rule that matches in a request:
+Anomaly scoring adds up the points of **every** rule that matches in one request:
 
 | Severity | Points |
 |---|---|
@@ -1386,19 +1469,19 @@ Anomaly scoring adds up the severity of **every** rule that matches in a request
 | Warning | 3 |
 | Notice | 2 |
 
-The request is blocked when the total reaches 5. So a Warning plus a Notice blocks (3 + 2 = 5), and two Warnings block (6). Learn doesn't document the threshold as configurable on Application Gateway, so plan to tune rules, not the threshold.
+The request is blocked when the total reaches 5. So a Warning plus a Notice blocks (3 + 2 = 5), and two Warnings block (6). Learn does not document a way to change this limit (threshold) on Application Gateway. So plan to tune the rules, not the threshold.
 
-A multipart job application gives the rules many chances to fire:
+A multipart job application (a form sent in several parts, with files) gives the rules many chances to match:
 
-- free-text fields such as the cover letter and skills, full of quotes, symbols and code-like words;
+- free-text fields such as the cover letter and skills, full of quotes, symbols and words that look like code;
 - file names;
 - the multipart structure itself.
 
-Each match is harmless on its own; together they cross the line. A form with more fields fails more often, which is why the failures cluster on rich applications.
+Each match alone is harmless. Together they cross the limit. A form with more fields fails more often. That is why detailed applications fail most.
 
-On Application Gateway, only `multipart/form-data` parts with a `filename` header count as file uploads. They are governed by the file-upload limit; other content counts toward the request body limit.
+On Application Gateway, only `multipart/form-data` parts with a `filename` header count as file uploads. The file-upload size limit applies to them. Everything else counts towards the request body limit.
 
-**How to prove it.** The block appears as the mandatory anomaly rule ("Inbound Anomaly Score Exceeded", rule 949110 or 0 depending on the version). The contributing rules show `Matched` under the same `transactionId`. Group the failing transactions by their rule combination:
+**How to prove it.** The block appears as the required anomaly rule ("Inbound Anomaly Score Exceeded", rule 949110 or 0, depending on the version). The rules that added points show `Matched` with the same `transactionId`. Group the failing requests by their combination of rules:
 
 ```kusto
 AzureDiagnostics
@@ -1411,80 +1494,80 @@ AzureDiagnostics
 | top 10 by requests
 ```
 
-*Shape only. These logs hold applicants' personal data in `details_data_s`, so restrict who can query the workspace.*
+*Shape only. These logs hold applicants' personal data in `details_data_s`, so limit who can query the workspace.*
 
 **2. Production architectural fix**
 
-1. **Give `/apply` its own per-URI WAF policy.** Application Gateway can attach a WAF policy to a path rule, and the most specific policy wins. Tuning then can't weaken the login or admin paths.
-2. **Add per-rule exclusions for the contributing rules only.** For each recurring combination, exclude the specific multipart field, for example `RequestArgValues` `Equals` `coverLetter`, from the rule IDs that fire on it. Per-rule exclusions need CRS 3.2 or later, which DRS 2.2 satisfies. Learn is explicit: don't exclude an anomaly-scoring rule instead of the contributing rule.
-3. **Stay in Prevention mode throughout.** Measure each change by the drop in blocked transactions on `/apply`, and check that the same rules still fire on other fields.
-4. **Take the binary out of the WAF path; this is the durable fix.**
-   - The application form posts small JSON.
-   - The CV goes directly to Blob Storage with a short-lived, write-only user delegation SAS for one blob name.
-   - Defender for Storage on-upload malware scanning checks each blob, and Learn lists CV upload sites as a use case. The application only reads blobs whose scan result is clean.
-   - A sandboxed worker parses the documents.
+1. **Give `/apply` its own per-URI WAF policy.** Application Gateway can attach a WAF policy to a path rule, and the most specific policy wins. Then tuning cannot weaken the login or admin paths.
+2. **Add per-rule exclusions only for the rules that add points.** For each repeating combination, exclude the exact multipart field from the rule IDs that fire on it, for example `RequestArgValues` `Equals` `coverLetter`. Per-rule exclusions need CRS (Core Rule Set) 3.2 or later, and DRS 2.2 meets this. Learn is clear: do not exclude the anomaly-scoring rule instead of the rules that add points.
+3. **Stay in Prevention mode the whole time.** Measure each change by the drop in blocked requests on `/apply`. Check that the same rules still fire on other fields.
+4. **Keep files away from the WAF. This is the lasting fix.**
+   - The application form sends a small JSON.
+   - The CV goes straight to Blob Storage with a short-lived, write-only user delegation SAS (a temporary upload link) for one blob name.
+   - Defender for Storage malware scanning checks each blob on upload. Learn lists CV upload sites as a use case. The app reads only blobs whose scan result is clean.
+   - A sandboxed (isolated) worker reads the documents.
 
-   The WAF now inspects a small, well-structured request completely, and malware scanning, the right control for documents, inspects the files.
-5. **Set the size settings on purpose.** Set `FileUploadLimitInMB` just above your real maximum CV size. Keep `RequestBodyCheck` on. Don't lower `RequestBodyInspectLimitInKB` for speed, because Learn warns this can let malicious content through uninspected.
+   Now the WAF fully checks a small, well-formed request. Malware scanning, the right control for documents, checks the files.
+5. **Set the size settings on purpose.** Set `FileUploadLimitInMB` just above your real largest CV. Keep `RequestBodyCheck` on. Do not lower `RequestBodyInspectLimitInKB` for speed. Learn warns this can let harmful content through unchecked.
 6. **Guardrails:**
-   - The per-URI policy and its exclusions live in Bicep.
-   - CI submits a corpus of synthetic CVs (Unicode names, code samples, quotes) to a staging gateway and fails if any are blocked.
-   - An alert fires on the anomaly-block rate per path.
+   - The per-URI policy and its exclusions are in Bicep.
+   - CI sends a set of made-up CVs (Unicode names, code samples, quotes) to a staging gateway and fails if any are blocked.
+   - An alert fires on the rate of anomaly blocks for each path.
 
 **3. Key trade-offs**
 
 | Option | Gain | Cost or risk |
 |---|---|---|
-| Per-URI policy plus per-rule exclusions | Fast, stays in Prevention | Exclusion upkeep after each rule-set upgrade |
-| Direct-to-Blob with SAS and malware scan | Removes the root cause; scales for large files | App changes, SAS issuance, scan latency before processing, per-GB scan cost |
-| Disabling body inspection on `/apply` | Instant | The whole form goes uninspected, so avoid it |
-| Detection mode | No failed applications | No protection, and these switch-backs tend to become permanent |
+| Per-URI policy plus per-rule exclusions | Fast, stays in Prevention | You must maintain exclusions after each rule-set upgrade |
+| Direct upload to Blob with SAS and malware scan | Removes the root cause. Works for large files. | App changes, issuing SAS links, a scan delay before processing, scan cost per GB |
+| Turning off body checking on `/apply` | Instant | The whole form goes unchecked, so avoid it |
+| Detection mode | No failed applications | No protection, and such temporary changes often stay |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** With direct-to-Blob uploads, haven't you just moved the attack surface to Storage?
+> **Follow-up:** With direct uploads to Blob, have you just moved the attack surface to Storage?
 >
-> **Quick answer:** Partly. That is why the SAS is write-only, single-blob, short-lived and issued after the applicant is authenticated. Uploads land in a quarantine container, and nothing reads a blob until its malware scan result is clean. The parser runs isolated, with no network egress, so a hostile document has nowhere useful to go.
+> **Quick answer:** Partly. That is why the SAS is write-only, for one blob, short-lived, and given only after the applicant signs in. Uploads go to a quarantine (holding) container. Nothing reads a blob until its scan result is clean. The parser runs isolated, with no outgoing network, so a harmful document can reach nothing useful.
 
 > 🔗 **Go deeper:** [Q37. How do you design large file uploads? Why upload directly to blob storage with SAS?](#sd-interview-tier2/h-q37-how-do-you-design-large-file-uploads-why-upload-directly-to-blob-storage-with-sas) · [Q159. Slow mobile uploads time out at the edge](#sa-m04/h-q159-slow-mobile-uploads-time-out-at-the-edge) · [WAF rule sets: DRS 2.2 and the anomaly score](#az-load-balancing/h-waf-rule-sets-drs-2-2-and-the-anomaly-score)
 
 ### Q920. 140 exclusions and a tuning lifecycle
 
-> **Scenario.** A SaaS vendor's WAF has 140 exclusions built up over three years, nobody can explain half of them, and a red team lands cross-site scripting through one broad global exclusion. How do you build a tuning lifecycle, from detection-mode baselining to exclusion review and policy as code, that keeps both false positives and gaps low?
+> **Scenario.** A software supplier's WAF has 140 exclusions built over three years, half unexplained. An attack test team gets cross-site scripting through one broad global exclusion. How do you build a tuning process, from a detect-only baseline to exclusion review and rules as code, that keeps false blocks and gaps low?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Exclusions were treated as fixes, not debts: added under pressure in the portal, with no owner, evidence or expiry.
+People treated exclusions as fixes, not as debts. They added them under pressure in the portal, with no owner, evidence or end date.
 
-The dangerous kind is **global**. A global exclusion removes a field from **every** managed rule, the XSS rules included, wherever the policy is attached. Broad operators make it worse: `StartsWith`, `Contains` or `EqualsAny` on a field name can match fields that didn't exist when the exclusion was written.
+The dangerous kind is **global**. A global exclusion hides a field from **every** managed rule, including the XSS (cross-site scripting) rules, wherever the policy is attached. Broad operators make it worse. `StartsWith`, `Contains` or `EqualsAny` on a field name can match fields that did not exist when the exclusion was written.
 
-The platform also favours accumulation. On Application Gateway, assigning a new rule set in the portal resets rule-level exclusions but **keeps global exclusions**. After each upgrade the narrow ones vanish, the broad ones survive, and the quickest fix for the new false positives is another global exclusion.
+The platform also makes them pile up. On Application Gateway, assigning a new rule set in the portal resets rule-level exclusions but **keeps global exclusions**. After each upgrade, the narrow ones disappear and the broad ones stay. Then the fastest fix for new false positives (good requests blocked) is another global exclusion.
 
 There were two failures:
 
-- the WAF stopped looking at the field;
-- the application reflected that field without output encoding.
+- the WAF stopped checking the field;
+- the application showed that field on a page without output encoding (making text safe to display).
 
 The WAF was only ever the second line of defence.
 
 **How to prove it:**
 
 - List every WAF policy and its exclusions with Azure Resource Graph.
-- Classify each one by scope (global or rule set, group, rule), operator and selector.
-- Join to git history and the Activity Log to find who added it, where that history still exists.
-- The red-team transaction shows no WAF match: the field was never inspected.
+- Sort each one by scope (global or rule set, group, rule), operator and selector.
+- Match with git history and the Activity Log to find who added it, where the history still exists.
+- The red-team (test attacker) request shows no WAF match, because the field was never checked.
 
 **2. Production architectural fix**
 
-1. **Contain within the day:**
-   - remove the global exclusion that was exploited, and re-add a per-rule exclusion only if a real false positive returns;
-   - fix output encoding on the vulnerable page;
-   - ship a Content Security Policy in report-only mode, then enforce it.
-2. **Inventory and triage the other 139.** Owned and evidenced exclusions are kept and moved to catalogue format. Unexplained ones are put on a removal list, ordered by risk: global first, then broad operators, then group-level.
-3. **Baseline the removals safely.** Clone the production policy without the unexplained exclusions and attach it in Detection mode to staging. Feed it sanitised replayed production traffic and the regression suite for two weeks. Only exclusions whose removal produces real matches come back, as per-rule `Equals` exclusions with an owner.
-4. **Policy as code.** The catalogue is the only source, and Bicep or Terraform is generated from it:
+1. **Contain it today:**
+   - remove the global exclusion that was attacked. Add a per-rule exclusion again only if a real false positive returns;
+   - fix output encoding on the weak page;
+   - add a Content Security Policy (browser rules for which scripts may run) in report-only mode, then enforce it.
+2. **List and sort the other 139.** Keep the exclusions that have an owner and evidence, and write them in the catalogue format. Put unexplained ones on a removal list, ordered by risk: global first, then broad operators, then group level.
+3. **Test removal safely.** Copy the production policy without the unexplained exclusions. Attach it in Detection mode to staging. Send it cleaned copies of production traffic and the regression tests for two weeks. Bring back only the exclusions whose removal causes real matches, as per-rule `Equals` exclusions with an owner.
+4. **Policy as code.** The catalogue is the only source. Bicep or Terraform is created from it:
 
 ```yaml
 # Shape only - one entry in the exclusion catalogue
@@ -1504,17 +1587,17 @@ The WAF was only ever the second line of defence.
 
 5. **CI rules.**
    - Fail on global or rule-set scope, on `EqualsAny`, and on a missing owner or evidence.
-   - Fail on an expiry beyond a set maximum (illustrative: 180 days).
-   - A nightly job opens a removal pull request for every expired entry.
+   - Fail on an end date beyond a set maximum (example: 180 days).
+   - A nightly job opens a pull request to remove every expired entry.
 6. **Platform guardrails.**
    - Only the pipeline identity can write WAF policies.
-   - Assign the built-in Azure Policy definitions that require the WAF mode (Prevention, with Deny) and request body inspection, and the resource-log policies.
-   - Change rule-set versions through templates, which preserve customisations, never through the portal.
-7. **Measure both errors.**
-   - **False positives:** anomaly blocks per route, and support tickets tagged "blocked".
-   - **Gaps:** the DAST suite's detection rate against staging, and the number of fields excluded from XSS or SQLi rules, which should trend down.
+   - Assign the built-in Azure Policy definitions that require Prevention mode (with Deny) and request body checking, and the resource-log policies.
+   - Change rule-set versions through templates, which keep your changes. Never use the portal.
+7. **Measure both kinds of error.**
+   - **False positives:** anomaly blocks per route, and support tickets marked "blocked".
+   - **Gaps:** how many attacks the DAST suite catches in staging, and the number of fields excluded from XSS or SQLi rules. That number should go down.
 
-   Review both monthly; each new exclusion names the gap it opens.
+   Review both every month. Each new exclusion states which gap it opens.
 
 ```mermaid
 flowchart TD
@@ -1530,48 +1613,59 @@ flowchart TD
 
 **3. Key trade-offs**
 
-- **A lifecycle, not "set and forget":** each false positive takes a day, not a click, but you know what each exclusion costs.
-- **Removing unexplained exclusions:** some false positives will come back for a while. The staging baseline catches most of them before customers do.
-- **Per-route policies:** a small blast radius, but more policies to keep consistent. Generate them all from one baseline module.
-- **Strict CI:** it slows emergency changes. Allow an expedited path with a seven-day expiry and an automatic review.
+- **A lifecycle, not "set and forget":** each false positive takes a day, not a click. But you know what each exclusion costs.
+- **Removing unexplained exclusions:** some false positives will return for a while. The staging test catches most of them before customers do.
+- **A policy per route:** each change affects little, but there are more policies to keep the same. Create them all from one base module.
+- **Strict CI:** it slows emergency changes. Allow a fast path with a seven-day end date and an automatic review.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** The product team says the WAF is the security team's problem, so they won't fix encoding. How do you respond?
+> **Follow-up:** The product team says the WAF is the security team's problem, so they will not fix encoding. How do you answer?
 >
-> **Quick answer:** Show them the red-team path: one exclusion, one unencoded field, one session stolen. The WAF can't know which fields the application renders unsafely, so output encoding and CSP are the product's controls. Make them a release gate, and make WAF exclusions on rendered fields need the product owner's sign-off.
+> **Quick answer:** Show them the red-team path: one exclusion, one field without encoding, one stolen session. The WAF cannot know which fields the app displays unsafely. So output encoding and CSP belong to the product team. Make them a release requirement, and require the product owner's approval for WAF exclusions on fields shown on pages.
 
 > 🔗 **Go deeper:** [5. Cross-site scripting: when a note becomes a program](#sec-owasp-web-api/h-5-cross-site-scripting-when-a-note-becomes-a-program) · [Q38. What does a good Content Security Policy look like for VaultPay's web apps, and how do you roll it out without breaking production?](#sec-interview-tier2/h-q38-what-does-a-good-content-security-policy-look-like-for-vaultpay-s-web-apps-and-how-do-you-roll-it-out-without-breaking-production) · [Q918. DRS 2.2 blocks apostrophes in bet JSON](#sa-m19/h-q918-drs-2-2-blocks-apostrophes-in-bet-json)
 
 ### Q921. Moving 60 Front Door WAF policies to DRS 2.2
 
-> **Scenario.** Front Door DRS 1.x support ends in March 2027, and a travel group runs 60 WAF policies on DRS 1.1, each with its own overrides. How do you move them to DRS 2.2 safely, measure the new false positives before enforcing, and stop 60 policies drifting apart again?
+> **Scenario.** Front Door DRS 1.x support ends in March 2027. A travel group runs 60 WAF policies on DRS 1.1, each with its own overrides. How do you move them to DRS 2.2 safely, measure new false blocks before enforcing, and stop 60 policies drifting apart again?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Start with the exact date. Learn's ruleset support policy (updated 2026-11-24) says Front Door DRS 1.x stopped accepting **new** policies on 1 June 2026, and existing policies are supported until **26 March 2027**. The 26 February 2027 date in the same table belongs to Application Gateway CRS 3.0 and 3.1, so don't plan against the wrong row. In this final year, DRS 1.x gets **critical security updates only**, so the policies already run on a frozen rule set. Plan to finish by the end of February, leaving a month of margin.
+Start with the exact date. Learn's rule set support policy (updated 2026-11-24) says:
 
-The hard part is not the version number. Three things change underneath you:
+- Front Door DRS 1.x stopped accepting **new** policies on 1 June 2026.
+- Existing policies are supported until **26 March 2027**.
 
-- **Blocking model.** DRS 1.x blocks on any rule match. DRS 2.x uses anomaly scoring: Critical adds 5, Error 4, Warning 3 and Notice 2, and the request is acted on at a score of 5. Some old false positives disappear; new ones appear.
-- **Overrides don't carry over cleanly.** Learn warns that assigning a new rule set **in the portal** resets rule states, actions and rule-level exclusions to the new defaults. Changing `ruleSetVersion` through a template, the CLI or REST keeps them. But an override naming a rule ID that 2.2 replaced points at nothing.
-- **Sixty hand-tuned policies are drift.** Nobody can say which overrides are still needed.
+The 26 February 2027 date in the same table is for Application Gateway CRS 3.0 and 3.1. Do not plan from the wrong row. In this last year, DRS 1.x gets **only critical security updates**. So the policies already run on a rule set that no longer changes. Plan to finish by the end of February, which leaves a month spare.
 
-**How to prove the scale of it:** export all 60 policies with Azure Resource Graph, and group their `ruleGroupOverrides` and `exclusions` by rule ID.
+The hard part is not the version number. Three things change at the same time:
+
+- **How it blocks.** DRS 1.x blocks on any rule match. DRS 2.x uses anomaly scoring: Critical adds 5, Error 4, Warning 3 and Notice 2. The request is acted on at a score of 5. Some old false positives disappear, and new ones appear.
+- **Overrides do not move cleanly.** Learn warns that assigning a new rule set **in the portal** resets rule states, actions and rule-level exclusions to the new defaults. Changing `ruleSetVersion` through a template, the CLI or REST keeps them. But an override for a rule ID that 2.2 replaced now points to nothing.
+- **Sixty hand-tuned policies have drifted apart.** Nobody can say which overrides are still needed.
+
+**How to prove the size of the job:** export all 60 policies with Azure Resource Graph. Group their `ruleGroupOverrides` and `exclusions` by rule ID.
 
 **2. Production architectural fix**
 
-1. **Inventory and classify the overrides.** Put each override in one of three buckets:
-   - **Obsolete:** a DRS 1.1 false positive that 2.2 has rewritten.
-   - **Application-specific:** for example, a narrow exclusion on one JSON field.
-   - **Security debt:** a whole rule group disabled to make an incident go away.
+1. **List and sort the overrides.** Put each override into one of three groups:
+   - **No longer needed:** a DRS 1.1 false positive that 2.2 has rewritten.
+   - **Specific to one app:** for example, a narrow exclusion on one JSON field.
+   - **Security debt:** a whole rule group turned off to make an incident stop.
 
-   Map every rule ID to the DRS 2.2 list (paranoia level 1 by default).
-2. **One module, 60 overlays.** Write a single Bicep module for the baseline (`Microsoft_DefaultRuleSet` 2.2, the bot rule set and the shared custom rules). Each application gets a parameter file that holds **only** its approved deltas, and each delta carries a ticket ID and a review date. The pipeline renders the 60 policies from these.
-3. **Measure before you enforce.** Deploy each rendered policy as a twin, for example `waf-hotels-drs22`, with the anomaly score action set to **Log** and custom rules still enforcing. Run each application's end-to-end suite through a staging endpoint, then cut production over in waves of 5, 15 and 40 policies (illustrative). Learn's tuning page describes profile, domain and route scopes, with route taking precedence, so a twin can start on a low-risk route.
-4. **Count the would-be blocks.** Rule `949110` ("Inbound Anomaly Score Exceeded") marks a request that would have been blocked:
+   Match every rule ID to the DRS 2.2 list (paranoia level 1 by default).
+2. **One module, 60 small overrides.** Write one Bicep module for the base (`Microsoft_DefaultRuleSet` 2.2, the bot rule set and the shared custom rules). Each app gets a parameter file that holds **only** its approved differences. Each difference has a ticket ID and a review date. The pipeline builds the 60 policies from these.
+3. **Measure before you enforce.**
+   - Deploy a twin of each new policy, for example `waf-hotels-drs22`.
+   - Set the anomaly score action to **Log** (record only). Custom rules still block.
+   - Run each app's full test suite through a staging endpoint.
+   - Then move production over in groups of 5, 15 and 40 policies (illustrative).
+
+   Learn's tuning page describes profile, domain and route levels, and route wins. So a twin can start on a low-risk route.
+4. **Count what would be blocked.** Rule `949110` ("Inbound Anomaly Score Exceeded") marks a request that would have been blocked:
 
 ```kusto
 // shape only - check field names in your workspace
@@ -1584,72 +1678,72 @@ AzureDiagnostics
 | order by Requests desc
 ```
 
-   For every would-block, join on `trackingReference_s` to find the rules that contributed. Then tune at the narrowest level: rule-level exclusion first, rule group only with a written reason.
-5. **Enforce.** Switch the anomaly action to Block for each wave once its would-block rate on legitimate journeys is zero. Keep the DRS 1.1 definitions for rollback.
+   For every such request, join on `trackingReference_s` to find the rules that added points. Then tune as narrowly as possible: rule-level exclusion first. Change a rule group only with a written reason.
+5. **Enforce.** For each group, switch the anomaly action to Block when real user journeys have zero would-be blocks. Keep the DRS 1.1 definitions so you can roll back.
 6. **Stop drift:**
-   - The pipeline's identity is the only principal with write access to WAF policies. Teams change an overlay by pull request, not in the portal.
-   - Wrap the policies in a deployment stack with deny settings, so portal edits fail.
-   - Run a nightly Resource Graph check that fails if any policy is not on 2.2 or has an override missing from its overlay.
+   - Only the pipeline identity can write WAF policies. Teams change their settings by pull request, not in the portal.
+   - Put the policies in a deployment stack with deny settings, so portal edits fail.
+   - Run a nightly Resource Graph check. It fails if any policy is not on 2.2, or has an override that is not in its parameter file.
 
 **3. Key trade-offs**
 
 | Choice | Gain | Cost |
 |---|---|---|
-| Log-only soak per wave | Real false-positive data | DRS 2.2 doesn't block during the soak, so keep the window short and do high-risk apps last |
-| Baseline plus overlays | Drift becomes visible in a diff | App teams lose the portal as a quick fix |
-| Fewer policies at profile scope | Less to maintain | Broader blast radius per exclusion |
+| Log-only test period for each group | Real data on false positives | DRS 2.2 does not block during the test. Keep it short, and do high-risk apps last. |
+| One base plus small overrides | Drift shows up in a file comparison | App teams lose the portal as a quick fix |
+| Fewer policies at profile level | Less to maintain | Each exclusion affects more |
 
-If any policies sit on Front Door (classic), combine this with its migration: classic retires on 2027-03-31.
+If any policies are on Front Door (classic), do its migration at the same time. Classic retires on 2027-03-31.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Why not just flip all 60 to DRS 2.2 in Prevention mode overnight, since 2.2 has fewer false positives?
+> **Follow-up:** Why not switch all 60 to DRS 2.2 in Prevention mode in one night? 2.2 has fewer false positives.
 >
-> **Quick answer:** "Fewer" is an average. Your 60 applications have their own field names and payloads, and anomaly scoring changes which matches add up to a block. One unmeasured cut-over can stop bookings across every brand at once. A log-only soak per wave costs days and turns the risk into data.
+> **Quick answer:** "Fewer" is an average. Your 60 apps have their own field names and request contents. Anomaly scoring also changes which matches add up to a block. One untested switch can stop bookings across every brand at once. A log-only test per group costs some days and turns the risk into facts.
 
 > 🔗 **Go deeper:** [WAF rule sets: DRS 2.2 and the anomaly score](#az-load-balancing/h-waf-rule-sets-drs-2-2-and-the-anomaly-score) · [Q161. WAF geo-filter and rate limit block monitors and partner](#sa-m04/h-q161-waf-geo-filter-and-rate-limit-block-monitors-and-partner) · [Drift: detect, prevent, decide](#az-iac/h-drift-detect-prevent-decide)
 
 ### Q922. WAF inspection limit and the 3 MB JSON body
 
-> **Scenario.** A penetration test of an insurer's quote API shows SQL-injection payloads passing the Application Gateway WAF when they sit after a large padding field in a 3 MB JSON body. What hidden inspection limit is in play, and how do you close the gap without breaking legitimate large submissions?
+> **Scenario.** A security test of an insurer's quote API shows SQL injection passing the Application Gateway WAF. This happens when it is placed after a large filler field in a 3 MB JSON body. What hidden inspection limit is involved, and how do you close it without breaking real large submissions?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-On Application Gateway WAF v2 with CRS 3.2 or later, or any DRS version, **body size** and **body inspection** are two separate settings:
+On Application Gateway WAF v2 with CRS 3.2 or later, or any DRS version, **body size** and **body checking** (inspection) are two separate settings:
 
 | Setting (CLI name) | Range on CRS 3.2+ and DRS | Default |
 |---|---|---|
-| `max_request_body_size_in_kb` with `request_body_enforcement` | 8 KB to 2 MB when enforced; up to 2 GB with enforcement off | 128 KB |
+| `max_request_body_size_in_kb` with `request_body_enforcement` | 8 KB to 2 MB when enforced. Up to 2 GB when enforcement is off. | 128 KB |
 | `request_body_inspect_limit_in_kb` | 8 KB to 2 MB | 128 KB |
 
 On CRS 3.1 and older, both are capped at 128 KB.
 
-A 3 MB body can't pass while size enforcement is on, because the maximum is 2 MB. So someone turned enforcement **off** to let large quotes through. The inspection limit stayed at 128 KB, or at most 2 MB. Learn is explicit that the inspection limit "tells the Web Application Firewall how deep into a request it should inspect", and that a lower value "might allow for uninspected malicious content to pass through". Everything after that byte offset reaches the API unread. The padding field simply pushes the dangerous part past the line.
+A 3 MB body cannot pass while size enforcement is on, because the largest allowed is 2 MB. So someone turned enforcement **off** to let large quotes through. The inspection limit stayed at 128 KB, or at most 2 MB. Learn says clearly that the inspection limit "tells the Web Application Firewall how deep into a request it should inspect". A lower value "might allow for uninspected malicious content to pass through". Everything after that point reaches the API without being checked. The padding (filler) field simply pushes the dangerous part past the limit.
 
 Two more points:
 
-- In Detection mode, the WAF inspects up to the limit and ignores the rest.
-- The real defect is in the API. The pen test shows the WAF was the **only** control. If the payloads reached a database, there is a SQL-injection sink in the code.
+- In Detection mode, the WAF checks up to the limit and ignores the rest.
+- The real fault is in the API. The pen test (penetration test, a paid attack test) shows the WAF was the **only** control. If the attack text reached a database, the code has a SQL injection hole.
 
 **How to prove it:**
 
 - Read the policy settings: `az network application-gateway waf-policy show --query policySettings`.
-- Replay the pen tester's request (from their report, not a public payload list) with the field before and after the padding. Compare `ApplicationGatewayFirewallLog` entries by request.
-- Check the Activity Log for who disabled `request_body_enforcement`, and when.
+- Repeat the tester's request with the field before and after the padding. Use the request in their report, not a public list of attacks. Compare the `ApplicationGatewayFirewallLog` entries for each request.
+- Check the Activity Log for who turned off `request_body_enforcement`, and when.
 
 **2. Production architectural fix**
 
-1. **Contain it today.** Raise `request_body_inspect_limit_in_kb` to the 2 MB maximum. This shrinks the blind spot but doesn't close it for 3 MB bodies.
-2. **Split the routes.** Give the quote API's general listener a policy with size enforcement **on** and size equal to the inspection limit, so nothing longer than the WAF can read is accepted. Learn documents global, per-site (listener) and per-URI (path rule) WAF policies, and the most specific one wins. Only the large-submission path gets a different policy, and that path changes shape in step 3.
-3. **Move the bulk out of the JSON.** Large quotes are almost always attachments or schedules encoded inside JSON. Use the valet-key pattern instead:
+1. **Reduce the harm today.** Raise `request_body_inspect_limit_in_kb` to the 2 MB maximum. This makes the unchecked area smaller, but does not remove it for 3 MB bodies.
+2. **Split the routes.** Give the quote API's general listener a policy with size enforcement **on**, and the size equal to the inspection limit. Then nothing longer than the WAF can read is accepted. Learn documents global, per-site (listener) and per-URI (path rule) WAF policies, and the most specific one wins. Only the path for large submissions gets a different policy, and step 3 changes how that path works.
+3. **Move the large data out of the JSON.** Large quotes are almost always attachments or schedules encoded inside the JSON. Use the valet-key pattern instead (give the client a temporary key to upload directly):
    - The client gets a short-lived, write-only user-delegation SAS.
    - It uploads the file to Blob Storage, with Defender for Storage malware scanning if you use it.
-   - It then posts a small JSON body holding a reference to the blob.
+   - Then it sends a small JSON body with a reference to the blob.
 
-   The JSON stays under the inspection limit and is inspected fully. The blob is parsed by a worker that treats it as untrusted data.
-4. **Fix the sink.** Use parameterised queries or EF Core everywhere, with no string-built SQL. Give the API's database login least privilege. Validate the schema at the gateway (API Management `validate-content` with `max-size`). WAF becomes defence in depth, not the defence.
+   The JSON stays under the inspection limit and is checked fully. A worker reads the blob and treats it as untrusted data.
+4. **Fix the injection hole.** Use parameterised queries or EF Core everywhere. Never build SQL from strings. Give the API's database login least privilege. Check the request format (schema) at the gateway (API Management `validate-content` with `max-size`). Then the WAF is an extra layer of defence, not the only one.
 
 ```shell
 # shape only - check the current docs
@@ -1662,51 +1756,51 @@ az network application-gateway waf-policy update \
 ```
 
 5. **Guardrails:**
-   - An Azure Policy (custom, audit or deny) flags any WAF policy where enforcement is off or the inspection limit is lower than the maximum size.
-   - A DAST stage in CI sends large-body regression cases built from the pen test findings.
+   - A custom Azure Policy (audit or deny) flags any WAF policy where enforcement is off, or the inspection limit is lower than the maximum size.
+   - A DAST step in CI sends large-body tests based on the pen test findings.
    - An alert fires on changes to `policySettings` in the Activity Log.
 
 **3. Key trade-offs**
 
-- **Size equal to the inspection limit** rejects some legitimate 2–3 MB quotes until the upload path ships. Give brokers a dated deprecation notice.
-- **The upload path** adds a two-step client flow and a scanner, but it also fixes request timeouts and retries on large posts.
-- **Inspecting 2 MB** costs WAF CPU and latency. Learn notes lower limits improve performance. Load-test at peak.
-- **Moving to Front Door WAF** doesn't help here. Its body inspection limit is 128 KB.
+- **Size equal to the inspection limit** rejects some real 2–3 MB quotes until the upload path is ready. Give brokers notice with a date.
+- **The upload path** adds a two-step flow for the client and a scanner. But it also fixes timeouts and retries on large requests.
+- **Checking 2 MB** costs WAF CPU and time. Learn notes that lower limits are faster. Load-test at peak.
+- **Moving to Front Door WAF** does not help here. Its body inspection limit is 128 KB.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Why not keep enforcement off and add a custom rule that blocks any body containing SQL keywords anywhere?
+> **Follow-up:** Why not keep enforcement off and add a custom rule that blocks any body with SQL keywords anywhere?
 >
-> **Quick answer:** Custom rules read the same inspected bytes, so they share the same blind spot past the limit. Keyword rules also cause false positives on real insurance text. Close the gap structurally with size limits, the upload path and parameterised SQL.
+> **Quick answer:** Custom rules read the same checked bytes, so they are just as blind past the limit. Keyword rules also block real insurance text by mistake. Close the gap in the design, with size limits, the upload path and parameterised SQL.
 
 > 🔗 **Go deeper:** [Q199. Oversized nested JSON bodies under the rate limit](#sa-m04/h-q199-oversized-nested-json-bodies-under-the-rate-limit) · [Application Gateway v2 with a WAF policy (Bicep)](#az-load-balancing/h-application-gateway-v2-with-a-waf-policy-bicep)
 
 ### Q923. UDP game servers timed out after DDoS mitigation
 
-> **Scenario.** A gaming company's UDP game servers on public IPs with DDoS IP Protection survive a large volumetric attack, and mitigation reports success, yet players time out for 40 minutes because their real traffic looks like the attack. How do you tune DDoS policies and redesign the architecture for latency-sensitive UDP workloads?
+> **Scenario.** A game company's UDP game servers on public IPs with DDoS IP Protection survive a huge traffic attack, and the tool reports success. Yet players time out for 40 minutes, because their real traffic looks like the attack. How do you tune DDoS rules and redesign for speed-sensitive UDP?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-"Mitigation succeeded" means the public IP stayed reachable. It doesn't mean every good packet arrived.
+"Mitigation succeeded" means the public IP stayed reachable. It does not mean every good packet arrived.
 
-During mitigation, Learn says DDoS Protection checks packets for conformance and tries to tell real clients from spoofed ones, for example with SYN authentication. It rate-limits packets "if no other enforcement method can be performed". UDP has no handshake to challenge. When attack packets match the game's port and packet size, the service can't separate them, so the IP's UDP is rate-limited as a whole. Players share the allowance with the botnet, lose packets, and time out.
+During mitigation, Learn says DDoS Protection checks that packets are well-formed. It tries to tell real clients from fake (spoofed) ones, for example with SYN authentication (a TCP connection check). It rate-limits packets "if no other enforcement method can be performed". UDP has no handshake (connection set-up) to check. When attack packets use the game's port and packet size, the service cannot separate them. So it limits all UDP to that IP. Players share the limit with the botnet (attacking machines), lose packets and time out.
 
 Three design choices made it worse:
 
-- **Few IPs, so a big shared bucket.** Every player behind an attacked IP suffers together.
-- **The auto-tuned UDP threshold** is learned from that IP's own traffic, not from the game's needs.
-- **IP Protection has no DDoS Rapid Response.** No expert could help adjust mitigation during the 40 minutes. The service also has no allowlist or blocklist.
+- **Few IPs, so one big shared limit.** Every player behind an attacked IP suffers together.
+- **The auto-tuned UDP threshold** is learned from that IP's own traffic, not from what the game needs.
+- **IP Protection has no DDoS Rapid Response** (expert help team). No expert could help adjust mitigation during the 40 minutes. The service also has no allow list or block list.
 
-**How to prove it:** compare the public IP's metrics over the incident:
+**How to prove it:** compare the public IP's metrics during the incident:
 
 - `UDPPacketsInDDoS` (in);
 - `UDPPacketsForwardedDDoS` (forwarded);
 - `UDPPacketsDroppedDDoS` (dropped);
 - `DDoSTriggerUDPPackets` (the trigger threshold).
 
-A forwarded rate stuck flat near the threshold is clipping. Join `DDoSMitigationFlowLogs` to the matchmaker's session records: if real players' source addresses show up among the drops, the cause is proven. Note that `DDoSMitigationReports` is being retired, with its fields moving into flow logs, from about mid-August 2026.
+If the forwarded rate stays flat near the threshold, traffic is being cut off. Join `DDoSMitigationFlowLogs` to the matchmaker's session records. If real players' addresses appear among the dropped packets, the cause is proven. Note that `DDoSMitigationReports` is being retired from about mid-August 2026. Its fields are moving into the flow logs.
 
 ```mermaid
 flowchart LR
@@ -1720,10 +1814,10 @@ flowchart LR
 
 **2. Production architectural fix**
 
-1. **Set a fixed UDP threshold where it helps.** DDoS Protection **custom policies** let you set inbound UDP, TCP and TCP SYN detection thresholds in packets per second. UDP accepts 20,000 to 200,000 pps. Setting one turns off auto-tuning for that protocol only.
-   - Size it from peacetime telemetry (preview), using the per-IP peak on match nights plus headroom.
-   - Remember the cost of raising it: more attack traffic reaches the VM before mitigation starts, so the NIC and CPU must absorb it.
-   - Associations don't follow a replaced IP, so automate re-association.
+1. **Set a fixed UDP threshold where it helps.** DDoS Protection **custom policies** let you set detection thresholds for inbound UDP, TCP and TCP SYN, in packets per second (pps). UDP accepts 20,000 to 200,000 pps. Setting one turns off auto-tuning for that protocol only.
+   - Choose the size from data taken in normal times (telemetry, in preview). Use the highest value per IP on match nights plus spare room.
+   - Remember the cost of raising it. More attack traffic reaches the VM before mitigation starts, so its network card (NIC) and CPU must handle it.
+   - The link does not follow a replaced IP, so automate linking it again.
 
 ```shell
 # Learn CLI shape; threshold illustrative
@@ -1735,53 +1829,53 @@ az network public-ip update -g rg-game -n pip-relay-a01 \
   -g rg-game -n ddos-udp --query id -o tsv)"
 ```
 
-2. **Make real traffic distinguishable.** The matchmaker issues a short-lived connect token. Every packet carries a session ID and a truncated HMAC. Unauthenticated packets are dropped at the first hop, before game logic, which is cheap per packet.
-3. **Put a relay tier in front.** Stateless UDP relays on many protected public IPs, with game servers on private IPs only. If one relay pool is attacked, the client switches to another pool mid-match with the same token. An attack on one IP now costs one pool, not the region.
-4. **Shrink and hide the targets.** Hand out relay addresses at match start, not in a public server list. Spread across regions, and retire IPs that have been attacked.
-5. **Change tier.** With 15 or more protected IPs, Learn's FAQ says Network Protection is the cheaper tier. It also adds Rapid Response (a Severity A "Under attack" case) and cost protection for relay scale-out.
+2. **Make real traffic recognisable.** The matchmaker gives a short-lived connect token. Every packet carries a session ID and a shortened HMAC (a signature made with a secret key). The first server drops packets without a valid one, before game logic. This is cheap for each packet.
+3. **Put a layer of relays in front.** Use stateless UDP relays (they keep no memory of players) on many protected public IPs. Game servers have only private IPs. If one relay group is attacked, the client switches to another group during the match, with the same token. An attack on one IP now costs one group, not the region.
+4. **Make targets smaller and hidden.** Give out relay addresses when a match starts, not in a public server list. Spread across regions, and retire IPs that have been attacked.
+5. **Change tier.** With 15 or more protected IPs, Learn's FAQ says Network Protection is the cheaper tier. It also adds Rapid Response (a Severity A "Under attack" support case) and cost protection for adding more relays.
 6. **Guardrails:**
-   - Alert on `IfUnderDDoSAttack`, and on forwarded traffic falling below the inbound rate.
-   - Set a game-level SLO on per-session packet loss.
-   - Rehearse with Microsoft-approved simulation partners.
+   - Alert on `IfUnderDDoSAttack`, and when forwarded traffic falls below the incoming rate.
+   - Set a game-level SLO (service level objective, a target) for packet loss per session.
+   - Practise with test partners that Microsoft has approved.
 
 **3. Key trade-offs**
 
-- **Fixed threshold:** predictable, but it stops adapting. Revisit it after every launch.
-- **Relays:** an extra in-region hop and more IPs to run. In return, game servers are never exposed.
-- **Per-packet HMAC:** CPU cost and a protocol change shipped in a client update.
-- **Network Protection:** a fixed monthly fee, which pays off at this IP count and buys human help during an attack.
+- **Fixed threshold:** predictable, but it stops adapting. Review it after every launch.
+- **Relays:** one more network step in the region and more IPs to run. In return, game servers are never exposed.
+- **HMAC on every packet:** CPU cost, and a protocol change released in a client update.
+- **Network Protection:** a fixed monthly fee. It pays off at this number of IPs and gives human help during an attack.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Why not just allowlist your players' IP addresses?
+> **Follow-up:** Why not just allow only your players' IP addresses?
 >
-> **Quick answer:** Azure DDoS Protection doesn't support allowlists or blocklists. Player addresses change constantly with mobile and CGNAT networks, and UDP source addresses can be spoofed. Prove legitimacy inside the packet with a session HMAC instead.
+> **Quick answer:** Azure DDoS Protection does not support allow lists or block lists. Player addresses change all the time on mobile and CGNAT (shared address) networks, and UDP source addresses can be faked. Prove that a packet is real with a session HMAC inside it instead.
 
 > 🔗 **Go deeper:** [Non-HTTP workloads](#az-load-balancing/h-non-http-workloads) · [The edge: Front Door, WAF DRS 2.2 and DDoS Protection](#sec-zero-trust/h-the-edge-front-door-waf-drs-2-2-and-ddos-protection)
 
 ### Q924. DDoS Network Protection vs IP Protection vs Front Door
 
-> **Scenario.** A logistics SaaS with 40 VNets and 300 public IPs is weighing DDoS Network Protection per VNet, IP Protection per public IP, or putting everything web-facing behind Front Door and protecting little else. Which do you choose per workload, and what do you give up in rapid response, cost protection and coverage?
+> **Scenario.** A delivery software company has 40 VNets and 300 public IPs. It compares DDoS Network Protection per VNet, IP Protection per public IP, or putting everything web-facing behind Front Door and protecting little else. Which do you choose per workload, and what do you give up in response help, cost cover and coverage?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The options are framed wrongly in two ways.
+The options are described wrongly in two ways.
 
-- **Network Protection isn't bought per VNet.** One plan can serve every subscription in the tenant. Its fixed monthly charge covers 100 public IP resources, and extra IPs are billed per resource. IP Protection is a fixed charge per protected IP.
-- **"Behind Front Door" protects the edge, not the origins.** Front Door has infrastructure DDoS protection by default, and there's no public IP of yours at the edge to attack. But Learn's application DDoS guidance is blunt: origin public IPs you still expose need Network Protection **and** lock-down. "A protected front end in front of an unprotected, publicly reachable origin isn't protected."
+- **You do not buy Network Protection per VNet** (virtual network). One plan can serve every subscription in the tenant. Its fixed monthly charge covers 100 public IP resources, and extra IPs are charged one by one. IP Protection is a fixed charge for each protected IP.
+- **"Behind Front Door" protects the edge, not the origins** (your servers behind it). Front Door has built-in infrastructure DDoS protection by default, and you have no public IP of your own at the edge to attack. But Learn's application DDoS advice is direct. Origin public IPs that you still expose need Network Protection **and** lock-down. "A protected front end in front of an unprotected, publicly reachable origin isn't protected."
 
-The two tiers share the same core engine: always-on detection, L3/L4 mitigation, metrics, reports, flow logs, tuned policies and custom policies. Learn's comparison table says only Network Protection has:
+The two tiers use the same main engine: always-on detection, L3/L4 (network layer) mitigation, metrics, reports, flow logs, tuned policies and custom policies. Learn's comparison table says only Network Protection has:
 
 - **DDoS Rapid Response**;
-- **cost protection**, a service credit for scale-out during a documented attack;
-- **WAF discount**: Application Gateway WAF in a protected VNet is billed at the non-WAF rate;
+- **cost protection**, a service credit for extra scale-out during a documented attack;
+- **WAF discount**: Application Gateway WAF in a protected VNet is charged at the rate without WAF;
 - protection for **Basic** public IPs.
 
-Learn's FAQ puts the break-even at about **15 protected IPs**. Neither tier protects multitenant PaaS, Standard NAT Gateway IPs, Virtual WAN, or API Management outside VNet integration.
+Learn's FAQ says the two tiers cost about the same at **15 protected IPs**. Neither tier protects shared PaaS (platform services), Standard NAT Gateway IPs, Virtual WAN, or API Management without VNet integration.
 
-**How to prove it:** inventory before choosing. Run Resource Graph over all 300 IPs and record each one's attached resource, VNet, `ddosSettings.protectionMode` and protocol. This query is shape only:
+**How to prove it:** list everything before you choose. Run a Resource Graph query over all 300 IPs. Record for each one its attached resource, VNet, `ddosSettings.protectionMode` and protocol. This query is shape only:
 
 ```kusto
 resources
@@ -1794,60 +1888,60 @@ resources
 
 **2. Production architectural fix**
 
-Decide per workload, in this order:
+Decide for each workload, in this order:
 
-1. **Shrink the attack surface first.**
-   - Move web and API front ends to Front Door Premium with WAF and **Private Link origins**, so those origins have no public IP left to protect.
-   - Delete orphaned IPs.
-   - Each IP you remove is one fewer to attack and one fewer to pay for. Say the 300 fall to about 120 (illustrative).
-2. **Choose Network Protection, one plan for the tenant, for VNets that hold:**
-   - hub resources such as Azure Firewall, VPN Gateway, Bastion and Application Gateway WAF, where the WAF discount applies;
-   - non-HTTP customer endpoints that Front Door can't carry, such as SFTP for shippers, MQTT telemetry from vehicles, or AS2/EDI;
+1. **First, reduce what can be attacked.**
+   - Move web and API front ends to Front Door Premium with WAF and **Private Link origins**. Then those origins have no public IP left to protect.
+   - Delete unused IPs.
+   - Each IP you remove is one less to attack and one less to pay for. Say the 300 fall to about 120 (illustrative).
+2. **Choose Network Protection, with one plan for the tenant, for VNets that hold:**
+   - central (hub) resources such as Azure Firewall, VPN Gateway, Bastion and Application Gateway WAF, where the WAF discount applies;
+   - non-HTTP customer endpoints that Front Door cannot carry, such as SFTP for shippers, MQTT data from vehicles, or AS2/EDI (business document exchange);
    - origins that must stay public while you migrate.
 
-   At this size it is cheaper than IP Protection, and Rapid Response matters more for a logistics platform than the fee.
-3. **Use IP Protection only for outliers.** For example, an isolated VNet or acquired business unit with a handful of IPs and no need for Rapid Response.
-4. **Leave genuinely low-risk outbound-only IPs out.** Accept that infrastructure protection covers them, and record that as a documented risk.
+   At this size it is cheaper than IP Protection. And for a logistics platform, Rapid Response matters more than the fee.
+3. **Use IP Protection only for exceptions.** For example, a separate VNet or a bought company with a few IPs and no need for Rapid Response.
+4. **Leave out IPs that are really low risk and only send traffic out.** Accept that basic infrastructure protection covers them, and record that as a written risk.
 5. **Guardrails:**
-   - Azure Policy requiring DDoS protection on VNets in landing-zone subscriptions (there is a built-in; check its name and effect).
-   - Deny public IP creation outside approved subscriptions.
+   - Azure Policy that requires DDoS protection on VNets in landing-zone subscriptions (there is a built-in one. Check its name and effect.).
+   - Block public IP creation outside approved subscriptions.
    - Metric alerts on `IfUnderDDoSAttack` for every protected IP.
-   - A Rapid Response runbook with the plan resource named, because a support case must select the plan.
+   - A Rapid Response runbook that names the plan resource, because a support case must select the plan.
 
 **3. Key trade-offs**
 
 | Option | You gain | You give up |
 |---|---|---|
-| Network Protection plan | Rapid Response, cost protection, WAF discount, whole-tenant coverage | Fixed fee even with few IPs; overage beyond 100 |
-| IP Protection | Cheap for fewer than about 15 IPs | No Rapid Response, cost protection or WAF discount; no Basic IPs |
-| Front Door only | No customer public IP at the edge; L7 controls | Non-HTTP and any still-public origin are left with only infrastructure protection, which has no telemetry or alerting and a much higher threshold |
+| Network Protection plan | Rapid Response, cost protection, WAF discount, coverage for the whole tenant | A fixed fee even with few IPs. Extra charge above 100. |
+| IP Protection | Cheap for fewer than about 15 IPs | No Rapid Response, cost protection or WAF discount. No Basic IPs. |
+| Front Door only | No public IP of yours at the edge. Controls at layer 7 (web requests). | Non-HTTP and any still-public origin get only basic infrastructure protection. It has no metrics or alerts and a much higher threshold. |
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Will cost protection pay back the App Service scale-out during an HTTP flood through Front Door?
 >
-> **Quick answer:** Don't count on it. The pricing page lists App Service among the examples, but the credit is tied to a documented attack on a resource protected by Network Protection. Multitenant App Service behind Front Door isn't a protected resource type, and an HTTP flood is a layer-7 problem. Cap scale-out instead, as in [Q925](#sa-m19/h-q925-http-flood-turns-autoscale-into-an-outage-and-a-bill).
+> **Quick answer:** Do not count on it. The pricing page lists App Service among the examples. But the credit depends on a documented attack on a resource protected by Network Protection. Shared (multitenant) App Service behind Front Door is not a protected resource type, and an HTTP flood is a layer-7 problem. Limit scale-out instead, as in [Q925](#sa-m19/h-q925-http-flood-turns-autoscale-into-an-outage-and-a-bill).
 
 > 🔗 **Go deeper:** [The edge: Front Door, WAF DRS 2.2 and DDoS Protection](#sec-zero-trust/h-the-edge-front-door-waf-drs-2-2-and-ddos-protection) · [Q155. Locking an App Service origin to one Front Door profile](#sa-m04/h-q155-locking-an-app-service-origin-to-one-front-door-profile)
 
 ### Q925. HTTP flood turns autoscale into an outage and a bill
 
-> **Scenario.** In a 25-minute HTTP flood, a ticket reseller's WAF blocks most requests, but App Service autoscale climbs from 10 to 60 instances on the remainder, the bill spikes and the database falls over. How do you combine rate rules, caching, scale ceilings and graceful degradation so an attack is neither an outage nor a bill?
+> **Scenario.** In a 25-minute HTTP flood, a ticket reseller's WAF blocks most requests. But App Service autoscale grows from 10 to 60 instances on the rest, the bill jumps and the database fails. How do you combine rate rules, caching, scale limits and reduced service so an attack causes neither outage nor bill?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Autoscale did exactly what it was told. It scaled on load, and the leftover attack traffic was load. Nothing linked the web tier's ceiling to what the database could take. That turned "most requests blocked" into a database outage:
+Autoscale did exactly what it was told. It added instances when load rose, and the attack traffic that got through was load. Nothing linked the web tier's maximum size to what the database could handle. So "most requests blocked" still became a database outage:
 
-- **Connections multiply with instances.** SqlClient's default `Max Pool Size` is 100 per pool, per process. 10 instances can open about 1,000 connections; 60 can open about 6,000. Learn's pooling guidance says to check that the database limit can handle the maximum pool size "multiplied by every pool in every application instance". New instances also start with empty pools, so scale-out causes a login storm.
-- **The ceiling was a quota, not a design choice.** Premium v2–v4 plans cap at 30 instances, so reaching 60 means Isolated v2 (100 per plan) or two plans.
-- **The edge let uncached, expensive requests through.** These were event pages, seat maps and availability calls, each one costing a database query.
+- **Connections multiply with instances.** By default, SqlClient's `Max Pool Size` is 100 connections per pool, per process. 10 instances can open about 1,000 connections, and 60 can open about 6,000. Learn says to check that the database limit can handle the maximum pool size "multiplied by every pool in every application instance". New instances also start with empty pools, so scale-out causes a flood of logins.
+- **The maximum was a quota, not a design choice.** Premium v2–v4 plans allow at most 30 instances. So 60 means Isolated v2 (100 per plan) or two plans.
+- **The edge let through expensive requests that were not cached.** These were event pages, seat maps and availability calls, each costing a database query.
 
 **How to prove it:**
 
-- Line up Front Door `Request count` and the WAF logs by rule with App Service instance count, SQL `sessions_count` and `workers_percent`, and app 5xx errors.
-- Check `cacheStatus` in `FrontDoorAccessLog` to see what share of origin traffic could have been cached.
+- Put these side by side over time: Front Door `Request count` and WAF logs by rule, App Service instance count, SQL `sessions_count` and `workers_percent`, and app 5xx errors.
+- Check `cacheStatus` in `FrontDoorAccessLog`. It shows what share of traffic to your servers could have been cached.
 
 ```mermaid
 flowchart LR
@@ -1862,16 +1956,16 @@ flowchart LR
 
 **2. Production architectural fix**
 
-1. **Automate the L7 edge.** Assign the HTTP DDoS ruleset on Front Door Premium.
-   - It learns a profile-wide baseline and per-IP thresholds.
-   - Offenders go into a penalty box. Rules 500100 and 500110 are GA; the geo rules are preview.
-   - It starts in Log; switch to Block after review.
-   - It needs 24–36 hours of learning, so assign it well before the on-sale.
-2. **Add rate rules.**
-   - A per-socket-IP catch-all on a **5-minute** window, which Learn recommends for floods.
-   - Tighter rules on search and availability paths.
-   - JavaScript challenge on HTML routes and CAPTCHA on checkout. Challenges don't work for API or AJAX calls.
-   - On Premium, `Ja4` or `Asn` grouping (preview) catches IP-rotating botnets. Keep the per-IP rule as well.
+1. **Automate the layer-7 (web request) edge.** Assign the HTTP DDoS rule set on Front Door Premium.
+   - It learns a normal level for the whole profile, and limits per IP.
+   - Offenders are put in a penalty box (blocked for a while). Rules 500100 and 500110 are GA. The geography rules are in preview.
+   - It starts in Log mode. Switch to Block after review.
+   - It needs 24–36 hours of learning. So assign it well before the ticket sale.
+2. **Add rate limit rules.**
+   - A general rule per socket IP (the connecting address) over a **5-minute** window. Learn recommends this for floods.
+   - Stricter rules on search and availability paths.
+   - A JavaScript challenge on HTML routes and CAPTCHA on checkout. Challenges do not work for API or AJAX (background browser) calls.
+   - On Premium, grouping by `Ja4` (TLS fingerprint) or `Asn` (network owner), in preview, catches botnets that keep changing IP. Keep the per-IP rule too.
 
 ```json
 { "name": "FloodPerIp5m", "priority": 90, "ruleType": "RateLimitRule",
@@ -1881,34 +1975,38 @@ flowchart LR
   "action": "Block" }
 ```
 
-   Size the threshold (illustrative here) above the per-client p99 from a week of access logs, measured per edge location.
-3. **Cache what can be cached.** Event pages, seat-map tiles and "availability band" responses with a 5–30 second TTL (illustrative).
-4. **Set ceilings from the database's capacity.** Work backwards: the database's safe connection budget ÷ per-instance `Max Pool Size` = the maximum instance count. For example, a 1,500 budget with `Max Pool Size=50` allows 30 instances (illustrative). Then:
+   Set the limit (illustrative here) above the level that 99% of real clients stay under (p99). Measure it from a week of access logs, per edge location.
+3. **Cache what you can.** Event pages, seat-map tiles and "availability band" responses, with a TTL of 5–30 seconds (illustrative).
+4. **Set the maximum size from what the database can handle.** Work backwards:
+   - safe number of database connections ÷ `Max Pool Size` per instance = maximum instance count;
+   - for example, 1,500 connections with `Max Pool Size=50` allows 30 instances (illustrative).
+
+   Then:
    - set the autoscale profile's maximum to that number;
-   - use a slower scale-out cooldown for floods;
-   - if you use automatic scaling, set its per-app **Maximum scale limit**, which Learn describes for exactly this purpose.
-5. **Degrade on purpose.**
-   - An ASP.NET Core concurrency or rate limiter in front of database-bound endpoints, returning 503 with `Retry-After` instead of queuing.
-   - Serve stale cached availability from Redis when the database is under pressure.
-   - A virtual waiting room for the on-sale.
-   - A circuit breaker on the database client.
+   - use a slower scale-out wait time (cooldown) for floods;
+   - if you use automatic scaling, set its per-app **Maximum scale limit**. Learn describes it for exactly this purpose.
+5. **Reduce service on purpose.**
+   - An ASP.NET Core concurrency limiter or rate limiter in front of endpoints that use the database. It returns 503 with `Retry-After` instead of queuing.
+   - Serve slightly old availability from Redis when the database is under pressure.
+   - A virtual waiting room for the ticket sale.
+   - A circuit breaker (stops calls to a failing service for a while) on the database client.
 6. **Guardrails:**
-   - Alert when the instance count passes 80% of the ceiling.
-   - Budget alerts, and an anomaly alert on scale-out without a matching business metric such as orders.
-   - Lock the origin to your Front Door profile so attackers can't go around it.
+   - Alert when the instance count passes 80% of the maximum.
+   - Budget alerts, and an alert on unusual scale-out without a matching rise in business numbers such as orders.
+   - Allow your servers to accept traffic only from your Front Door profile, so attackers cannot go around it.
 
 **3. Key trade-offs**
 
-- **A hard scale ceiling** means real fans get 503s during a true sell-out spike. That is better than a database outage for everyone. Rehearse the on-sale and raise the ceiling deliberately.
-- **Caching availability** shows data a few seconds stale. Keep the authoritative check at checkout.
-- **Challenges and geo or JA4 grouping** add friction for some real users. Start in Log.
-- **Cost protection** under DDoS Network Protection isn't a plan here. See [Q924](#sa-m19/h-q924-ddos-network-protection-vs-ip-protection-vs-front-door).
+- **A hard scale limit** means real fans get 503 errors when demand is truly huge. That is better than a database outage for everyone. Practise the ticket sale and raise the limit on purpose.
+- **Caching availability** shows data that is a few seconds old. Keep the final, correct check at checkout.
+- **Challenges, and grouping by geography or JA4,** make things harder for some real users. Start in Log mode.
+- **Cost protection** under DDoS Network Protection is not a plan here. See [Q924](#sa-m19/h-q924-ddos-network-protection-vs-ip-protection-vs-front-door).
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Wouldn't moving the web tier to serverless or Container Apps solve the bill?
+> **Follow-up:** Would moving the web tier to serverless or Container Apps solve the bill problem?
 >
-> **Quick answer:** It moves the bill, it doesn't cap it. Unbounded scale-out still multiplies database connections. Any compute platform needs a maximum derived from the database's capacity and an edge that sheds load before the origin.
+> **Quick answer:** It moves the bill but does not limit it. Scale-out without a limit still multiplies database connections. Any compute platform needs a maximum based on the database's capacity, and an edge that drops excess load before it reaches your servers.
 
 > 🔗 **Go deeper:** [Q197. Rate-limit keys behind CGNAT and rotating proxies](#sa-m04/h-q197-rate-limit-keys-behind-cgnat-and-rotating-proxies) · [Q2. Autoscale flapping during a ticket on-sale](#sa-m01/h-q2-autoscale-flapping-during-a-ticket-on-sale) · [Edge: Front Door WAF rate-limit rule](#sd-resilience/h-edge-front-door-waf-rate-limit-rule)
 
@@ -1916,23 +2014,23 @@ flowchart LR
 
 ### Q926. Broken state lease deletes a route table
 
-> **Scenario.** Two pipelines at a telecom run `terraform apply` against the same state in Azure Storage minutes apart. One breaks the blob lease after a timeout, and the second apply deletes a route table it does not know about. Why did state locking fail, and how do you structure state, locking and pipeline concurrency?
+> **Scenario.** Two pipelines at a telecom run `terraform apply` on the same state file in Azure Storage minutes apart. One breaks the blob lease after a timeout, and the second run deletes a route table it does not know about. Why did state locking fail, and how do you organise state, locks and pipeline runs?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Two failures stacked up, and only one of them is about locking.
+Terraform keeps a state file (its record of what it manages). Two failures happened together, and only one is about locking.
 
-- **The lock was overridden, not broken.** The azurerm backend locks state with a lease on the state blob, taken before any operation that writes state. A lease works only while everyone honours it. Pipeline B's wrapper waited out its `-lock-timeout`, assumed the holder was dead and broke the lease (`force-unlock -force` or `az storage blob lease break`). HashiCorp warns this "could cause multiple writers".
-- **Two configurations shared one state file.** This is what deleted the route table. Pipeline A, from a branch that adds a spoke route, created the route table and recorded it in state. Pipeline B's code never declared it. Terraform destroys anything in state but not in configuration, so B's plan said "destroy 1" and `-auto-approve` carried it out. With a perfect lock, B would still have deleted it, just minutes later. A lock makes writers take turns; it never settles which configuration is right.
-- **Plan and apply were one unattended step.** Nobody read "destroy 1", and there was no saved plan that Terraform could reject as stale.
+- **The lock was forced open.** The azurerm backend locks state with a lease (a temporary lock) on the state blob. It takes it before any operation that writes state. A lease works only while everyone respects it. Pipeline B's wrapper script waited until its `-lock-timeout`. It assumed the holder was dead and broke the lease (`force-unlock -force` or `az storage blob lease break`). HashiCorp warns this "could cause multiple writers".
+- **Two sets of code shared one state file.** This is what deleted the route table. Pipeline A, from a branch that adds a spoke route, created the route table and saved it in state. Pipeline B's code never declared it. Terraform destroys anything that is in state but not in the code. So B's plan said "destroy 1", and `-auto-approve` carried it out. With a perfect lock, B would still have deleted it, just a few minutes later. A lock makes writers take turns. It never decides which code is right.
+- **Plan and apply were one automatic step.** Nobody read "destroy 1". There was no saved plan that Terraform could reject as out of date.
 
 **How to prove it:**
 
-- Diff the state blob's versions: the route table appears in A's write and vanishes in B's.
-- `StorageBlobLogs` show the lease-break call and its caller.
-- The Activity Log shows the delete, with B's service principal as caller.
+- Compare versions of the state blob. The route table appears in A's write and disappears in B's.
+- `StorageBlobLogs` show the call that broke the lease, and who made it.
+- The Activity Log shows the delete, made by B's service principal (its app identity).
 
 ```mermaid
 sequenceDiagram
@@ -1952,14 +2050,23 @@ sequenceDiagram
 
 **2. Production architectural fix**
 
-1. **Stop and restore.** Disable both schedules. Re-apply A's commit to recreate the route table, and check its subnet associations: a subnet without its UDR routes around the firewall. If state is inconsistent, restore the last good blob version and reconcile with `import` blocks until plan is empty.
-2. **One writer per state.** Split state by layer, environment and owning team, such as `connectivity/prod`. Exactly one pipeline, from one protected branch, writes each key. Other layers read its outputs through `terraform_remote_state` or data sources. A route table belongs to the layer that owns its subnets.
-3. **Take turns in the pipeline, not only in Terraform.** The blob lease becomes the last line of defence.
-   - **Azure Pipelines:** an exclusive lock check on the environment for that state key, with `lockBehavior: sequential`. The default, `runLatest`, gives the lock only to the latest run and skips older ones.
-   - **GitHub Actions:** a `concurrency` group named after the state key, with `cancel-in-progress: false`. By default a newly queued run cancels the pending one; `queue: max` keeps up to 100 pending runs.
-4. **Apply the saved, reviewed plan.** `terraform plan -out`, review, apply that file. If state changes in between, Terraform refuses with "Saved plan is stale". Parse `terraform show -json` and fail any plan that destroys network resources without a labelled approval.
-5. **Make force-unlock a human decision.** Remove it from every wrapper. Only the layer owner runs `terraform force-unlock <lock-id>`, after confirming the holding run is dead.
-6. **Protect the state store.** Blob versioning and soft delete; Entra authentication (`use_azuread_auth`) through OIDC; Storage Blob Data Contributor only for each container's writing pipeline; a `CanNotDelete` lock on the account; `prevent_destroy` on shared network resources.
+1. **Stop and restore.**
+   - Turn off both schedules.
+   - Apply A's commit again to recreate the route table.
+   - Check its subnet links. A subnet without its UDR (user-defined route) sends traffic around the firewall.
+   - If state is wrong, restore the last good blob version. Then fix it with `import` blocks until plan shows no changes.
+2. **One writer for each state.** Split state by layer, environment and owning team, such as `connectivity/prod`. Exactly one pipeline, from one protected branch, writes each state key. Other layers read its outputs through `terraform_remote_state` or data sources. A route table belongs to the layer that owns its subnets.
+3. **Make pipelines take turns, not only Terraform.** The blob lease then becomes the last line of defence.
+   - **Azure Pipelines:** an exclusive lock check on the environment for that state key, with `lockBehavior: sequential`. The default, `runLatest`, gives the lock only to the newest run and skips older ones.
+   - **GitHub Actions:** a `concurrency` group named after the state key, with `cancel-in-progress: false`. By default, a new queued run cancels the waiting one. `queue: max` keeps up to 100 waiting runs.
+4. **Apply the saved plan that was reviewed.** Run `terraform plan -out`, review it, then apply that file. If state changes in between, Terraform refuses with "Saved plan is stale". Read `terraform show -json` and fail any plan that destroys network resources without an approval label.
+5. **Only a person may force-unlock.** Remove it from every wrapper script. Only the owner of the layer runs `terraform force-unlock <lock-id>`, after checking that the run holding the lock is dead.
+6. **Protect the state storage.**
+   - Turn on blob versioning and soft delete.
+   - Use Entra sign-in (`use_azuread_auth`) through OIDC (sign-in without stored secrets).
+   - Give Storage Blob Data Contributor only to the pipeline that writes each container.
+   - Put a `CanNotDelete` lock on the storage account.
+   - Set `prevent_destroy` on shared network resources.
 
 ```yaml
 # shape only - check the current Azure Pipelines docs
@@ -1991,42 +2098,42 @@ stages:
 
 | Choice | Gain | Cost |
 |---|---|---|
-| Small states, one writer each | Small blast radius, no fight over ownership | More states to version and wire together |
-| Pipeline-level locking | Runs queue instead of failing | Slower merges at busy times |
-| Saved plan plus review | What you approved is what runs | Stale plans need a re-plan |
-| No automated force-unlock | No surprise second writer | A dead run blocks the layer until a human acts |
+| Small states, one writer each | Little is affected, and no fight over ownership | More states to version and connect |
+| Locking in the pipeline | Runs wait in a queue instead of failing | Slower merges at busy times |
+| Saved plan plus review | What you approved is what runs | Out-of-date plans need a new plan |
+| No automatic force-unlock | No surprise second writer | A dead run blocks the layer until a person acts |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Won't splitting state create a web of cross-state dependencies?
+> **Follow-up:** Will splitting state create a tangle of dependencies between states?
 >
-> **Quick answer:** Only if dependencies point both ways. Keep them one-directional: connectivity feeds spokes, and spokes feed workloads. Have each layer publish a few stable outputs that the next layer reads without writing. Aim for a handful of layers per environment, not one state per resource.
+> **Quick answer:** Only if dependencies go both ways. Keep them one-way: connectivity feeds the spokes, and spokes feed workloads. Each layer publishes a few stable outputs, which the next layer reads but never writes. Aim for a few layers per environment, not one state per resource.
 
 > 🔗 **Go deeper:** [Terraform: a plan, a state and a lock](#az-iac/h-terraform-a-plan-a-state-and-a-lock) · [Layers, state and environments](#az-iac/h-layers-state-and-environments) · [Q101. Deleted spoke peering breaks 30 services](#sa-m03/h-q101-deleted-spoke-peering-breaks-30-services)
 
 ### Q927. Portal hot-fix reverted by scheduled apply
 
-> **Scenario.** During an incident, an engineer at a payments firm hot-fixes an NSG rule in the portal. The next week's scheduled `terraform apply` silently reverts it and the outage returns at 02:00. How do you design drift detection, break-glass changes and reconciliation so emergency fixes survive and end up in code?
+> **Scenario.** During an incident, an engineer at a payments company fixes an NSG rule by hand in the portal. Next week's scheduled `terraform apply` silently undoes it, and the outage returns at 02:00. How do you design drift detection, emergency changes and matching up, so fixes stay and reach the code?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-A scheduled, unattended `apply` is a reconciler with no judgement. It treats every difference from code as an error and fixes it. The hot-fix was right, but it existed only in Azure, not in Git. So at 02:00 Terraform restored the code's version of the rule, and the outage came back. The engineer did what the incident needed. The system had no path for that change to reach code.
+A scheduled `apply` with no human watching puts the real system back to match the code, without any judgement. It treats every difference as an error and "fixes" it. The hot-fix was right, but it existed only in Azure, not in Git. So at 02:00 Terraform restored the code's version of the rule, and the outage came back. The engineer did what the incident needed. The system gave that change no way to reach the code.
 
 Three gaps:
 
-- **No detection.** The drift existed for a week, and nobody saw it.
-- **No link.** Nothing tied the portal change to the incident record.
-- **No deadline.** No rule said an emergency change must be codified or reverted within a set time.
+- **No detection.** The drift (difference between code and real system) existed for a week, and nobody saw it.
+- **No link.** Nothing connected the portal change to the incident record.
+- **No deadline.** No rule said an emergency change must be added to code or undone within a set time.
 
-How the NSG is modelled decides what gets reverted:
+How the NSG (network security group, a set of firewall rules) is written in code decides what gets undone:
 
-- With **inline `security_rule` blocks**, Terraform treats the whole rule list as authoritative. It reverts edits and removes rules added in the portal.
-- With **separate `azurerm_network_security_rule` resources**, a rule added in the portal isn't in state, so Terraform ignores it. A rule that already exists and was *modified* is still reverted.
-- **Never mix the two.** The provider docs warn that doing so "will overwrite rules".
+- With **inline `security_rule` blocks**, Terraform treats the whole rule list as the only truth. It undoes edits and removes rules added in the portal.
+- With **separate `azurerm_network_security_rule` resources**, a rule added in the portal is not in state, so Terraform ignores it. An existing rule that was *changed* is still undone.
+- **Never mix the two.** The provider documents warn that this "will overwrite rules".
 
-**How to prove it:** query Resource Graph change history for the NSG. It records who made each change, from which client (for example "Azure Portal") and which properties changed. Then match the 02:00 write in the Activity Log to the pipeline's principal, and match the apply log's `~ security_rule` diff to the same properties.
+**How to prove it:** query the Resource Graph change history for the NSG. It records who made each change, from which tool (for example "Azure Portal") and which properties changed. Then match the 02:00 write in the Activity Log to the pipeline's identity. Match the `~ security_rule` changes in the apply log to the same properties.
 
 ```kusto
 // shape only - check the current Resource Graph docs
@@ -2042,88 +2149,88 @@ resourcechanges
 
 **2. Production architectural fix**
 
-1. **Now.** Reapply the fix, pause the schedule, and raise an expedited pull request that puts the rule in code. Apply it through the pipeline and confirm the plan is empty.
-2. **Make scheduled runs detect, never silently apply.**
-   - A nightly job runs `terraform plan -detailed-exitcode` for every state. Exit code 0 means no changes, 1 means an error and 2 means changes are pending.
-   - Exit code 2 opens a drift ticket for the layer owner, with the diff attached.
+1. **Now.** Apply the fix again, pause the schedule, and open an urgent pull request that puts the rule in code. Apply it through the pipeline and check that the plan shows no changes.
+2. **Scheduled runs should detect, never silently apply.**
+   - A nightly job runs `terraform plan -detailed-exitcode` for every state. Exit code 0 means no changes, 1 means an error, and 2 means there are changes waiting.
+   - Exit code 2 opens a drift ticket for the layer owner, with the difference attached.
    - Applies run only from merged commits.
-   - Watch out: `terraform apply -refresh-only` updates state, not configuration. The next normal plan would still revert the fix, so it doesn't "accept" drift.
+   - Be careful: `terraform apply -refresh-only` updates state, not the code. The next normal plan would still undo the fix. So it does not "accept" drift.
 3. **Prefer an emergency pipeline path to the portal.**
-   - A `hotfix/*` branch needs one approver from the on-call rota and gets a review after the event. The fix lands in code from the first minute.
-   - The portal is the fallback for when the pipeline itself is down.
-4. **Give break-glass a trail.**
-   - In production, humans hold Reader by default.
-   - Elevation goes through PIM: Network Contributor on the resource group, time-bound, with the incident number as the justification.
-   - An Activity Log alert on network writes by user principals automatically raises a drift ticket linked to the incident.
-5. **Reconcile within a working day.** Every drift ticket ends in one of three ways, each decided by a person in a pull request:
-   - codify the change;
-   - revert it;
-   - accept it with a documented, narrow `ignore_changes`, for example tags added by Azure Policy `modify`.
-6. **Guard the apply.**
-   - The apply stage refuses to run while the state has open drift tickets.
-   - It also refuses if its plan touches resources outside the pull request's scope. That diff is exactly the signal that last week's apply ignored.
-7. **Model it once.** Choose inline rules or separate rule resources for each NSG, and enforce the choice with a module.
+   - A `hotfix/*` branch needs one approver from the on-call team, and is reviewed after the event. The fix is in code from the first minute.
+   - The portal is the backup for when the pipeline itself is down.
+4. **Make emergency access leave a record.**
+   - In production, people have only Reader by default.
+   - Higher access goes through PIM: Network Contributor on the resource group, for a limited time, with the incident number as the reason.
+   - An Activity Log alert on network changes by people automatically opens a drift ticket linked to the incident.
+5. **Settle it within one working day.** Every drift ticket ends in one of three ways, each decided by a person in a pull request:
+   - add the change to code;
+   - undo it;
+   - accept it with a written, narrow `ignore_changes`, for example for tags added by Azure Policy `modify`.
+6. **Protect the apply.**
+   - The apply step refuses to run while the state has open drift tickets.
+   - It also refuses if its plan touches resources outside the pull request's scope. That is exactly the warning sign that last week's apply ignored.
+7. **Choose one way of writing rules.** For each NSG, choose inline rules or separate rule resources, and enforce it with a module.
 
 **3. Key trade-offs**
 
-- **Detect-only nightly runs** let drift live until a human decides. That is correct for production networks, but it needs a ticket SLA, or drift piles up.
-- **A pipeline hotfix path** is slower than a portal click by minutes. It costs on-call engineers some practice, but it removes reconciliation for most incidents.
-- **Reader by default with PIM** adds a few minutes of elevation at 02:00. Practise it in drills; see Q884.
-- **Blocking applies on open drift** can stall unrelated changes in the same state. That is one more reason to keep states small.
+- **Detect-only nightly runs** leave drift in place until a person decides. That is right for production networks. But tickets need a time limit, or drift piles up.
+- **A pipeline hotfix path** is a few minutes slower than a portal click. On-call engineers need some practice. But it removes later clean-up for most incidents.
+- **Reader by default with PIM** adds a few minutes to get access at 02:00. Practise it in drills. See Q884.
+- **Blocking applies while drift is open** can delay unrelated changes in the same state. That is one more reason to keep states small.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not just add `ignore_changes` on the NSG's rules, so hot-fixes always survive?
 >
-> **Quick answer:** Because Terraform would then also ignore legitimate rule changes in code, and the NSG would quietly leave code control. Use `ignore_changes` only for attributes another system owns, such as tags that policy adds. Fix hot-fix survival with process and detection, not by blinding the tool.
+> **Quick answer:** Because Terraform would then also ignore real rule changes in code. The NSG would quietly stop being controlled by code. Use `ignore_changes` only for values that another system owns, such as tags added by policy. Keep hot-fixes safe with process and detection, not by making the tool blind.
 
 > 🔗 **Go deeper:** [Drift: detect, prevent, decide](#az-iac/h-drift-detect-prevent-decide) · [Q884. Just-in-time admin roles for night-time incidents](#sa-m18/h-q884-just-in-time-admin-roles-for-night-time-incidents) · [Approvals and the pipeline shape](#az-iac/h-approvals-and-the-pipeline-shape)
 
 ### Q928. What-if noise hides a private endpoint deletion
 
-> **Scenario.** A bank's Bicep what-if output lists 400 changes for a one-line edit, mostly noise from properties the platform fills in, so reviewers approve without reading. One real deletion of a private endpoint slips through and breaks a payments path. How do you make infrastructure change review trustworthy again?
+> **Scenario.** A bank's Bicep what-if output lists 400 changes for a one-line edit, mostly noise from fields the platform fills in, so reviewers approve without reading. One real deletion of a private endpoint slips through and breaks a payment path. How do you make change review trustworthy again?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Review failed because the signal-to-noise ratio taught people to stop reading. Learn documents where the noise comes from:
+What-if is a preview of what a Bicep or ARM deployment would change. Review failed because there was so much noise that people stopped reading. Learn documents where the noise comes from:
 
-- **Defaults.** Properties the resource provider sets after deployment are reported as deleted when the template omits them.
-- **Unevaluated expressions.** `reference()`, `utcNow()`, `newGuid()`, `listKeys()` and secure parameters can't be evaluated outside a deployment, so what-if reports them as changes. One `lastDeployed: utcNow()` tag in a shared module makes every resource show as Modify on every run.
-- **Invisible parts.** Nested deployments through `templateLink`, template specs included, aren't expanded at all. Expansion stops after 500 nested templates, 800 resource groups or 5 minutes, and what's left is marked Ignore.
+- **Defaults.** Properties that Azure sets after deployment are shown as deleted when the template leaves them out.
+- **Values it cannot work out.** `reference()`, `utcNow()`, `newGuid()`, `listKeys()` and secure parameters cannot be calculated outside a deployment. So what-if shows them as changes. One `lastDeployed: utcNow()` tag in a shared module makes every resource show as Modify on every run.
+- **Hidden parts.** Nested deployments through `templateLink`, including template specs, are not opened at all. Opening stops after 500 nested templates, 800 resource groups or 5 minutes. The rest is marked Ignore.
 
-The deletion itself tells you something. In what-if for a standard deployment, **Delete appears only in complete mode**: an incremental deployment never deletes a resource that the template omits. So this pipeline was deploying in complete mode (or as a stack whose `actionOnUnmanage` deletes). The one-line edit flipped a module condition to false for production, and the endpoint left the template. In the pretty-printed output, the resource-level `-` line looked just like the hundreds of `-` property lines around it.
+The deletion itself tells you something. In what-if for a standard deployment, **Delete appears only in complete mode**. An incremental deployment never deletes a resource just because the template leaves it out. So this pipeline was deploying in complete mode (or as a stack whose `actionOnUnmanage` deletes). The one-line edit set a module condition to false for production, and the endpoint left the template. In the readable output, the `-` line for the whole resource looked just like the hundreds of `-` property lines around it.
 
 **How to prove it:**
 
 - The saved what-if output for that run contains `changeType: Delete` for the private endpoint.
-- The deployment operations list, and the Activity Log entry for `Microsoft.Network/privateEndpoints/delete`, carry the deployment's correlation ID.
+- The deployment operations list, and the Activity Log entry for `Microsoft.Network/privateEndpoints/delete`, carry the deployment's correlation ID (a shared tracking number).
 
 **2. Production architectural fix**
 
-1. **Restore.** Redeploy the endpoint from the previous commit. Re-approve the connection if the target uses manual approval, and check that the DNS zone group recreated the A record. Run the payments probe end to end.
-2. **Stop complete mode.** Deploy incrementally, or use deployment stacks with `detachAll` for production networking, so deleting anything takes a separate, deliberate change.
-3. **Cut noise at the source.**
-   - Remove nondeterministic tags.
-   - Set explicit values for properties that are normally defaulted on critical types.
-   - Move workloads to **deployment stacks**. Stack what-if filters out differences already present in a baseline recorded at deploy time. It applies to stacks created or updated on or after 13 August 2026, so redeploy each stack once to create its baseline. Learn says the filter doesn't remove every difference.
-4. **Let a machine triage and humans decide.** Export what-if as JSON and gate on it:
-   - any resource-level Delete fails the run until a separate destructive-change approval is given;
+1. **Restore.** Deploy the endpoint again from the previous commit. Approve the connection again if the target needs manual approval. Check that the DNS zone group created the A record again. Run the payments test from start to end.
+2. **Stop using complete mode.** Deploy incrementally, or use deployment stacks with `detachAll` for production networking. Then deleting anything needs a separate, deliberate change.
+3. **Reduce noise at the source.**
+   - Remove tags whose value changes every run.
+   - For important resource types, write explicit values for properties that are usually left as default.
+   - Move workloads to **deployment stacks** (Azure tracks a group of resources as one unit). Stack what-if hides differences already present in a baseline saved at deploy time. This works for stacks created or updated on or after 13 August 2026, so deploy each stack once again to create its baseline. Learn says the filter does not remove every difference.
+4. **Let a machine sort and people decide.** Export what-if as JSON and add checks on it:
+   - any Delete of a whole resource fails the run until someone gives a separate approval for destructive changes;
    - any change to protected types (private endpoints, route tables, NSGs, DNS) goes to a second reviewer;
-   - Unsupported results and diagnostics mean part of the deployment wasn't analysed, so they fail the run.
-   - Ignore results are listed for review. They cover resources outside the template, and also anything past the expansion limits.
+   - Unsupported results and diagnostic messages mean part of the deployment was not analysed, so they fail the run;
+   - Ignore results are listed for review. They cover resources outside the template, and also anything beyond the opening limits.
 
-   The PR comment lists deletions first, then protected types, then counts. Microsoft's own advice: "Don't exclude change types merely to simplify review."
-5. **Catch logic changes offline.** Use `bicep snapshot --mode validate` in CI. A condition flip shows up as a diff against a reviewed baseline, with no live-state noise.
+   The pull request comment lists deletions first, then protected types, then counts. Microsoft's own advice: "Don't exclude change types merely to simplify review."
+5. **Catch logic changes without Azure.** Use `bicep snapshot --mode validate` in CI. A flipped condition shows as a difference from a reviewed baseline, with no noise from the live system.
 6. **Separate the identities.**
    - The CI identity has Reader plus the what-if action, at the `ProviderNoRbac` validation level.
-   - The CD identity deploys only after approval.
-   - What-if isn't a saved plan, so refresh it just before you deploy.
-7. **Add defence in depth.**
+   - The CD (deployment) identity deploys only after approval.
+   - What-if is not a saved plan. So run it again just before you deploy.
+7. **Add more layers of defence.**
    - Stack deny settings `denyDelete`, or a `CanNotDelete` lock, on payments endpoints.
-   - An Activity Log alert on endpoint deletes.
-   - A synthetic payments probe after every deployment.
+   - An Activity Log alert when an endpoint is deleted.
+   - A test payment (synthetic probe) after every deployment.
 
 ```shell
 # shape only - check the what-if JSON schema in the current docs
@@ -2144,43 +2251,46 @@ jq -e '[.changes[] | select(.changeType=="Unsupported")] | length == 0' whatif.j
 
 | Choice | Gain | Cost |
 |---|---|---|
-| Hard gate on deletes | No silent deletions | Legitimate clean-ups need a second approval |
-| Failing on Unsupported and diagnostics | No blind spots pass as "no change" | Some templates need restructuring before they pass |
-| Deployment stacks | Less noise, deny settings, managed lifecycle | Migration effort, and stack what-if needs extra permissions |
-| Snapshots | Catch logic changes offline | Baselines to maintain and review |
+| Hard stop on deletes | No silent deletions | Real clean-ups need a second approval |
+| Fail on Unsupported and diagnostics | No hidden part passes as "no change" | Some templates need changes before they pass |
+| Deployment stacks | Less noise, deny settings, managed lifecycle | Work to migrate, and stack what-if needs extra permissions |
+| Snapshots | Catch logic changes without Azure | Baselines to keep and review |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Wouldn't Terraform's plan have caught this, since it is exact?
+> **Follow-up:** Terraform's plan is exact. Would it have caught this?
 >
-> **Quick answer:** Terraform's saved plan is more deterministic, because it compares against state. It still has provider normalisation noise, and humans still skim long plans. The fix is the same with either tool: classify destructive and protected changes by machine, and route them to a deliberate approval.
+> **Quick answer:** Terraform's saved plan is more predictable, because it compares with state. It still has noise from how the provider rewrites values, and people still skim long plans. The fix is the same for both tools. A machine marks destructive and protected changes and sends them for a deliberate approval.
 
 > 🔗 **Go deeper:** [Azure Pipelines: Bicep with what-if and a Deployment Stack](#az-iac/h-azure-pipelines-bicep-with-what-if-and-a-deployment-stack) · [Testing: a pyramid for infrastructure](#az-iac/h-testing-a-pyramid-for-infrastructure) · [Q113. Proving SQL private endpoint traffic crosses the firewall](#sa-m03/h-q113-proving-sql-private-endpoint-traffic-crosses-the-firewall)
 
 ### Q929. Blueprints to deployment stacks before switch-off
 
-> **Scenario.** A public-sector agency still governs 120 subscriptions with Azure Blueprints and its locks. Assignments can no longer be edited after December 2026, and the API switches off on 31 January 2027. How do you move to template specs and deployment stacks with deny settings, and what happens to the old locks on switch-off day?
+> **Scenario.** A government agency still controls 120 subscriptions with Azure Blueprints and its locks. Assignments cannot be edited after December 2026, and the API stops on 31 January 2027. How do you move to template specs and deployment stacks with deny settings, and what happens to old locks on that day?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The dates in the scenario match Learn. Retirement is phased:
+The dates in the scenario match Learn. The service is retired (switched off) in stages:
 
 - **31 October 2026:** no new assignments and no edits to definitions.
-- **31 December 2026:** PUT is fully disabled, and only read and delete remain.
-- **31 January 2027:** the API stops responding. Microsoft removes all remaining blueprint locks, and any definitions, versions and assignments not exported are deleted for good.
+- **31 December 2026:** PUT (create or update) is fully disabled. Only read and delete remain.
+- **31 January 2027:** the API stops responding. Microsoft removes all remaining blueprint locks. Any definitions, versions and assignments that you did not export are deleted for good.
 
-On 12 December, the agency has 19 days of editing left and seven weeks of deleting.
+On 12 December, the agency has 19 days left to edit and seven weeks left to delete.
 
-The hidden risk is the locks. Blueprint locks are not management locks. They are **deny assignments**, created by the assignment's managed identity, which only that identity can remove:
+The hidden risk is the locks. Blueprint locks are not management locks. They are **deny assignments** (rules that block actions). The assignment's managed identity creates them, and only that identity can remove them:
 
-- **Read Only** denies everything except reads, so even subscription Owners can't change the resources.
-- **Do Not Delete** denies deletes.
+- **Read Only** blocks everything except reads. So even subscription Owners cannot change the resources.
+- **Do Not Delete** blocks deletes.
 
-On switch-off day, resources stay, but every lock vanishes and effective permissions widen to plain RBAC. Nothing breaks visibly; protection simply stops. Also, blueprint assignment identities usually hold Owner, and user-assigned ones outlive Blueprints.
+On switch-off day, the resources stay. But every lock disappears, and people get whatever plain RBAC allows. Nothing visibly breaks. The protection just stops. Also, blueprint assignment identities usually have Owner rights, and user-assigned ones stay after Blueprints is gone.
 
-**How to prove the exposure:** the "View Impacted Blueprints Resources" view and Azure Advisor list affected subscriptions (the Blueprints portal also shows management-group definitions), and listing deny assignments per subscription shows which resources lose protection.
+**How to prove the risk:**
+
+- The "View Impacted Blueprints Resources" view and Azure Advisor list the affected subscriptions. The Blueprints portal also shows management-group definitions.
+- Listing deny assignments for each subscription shows which resources lose protection.
 
 ```mermaid
 timeline
@@ -2194,20 +2304,25 @@ timeline
 
 **2. Production architectural fix**
 
-1. **Export now.** Export every definition, version and assignment, including lock mode, `excludedPrincipals`, `excludedActions` and parameters, into Git. Once retirement arrives, anything not exported is unrecoverable.
-2. **Convert the artifacts** (templates, resource groups, policy and role assignments) into Bicep, published as versioned **template specs** that replace definition versions, with Git as the source.
-3. **Design one stack per subscription.** Put a management-group-scope stack at the parent management group, deploying to its child subscription, so subscription Owners can't remove it. Deny assignments aren't supported at management-group scope itself, but they are when a management-group stack deploys to a subscription. With 120 stacks, you stay well inside the 800-stacks-per-scope limit. Map the lock modes:
+1. **Export now.** Export every definition, version and assignment into Git, including lock mode, `excludedPrincipals`, `excludedActions` and parameters. After retirement, anything not exported cannot be recovered.
+2. **Convert the artifacts** (templates, resource groups, policy and role assignments) into Bicep. Publish them as versioned **template specs** (templates stored in Azure), which replace definition versions. Git is the source.
+3. **Design one stack per subscription.** (A deployment stack manages a group of resources as one unit and can protect them.)
+   - Put a management-group stack at the parent management group, deploying to its child subscription. Then subscription Owners cannot remove it.
+   - Deny assignments are not supported at management-group scope itself. They are supported when a management-group stack deploys to a subscription.
+   - With 120 stacks, you stay well within the limit of 800 stacks per scope.
+
+   Match the lock modes:
    - **Read Only** becomes `denyWriteAndDelete`, with `applyToChildScopes`.
    - **Do Not Delete** becomes `denyDelete`.
-   - Excluded principals: up to five, so use groups, such as the platform pipeline group and the break-glass group.
-   - Carry blueprint excluded actions into the stack's excluded actions (up to 200).
-4. **Adopt without destroying.** Run stack what-if against the existing resources and accept only NoChange or Modify results. Use `actionOnUnmanage detachAll`, so nothing is deleted while you adopt.
-5. **Cut over per subscription, in one run.**
-   - **Order matters for Read Only.** Its deny assignment would block the stack's writes, so delete the blueprint assignment first. That removes the locks and leaves the resources. Then create the stack straight away.
-   - **The gap is short but real.** ARM caches role assignment details for up to 30 minutes. For critical subscriptions, place `CanNotDelete` management locks first and remove them once the stack's deny assignments show up.
-   - **Do Not Delete allows writes,** so you can create the stack before deleting the assignment.
-6. **Close the known gaps.** Deny settings protect only explicitly managed resources, and moving a resource out of its resource group drops stack protection. The platform identity needs `Azure Deployment Stack Owner` to manage deny settings.
-7. **Clean up.** Remove leftover blueprint identities and their Owner assignments. Finish all 120 subscriptions with a spare week before 31 January.
+   - Excluded identities: only up to five, so use groups, such as the platform pipeline group and the emergency-access (break-glass) group.
+   - Copy the blueprint's excluded actions into the stack's excluded actions (up to 200).
+4. **Take over resources without destroying them.** Run stack what-if against the existing resources. Accept only NoChange or Modify results. Use `actionOnUnmanage detachAll`, so nothing is deleted while you take over.
+5. **Switch each subscription in one run.**
+   - **Order matters for Read Only.** Its deny assignment would block the stack's writes. So delete the blueprint assignment first. That removes the locks and keeps the resources. Then create the stack at once.
+   - **The gap is short but real.** ARM caches role assignment details for up to 30 minutes. For critical subscriptions, add `CanNotDelete` management locks first. Remove them once the stack's deny assignments appear.
+   - **Do Not Delete allows writes,** so you can create the stack before you delete the assignment.
+6. **Close the known gaps.** Deny settings protect only resources the stack manages directly. Moving a resource out of its resource group removes stack protection. The platform identity needs `Azure Deployment Stack Owner` to manage deny settings.
+7. **Clean up.** Remove leftover blueprint identities and their Owner assignments. Finish all 120 subscriptions with a week to spare before 31 January.
 
 ```shell
 # shape only - check the current az stack docs
@@ -2226,79 +2341,79 @@ az stack mg create \
 
 **3. Key trade-offs**
 
-- **Delete-then-stack** leaves a gap of minutes per subscription without protection. Stack-then-delete works only for Do Not Delete. Interim management locks close the gap, but they also block legitimate changes.
-- **`denyWriteAndDelete`** matches Read Only, but it forces every change through the pipeline. Without a working break-glass group, it is the same lockout risk Blueprints had.
-- **Template specs** add versioned artifacts with RBAC; with good Git versioning, stacks can deploy straight from Bicep.
-- **"Export plus standard locks"** is acceptable, says Learn, only for tenants due for decommissioning soon.
+- **Delete first, then create the stack** leaves a gap of minutes per subscription with no protection. Stack first works only for Do Not Delete. Temporary management locks close the gap, but they also block real changes.
+- **`denyWriteAndDelete`** matches Read Only, but it forces every change through the pipeline. Without a working break-glass group, you can lock yourself out, just as with Blueprints.
+- **Template specs** add versioned artifacts with RBAC. With good Git versioning, stacks can deploy straight from Bicep.
+- **"Export plus standard locks"** is acceptable, says Learn, only for tenants that will be shut down soon.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Can't we just let switch-off happen and rely on Azure Policy instead of locks?
+> **Follow-up:** Can we just let the switch-off happen and rely on Azure Policy instead of locks?
 >
-> **Quick answer:** Policy and locks guard different things. Policy decides what a resource may look like, and `denyAction` can block delete calls. Neither stops an Owner from changing a compliant resource to another compliant value. Deny settings do. Use policy for rules across the estate and stacks for protecting specific resources.
+> **Quick answer:** Policy and locks protect different things. Policy decides what a resource may look like, and `denyAction` can block delete calls. Neither stops an Owner from changing a compliant value to another compliant value. Deny settings do. Use policy for rules across all resources, and stacks to protect specific resources.
 
 > 🔗 **Go deeper:** [Blueprints: what is retiring and when](#az-governance-policy/h-blueprints-what-is-retiring-and-when) · [Deployment stacks: lifecycle plus deny settings](#az-governance-policy/h-deployment-stacks-lifecycle-plus-deny-settings) · [A deployment stack with deny settings for the hub](#az-governance-policy/h-a-deployment-stack-with-deny-settings-for-the-hub)
 
 ### Q930. AzureRM 5.0 upgrade across 200 workspaces
 
-> **Scenario.** After a manufacturer upgrades to AzureRM 5.0, first applies in new subscriptions fail with unregistered resource provider errors, and a removed deprecated resource type stops `terraform plan` in 30 modules. How do you sequence a major provider upgrade across 200 workspaces without freezing delivery?
+> **Scenario.** A manufacturer upgrades to AzureRM 5.0. First runs in new subscriptions fail with unregistered resource provider errors, and a removed old resource type stops `terraform plan` in 30 modules. In what order do you make a big provider upgrade across 200 workspaces without stopping delivery?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The premise checks out. AzureRM 5.0 went GA on 28 July 2026, and 5.16.0 shipped on 3 December 2026. Two of its breaking changes explain both symptoms.
+The scenario's facts are correct. AzureRM 5.0 became GA on 28 July 2026, and 5.16.0 was released on 3 December 2026. Two of its breaking changes explain both problems.
 
-- **Provider registration.**
-  - `resource_provider_registrations` now defaults to `none` instead of `legacy`, and `skip_provider_registration` has been removed.
-  - 4.x tried to register about 60 resource providers each time it started, which masked how few a freshly vended subscription has.
+- **Provider registration** (turning on an Azure service type in a subscription).
+  - `resource_provider_registrations` now defaults to `none` instead of `legacy`. `skip_provider_registration` has been removed.
+  - 4.x tried to register about 60 resource providers each time it started. This hid how few a new subscription really has.
   - Old subscriptions still work because 4.x registered them long ago. New ones fail at apply with `MissingSubscriptionRegistration` or `NoRegisteredProviderFound`.
-  - A provider block that still sets `skip_provider_registration` fails on the removed argument.
-- **Removed types.**
-  - Examples include `azurerm_app_service`, `azurerm_app_service_plan`, `azurerm_function_app`, the `azurerm_postgresql_server` family and `azurerm_redis_enterprise_cluster`, whose successor is `azurerm_managed_redis`.
-  - A configuration that declares one, or a state that still holds one, can't plan on 5.x.
+  - A provider block that still sets `skip_provider_registration` fails because that argument is gone.
+- **Removed resource types.**
+  - Examples are `azurerm_app_service`, `azurerm_app_service_plan`, `azurerm_function_app`, the `azurerm_postgresql_server` family and `azurerm_redis_enterprise_cluster`. The new form of the last one is `azurerm_managed_redis`.
+  - Code that declares one, or a state that still holds one, cannot run a plan on 5.x.
 
-There are quieter changes too:
+There are also quieter changes:
 
-- Enhanced validation of locations and resource providers is now off by default, so a bad region fails at apply instead of at plan.
+- Stronger checking of locations and resource providers is now off by default. So a wrong region fails at apply instead of at plan.
 - The `enhanced_validation` block moved inside `features`, and `ARM_PROVIDER_ENHANCED_VALIDATION` was removed.
-- Preflight validation during `plan` is opt-in and covers only a few resource types.
+- Preflight checking during `plan` must be turned on, and covers only a few resource types.
 
 **How to prove it:**
 
-- Use `az provider list` filtered to `NotRegistered` on a new subscription.
+- On a new subscription, run `az provider list` filtered to `NotRegistered`.
 - Scan all 200 workspaces' lock files, `terraform state list` output and module sources for removed types and removed arguments.
 
 **2. Production architectural fix**
 
-1. **Unblock today without a freeze.**
-   - The 30 broken workspaces go back to their last 4.x lock file. Delivery continues on 4.x.
-   - New subscriptions get their resource providers registered by **subscription vending**, which the platform team owns, not by each workspace's identity.
-   - Where vending can't reach yet, `resource_providers_to_register` lists exactly what that workspace needs. Each resource's documentation names the providers it uses.
-   - Use `legacy` only as a short bridge. It needs register rights on the subscription.
-2. **Inventory and rank.** Use a script, not a spreadsheet. For each workspace, record:
+1. **Unblock today without stopping releases.**
+   - The 30 broken workspaces go back to their last 4.x lock file. Work continues on 4.x.
+   - New subscriptions get their resource providers registered by **subscription vending** (the automated process that creates subscriptions). The platform team owns it. Each workspace's identity does not do this.
+   - Where vending cannot do it yet, `resource_providers_to_register` lists exactly what that workspace needs. Each resource's documents name the providers it uses.
+   - Use `legacy` only for a short time. It needs register rights on the subscription.
+2. **List and rank.** Use a script, not a spreadsheet. For each workspace, record:
    - its provider version;
-   - any removed types in config or state;
+   - any removed types in code or state;
    - removed arguments and environment variables;
-   - which resources the upgrade guide lists under "Breaking Changes in Resources", for example `azurerm_application_gateway` and `azurerm_api_management`.
+   - which of its resources the upgrade guide lists under "Breaking Changes in Resources", for example `azurerm_application_gateway` and `azurerm_api_management`.
 
-   Rank workspaces by blast radius.
-3. **Migrate removed types while still on 4.x.** In the last 4.x release, the old type still exists, so you can move without destroying anything:
-   - add the successor resource with an `import` block;
-   - forget the old address with a `removed` block (`destroy = false`);
+   Rank workspaces by how much damage a mistake could do.
+3. **Move off removed types while still on 4.x.** In the last 4.x release, the old type still exists, so you can move without destroying anything:
+   - add the new resource with an `import` block;
+   - make Terraform forget the old address with a `removed` block (`destroy = false`);
    - accept only a plan that shows imports and forgets, with nothing destroyed or created.
 
    On 5.x the old type is gone, so do this first.
-4. **Make shared modules work on both majors.** During the window, constrain modules to `>= 4.x, < 6.0`, and release them as a new module major. Each root module's lock file decides when it moves, so no module release forces a big-bang upgrade.
-5. **Roll out in rings with automated pull requests.**
-   - **Order:** canary non-production workspaces, then the rest of non-production, then low-risk production, and shared platform states (connectivity, identity) last.
-   - **Each pull request:** bumps the lock file, runs `init -upgrade`, and passes only if `plan -detailed-exitcode` returns 0.
-   - **Any diff** goes to the owner for review.
+4. **Make shared modules work on both major versions.** During this time, limit modules to `>= 4.x, < 6.0`, and release them as a new major module version. Each root module's lock file decides when it moves. So no module release forces everyone to upgrade at once.
+5. **Upgrade in rings (groups) with automated pull requests.**
+   - **Order:** test (canary) non-production workspaces, then other non-production, then low-risk production. Shared platform states (connectivity, identity) go last.
+   - **Each pull request:** updates the lock file and runs `init -upgrade`. It passes only if `plan -detailed-exitcode` returns 0.
+   - **Any difference** goes to the owner for review.
    - A dashboard tracks every workspace against a deadline.
-6. **Guard the future.**
-   - Pin providers with `~>`.
-   - Have CI fail on deprecation warnings, so the next major's removals surface months early.
-   - Keep explicit provider registration as the norm.
+6. **Protect the future.**
+   - Pin provider versions with `~>`.
+   - Make CI fail on deprecation warnings, so you see the next major version's removals months early.
+   - Keep explicit provider registration as the normal way.
 
 ```hcl
 # shape only - check the AzureRM 5.x docs
@@ -2328,36 +2443,40 @@ import {
 
 | Choice | Gain | Cost |
 |---|---|---|
-| Registration in vending | Least privilege for workspaces, one owner | Vending must track which providers teams need |
-| `legacy` registration bridge | Fast unblock | Broad registration rights, and sets that are no longer updated |
-| Type migration on 4.x | No destroy and recreate | Two pull requests per workspace instead of one |
-| Ringed, per-workspace upgrade | No freeze | Two majors run side by side for weeks, with modules supporting both |
+| Registration in vending | Workspaces need few rights. One owner. | Vending must track which providers teams need |
+| Temporary `legacy` registration | Fast unblock | Wide registration rights, and provider lists that are no longer updated |
+| Change types while on 4.x | Nothing destroyed and recreated | Two pull requests per workspace instead of one |
+| Upgrade in rings, one workspace at a time | No freeze | Two major versions run side by side for weeks, and modules must support both |
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** How long can workspaces safely stay on 4.x?
 >
-> **Quick answer:** Check HashiCorp's current support statement for 4.x, rather than assuming fixes continue. The practical limit usually comes first: new Azure features and API versions land only in 5.x. Set a deadline a quarter out, and treat staying on 4.x as an exception with a named owner.
+> **Quick answer:** Check HashiCorp's current support statement for 4.x. Do not assume fixes will continue. The practical limit usually comes first: new Azure features and API versions arrive only in 5.x. Set a deadline about three months away, and treat staying on 4.x as an exception with a named owner.
 
 > 🔗 **Go deeper:** [Terraform: a plan, a state and a lock](#az-iac/h-terraform-a-plan-a-state-and-a-lock) · [Azure Verified Modules](#az-iac/h-azure-verified-modules) · [Repository structure](#az-iac/h-repository-structure)
 
 ### Q931. Root management group deny breaks deployments
 
-> **Scenario.** A platform team assigns a deny policy requiring private endpoints on every storage account at the root management group. Within an hour, three product teams' deployments fail, including a function app whose host storage cannot comply, and a major incident opens. How should guardrails be rolled out so policy never surprises anyone?
+> **Scenario.** A platform team sets a deny policy requiring private endpoints on every storage account at the root management group. Within an hour, three teams' releases fail, including a function app whose host storage cannot comply, and a major incident opens. How should guardrails be rolled out so nobody is surprised?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The rule was sensible, but it went from nothing to "deny everywhere" in one step. Three properties of `deny` turned that into an incident:
+The rule was sensible. But it went from nothing to "block everywhere" in one step. Three features of `deny` turned that into an incident:
 
-- **It fires on every create or update, not only on new accounts.** Existing storage accounts just turn non-compliant. But any template that PUTs one, even to change a tag, now fails with `RequestDisallowedByPolicy`. So the failures follow deployments, not workloads.
-- **It can only test the request in front of it.** A private endpoint is a separate resource, usually created after the account, so a deny can't check that one "exists". In practice the rule tests something like `publicNetworkAccess`.
-- **Some workloads can't comply at all.** Learn states plainly that a function app on the Consumption plan can't use a network-secured storage account. That team's only way out was a plan change ([Q21](#sa-m01/h-q21-private-only-function-app-build-order)).
+- **It runs on every create or update, not only on new accounts.** Existing storage accounts just become non-compliant (not following the rule). But any template that writes one, even to change a tag, now fails with `RequestDisallowedByPolicy`. So the failures follow deployments, not workloads.
+- **It can only check the request it sees.** A private endpoint is a separate resource, usually created after the account. So a deny cannot check that one "exists". In practice the rule checks something like `publicNetworkAccess`.
+- **Some workloads cannot follow the rule at all.** Learn says clearly that a function app on the Consumption plan cannot use a storage account with network rules. That team's only way out was to change plan ([Q21](#sa-m01/h-q21-private-only-function-app-build-order)).
 
-The root scope meant no ring, no pilot and no audit phase. The assignment also had no `nonComplianceMessages`, so the errors didn't say what to do or whom to ask.
+Assigning at the root (top level) meant no first group, no pilot and no audit (report-only) phase. The assignment also had no `nonComplianceMessages`. So the errors did not say what to do or whom to ask.
 
-**How to prove it:** Activity Log `Policy` deny events carry the assignment ID, deployment errors show `RequestDisallowedByPolicy`, and the compliance view lists every non-compliant account before anyone redeploys it.
+**How to prove it:**
+
+- Activity Log `Policy` deny events carry the assignment ID.
+- Deployment errors show `RequestDisallowedByPolicy`.
+- The compliance view lists every non-compliant account before anyone deploys it again.
 
 ```mermaid
 flowchart LR
@@ -2373,17 +2492,20 @@ flowchart LR
 
 **2. Production architectural fix**
 
-1. **Mitigate, don't delete.** Set the assignment's `enforcementMode` to `DoNotEnforce`, or override its effect to `Audit`. Learn says `DoNotEnforce` stops enforcement and the deny entries in the Activity Log, but compliance is still evaluated. You keep the data you need for the rollout. Make the change through the policy pipeline, then rerun the three failed deployments.
-2. **Measure before you enforce.** Export the non-compliant accounts per subscription and owner. Each one gets a plan: move to the paved road, re-plan (the function app moves to Flex Consumption or Premium), or take a **waiver with `expiresOn`**.
-3. **Roll out in rings.** Learn's safe-deployment guidance does it with one assignment at the top scope:
+1. **Reduce the harm, but do not delete the rule.** Set the assignment's `enforcementMode` to `DoNotEnforce`, or override its effect to `Audit`. Learn says `DoNotEnforce` stops blocking and stops the deny entries in the Activity Log. Compliance is still checked. So you keep the data you need for the rollout. Make the change through the policy pipeline, then run the three failed deployments again.
+2. **Measure before you block.** Export the non-compliant accounts by subscription and owner. Each one gets a plan:
+   - move to the recommended pattern (paved road);
+   - change the design (the function app moves to Flex Consumption or Premium);
+   - or take a **waiver** (approved exception) with `expiresOn`.
+3. **Roll out in rings (groups).** Learn's safe-deployment advice does this with one assignment at the top:
    - Narrow it with `resourceSelectors`, and set the effect to `Audit` through `overrides`.
-   - Widen the selector ring by ring and check compliance and application health at each step.
-   - Then switch to `Deny`, starting again at the least critical ring.
+   - Widen the selector ring by ring. Check compliance and app health at each step.
+   - Then switch to `Deny`, starting again with the least important ring.
 
-   Learn's example rings are regions. If your rings are teams, use management-group rings (sandbox, non-prod, prod). The newer `Enroll` enforcement mode is another option: subscriptions opt in through enrollment resources. Its documented API version is a preview one, so check its status first.
-4. **Make compliance possible before you require it.** Ship a storage module with the private endpoint, the DNS zone group and `publicNetworkAccess` disabled. Add a working private function app example, and set a clear exemption path.
-5. **Tell people the change is coming.** Add `nonComplianceMessages` that link to the module and the exemption form. Publish a policy changelog with dates, and announce the audit window, for example 30 days (illustrative).
-6. **Guard the policy pipeline itself.** Policy changes get a PR, an owner and a ring plan. CI fails any new root-scope `deny` without an audit phase, and a canary subscription deploys the reference templates nightly against enforced policies.
+   Learn's example rings are regions. If your rings are teams, use management-group rings (sandbox, non-prod, prod). A newer option is the `Enroll` enforcement mode: subscriptions choose to join through enrollment resources. Its documented API version is a preview, so check its status first.
+4. **Make it possible to comply before you require it.** Release a storage module with the private endpoint, the DNS zone group and `publicNetworkAccess` disabled. Add a working example of a private function app, and a clear way to ask for an exemption.
+5. **Tell people the change is coming.** Add `nonComplianceMessages` that link to the module and the exemption form. Publish a policy change log with dates. Announce the audit period, for example 30 days (illustrative).
+6. **Protect the policy pipeline itself.** Every policy change gets a pull request, an owner and a ring plan. CI fails any new `deny` at root level with no audit phase. A canary (test) subscription deploys the standard templates every night against the enforced policies.
 
 ```json
 {
@@ -2400,46 +2522,46 @@ flowchart LR
 }
 ```
 
-The property names come from the Learn assignment structure; treat the values as shape only.
+The property names come from the Learn assignment structure. Treat the values as shape only.
 
 **3. Key trade-offs**
 
 | Choice | Gain | Cost |
 |---|---|---|
-| Audit first, then deny in rings | No surprise outages; real data before you enforce | The gap stays open for weeks |
-| Deny at root on day one | Fastest closure | Breaks teams, and invites broad exemptions |
-| `DoNotEnforce` as the rollback | Keeps compliance data | Easy to forget; give it an owner and an end date |
-| Paved-road modules | Compliance becomes the default | The platform team must build and support them |
+| Audit first, then deny in rings | No surprise outages. Real data before you block. | The gap stays open for weeks |
+| Deny at root on day one | Closes the gap fastest | Breaks teams, and leads to broad exemptions |
+| `DoNotEnforce` as the rollback | Keeps compliance data | Easy to forget. Give it an owner and an end date. |
+| Ready-made modules (paved road) | Following the rule becomes the default | The platform team must build and support them |
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not use `deployIfNotExists` to create the private endpoints automatically?
 >
-> **Quick answer:** A private endpoint needs a subnet, a DNS zone group and network rights in every spoke, and the remediation identity would hold those rights everywhere. It also hides a design decision that belongs to the team. Keep DINE for diagnostics and tags; handle network topology with modules plus audit, then deny.
+> **Quick answer:** A private endpoint needs a subnet, a DNS zone group and network rights in every spoke. The identity that does the fixing would hold those rights everywhere. It also hides a design decision that belongs to the team. Keep DINE (deployIfNotExists) for diagnostics and tags. Handle network design with modules and audit, then deny.
 
 > 🔗 **Go deeper:** [Rolling out and replacing](#az-governance-policy/h-rolling-out-and-replacing) · [The policy-as-code pipeline](#az-governance-policy/h-the-policy-as-code-pipeline)
 
 ### Q932. Exemption governance behind 98 percent compliance
 
-> **Scenario.** A retail bank's Azure Policy dashboard shows 98% compliance, but an auditor finds 1,700 exemptions, 400 of them waivers with no expiry, including one that exempts a whole subscription from the deny on public storage. How do you govern exemptions so the compliance score means something?
+> **Scenario.** A retail bank's Azure Policy dashboard shows 98% compliance. An auditor finds 1,700 exemptions, 400 of them with no expiry, including one freeing a whole subscription from the block on public storage. How do you control exemptions so the score means something?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The score counts exemptions as passes. Learn's formula is:
+The score counts exemptions (approved exceptions) as passes. Learn's formula is:
 
 `(compliant + exempt + unknown + protected) / (compliant + exempt + unknown + non-compliant + conflicting + error + protected)`
 
-So every exemption pushes the percentage up. Roll-up adds more noise: a resource exempt from one policy and compliant with the other nine shows as **compliant** for the initiative.
+So every exemption raises the percentage. Summing up adds more confusion. A resource that is exempt from one policy and compliant with the other nine shows as **compliant** for the initiative (the group of policies).
 
-Three governance failures sit underneath:
+There are three governance failures underneath:
 
-- **No expiry.** `expiresOn` is optional. Without it, a "temporary" waiver is permanent. When an expiry does pass, Learn says the exemption object stays "for record-keeping" but is no longer honoured, so expired ones also pile up.
-- **Too broad.** The subscription-scope exemption switches the public-storage deny off for every current and future account in that subscription. That is a disabled control, not an exception.
-- **Too easy to create.** Creating an exemption needs `Microsoft.Authorization/policyExemptions/write` on the scope plus `exempt/action` on the assignment. Owner, Resource Policy Contributor and Security Admin all qualify, so teams can approve their own exceptions.
+- **No end date.** `expiresOn` is optional. Without it, a "temporary" waiver lasts forever. When an end date passes, Learn says the exemption object stays "for record-keeping" but is no longer applied. So old ones also pile up.
+- **Too broad.** The subscription-level exemption turns off the public-storage deny for every current and future account in that subscription. That is a switched-off control, not an exception.
+- **Too easy to create.** Creating an exemption needs `Microsoft.Authorization/policyExemptions/write` on the scope, plus `exempt/action` on the assignment. Owner, Resource Policy Contributor and Security Admin all have these. So teams can approve their own exceptions.
 
-**How to prove it:** Learn exposes `complianceSubState` for exempt resources: the state the resource *would* have without the exemption. Query it in Resource Graph and calculate the honest score.
+**How to prove it:** for exempt resources, Learn shows `complianceSubState`. This is the state the resource *would* have without the exemption. Query it in Resource Graph and calculate the honest score.
 
 ```kusto
 // shape only - check the current docs
@@ -2454,56 +2576,56 @@ policyresources
 
 **2. Production architectural fix**
 
-1. **Close the open door first.** List the storage accounts under the subscription waiver whose compliance substate is non-compliant. Replace the waiver with exemptions on named resources, or narrow it with `resourceSelectors`. Give each one an `expiresOn`, for example 30 days (illustrative), and an owner.
-2. **Report two numbers.** Show the dashboard figure and the figure without exemptions, from the substate, split by waiver and mitigated. Treat waivers as **risk acceptances** that go to the risk register, not as compliance.
-3. **Write the rules, by category:**
-   - A **waiver** has a mandatory `expiresOn` with a maximum term, for example 90 days for deny policies on critical controls (illustrative). Its `metadata` carries `requestedBy`, `approvedBy`, `riskOwner` and `ticketRef`.
-   - A **mitigated** exemption names the compensating control, and a scheduled check re-verifies that the control still exists.
-   - **Scope:** a subscription or management group needs security-architecture approval. Never on a critical deny.
-   - **Identity-based exemptions** (`userPrincipalId` or `groupPrincipalId` selectors) are for break-glass only.
-4. **Manage exemptions as code.** Remove `exempt/action` from teams. Only the governance pipeline's identity creates exemptions, from a Git folder. Reviewers are security, never the requester. CI rejects any file without an expiry, metadata or allowed scope.
-5. **Detect bypasses.** Alert on any Activity Log `policyExemptions/write` not made by the pipeline identity. Audit `notScopes` exclusions too: they hide resources completely, so they don't even show as exempt.
+1. **Close the open door first.** List the storage accounts under the subscription waiver that would be non-compliant. Replace the waiver with exemptions on named resources, or narrow it with `resourceSelectors`. Give each one an `expiresOn`, for example 30 days (illustrative), and an owner.
+2. **Report two numbers.** Show the dashboard figure and the figure without exemptions, using the substate, split into waiver and mitigated. Treat waivers as **accepted risks** that go into the risk register (the official list of risks). Do not count them as compliance.
+3. **Write rules for each category:**
+   - A **waiver** must have an `expiresOn`, with a maximum length, for example 90 days for deny policies on critical controls (illustrative). Its `metadata` holds `requestedBy`, `approvedBy`, `riskOwner` and `ticketRef`.
+   - A **mitigated** exemption names the other control that covers the risk. A scheduled check confirms that this control still exists.
+   - **Scope:** a subscription or management group needs approval from security architecture. Never on a critical deny.
+   - **Exemptions for certain people** (`userPrincipalId` or `groupPrincipalId` selectors) are for emergency (break-glass) use only.
+4. **Manage exemptions as code.** Remove `exempt/action` from teams. Only the governance pipeline's identity creates exemptions, from a Git folder. Security reviews them, never the person who asked. CI rejects any file without an end date, metadata or an allowed scope.
+5. **Find bypasses.** Alert on any Activity Log `policyExemptions/write` not made by the pipeline identity. Check `notScopes` exclusions too. They hide resources completely, so these do not even show as exempt.
 6. **Run the lifecycle:**
-   - A weekly job warns owners 14 days before an expiry (illustrative).
+   - A weekly job warns owners 14 days before an end date (illustrative).
    - Deleting expired objects is optional, as Learn suggests. Keep the Git history as evidence.
-   - A quarterly review ranks the most-exempted policies. A policy exempted 300 times is usually the wrong policy, or one missing a paved road ([Q931](#sa-m19/h-q931-root-management-group-deny-breaks-deployments)).
+   - A quarterly review ranks the policies with the most exemptions. A policy with 300 exemptions is usually the wrong policy, or one with no ready-made way to comply ([Q931](#sa-m19/h-q931-root-management-group-deny-breaks-deployments)).
 
 **3. Key trade-offs**
 
 | Choice | Gain | Cost |
 |---|---|---|
-| Mandatory expiry | Waivers return for review | Renewal work; with a short term, owners rubber-stamp renewals |
-| Exemptions only through the pipeline | Segregation of duties and an audit trail | A slower path in an incident; keep a break-glass route |
-| Honest score shown | Leadership sees the real risk | The headline number drops, perhaps sharply |
-| Narrow scopes | Small blast radius | More exemption objects to manage |
+| Required end date | Waivers come back for review | Renewal work. With short terms, owners approve renewals without thinking. |
+| Exemptions only through the pipeline | Separate duties and a record for audit | Slower during an incident. Keep an emergency route. |
+| Honest score shown | Leaders see the real risk | The headline number drops, maybe a lot |
+| Narrow scopes | Little is affected | More exemption objects to manage |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** A team says its mitigated exemption is fine because a firewall blocks public access. How do you keep that true?
+> **Follow-up:** A team says its mitigated exemption is fine because a firewall blocks public access. How do you make sure that stays true?
 >
-> **Quick answer:** Record the control as a resource ID and rule name in the exemption metadata. A scheduled check confirms the rule still exists and still applies, and alerts if it changes. If the check fails, the exemption becomes a waiver with a short expiry.
+> **Quick answer:** Record the control as a resource ID and rule name in the exemption metadata. A scheduled check confirms that the rule still exists and still applies, and alerts if it changes. If the check fails, the exemption becomes a waiver with a short end date.
 
 > 🔗 **Go deeper:** [Initiatives, assignments, parameters and exemptions](#az-governance-policy/h-initiatives-assignments-parameters-and-exemptions) · [Compliance states and how long they take](#az-governance-policy/h-compliance-states-and-how-long-they-take)
 
 ### Q933. PCI change evidence chain from Git to Azure
 
-> **Scenario.** A card-payments start-up's QSA asks for evidence that every change to the cardholder-data environment over 12 months was reviewed, tested and authorised, and that nobody changed it outside the pipeline. What does your evidence chain look like across Git, pipelines, the Activity Log, Azure Policy and deployment stacks?
+> **Scenario.** A card payment start-up's security assessor (QSA) asks for proof about every change to the card data environment over 12 months. Each must be reviewed, tested and approved. It must also show no changes outside the pipeline. What does your proof look like across Git, pipelines, Activity Log, Azure Policy and deployment stacks?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The QSA asks two different things:
+The QSA (Qualified Security Assessor, the PCI auditor) asks two different things:
 
-1. **A positive chain.** Each change meets PCI DSS 6.5.1: a reason, a security impact, documented approval, testing, and a way back to a secure state.
-2. **A negative proof.** Nothing changed any other way.
+1. **Proof of what happened.** Each change meets PCI DSS 6.5.1: a reason, a security impact, written approval, testing, and a way back to a secure state.
+2. **Proof of what did not happen.** Nothing changed in any other way.
 
-The first needs **join keys** between systems. The second needs **completeness**: every control-plane write in the CDE, compared against the identities allowed to make it. Most teams fail on the second, for four reasons:
+The first needs **shared IDs** that link records across systems. The second needs **completeness**. You compare every management change (control-plane write) in the CDE (cardholder data environment) with the identities that are allowed to make it. Most teams fail on the second, for four reasons:
 
-- **Short default retention.** Activity Log: 90 days. Azure DevOps auditing: 90 days, off by default, still marked public preview. Resource Graph changes: 14 days. PCI 10.5.1 needs 12 months, the latest three immediately available, so export from day one.
-- **A management-group diagnostic setting is not enough.** Learn notes that subscription events without the `hierarchy` property don't reach it. Keep a setting on each CDE subscription.
-- **Gaps in what the Activity Log covers.** It isn't an authentication log, and it doesn't show data-plane changes such as Key Vault secrets or SQL schema. Those need resource logs.
-- **Standing write access** turns "nobody changed it" into a hope.
+- **Short default keeping times.** Activity Log: 90 days. Azure DevOps auditing: 90 days, off by default, still marked public preview. Resource Graph changes: 14 days. PCI 10.5.1 needs 12 months of logs, with the latest three months available at once. So export from day one.
+- **A diagnostic setting on the management group is not enough.** Learn notes that subscription events without the `hierarchy` property do not reach it. Keep a setting on each CDE subscription.
+- **The Activity Log does not cover everything.** It is not a sign-in log. It does not show data-plane changes such as Key Vault secrets or SQL database structure. Those need resource logs.
+- **Permanent write access** turns "nobody changed it" into a hope.
 
 ```mermaid
 flowchart LR
@@ -2521,21 +2643,23 @@ flowchart LR
 **2. Production architectural fix**
 
 1. **Git (reason and review):**
-   - A protected `main`, and a PR template asking for the work item, security impact and back-out plan.
-   - A reviewer who isn't the author, with CODEOWNERS for CDE paths.
-   - The merge commit SHA becomes the change ID.
-2. **Pipeline (testing and authorisation):**
-   - One workload-identity-federation service connection per CDE environment.
+   - A protected `main` branch. A pull request template that asks for the work item, security impact and undo plan.
+   - A reviewer who is not the author, with CODEOWNERS for CDE folders.
+   - The merge commit SHA (its ID) becomes the change ID.
+2. **Pipeline (testing and approval):**
+   - One service connection with workload identity federation (sign-in without stored secrets) per CDE environment.
    - Approvals and checks on the environment.
-   - Stored artefacts per run: unit and policy tests, the what-if or plan output, and the approver's identity and time.
-   - The deployment or stack name carries the run ID and SHA, so the ARM record points back to the run.
-3. **Deployment stacks (prevention):** Deploy the CDE as stacks with `denyWriteAndDelete` and `applyToChildScopes` where it fits. Excluded principals are capped at **five**, so exclude two groups: the pipeline identities and a PIM-activated break-glass group. Learn warns that deny settings cover only control-plane operations on resources the stack creates explicitly.
-4. **Azure Policy (state):** Enforce CDE baselines with deny and `deployIfNotExists`. Keep compliance snapshots, and show Defender for Cloud's PCI DSS regulatory view (check which version your tenant offers).
-5. **Retention:**
-   - Activity Log diagnostic settings on every CDE subscription send to Log Analytics, kept for at least 12 months; ingestion is free, and you pay retention only beyond 90 days.
-   - A copy goes to storage with a time-based immutability policy.
-   - Turn on Azure DevOps auditing and stream it. Key Vault and SQL audit logs go to the same workspace.
-6. **The negative proof:** A daily query (10.4.1 asks for daily review of security logs) lists CDE writes by anyone except the pipeline identities. Every row must match a break-glass ticket and a follow-up PR within days, or it is an incident.
+   - Saved files for each run: unit and policy test results, the what-if or plan output, and the approver's identity and time.
+   - The deployment or stack name includes the run ID and SHA, so the Azure record points back to the run.
+3. **Deployment stacks (prevention):** Deploy the CDE as stacks with `denyWriteAndDelete`, and `applyToChildScopes` where it fits.
+   - You can exclude at most **five** identities. So exclude two groups: the pipeline identities, and an emergency-access (break-glass) group turned on through PIM.
+   - Learn warns that deny settings cover only management (control-plane) actions on resources that the stack creates directly.
+4. **Azure Policy (current state):** Enforce CDE base rules with deny and `deployIfNotExists`. Keep compliance snapshots. Show Defender for Cloud's PCI DSS view (check which version your tenant offers).
+5. **Keeping the records:**
+   - Every CDE subscription sends its Activity Log to Log Analytics, kept at least 12 months. Sending it in is free. You pay for keeping it beyond 90 days.
+   - A copy goes to storage with a time-based immutability policy (nobody can change or delete it).
+   - Turn on Azure DevOps auditing and stream it out. Key Vault and SQL audit logs go to the same workspace.
+6. **Proof that nothing else changed:** a daily query (10.4.1 asks for daily review of security logs) lists CDE writes by anyone except the pipeline identities. Every row must match an emergency-access ticket and a follow-up pull request within days. If not, it is an incident.
 
 ```kusto
 // shape only - check the current docs
@@ -2549,63 +2673,66 @@ AzureActivity
 ```
 
 7. **The monthly evidence pack:**
-   - A random sample of changes, each traced from work item to Activity Log correlation ID.
-   - The exceptions register, with every row closed.
-   - Proof that retention and audit streaming ran without gaps, since PCI 10.7 expects failures of logging controls to be detected.
+   - A random sample of changes, each traced from the work item to the Activity Log correlation ID.
+   - The list of exceptions, with every row closed.
+   - Proof that log keeping and audit streaming ran without gaps. PCI 10.7 expects you to detect failures of logging controls.
 
 **3. Key trade-offs**
 
 | Choice | Gain | Cost |
 |---|---|---|
-| Stacks with deny settings | Prevention, not just detection | Five-principal cap; breaks console-driven fixes |
-| 12-month Log Analytics retention | Fast queries for the QSA | Retention charges beyond 90 days |
-| An immutable storage copy | Tamper evidence | A second store to run and monitor |
-| Break-glass with reconciliation | Incidents stay fixable | Discipline needed to close every row |
+| Stacks with deny settings | Prevents changes, not just detects them | Five-identity limit. Stops fixes made by hand in the portal. |
+| 12 months in Log Analytics | Fast queries for the QSA | Charges for keeping data beyond 90 days |
+| A copy in unchangeable storage | Shows any tampering | A second store to run and watch |
+| Emergency access, checked afterwards | Incidents can still be fixed | Needs discipline to close every row |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** How do you show that the pipeline itself wasn't changed to skip the tests?
+> **Follow-up:** How do you show that nobody changed the pipeline itself to skip the tests?
 >
-> **Quick answer:** Pipeline YAML lives in the same protected repository, so its changes go through the same reviewed PRs. Add a required-template check on the CDE environment so only runs that extend the approved template can deploy. The template version recorded on each run is your evidence.
+> **Quick answer:** The pipeline YAML is in the same protected repository, so changes to it go through the same reviewed pull requests. Add a required-template check on the CDE environment, so only runs that use the approved template can deploy. The template version recorded on each run is your proof.
 
 > 🔗 **Go deeper:** [Approvals and the pipeline shape](#az-iac/h-approvals-and-the-pipeline-shape) · [Deployment stacks: lifecycle plus deny settings](#az-governance-policy/h-deployment-stacks-lifecycle-plus-deny-settings) · [Drift: detect, prevent, decide](#az-iac/h-drift-detect-prevent-decide)
 
 ### Q934. EU residency claim beyond allowed locations
 
-> **Scenario.** An EU public-sector client must prove its data stays in the EU. The allowed-locations policy passes, but the auditor asks about Front Door, Entra ID, Defender for Cloud, Log Analytics, backups and support diagnostics. How do you scope the residency claim honestly, and what evidence will a regulator accept?
+> **Scenario.** An EU government client must prove its data stays in the EU. The allowed-locations policy passes, but the auditor asks about Front Door, Entra ID, Defender for Cloud, Log Analytics, backups and support diagnostics. How do you state the data location claim honestly, and what proof will a regulator accept?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-**Allowed locations** checks only the `location` property, and the built-in definition skips resource groups, B2C directories and `global` resources. It says nothing about non-regional services, the Entra tenant (not an ARM resource) or data Microsoft processes to run the service.
+The **Allowed locations** policy checks only the `location` property. The built-in definition also skips resource groups, B2C directories and `global` resources. It says nothing about services with no region, the Entra tenant (not an ARM resource), or data that Microsoft processes to run the service.
 
-Residency is a property of **data flows**, not resource locations. Microsoft's commitment is the **EU Data Boundary (EUDB)**, which covers EU **and EFTA** countries. Datacentres in Norway and Switzerland count. If the regulator means the EU only, pick regions accordingly.
+Residency (where data stays) depends on **where data flows**, not where resources are. Microsoft's promise is the **EU Data Boundary (EUDB)**. It covers EU **and EFTA** countries. So datacentres in Norway and Switzerland count. If the regulator means the EU only, choose regions to match.
 
 Here is what the EUDB pages say about each item the auditor raised:
 
-| Item | Position in the docs |
+| Item | What the documents say |
 |---|---|
-| Front Door and CDN | **Excluded**: global edge caching and routing mean "not all traffic will stay" inside |
-| Entra ID | In scope if the tenant was created with an EU location, with residual transfers (sign-in logs for incident investigation, fraud IPs published globally) |
-| Defender for Cloud | Excluded, with limited US transfers; EU resource data rests in the EU if the tenant is provisioned there |
+| Front Door and CDN | **Excluded.** Worldwide edge caching and routing mean "not all traffic will stay" inside. |
+| Entra ID | Included if the tenant was created with an EU location. Some data still leaves (sign-in logs for incident checks, fraud IPs published worldwide). |
+| Defender for Cloud | Excluded, with limited transfers to the US. EU resource data is stored in the EU if the tenant is set up there. |
 | Log Analytics | Regional: data stays in the workspace's geography. Application Change Analysis is stored globally for now. |
-| Backups | In the vault's region; geo-redundant vaults replicate to the paired region, so check the pair |
-| Support diagnostics | Professional Services Data is stored in the EUDB only if ARM's data boundary is set to EU. Case titles and escalated cases may still be stored outside it, and engineers may access data remotely. |
+| Backups | In the vault's region. Geo-redundant vaults copy to the paired region, so check the pair. |
+| Support diagnostics | Professional Services Data (support data) is stored in the EUDB only if ARM's data boundary is set to EU. Case titles and escalated cases may still be stored outside, and engineers may access data remotely. |
 
-Every service also carries transfers for security operations, network transit and limited directory data, and previews and free trials aren't in the EUDB at all.
+Every service also sends some data out for security operations, network transit and limited directory data. Previews and free trials are not in the EUDB at all.
 
 **2. Production architectural fix**
 
-1. **Inventory flows, not resources.** For each service, record the data category, where it is stored and processed, which EUDB exception applies and the legal basis for any transfer. This becomes the DPIA annex.
+1. **List data flows, not resources.** For each service, record the type of data, where it is stored and processed, which EUDB exception applies, and the legal basis for any transfer. This becomes an appendix to the DPIA (privacy risk assessment).
 2. **Change the design where a flow is excluded:**
-   - Replace Front Door with a regional Application Gateway WAF and DDoS Network Protection in EU regions. Or keep Front Door only for public, non-personal content, with caching off for personal data.
-   - Use ZRS or LRS backup vaults, or GRS only where the pair is inside the boundary.
+   - Replace Front Door with a regional Application Gateway WAF and DDoS Network Protection in EU regions. Or keep Front Door only for public content with no personal data, with caching off for personal data.
+   - Use ZRS or LRS backup vaults (copies stay in one region), or GRS only where the paired region is inside the boundary.
    - Put Sentinel and Log Analytics in EU workspaces.
-   - Block preview services in personal-data subscriptions.
-3. **Use the tenant-level data boundary if you can start fresh.** An ARM data boundary of `EU` stores Professional Services Data in the EUDB and limits deployments to EUDB regions. It can only be set on a **new, empty** tenant, it can never be removed, and subscriptions can't move in or out. For a programme still in build, a new tenant is worth it.
-4. **Govern support access.** Turn on Customer Lockbox, so Microsoft engineers need your approval before they access customer data. Keep personal data out of case titles and attachments.
-5. **Policy as a second line:** allowed locations for resources and resource groups, a deny on types with no EU option (such as `Microsoft.Cdn/profiles`) in personal-data subscriptions, and a nightly export of every `global` resource.
+   - Block preview services in subscriptions that hold personal data.
+3. **If you can start fresh, use the data boundary for the whole tenant.** An ARM data boundary of `EU` stores Professional Services Data in the EUDB and limits deployments to EUDB regions. It can only be set on a **new, empty** tenant. It can never be removed, and subscriptions cannot move in or out. For a programme that is still being built, a new tenant is worth it.
+4. **Control support access.** Turn on Customer Lockbox, so Microsoft engineers need your approval before they access customer data. Keep personal data out of support case titles and attachments.
+5. **Policy as a second line of defence:**
+   - allowed locations for resources and resource groups;
+   - a deny on resource types with no EU option (such as `Microsoft.Cdn/profiles`) in personal-data subscriptions;
+   - a nightly export of every `global` resource.
 
 ```shell
 # shape only - check the current docs
@@ -2613,22 +2740,28 @@ az data-boundary show-tenant --default default
 az graph query -q "resources | where location =~ 'global' | summarize count() by type"
 ```
 
-**What a regulator accepts:** a scoped statement, not "everything stays in the EU". For example: customer data at rest and in processing for these in-scope services stays in these EU regions, under Microsoft's EUDB commitment, with these named exceptions and compensating controls. Back it with the contracts (Product Terms and the DPA), a dated snapshot of the EUDB pages (they change), configuration exports and Lockbox logs, and review it whenever Microsoft updates its transfer lists.
+**What a regulator accepts:** a limited, exact statement, not "everything stays in the EU". For example: customer data for these listed services, both stored and processed, stays in these EU regions, under Microsoft's EUDB promise, with these named exceptions and other protections. Support it with:
+
+- the contracts (Product Terms and the DPA);
+- a dated copy of the EUDB pages (they change);
+- exports of your settings, and Lockbox logs.
+
+Review it whenever Microsoft updates its transfer lists.
 
 **3. Key trade-offs**
 
 | Choice | Gain | Cost |
 |---|---|---|
-| Regional edge instead of Front Door | Data stays in the boundary | Worse global latency; you build your own multi-region failover |
-| A new tenant with an EU data boundary | The strongest technical evidence | Migration effort; irreversible |
-| LRS or ZRS backups | No cross-border copy | No cross-region restore |
-| Scoped claim with named exceptions | Survives audit | Harder conversation with leadership |
+| Regional edge instead of Front Door | Data stays inside the boundary | Slower for users far away. You build your own failover across regions. |
+| A new tenant with an EU data boundary | The strongest technical proof | Migration work. Cannot be undone. |
+| LRS or ZRS backups | No copy across borders | No restore in another region |
+| Limited claim with named exceptions | Survives an audit | A harder talk with leaders |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Microsoft engineers outside the EU may access data remotely. Doesn't that break the claim?
+> **Follow-up:** Microsoft engineers outside the EU may access data remotely. Does that break the claim?
 >
-> **Quick answer:** Only if the claim hides it. Remote access counts as a transfer even though the data stays put, and the EUDB pages document it, with secure admin workstations and no persistent storage. Name it in the claim, require Customer Lockbox approval, and include the Lockbox logs in the evidence.
+> **Quick answer:** Only if the claim hides it. Remote access counts as a transfer, even though the data stays where it is. The EUDB pages describe it, with secure admin workstations and no storage that keeps data. Name it in the claim, require Customer Lockbox approval, and include the Lockbox logs in the evidence.
 
 > 🔗 **Go deeper:** [Data residency and sovereignty](#sd-multi-region/h-data-residency-and-sovereignty) · [Q180. Routing EU tenants to EU regions only](#sa-m04/h-q180-routing-eu-tenants-to-eu-regions-only)
 
@@ -2636,52 +2769,60 @@ az graph query -q "resources | where location =~ 'global' | summarize count() by
 
 ### Q935. Shared build agents with Contributor everywhere
 
-> **Scenario.** A platform team runs one pool of self-hosted build agents whose VM managed identity is Contributor on every subscription. A compromised package in one team's build script uses the agent's token to create crypto-mining VMs in another team's subscription. How do you isolate agents per trust zone, scope their identities and detect token misuse?
+> **Scenario.** A platform team runs one pool of its own build agents whose VM identity is Contributor on every subscription. A hacked package in one team's build script uses the agent's token to create crypto mining VMs in another team's subscription. How do you separate agents by trust area, limit their rights and spot token misuse?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-A VM's managed identity belongs to the **machine**, not to a pipeline. Any process on the agent can ask the local identity endpoint for a token: the job, its build script, or a dependency's install script. Learn's guidance says it directly: anyone who can run code on a resource has every permission of the identities assigned to it.
+A VM's managed identity belongs to the **machine**, not to a pipeline. Any process on the build agent (the machine that runs pipeline jobs) can ask the local identity endpoint for a token. That includes the job, its build script, or a library's install script. Learn says it directly: anyone who can run code on a resource has every permission of the identities assigned to it.
 
-So Azure DevOps controls never came into play: approvals, pipeline permissions and checks guard **service connections**, and the package didn't need one.
+So the Azure DevOps controls were never used. Approvals, pipeline permissions and checks protect **service connections**, and the harmful package did not need one.
 
-Three design choices multiplied the damage:
+Three design choices made the damage much bigger:
 
-- **One pool for everyone**, so every team's dependencies ran on the same machines.
-- **Contributor on every subscription**, so one identity could create anything anywhere.
-- **Reused agents.** A persistent agent lets malware survive into the next team's job. Microsoft's own Managed DevOps Pools guidance recommends **Fresh agent every time** "as a defense against supply chain attacks".
+- **One pool (group of agents) for everyone.** So every team's libraries ran on the same machines.
+- **Contributor on every subscription.** So one identity could create anything anywhere.
+- **Agents reused between jobs.** A long-lived agent lets malware stay for the next team's job. Microsoft's own Managed DevOps Pools advice recommends **Fresh agent every time** "as a defense against supply chain attacks".
 
-It also looked normal: this identity created resources every day.
+It also looked normal, because this identity created resources every day.
 
-**How to prove it:** in the victim subscription's Activity Log, find `Microsoft.Compute/virtualMachines/write` with the agent identity as caller, note the caller IP, match the time to that agent's job history, and diff the lockfile.
+**How to prove it:**
+
+- In the affected subscription's Activity Log, find `Microsoft.Compute/virtualMachines/write` with the agent identity as caller.
+- Note the caller IP.
+- Match the time to that agent's job history.
+- Compare the lockfile (the exact list of library versions).
 
 **2. Production architectural fix**
 
 **Contain:**
 
-1. **Remove the role assignments themselves**, not group memberships. Learn says group claims ride in managed identity tokens that the platform caches for around 24 hours, so membership changes lag by hours. Removing the assignment is honoured much sooner (allow a few minutes to propagate).
-2. **Clean up.** Snapshot the mining VMs for forensics, then delete them. Query 90 days of writes by the identity for persistence: role assignments, identities, federated credentials, VM extensions, automation accounts.
-3. **Rebuild every agent from a clean image**, rotate anything the identity could read, and block the package version in your Azure Artifacts upstream feed.
+1. **Remove the role assignments themselves**, not group memberships. Learn says group information travels inside managed identity tokens, which the platform caches for about 24 hours. So a membership change can take hours. Removing the assignment takes effect much sooner (allow a few minutes).
+2. **Clean up.** Take snapshots of the mining VMs for investigation, then delete them. Check 90 days of writes by the identity for anything left behind to get back in (persistence): role assignments, identities, federated credentials, VM extensions, automation accounts.
+3. **Rebuild every agent from a clean image.** Rotate anything the identity could read. Block the package version in your Azure Artifacts upstream feed.
 
-**Isolate by trust zone:**
+**Separate by trust zone (groups that trust each other):**
 
-4. **Separate pools.** Use Managed DevOps Pools, one per team or trust zone, split build from deploy:
-   - **stateless** agents (the default);
+4. **Separate pools.** Use Managed DevOps Pools, one per team or trust zone, and keep build apart from deploy:
+   - **stateless** agents (fresh each job, the default);
    - limited to named projects, because by default a pool serves every project in the organisation;
-   - pipelines authorised one by one, with open access off;
-   - pull-request builds on a pool with **no identity** and no route to private networks.
-5. **Scope the identities:**
+   - pipelines approved one by one, with open access off;
+   - pull-request builds on a pool with **no identity** and no path to private networks.
+5. **Limit the identities:**
    - Build pools have no managed identity.
-   - Deployments use one workload-identity-federation service connection per environment, with approvals ([Q900](#sa-m18/h-q900-build-agents-running-as-a-departed-engineer), [Q896](#sa-m18/h-q896-pull-request-subject-reached-production)).
-   - If a deploy pool needs a machine identity, for example to reach private endpoints, give it a user-assigned identity scoped to that team's resource groups, with no `Microsoft.Authorization/*/write`.
-6. **Contain the network.** Agent egress goes through Azure Firewall with an allow-list of feeds and Azure DevOps endpoints, which cuts off mining pools and gives agents known egress IPs. Add lockfiles, an internal feed and an age gate on new versions.
+   - Deployments use one workload identity federation service connection per environment, with approvals ([Q900](#sa-m18/h-q900-build-agents-running-as-a-departed-engineer), [Q896](#sa-m18/h-q896-pull-request-subject-reached-production)).
+   - If a deploy pool needs a machine identity, for example to reach private endpoints, give it a user-assigned identity. Limit it to that team's resource groups, with no `Microsoft.Authorization/*/write`.
+6. **Limit the network.** Agents send traffic out through Azure Firewall, with an allow list of package feeds and Azure DevOps addresses. This blocks mining pools and gives agents known outgoing IPs. Add lockfiles, an internal feed, and a minimum age for new package versions.
 
-**Detect misuse:**
+**Find misuse:**
 
-7. **Defender for Cloud:** Defender for Resource Manager flags suspicious management operations and calls from malicious IPs. Defender for Servers can alert on mining behaviour on protected VMs (check your plan).
-8. **Policy and budgets as backstops:** allowed VM SKUs and locations in subscriptions that don't run compute, plus budget and quota alerts.
-9. **Write your own rules.** Alert when an agent identity writes to a subscription outside its zone, creates VMs or role assignments, or calls ARM from an IP that isn't one of the agents' egress IPs. That last signal suggests a stolen token being used elsewhere.
+7. **Defender for Cloud:** Defender for Resource Manager flags suspicious management actions and calls from harmful IPs. Defender for Servers can alert on mining behaviour on protected VMs (check your plan).
+8. **Policy and budgets as a backup:** allow only certain VM sizes and locations in subscriptions that do not run servers, plus budget and quota alerts.
+9. **Write your own alert rules.** Alert when an agent identity:
+   - writes to a subscription outside its zone;
+   - creates VMs or role assignments;
+   - or calls Azure (ARM) from an IP that is not one of the agents' outgoing IPs. This last sign suggests a stolen token used somewhere else.
 
 ```kusto
 // shape only - check the current docs
@@ -2700,62 +2841,64 @@ AzureActivity
 
 | Choice | Gain | Cost |
 |---|---|---|
-| A pool per trust zone | A compromise stays in one zone | More pools, images and capacity to run |
-| Stateless agents | No persistence between jobs | Slower builds with no warm caches |
-| WIF connections instead of an agent identity | Scoped, approved, per-pipeline tokens | Every deploy pipeline must migrate |
-| Egress allow-list | Blocks mining and exfiltration | Feed changes break builds until the list is updated |
+| A pool per trust zone | An attack stays in one zone | More pools, images and machines to run |
+| Stateless agents | Nothing stays between jobs | Slower builds, with no saved caches |
+| Federation connections instead of an agent identity | Limited, approved tokens per pipeline | Every deploy pipeline must be moved |
+| Outgoing allow list | Blocks mining and data theft | A new feed breaks builds until the list is updated |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** A WIF service connection still gives the build script a token during the deploy job. What stops the same attack?
+> **Follow-up:** A federation service connection still gives the build script a token during the deploy job. What stops the same attack?
 >
-> **Quick answer:** The token is limited to that environment's scope and is issued only after the environment's approval and checks. Run deploy jobs from a reviewed template that doesn't run package installs: build artefacts in an identity-less job and deploy them in a separate job.
+> **Quick answer:** The token is limited to that environment, and is given only after the environment's approval and checks. Run deploy jobs from a reviewed template that does not install packages. Build in a job with no identity, and deploy the result in a separate job.
 
 > 🔗 **Go deeper:** [Build isolation: the control that would have made Monday boring](#sec-devsecops/h-build-isolation-the-control-that-would-have-made-monday-boring) · [Dependencies: lockfiles, pinning, install scripts and age gates](#sec-devsecops/h-dependencies-lockfiles-pinning-install-scripts-and-age-gates) · [The first hour of a supply-chain incident](#sec-devsecops/h-the-first-hour-of-a-supply-chain-incident)
 
 ### Q936. Base64 connection string in 18 months of logs
 
-> **Scenario.** An insurer finds a production SQL connection string in 18 months of Azure DevOps build logs, because a script printed a base64-encoded variable-group value that masking never recognised. How do you contain the exposure, decide whether to purge or retain logs for audit, and redesign so pipelines never handle long-lived secrets?
+> **Scenario.** An insurer finds a production SQL connection string in 18 months of Azure DevOps build logs. This happened because a script printed a base64 version of a secret that masking did not recognise. How do you contain it, decide to delete or keep logs for audit, and redesign so pipelines never hold long-lived secrets?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Masking is string replacement, not understanding. The agent replaces the exact values registered as secrets with `***`. Learn says Azure Pipelines "never" masks substrings, and that a transformed value is masked only if a script registers it with `task.setsecret`, and only "from this point forward". Base64 of the password is a different string, so every run of that script wrote a working credential into a log that anyone with read access to the pipeline could open.
+Masking (hiding secrets in logs) only replaces text. It does not understand the text. The agent replaces the exact values registered as secrets with `***`. Learn says Azure Pipelines "never" masks parts of a value. A changed form of a value is masked only if a script registers it with `task.setsecret`, and only "from this point forward".
 
-The deeper fault is that a pipeline held a long-lived production password at all. Masking is a best-effort guard: the docs say it "isn't foolproof". You can't build on it.
+Base64 (a way to write data as other characters) of the password is a different string. So every run of that script wrote a working password into a log. Anyone who could read the pipeline could open it.
 
-**How to prove the scope:**
+The deeper fault is that a pipeline had a long-lived production password at all. Masking is only a best effort: the documents say it "isn't foolproof". You cannot rely on it.
 
-- Pull the logs of every run that links the variable group through the REST API, and search for plaintext, base64 and URL-encoded forms.
-- List who could read those pipelines over the 18 months, and assume all of them saw it; check whether your audit stream records log reads at all.
+**How to prove how far it went:**
+
+- Get the logs of every run that uses the variable group through the REST API. Search for the plain, base64 and URL-encoded forms.
+- List who could read those pipelines during the 18 months, and assume all of them saw it. Check if your audit stream records log reads at all.
 - Query SQL auditing for that login from unexpected client IPs or application names.
 
 **2. Production architectural fix**
 
 **Contain it (hours):**
 
-1. **Kill the credential without an outage.** Create a second login with the same roles, put it in Key Vault, roll the applications on to it, then disable the leaked login. Keep it disabled rather than dropped, so it stays available for forensics.
-2. **Treat it as a security incident.** Check whether network rules let an outsider reach the server; the data protection officer decides on notification from that evidence.
-3. **Find every copy:** agent work folders, SIEM forwarding, downloaded logs, pasted tickets.
+1. **Stop the password without an outage.** Create a second login with the same roles. Put it in Key Vault. Move the applications to it. Then disable the leaked login. Keep it disabled, not deleted, so it stays available for investigation.
+2. **Treat it as a security incident.** Check whether network rules let an outsider reach the server. The data protection officer decides about notifying people, based on that evidence.
+3. **Find every copy:** agent work folders, copies sent to the SIEM (security log system), downloaded logs, text pasted into tickets.
 
-**Purge or retain:**
+**Delete or keep the logs:**
 
-4. Azure DevOps can't redact a log in place. Deleting a run removes its logs, artefacts, test results and metadata. Runs that are retained indefinitely or held by leases must be released before you can delete them. Deleting first would destroy change evidence that an insurer must keep. Once the login is disabled and a test login fails, the logged string is no longer a credential, though it still reveals the server and the login name. So:
-   - export the affected runs, hashed, to an immutable Blob container under legal hold that only security and audit can read;
-   - record the decision, with compliance sign-off;
-   - then delete the runs from Azure DevOps, so the project's wide audience no longer sees them.
+4. Azure DevOps cannot edit out text inside a log. Deleting a run removes its logs, build outputs, test results and details. Runs that are kept forever, or held by leases (locks), must be released before you can delete them. If you delete first, you destroy change evidence that an insurer must keep. Once the login is disabled and a test login fails, the logged string is no longer a working password. It still shows the server and login name. So:
+   - export the affected runs, with hashes, to a Blob container that cannot be changed, under legal hold, which only security and audit can read;
+   - record the decision, with compliance approval;
+   - then delete the runs from Azure DevOps, so the wide project audience no longer sees them.
 
-**Redesign so there's nothing to leak:**
+**Redesign so there is nothing to leak:**
 
-5. **Applications use managed identities.** Turn on Microsoft Entra-only authentication, which blocks all SQL-authentication logins. Check its limits first: it doesn't support elastic jobs or SQL Data Sync, for example.
-6. **Pipelines use workload identity federation service connections (GA February 2024).** Any connection still on the Azure DevOps issuer must move to the Entra issuer before **1 July 2027**. Migrations get a short-lived Entra token, not a password.
-7. **For secrets that must remain,** such as a third-party API key:
-   - use a Key Vault-linked variable group;
-   - map secrets to environment variables, never put them on the command line;
-   - call `task.setsecret` before any script encodes or derives a value;
-   - store no secrets made of structured data.
-8. **Guardrail:** a scheduled job scans new run logs for known secret forms and for high-entropy strings, and pages security when it finds one.
+5. **Applications use managed identities.** Turn on Microsoft Entra-only authentication, which blocks all SQL username and password logins. Check its limits first. For example, it does not support elastic jobs or SQL Data Sync.
+6. **Pipelines use workload identity federation service connections** (GA February 2024). Any connection still on the Azure DevOps issuer must move to the Entra issuer before **1 July 2027**. Database migration jobs get a short-lived Entra token, not a password.
+7. **For secrets that must stay,** such as a third-party API key:
+   - use a variable group linked to Key Vault;
+   - pass secrets as environment variables, never on the command line;
+   - call `task.setsecret` before any script encodes or changes a value;
+   - do not store structured data as a secret.
+8. **Guardrail:** a scheduled job scans new run logs for known secret formats and random-looking (high-entropy) strings. It pages security when it finds one.
 
 ```yaml
 # shape only - check the current AzureCLI@2 docs
@@ -2778,40 +2921,40 @@ The deeper fault is that a pipeline held a long-lived production password at all
 
 | Choice | Gain | Cost |
 |---|---|---|
-| Dual login, then disable | No outage during rotation | A short window with two valid credentials |
-| Export, then delete runs | Evidence kept, exposure removed | Evidence now lives outside Azure DevOps and needs its own access control |
-| Entra-only SQL | No password left to leak | Loses some features; every client must support Entra tokens |
-| Log scanning | Catches the next encoding trick | False positives to tune |
+| Two logins, then disable one | No outage during rotation | A short time with two working passwords |
+| Export, then delete runs | Evidence kept, exposure removed | Evidence is now outside Azure DevOps and needs its own access control |
+| Entra-only SQL | No password left to leak | You lose some features. Every client must support Entra tokens. |
+| Log scanning | Catches the next encoding trick | False alarms to tune |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** A malicious pipeline author can still print the federated token. Haven't you just moved the problem?
+> **Follow-up:** A harmful pipeline author can still print the federated token. Have you just moved the problem?
 >
-> **Quick answer:** Partly. But the token expires quickly, carries only that identity's scope, and leaves Entra sign-in logs you can monitor. Put production deployments behind environment approvals and branch checks, and the window and blast radius are far smaller than an 18-month-old password.
+> **Quick answer:** Partly. But the token expires quickly, has only that identity's rights, and leaves Entra sign-in logs you can watch. Put production deployments behind environment approvals and branch checks. Then the time window and the possible damage are far smaller than with an 18-month-old password.
 
 > 🔗 **Go deeper:** [Template 5: leaked-secret runbook](#sec-managed-identity/h-template-5-leaked-secret-runbook) · [Secretless CI/CD with workload identity federation](#az-iac/h-secretless-ci-cd-with-workload-identity-federation) · [Q559. Shared SQL admin to Entra-only and just-in-time access](#sa-m12/h-q559-shared-sql-admin-to-entra-only-and-just-in-time-access)
 
 ### Q937. Typosquatted base image and signed-only AKS
 
-> **Scenario.** A bank's AKS clusters must run only images its own pipeline built, yet a team pulled a typosquatted public base image that phones home. How do you design signing with Notation, provenance attestations, controlled import into Azure Container Registry and admission enforcement, so unsigned or unprovenanced images never run?
+> **Scenario.** A bank's AKS clusters must run only images its own pipeline built. A team pulled a fake look-alike public base image that sends data out. How do you design signing with Notation, build origin proof, controlled import into Azure Container Registry and admission checks, so unsigned images never run?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The rule "only images our pipeline built" was met. The pipeline built this image, from a `FROM` line naming a public repository one character away from the real one.
+The rule "only images our pipeline built" was followed. The pipeline built this image. But its `FROM` line named a public repository that differs from the real one by one character. This trick is called typosquatting (a fake name that looks like the real one).
 
 Signing would not have caught it. A signature proves **who built** an image, not **what went into it**. Three controls were missing:
 
-- **intake:** builds could pull any public image;
-- **provenance:** nothing recorded or checked the base image's digest;
-- **egress:** the pod could call the internet.
+- **intake:** builds could download any public image;
+- **provenance** (where something came from): nothing recorded or checked the base image's digest (fingerprint);
+- **egress** (outgoing traffic): the pod could call the internet.
 
 **How to prove it:**
 
 - `git blame` on the Dockerfile.
-- The image's layer history, or its SBOM, shows the base digest.
-- Azure Firewall or DNS logs show the outbound calls.
+- The image's layer history, or its SBOM (software bill of materials, a list of parts), shows the base digest.
+- Azure Firewall or DNS logs show the outgoing calls.
 - Registry logs list every image built on that base.
 
 ```mermaid
@@ -2829,91 +2972,91 @@ flowchart LR
 
 **Contain:**
 
-1. Find every image whose layers include the typosquat's base digest, and scale down the workloads running them.
+1. Find every image whose layers include the fake base image's digest, and scale down the workloads that run them.
 2. Block the destination at the firewall.
-3. Rotate anything those pods could read: mounted secrets, and the identities behind any workload-identity tokens.
+3. Rotate anything those pods could read: mounted secrets, and the identities behind any workload identity tokens.
 
 **Controlled intake:**
 
-4. A platform-owned intake pipeline brings upstream images into a `base-images` repository. It uses `az acr import` **by digest**, from an allow-list of sources. Import is a server-side copy, so no Docker daemon is needed. It needs the `Container Registry Data Importer and Data Reader` role.
-5. Defender scans newly imported images, typically within a few hours. The platform then signs the approved digests.
-6. Build agents get **no egress to public registries**, so a typo fails the build instead of shipping. A pipeline lint also rejects any `FROM` that isn't the internal registry.
+4. A platform-owned intake pipeline brings outside images into a `base-images` repository. It uses `az acr import` **by digest**, only from approved sources. Import copies on the server, so no Docker program is needed. It needs the `Container Registry Data Importer and Data Reader` role.
+5. Defender scans newly imported images, usually within a few hours. Then the platform signs the approved digests.
+6. Build agents get **no access to public registries**, so a typing mistake fails the build instead of going live. A pipeline check also rejects any `FROM` that is not the internal registry.
 
-**Sign and attest:**
+**Sign and attest (add signed facts):**
 
-7. The release pipeline signs with **Notation**. The key can be a Key Vault certificate (HSM-backed if policy demands it) or **Artifact Signing**, the renamed Trusted Signing. Artifact Signing manages the certificate lifecycle and issues short-lived certificates, so verifiers need timestamping configured.
-8. Attach the SBOM and a provenance statement (source commit, pipeline run, base digest) as OCI referrers with ORAS, and sign them too. Shape only: Azure Pipelines has no native SLSA provenance, so you generate the statement yourself. GitHub's artifact attestations went GA in June 2024; they give SLSA Build Level 2 provenance and need Enterprise Cloud for private repositories.
+7. The release pipeline signs with **Notation** (a signing tool). The key can be a Key Vault certificate (HSM-backed if policy demands it) or **Artifact Signing**, the new name of Trusted Signing. Artifact Signing manages the certificates and issues short-lived ones, so checkers need timestamping set up.
+8. Attach the SBOM and a provenance statement (source commit, pipeline run, base digest) to the image as OCI referrers (linked files) with ORAS, and sign them too. Shape only: Azure Pipelines has no built-in SLSA (supply chain security standard) provenance, so you create the statement yourself. GitHub's artifact attestations became GA in June 2024. They give SLSA Build Level 2 provenance and need Enterprise Cloud for private repositories.
 
-**Enforce at admission:**
+**Check when pods are admitted (admission):**
 
-9. The **AKS Image Integrity** add-on is still preview. Its page, updated May 2026, says it is audit-only, supports only Notation, and should not be used with production registries. For a bank, use the documented open-source path instead:
-   - Ratify, at least Helm chart 1.15.0 (Ratify 1.4.0);
-   - workload identity for Ratify's access to the registry and Key Vault;
+9. The **AKS Image Integrity** add-on is still in preview. Its page, updated May 2026, says it only audits (reports), supports only Notation, and should not be used with production registries. So for a bank, use the documented open-source way:
+   - Ratify (an image checker), at least Helm chart 1.15.0 (Ratify 1.4.0);
+   - workload identity so Ratify can access the registry and Key Vault;
    - a custom Azure Policy definition with effect **Deny**.
 
-   Images outside a trust policy's `registryScopes` fail verification. Trust only the release certificate's `x509.subject`.
-10. **Layer the other controls:**
-    - the built-in policy "Kubernetes cluster containers should only use allowed images", pinned to your registry;
-    - Defender gated deployment for vulnerabilities;
-    - FQDN-restricted egress.
+   Images outside a trust policy's `registryScopes` fail the check. Trust only the release certificate's `x509.subject`.
+10. **Add the other controls on top:**
+    - the built-in policy "Kubernetes cluster containers should only use allowed images", limited to your registry;
+    - Defender gated deployment for vulnerabilities (known security holes);
+    - outgoing traffic limited to named domains (FQDNs).
 
-    Run everything in audit first, then deny namespace by namespace. Ratify's checks on attestation **content** are evolving; check the current verifier support before relying on them.
+    Run everything in audit first, then deny one namespace at a time. Ratify's checks on the **content** of attestations are still changing. Check what the current checkers support before you rely on them.
 
 **3. Key trade-offs**
 
 | Choice | Gain | Cost |
 |---|---|---|
-| Intake by digest | Typos and tag swaps can't reach builds | A platform queue for new base images |
-| Key Vault certificate | Full key custody | You own issuance, rotation and expiry |
-| Artifact Signing | No certificate lifecycle work | Timestamping, and a dependency on the service |
-| Ratify with Deny | Enforced today | You run and upgrade an open-source admission component |
+| Intake by digest | Typing mistakes and swapped tags cannot reach builds | New base images wait in a platform queue |
+| Key Vault certificate | Full control of the key | You issue, rotate and expire certificates yourself |
+| Artifact Signing | No certificate work | Timestamping, and you depend on the service |
+| Ratify with Deny | Enforced today | You run and upgrade an open-source admission tool |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** The signing certificate is compromised. What happens to the 600 images already running?
+> **Follow-up:** The signing certificate is stolen. What happens to the 600 images already running?
 >
-> **Quick answer:** Remove that certificate from Ratify's trust store and add a new one, then re-sign the known-good digests from the registry's provenance. Running pods keep running, but new pods from the old signatures are denied. That is why the re-sign job must be rehearsed and fast.
+> **Quick answer:** Remove that certificate from Ratify's trust store and add a new one. Then sign the known-good digests again, using the provenance in the registry. Running pods keep running, but new pods with only the old signatures are blocked. That is why the re-signing job must be practised and fast.
 
 > 🔗 **Go deeper:** [Signing and verifying images](#sec-devsecops/h-signing-and-verifying-images) · [5. Azure Container Registry, locked down (Bicep)](#sec-devsecops/h-5-azure-container-registry-locked-down-bicep) · [Q79. FQDN egress control for payment pods](#sa-m02/h-q79-fqdn-egress-control-for-payment-pods)
 
 ### Q938. Friday CVE across 900 images without SBOMs
 
-> **Scenario.** A critical CVE in a logging library lands on a Friday, and a retailer cannot say which of its 900 container images include it, because SBOMs were generated but never stored or indexed. How do you build SBOM generation, storage and querying into delivery, and how fast should you answer next time?
+> **Scenario.** A serious security flaw (CVE) in a logging library is announced on a Friday. A shop cannot say which of its 900 container images include it, because SBOMs (ingredient lists) were made but not stored or indexed. How do you make, store and search SBOMs in delivery, and how fast should you answer next time?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-An SBOM is only useful if three joins work:
+A CVE is a public ID for a security hole. An SBOM (software bill of materials, a list of parts) is useful only if three links work:
 
-- **component to image digest:** which images contain the library;
+- **library to image digest:** which images contain the library;
 - **digest to running workload:** where those images run;
-- **workload to exposure:** which of those are internet-facing.
+- **workload to exposure:** which of those face the internet.
 
-The retailer made the documents and then lost them. They sat in build workspaces, or as pipeline artefacts. Azure DevOps deletes pipeline artefacts with the run when retention expires, so many are gone. Even the survivors are keyed by build number, not by image digest, so nothing answers "where does this library run?".
+The retailer created the documents and then lost them. They stayed in build folders, or as pipeline files (artefacts). Azure DevOps deletes pipeline artefacts with the run when the keeping time ends, so many are gone. Even the ones that remain are filed by build number, not by image digest. So nothing answers "where does this library run?".
 
-The scanner doesn't cover the gap either:
+The scanner does not fill the gap either:
 
-- Defender's daily registry rescan covers only images pushed or pulled in the last 30 days, or currently running in a monitored cluster.
-- A new CVE shows up only once it reaches the scanner's feed.
-- Libraries shaded inside archives can hide from manifest-based SBOMs.
+- Defender's daily registry rescan covers only images pushed or pulled in the last 30 days, or running now in a monitored cluster.
+- A new CVE appears only when it reaches the scanner's data feed.
+- Libraries copied and renamed inside archives (shaded) can be missed by SBOMs built from package lists.
 
-**How to prove it:** time the question. Take a known component and see how long it takes to answer "which digests, in which namespaces, internet-facing or not". If the answer is "days", the joins don't exist.
+**How to prove it:** time the question. Take a known library and see how long it takes to answer "which digests, in which namespaces, facing the internet or not". If the answer is "days", the links do not exist.
 
 **2. Production architectural fix**
 
 **Friday (hours):**
 
-1. **Use what exists first.** Query Defender for Cloud's container findings for the CVE (Cloud Security Explorer or Azure Resource Graph). Rank them by the attack path for internet-exposed pods running vulnerable images.
-2. **In parallel, brute-force the rest.** List the digests running in each cluster and the latest digest of each ACR repository, then generate SBOMs for them in a fan-out job. 900 images is a few hours of compute, not a weekend.
-3. **Protect the exposed services first** with the vendor's documented mitigation, egress restrictions and WAF rules for the attack class. Then rebuild on the fixed version.
+1. **First use what you have.** Query Defender for Cloud's container findings for the CVE (Cloud Security Explorer or Azure Resource Graph). Rank them by attack path (the route an attacker would take), starting with internet-facing pods running vulnerable images.
+2. **At the same time, check the rest by force.** List the digests running in each cluster and the newest digest of each ACR (Azure Container Registry) repository. Create SBOMs for them in many parallel jobs. 900 images is a few hours of compute, not a weekend.
+3. **Protect the exposed services first** with the vendor's documented fix, limits on outgoing traffic and WAF rules for this type of attack. Then rebuild with the fixed version.
 
-**Durable design:**
+**Lasting design:**
 
-4. **Generate at build time, from the built image** as well as the lockfiles, so shaded and OS components appear. Use SPDX or CycloneDX: Microsoft's `sbom-tool` emits SPDX 2.2 or 3.0.
-5. **Store it with the image.** `oras attach` it as an OCI referrer of the digest, and sign it with Notation. ACR supports the OCI Referrers API except on CMK-encrypted registries, where ORAS falls back to the referrers tag schema. `oras copy -r` promotes the image and its SBOM together.
-6. **Index it.** An ACR image-push event triggers a function that pulls the SBOM and writes one row per component (`ImageDigest`, `Repo`, `Purl`, `Version`) to Azure Data Explorer or a Log Analytics custom table.
-7. **Join it to runtime.** A deployment inventory records which digest runs where, from the GitOps repository and the clusters. Then the Friday question becomes one query:
+4. **Create the SBOM at build time, from the built image** as well as the lockfiles, so shaded and operating system parts appear. Use SPDX or CycloneDX (standard formats). Microsoft's `sbom-tool` produces SPDX 2.2 or 3.0.
+5. **Store it with the image.** Use `oras attach` to link it to the digest as an OCI referrer, and sign it with Notation. ACR supports the OCI Referrers API, except on registries encrypted with CMK, where ORAS uses a tag naming scheme instead. `oras copy -r` moves the image and its SBOM together.
+6. **Make it searchable.** When an image is pushed to ACR, an event starts a function. It reads the SBOM and writes one row per library (`ImageDigest`, `Repo`, `Purl`, `Version`) to Azure Data Explorer or a custom Log Analytics table.
+7. **Link it to what is running.** A deployment list records which digest runs where, from the GitOps repository and the clusters. Then the Friday question becomes one query:
 
 ```kusto
 // shape only - illustrative tables and versions
@@ -2928,99 +3071,99 @@ SbomComponents
 ```
 
 8. **Guardrails:**
-   - the release fails if the SBOM referrer is missing or unsigned;
-   - retire images that are neither running nor promotable, so the haystack shrinks;
-   - publish VEX statements for components that are present but not exploitable.
+   - the release fails if the attached SBOM is missing or unsigned;
+   - delete images that are not running and will not be released, so there is less to search;
+   - publish VEX statements (notes saying whether a hole can be exploited) for libraries that are present but cannot be attacked.
 
-**How fast next time:** set service levels and drill them quarterly. Illustrative targets:
+**Speed next time:** set target times and practise them every quarter. Illustrative targets:
 
 | Question | Target |
 |---|---|
 | Which digests contain it? | 15 minutes |
-| Where do they run, and which are internet-facing? | 1 hour |
-| Exposed tier rebuilt and redeployed | 24–72 hours, by tier |
+| Where do they run, and which face the internet? | 1 hour |
+| Exposed services rebuilt and deployed again | 24–72 hours, by level |
 
 **3. Key trade-offs**
 
 | Choice | Gain | Cost |
 |---|---|---|
-| SBOM from the image as well as lockfiles | Catches OS and shaded components | Slower builds, larger documents |
-| Referrers in ACR | SBOM travels with the digest | No native query, so you still need the index |
-| Own index plus Defender | Covers images outside the scan window | One more pipeline to run and keep complete |
-| Strict SBOM gate | Inventory is always complete | Releases block when the SBOM tooling breaks |
+| SBOM from the image as well as lockfiles | Finds operating system and shaded parts | Slower builds, bigger documents |
+| Referrers in ACR | SBOM travels with the digest | No built-in search, so you still need your own index |
+| Your own index plus Defender | Covers images outside the scan window | One more pipeline to run and keep complete |
+| Strict SBOM gate | The list is always complete | Releases stop when the SBOM tool breaks |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** The library is vendored inside a fat JAR, so your lockfile SBOM says it isn't there. How do you trust the answer?
+> **Follow-up:** The library is copied inside a large JAR file, so your lockfile SBOM says it is not there. How do you trust the answer?
 >
-> **Quick answer:** Generate a second SBOM from the image with a scanner that opens archives, and alert when the build and image SBOMs disagree. Cross-check against Defender's language-package findings for running Linux images. Any mismatch marks the image "unknown", and unknown counts as affected until proven otherwise.
+> **Quick answer:** Create a second SBOM from the image with a scanner that opens archives. Alert when the build SBOM and image SBOM disagree. Also compare with Defender's language library findings for running Linux images. Any mismatch marks the image "unknown". Treat unknown as affected until you prove it is not.
 
 > 🔗 **Go deeper:** [SBOM: the ingredients label](#sec-devsecops/h-sbom-the-ingredients-label) · [The first hour of a supply-chain incident](#sec-devsecops/h-the-first-hour-of-a-supply-chain-incident)
 
 ### Q939. Zero-criticals gate freezes releases for three weeks
 
-> **Scenario.** Defender for Cloud shows a SaaS platform 14,000 recommendations and 2,300 container vulnerability findings, and security mandates zero criticals before any release, freezing deployments for three weeks. How do you triage by exploitability, exposure and attack path, set a gate teams can meet, and get releases moving again?
+> **Scenario.** Defender for Cloud shows a software platform 14,000 recommendations and 2,300 container findings. Security demands zero critical issues before any release, which stops releases for three weeks. How do you rank by real risk, exposure and attack path, set a gate teams can meet, and restart releases?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The gate measures **stock**, not **flow**. "Zero criticals" counts every critical CVSS finding anywhere: images that are no longer running, OS packages with no fix yet, components the code never loads. Teams can't drive that to zero by any change they control. So the gate blocks everything, **including the releases that would ship the fixes**. A freeze adds risk.
+The gate measures the **total backlog**, not **what each release changes**. "Zero criticals" counts every critical CVSS (severity score) finding anywhere. That includes images that no longer run, operating system packages with no fix yet, and libraries the code never loads. Teams cannot bring that to zero with any change they control. So the gate blocks everything, **including the releases that would deliver the fixes**. A freeze adds risk.
 
-Severity also isn't risk. Defender CSPM computes a separate **risk level** from:
+Severity is also not the same as risk. Defender CSPM (cloud security posture management) calculates a separate **risk level** from:
 
-- internet exposure;
-- data sensitivity;
-- lateral movement;
-- the attack paths a finding sits on.
+- exposure to the internet;
+- how sensitive the data is;
+- whether an attacker can move from there to other systems (lateral movement);
+- the attack paths the finding is on.
 
-The 14,000 recommendations are mostly posture items, and one base-image or policy change usually clears hundreds of them.
+The 14,000 recommendations are mostly settings (posture) items. One change to a base image or policy usually clears hundreds of them.
 
-**How to prove it:** export the 2,300 findings through Azure Resource Graph and cut them by:
+**How to prove it:** export the 2,300 findings through Azure Resource Graph and split them by:
 
-- running versus registry-only;
+- running, or only in the registry;
 - fix available or not;
-- listed in CISA's Known Exploited Vulnerabilities catalogue;
-- on an internet-exposed workload or attack path;
+- listed in CISA's Known Exploited Vulnerabilities catalogue (holes that attackers already use);
+- on an internet-facing workload or attack path;
 - the base image they come from.
 
-The set that is exploitable, exposed and fixable is typically a small fraction (illustrative). Show that number to security.
+The group that can be exploited, is exposed and can be fixed is usually a small part (illustrative). Show that number to security.
 
 **2. Production architectural fix**
 
-**This week, unfreeze:**
+**This week, end the freeze:**
 
-1. **Replace the absolute gate with a ratchet.** A release passes if it introduces **no new** critical or high findings that have a fix, compared with the digest it replaces. A release that reduces findings always passes. Break-glass needs the CISO's sign-off and is logged.
+1. **Replace the fixed gate with a ratchet** (it can only get better). A release passes if it adds **no new** critical or high findings that have a fix, compared with the image it replaces. A release that reduces findings always passes. Emergency override (break-glass) needs the CISO's (security chief's) approval and is logged.
 
-**Triage the backlog in tiers:**
+**Sort the backlog into levels:**
 
-| Tier | Definition | Response |
+| Level (tier) | Meaning | Action |
 |---|---|---|
-| 0 | Known exploited, or on an internet-exposed attack path such as "Internet exposed Kubernetes pod is running a container with high severity vulnerabilities" | Fix in days; blocks release now |
+| 0 | Already used by attackers, or on an internet-facing attack path such as "Internet exposed Kubernetes pod is running a container with high severity vulnerabilities" | Fix in days. Blocks release now. |
 | 1 | Critical or high with a fix, in running images | Due in 14–30 days |
-| 2 | No fix available | Compensating control plus a time-bound exemption |
-| 3 | Registry-only and not running | Delete the image; Defender usually drops findings for a deleted image within an hour |
+| 2 | No fix available | Another protection, plus an exemption with an end date |
+| 3 | Only in the registry, not running | Delete the image. Defender usually removes findings for a deleted image within an hour. |
 
-2. **Fix at the root.** Rebuild on a current minimal base, such as chiseled or distroless images, and refresh it weekly. One base update closes findings across many services.
+2. **Fix at the root.** Rebuild on a current, very small base image, such as chiseled or distroless images, and refresh it every week. One base update closes findings in many services.
 
 **Enforce what teams can meet:**
 
-3. **Defender for Containers gated deployment (GA, AKS 1.31 or later).**
-   - Start in **Audit**, then switch production namespaces to **Deny**.
-   - Use time-bound allowed vulnerabilities per CVE as the exemption mechanism.
-   - Decide deliberately on "block all deployments with missing artifacts", or unscanned images slip through.
-   - Deny adds about one to two seconds to admission.
-   - Keep the rule definitions as code beside the pipeline's own diff check.
+3. **Defender for Containers gated deployment** (GA, AKS 1.31 or later).
+   - Start in **Audit** (report only), then switch production namespaces to **Deny**.
+   - For exemptions, allow named CVEs for a limited time.
+   - Decide on purpose about "block all deployments with missing artifacts". Without it, unscanned images get through.
+   - Deny adds about one to two seconds to each deployment check.
+   - Keep the rule definitions as code, next to the pipeline's own comparison check.
 4. **Governance rules (Defender CSPM).**
-   - Assign owners from a resource tag, with due dates of 7, 14, 30 or 90 days by risk level.
-   - Weekly emails go to owners, and overdue items go to their managers.
+   - Set owners from a resource tag, with due dates of 7, 14, 30 or 90 days by risk level.
+   - Owners get weekly emails, and overdue items go to their managers.
    - The governance report becomes the security review.
-5. **Change the metrics.** Track:
-   - open tier-0 count;
-   - median time to remediate per tier;
-   - the share of running images on a base under 30 days old.
+5. **Change what you measure.** Track:
+   - number of open level-0 items;
+   - median (middle) time to fix for each level;
+   - share of running images on a base less than 30 days old.
 
-   Drop the raw total from dashboards.
+   Remove the raw total from dashboards.
 
 ```text
 Gate (illustrative)
@@ -3034,42 +3177,44 @@ Gate (illustrative)
 
 | Choice | Gain | Cost |
 |---|---|---|
-| Ratchet instead of zero | Releases flow, and fixes ship | Old debt needs a separate deadline |
-| Risk-based tiers | Effort goes where attackers would go | Depends on Defender CSPM and accurate exposure data |
-| Deny at admission | Can't be bypassed by skipping the pipeline | Admission latency, and a scanner outage can block deploys |
-| Exemptions with expiry | Honest about unfixable items | Someone must review them before they lapse |
+| Ratchet instead of zero | Releases move, and fixes get out | The old backlog needs its own deadline |
+| Levels based on risk | Work goes where attackers would go | Depends on Defender CSPM and correct exposure data |
+| Deny at admission | Skipping the pipeline does not get around it | Slower deployment checks, and a scanner outage can block deploys |
+| Exemptions with an end date | Honest about items that cannot be fixed | Someone must review them before they end |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Security says the ratchet lets teams carry known criticals forever. How do you answer that?
+> **Follow-up:** Security says the ratchet lets teams keep known critical holes forever. How do you answer?
 >
-> **Quick answer:** The ratchet stops growth, and governance due dates force burn-down. Tier 0 blocks immediately whatever the ratchet says, and overdue tier-1 items escalate to the service owner's manager, then to a release block for that service only. Exemptions expire automatically.
+> **Quick answer:** The ratchet stops the backlog growing, and governance due dates force it down. Level 0 blocks at once, whatever the ratchet says. Overdue level-1 items go to the service owner's manager, and then block releases for that service only. Exemptions end automatically.
 
 > 🔗 **Go deeper:** [GitHub Advanced Security, its Azure DevOps sibling, and Defender for Cloud](#sec-devsecops/h-github-advanced-security-its-azure-devops-sibling-and-defender-for-cloud) · [Template 1: Secure SDLC gate policy](#sec-devsecops/h-template-1-secure-sdlc-gate-policy)
 
 ### Q940. Flux prune deletes claims during a repo restructure
 
-> **Scenario.** A refactor moves an insurer's GitOps manifests into a new folder structure. Flux, with pruning on, deletes the claims namespace's deployments and services before a new Kustomization recreates them, causing 14 minutes of downtime. Why did that happen, and how do you restructure a GitOps repository safely?
+> **Scenario.** A code tidy-up moves an insurer's GitOps files into new folders. Flux, with pruning on, deletes the claims namespace's deployments and services before a new Kustomization re-creates them. This causes 14 minutes of downtime. Why, and how do you restructure a GitOps repository safely?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Flux prunes **per Kustomization**, from its inventory. After each apply, kustomize-controller records the objects it applied in `.status.inventory`. On the next run, anything in the old inventory but missing from the new build is garbage-collected when `prune: true`. Deleting a Kustomization does the same through its finalizer under the default `deletionPolicy: MirrorPrune`.
+Flux is a GitOps tool. It makes the cluster match Git. A Kustomization is a Flux object that applies one folder. Flux prunes (deletes what is no longer in Git) **per Kustomization**, using its list of applied objects.
 
-The refactor moved the claims manifests **between** Kustomizations in one commit:
+After each apply, kustomize-controller records the objects in `.status.inventory`. On the next run, anything in the old list but missing from the new build is deleted when `prune: true`. Deleting a Kustomization does the same, through its finalizer (clean-up step), under the default `deletionPolicy: MirrorPrune`.
 
-- The old `apps` Kustomization rebuilt its path, found no claims objects, and deleted them.
+The restructure moved the claims files **between** Kustomizations in one commit:
+
+- The old `apps` Kustomization built its folder again, found no claims objects, and deleted them.
 - The new `claims` Kustomization was defined in a file that a parent Kustomization applies, so it was created only later.
-- Then it applied, pulled images and passed readiness: the 14-minute gap.
+- Then it applied, downloaded images and passed readiness checks. That is the 14-minute gap.
 
-A detail in the controller source matters here. Garbage collection includes only objects that still carry **its own** ownership labels, and it skips objects labelled `kustomize.toolkit.fluxcd.io/prune: disabled`. So if the new Kustomization had applied first and relabelled the objects, the old one would have left them alone. **Order is the bug.**
+One detail in the controller's source code matters here. Clean-up includes only objects that still carry **its own** ownership labels. It also skips objects labelled `kustomize.toolkit.fluxcd.io/prune: disabled`. So if the new Kustomization had applied first and changed the labels, the old one would have left the objects alone. **The order is the bug.**
 
 **How to prove it:**
 
-- kustomize-controller events and logs show garbage-collection deletions attributed to `apps`.
+- kustomize-controller events and logs show clean-up deletions by `apps`.
 - `claims` shows `Ready` 14 minutes later.
-- The commit diff shows the path move and the new Kustomization in one change.
+- The commit difference shows the folder move and the new Kustomization in one change.
 
 ```mermaid
 sequenceDiagram
@@ -3087,13 +3232,13 @@ sequenceDiagram
 
 **2. Production architectural fix**
 
-1. **Recover:** revert the commit, or force-reconcile `claims`. Check that no PersistentVolumeClaims or Secrets were pruned. A pruned claim comes back **empty**.
-2. **Know the safe case.** Moving folders **within the same Kustomization**, by changing its `path` in the same commit, leaves the inventory unchanged, so nothing is pruned. Danger arises only when objects change owner.
-3. **When ownership changes, make before break, in separate pull requests:**
-   - **PR 1:** set the old Kustomization to `suspend: true` and `deletionPolicy: Orphan`. The controller source skips deletion when a Kustomization is suspended.
+1. **Recover:** undo the commit, or force `claims` to run now. Check that no PersistentVolumeClaims (storage requests) or Secrets were deleted. A deleted storage claim comes back **empty**.
+2. **Know the safe case.** Moving folders **within the same Kustomization**, by changing its `path` in the same commit, leaves the list unchanged. So nothing is deleted. The danger appears only when objects change owner.
+3. **When the owner changes, create the new one before removing the old one (make before break), in separate pull requests:**
+   - **PR 1:** set the old Kustomization to `suspend: true` and `deletionPolicy: Orphan` (leave objects in place). The controller source skips deletion when a Kustomization is suspended.
    - **PR 2:** add the new Kustomization. Wait for `Ready`, and check that the objects' labels name the new owner.
-   - **PR 3:** remove the old manifests and the old Kustomization. Nothing is deleted.
-4. **On the AKS Flux extension,** Kustomizations are defined through `fluxConfigurations`, and Learn says the Azure implementation doesn't support every Flux parameter. Check whether `deletionPolicy` is exposed; if not, suspend the configuration while you move.
+   - **PR 3:** remove the old files and the old Kustomization. Nothing is deleted.
+4. **On the AKS Flux extension,** you define Kustomizations through `fluxConfigurations`. Learn says the Azure version does not support every Flux setting. Check whether `deletionPolicy` is available. If not, suspend the configuration while you move.
 
 ```yaml
 # shape only - check your Flux and extension API versions
@@ -3117,47 +3262,49 @@ spec:                      # PR 2: new owner takes over
 ```
 
 5. **Guardrails:**
-   - **Prune preview in CI:** run `flux diff kustomization` per changed Kustomization against a staging cluster. Fail the pull request if it would delete objects in a protected namespace, and require platform approval.
-   - **Protect state:** annotate Namespaces, PVCs and CRDs with `prune: disabled`, in their own infra Kustomization.
-   - **Stable names:** one Kustomization per tenant and environment. Repository refactors go to staging first, and never in the same commit as application changes.
-   - **Optional:** an admission policy that denies DELETE on workloads labelled business-critical unless a change annotation is present. Recent Azure Policy extension releases let constraint templates opt in to DELETE operations; check support on your AKS add-on version first.
+   - **Delete preview in CI:** run `flux diff kustomization` for each changed Kustomization against a staging cluster. Fail the pull request if it would delete objects in a protected namespace, and require platform approval.
+   - **Protect stored data:** mark Namespaces, PVCs and CRDs with `prune: disabled`, in their own infrastructure Kustomization.
+   - **Stable names:** one Kustomization per tenant and environment. Repository restructures go to staging first, and never in the same commit as application changes.
+   - **Optional:** an admission policy that blocks DELETE on workloads labelled business-critical, unless a change annotation (note) is present. Recent Azure Policy extension releases let constraint templates choose to check DELETE. Check support on your AKS add-on version first.
 
 **3. Key trade-offs**
 
 | Choice | Gain | Cost |
 |---|---|---|
-| Keep prune on | No orphaned drift | Moves need choreography |
-| Make before break | Zero downtime | Three pull requests and a temporary freeze on the moved objects |
-| `prune: disabled` on state | Data survives mistakes | Deleted manifests leave orphans to clean up by hand |
-| CI prune preview | Deletions are visible in review | Needs cluster read access from CI |
+| Keep prune on | No leftover objects | Moves need careful steps |
+| Make before break | No downtime | Three pull requests, and a short freeze on the moved objects |
+| `prune: disabled` on stored data | Data survives mistakes | Removed files leave objects you must clean up by hand |
+| Delete preview in CI | Deletions are visible in review | CI needs read access to the cluster |
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not just turn pruning off for the whole repository?
 >
-> **Quick answer:** Then deleting a manifest no longer deletes anything, so retired services keep running, and Git stops describing the cluster. Keep pruning on, protect stateful and namespace objects, and make every ownership change make-before-break, with a prune preview in review.
+> **Quick answer:** Then removing a file no longer deletes anything. Retired services keep running, and Git stops describing the cluster. Keep pruning on, protect storage and namespace objects, and always create before removing when the owner changes, with a delete preview in review.
 
 > 🔗 **Go deeper:** [The reconciliation loop](#k8s-gitops/h-the-reconciliation-loop) · [Repository structure: apps, infra and environments](#k8s-gitops/h-repository-structure-apps-infra-and-environments) · [8. Break-glass and rollback commands](#k8s-gitops/h-8-break-glass-and-rollback-commands)
 
 ### Q941. Argo CD self-heal fights the HPA
 
-> **Scenario.** A streaming company's Argo CD application has self-heal enabled, and at peak its replica count snaps from 40 back to 3 every few minutes as Argo CD and the HPA fight, causing buffering spikes. What is the root cause, and how do you decide which fields Git owns and which the cluster owns?
+> **Scenario.** A streaming company's Argo CD app has self-heal on. At peak, its copy count drops from 40 to 3 every few minutes, as Argo CD and the HPA autoscaler fight, causing video pauses. What is the root cause, and how do you decide which settings Git owns and which the cluster owns?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Two controllers write the same field. The Deployment manifest in Git still says `spec.replicas: 3`. The HPA writes 40 through the scale subresource. Argo CD compares live against Git, sees 40 versus 3, and marks the app OutOfSync. With `selfHeal: true` it re-syncs live drift on its own after the self-heal timeout, which is `--self-heal-timeout-seconds` on the application controller, 5 seconds by default. The sync writes 3. The Deployment controller then terminates 37 pods at once.
+Two controllers write the same field. The Deployment file in Git still says `spec.replicas: 3`. The HPA (Horizontal Pod Autoscaler, which adds pods under load) writes 40 through the scale subresource. Argo CD, a GitOps tool, compares the live system with Git. It sees 40 and 3, and marks the app OutOfSync.
 
-The HPA's scale-down stabilisation window can't soften this, because it only governs the HPA's own decisions. Then the HPA scales back up, pods need time to start and pass readiness, and viewers buffer in the gap. The cycle repeats every time the HPA moves.
+With `selfHeal: true`, it fixes live drift by itself after the self-heal timeout. That is `--self-heal-timeout-seconds` on the application controller, 5 seconds by default. The sync writes 3. The Deployment controller then stops 37 pods at once.
 
-The Kubernetes HPA docs predict exactly this. If `spec.replicas` stays in the manifest, every apply scales the workload back to that value, "resulting in thrashing or flapping behavior".
+The HPA's scale-down wait period (stabilisation window) cannot help, because it only controls the HPA's own decisions. Then the HPA scales up again. Pods need time to start and pass readiness checks, and viewers see buffering during the gap. This repeats every time the HPA moves.
+
+The Kubernetes HPA documents predict exactly this. If `spec.replicas` stays in the file, every apply sets the workload back to that value, "resulting in thrashing or flapping behavior".
 
 **How to prove it:**
 
-- The app's sync history shows automated syncs with no new commit.
-- The Deployment's `metadata.managedFields` shows `replicas` changing hands between the Argo CD manager and `kube-controller-manager`.
-- `kubectl describe hpa` shows repeated scale-ups straight after each sync.
+- The app's sync history shows automatic syncs with no new commit.
+- The Deployment's `metadata.managedFields` shows `replicas` being written in turn by the Argo CD manager and `kube-controller-manager`.
+- `kubectl describe hpa` shows repeated scale-ups just after each sync.
 
 ```mermaid
 sequenceDiagram
@@ -3175,18 +3322,18 @@ sequenceDiagram
 
 **2. Production architectural fix**
 
-1. **Stop the fight now.** Add `ignoreDifferences` for `/spec/replicas` on that Deployment, plus the sync option `RespectIgnoreDifferences=true`. Without the option, Argo CD uses the rule only for the diff, and the next sync for any reason, such as a new image tag, still applies 3. With it, Argo CD pre-patches the desired state with the live value. It works only on resources that already exist.
-2. **Remove `replicas` from Git, carefully.** The HPA docs warn that removing the field can drop the Deployment to its default of 1, because the last-applied state still claims it. For client-side apply, edit the last-applied configuration first. For server-side apply, follow the Kubernetes guide on transferring field ownership. Rehearse the change in staging under load.
-3. **Size the HPA for peaks.** Put `minReplicas` and a scale-up `behavior` policy in Git, so a cold start or a restart never starts from 3 at 20:00.
-4. **Write down the ownership rule.** Each field has one writer:
+1. **Stop the fight now.** Add `ignoreDifferences` for `/spec/replicas` on that Deployment, plus the sync option `RespectIgnoreDifferences=true`. Without the option, Argo CD uses the rule only when comparing, and the next sync for any reason, such as a new image tag, still applies 3. With it, Argo CD copies the live value into the desired state before applying. It works only on resources that already exist.
+2. **Remove `replicas` from Git, carefully.** The HPA documents warn that removing the field can drop the Deployment to its default of 1, because the last-applied record still owns it. For client-side apply, edit the last-applied configuration first. For server-side apply, follow the Kubernetes guide on moving field ownership. Practise the change in staging under load.
+3. **Set the HPA for peaks.** Put `minReplicas` and a scale-up `behavior` policy in Git, so a cold start or restart never begins from 3 at 20:00.
+4. **Write down who owns what.** Each field has one writer:
 
 | Git owns | The cluster owns |
 |---|---|
 | Image, resources, probes, env, PDB | `replicas` under an HPA or KEDA |
-| HPA min, max, metrics, behaviour | Sidecars injected by admission webhooks |
+| HPA min, max, metrics, behaviour | Sidecar containers added by admission webhooks |
 | Ingress, NetworkPolicy, RBAC | Webhook `caBundle`, Service `clusterIP`, `status` |
 
-Anything that a controller writes is either left out of Git or ignored with `RespectIgnoreDifferences`. Fields a person might hot-fix are never ignored: self-heal reverting them is the point.
+Anything a controller writes is either left out of Git, or ignored with `RespectIgnoreDifferences`. Never ignore fields that a person might hot-fix. Undoing those is the whole point of self-heal.
 
 ```yaml
 # shape only - check the current Argo CD docs
@@ -3204,71 +3351,71 @@ spec:
 ```
 
 5. **Guardrails:**
-   - a CI policy check that fails any Deployment setting `spec.replicas` when an HPA or ScaledObject targets it;
-   - an alert on automated syncs with no new revision. A flapping app is a design fault, not noise.
+   - a CI check that fails any Deployment that sets `spec.replicas` when an HPA or ScaledObject targets it;
+   - an alert on automatic syncs with no new revision. A flapping app is a design fault, not noise.
 
 **3. Key trade-offs**
 
 | Choice | Benefit | Cost |
 |---|---|---|
-| Ignore by JSON pointer per resource | Precise | One more rule per autoscaled workload |
-| `managedFieldsManagers: [kube-controller-manager]` | Covers every controller-written field | Too broad: it also hides real drift that controller writes |
-| Remove the field from Git | Clean ownership | A one-time handover that can drop pods if done wrong |
-| Turn self-heal off | Ends the fight | Loses drift repair for everything else |
+| Ignore by field path (JSON pointer) per resource | Exact | One more rule for each autoscaled workload |
+| `managedFieldsManagers: [kube-controller-manager]` | Covers every field a controller writes | Too wide. It also hides real drift that the controller writes. |
+| Remove the field from Git | Clear ownership | A one-time handover that can drop pods if done wrong |
+| Turn self-heal off | Ends the fight | You lose drift repair for everything else |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** A VPA in Auto mode is added later. Does the same problem return?
+> **Follow-up:** A VPA (Vertical Pod Autoscaler, which changes pod size) in Auto mode is added later. Does the same problem come back?
 >
-> **Quick answer:** Yes, in a different field. VPA rewrites pod requests at admission, so the Pod template in Git and the running pods disagree. Keep VPA in recommendation mode when Git owns requests, and never let VPA and the HPA both act on CPU for the same workload.
+> **Quick answer:** Yes, in a different field. VPA rewrites pod CPU and memory requests when pods are created, so the Pod template in Git and the running pods differ. Keep VPA in recommendation mode when Git owns requests. Never let VPA and the HPA both act on CPU for the same workload.
 
 > 🔗 **Go deeper:** [Q66. HPA and KEDA fight over one Deployment](#sa-m02/h-q66-hpa-and-keda-fight-over-one-deployment) · [The reconciliation loop](#k8s-gitops/h-the-reconciliation-loop) · [The HPA: a controller with a formula](#k8s-autoscaling/h-the-hpa-a-controller-with-a-formula)
 
 ### Q942. GitOps engine and hub credentials for 80 clusters
 
-> **Scenario.** A telecom running 80 AKS clusters in three regions must choose between Flux through the AKS extension, an Argo CD hub with ApplicationSets, and Fleet Manager resource placement. Which do you choose, and how do a central hub's credentials to all 80 clusters change your threat model?
+> **Scenario.** A telecom with 80 AKS clusters in three regions must choose a tool. Options are Flux through the AKS extension, an Argo CD hub with ApplicationSets, or Fleet Manager resource placement. Which do you choose? How does one hub holding access to all 80 clusters change your security risks?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The real choice is between **push from a hub** and **pull by each cluster**. It also decides where the single most valuable credential lives.
+The real choice is between a **central hub that pushes** and **each cluster pulling** for itself. That choice also decides where the most valuable password or credential lives.
 
-**Status checked against the docs (December 2026):**
+**Status checked against the documents (December 2026):**
 
-- **Flux** (`microsoft.flux`) is the long-standing GA extension. Learn describes it as pure pull: each cluster's controllers fetch from Git, and "no access to clusters is needed by the source repo or by any other cluster". `fluxConfigurations` are ARM resources, so Azure Policy can stamp them across subscriptions. There is no charge for Flux on AKS.
-- **The Argo CD extension** is GA for AKS and in preview for Arc-enabled clusters. It supports workload identity.
-- **Fleet Manager resource placement** went GA in July 2026, with `ClusterResourcePlacement` and namespace-scoped `ResourcePlacement`:
+- **Flux** (`microsoft.flux`) is the long-standing GA extension. Learn describes it as pure pull. Each cluster's controllers fetch from Git, and "no access to clusters is needed by the source repo or by any other cluster". `fluxConfigurations` are ARM resources, so Azure Policy can add them across subscriptions. There is no charge for Flux on AKS.
+- **The Argo CD extension** is GA for AKS and in preview for Arc-enabled clusters (clusters outside Azure connected to it). It supports workload identity.
+- **Fleet Manager resource placement** (Fleet Manager manages many clusters) became GA in July 2026, with `ClusterResourcePlacement` and namespace-level `ResourcePlacement`:
   - placement types are `PickAll`, `PickFixed` and `PickN`;
   - the default strategy is a rolling update;
-  - Fleet's open-source core documents "agent-based pull mode", so the hub doesn't need to reach into members.
+  - Fleet's open-source core documents "agent-based pull mode", so the hub does not need to reach into member clusters.
 
-An Argo CD hub works the other way. It keeps one cluster Secret per destination, labelled `argocd.argoproj.io/secret-type: cluster`, and pushes. Workload identity removes the stored token, through `argocd-k8s-auth azure` with `AAD_LOGIN_METHOD=workloadidentity`. But the hub's identity still holds admin-level rights on all 80 API servers.
+An Argo CD hub works the other way. It keeps one cluster Secret for each target cluster, labelled `argocd.argoproj.io/secret-type: cluster`, and pushes. Workload identity removes the stored token, through `argocd-k8s-auth azure` with `AAD_LOGIN_METHOD=workloadidentity`. But the hub's identity still has admin-level rights on all 80 API servers.
 
-So the hub becomes a single point of compromise. The ways in are:
+So the hub becomes a single point of attack. The ways in are:
 
-- the Argo CD UI and API, and its SSO groups;
-- repo-server rendering of Helm or plugins;
-- any project whose destinations are `*`.
+- the Argo CD UI and API, and its SSO (single sign-on) groups;
+- the repo-server, which builds Helm charts or plugins;
+- any project whose destinations are `*` (anywhere).
 
-Learn notes that Argo CD admin is effectively cluster admin. On a hub, that means admin on 80 clusters at once.
+Learn notes that an Argo CD admin is in effect a cluster admin. On a hub, that means admin on 80 clusters at once.
 
 **2. Production architectural fix**
 
-**My choice:** Flux through the extension on every cluster, plus Fleet Manager for update runs and the platform baseline. There is no Argo CD hub holding push credentials.
+**My choice:** Flux through the extension on every cluster, plus Fleet Manager for upgrade runs and the basic platform setup. There is no Argo CD hub holding push credentials.
 
-1. **Rings in Git, not in a hub.** Lay out `clusters/<region>/<ring>/`, with Kustomize overlays pinned to a release tag or OCI digest. Promotion is a pull request per ring: canary clusters, then one region, then all three.
-2. **Assign Flux by Azure Policy.** Use a DeployIfNotExists assignment per management group, so a new cluster gets its baseline `fluxConfiguration` without manual steps. Keep Flux multi-tenancy on (the extension's default) and give each team a namespace-scoped configuration.
-3. **Move the trust to Git and the registry.** In a pull model, write access to `main` is the new hub credential. Use:
+1. **Keep the rings (rollout groups) in Git, not in a hub.** Lay out `clusters/<region>/<ring>/`, with Kustomize overlays fixed to a release tag or OCI digest. Promotion is one pull request per ring: canary (test) clusters, then one region, then all three.
+2. **Add Flux with Azure Policy.** Use a DeployIfNotExists assignment per management group, so a new cluster gets its basic `fluxConfiguration` without manual steps. Keep Flux multi-tenancy on (the extension's default) and give each team its own namespace-level configuration.
+3. **Move the trust to Git and the registry.** In a pull model, write access to `main` is the new hub password. Use:
    - protected branches, CODEOWNERS and required reviews;
-   - artifacts signed in the pipeline and verified by Flux before apply. Check which verification options the extension exposes today.
-4. **Fleet Manager for what it is good at.** Update runs give staged Kubernetes and node-image upgrades. `ClusterResourcePlacement` with `PickAll` handles cluster-wide baseline objects such as namespaces and RBAC. Lock writes to the hub to the platform pipeline, because whoever writes a placement on the hub writes to every member.
-5. **If teams insist on Argo CD's UI:** run the extension **per cluster** or per region, never one global hub. Then:
-   - restrict every `AppProject` by source repository, destination namespace and resource kinds;
-   - map SSO groups to read-only by default;
+   - files signed in the pipeline and checked by Flux before applying. See which checking options the extension offers today.
+4. **Use Fleet Manager for what it does well.** Update runs upgrade Kubernetes and node images in stages. `ClusterResourcePlacement` with `PickAll` handles objects every cluster needs, such as namespaces and RBAC. Allow only the platform pipeline to write to the hub, because whoever writes a placement on the hub writes to every member cluster.
+5. **If teams insist on Argo CD's screen:** run the extension **per cluster** or per region, never one global hub. Then:
+   - limit every `AppProject` by source repository, target namespace and resource types;
+   - give SSO groups read-only access by default;
    - keep API servers private.
 
-   The upstream argocd-agent project, where workload clusters connect out to the hub, is still in active development. Check its status before you rely on it.
+   The open-source argocd-agent project, where workload clusters connect out to the hub, is still being developed. Check its status before you rely on it.
 
 ```yaml
 # Argo CD hub: what one of 80 cluster entries holds
@@ -3291,15 +3438,15 @@ stringData:
 
 | Option | Gains | Costs |
 |---|---|---|
-| Flux per cluster | Blast radius of one cluster; no inbound access | No single UI; ring ordering lives in Git and pipelines |
-| Argo CD hub with ApplicationSets | One UI, generators, fleet-wide view | One credential set for 80 clusters; the hub needs network paths to every API server |
-| Fleet placement | Azure-native rollout strategies and overrides | Still needs GitOps to feed the hub; the hub is a write-everywhere control point |
+| Flux per cluster | A breach affects one cluster. No incoming access. | No single screen. Ring order lives in Git and pipelines. |
+| Argo CD hub with ApplicationSets | One screen, app generators, view of the whole fleet | One set of credentials for 80 clusters. The hub needs a network path to every API server. |
+| Fleet placement | Azure's own rollout strategies and overrides | Still needs GitOps to feed the hub. The hub can write everywhere. |
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Git becomes the hub. What stops one bad merge reaching all 80 clusters within minutes?
 >
-> **Quick answer:** Ring folders pinned to different tags, so a merge reaches only ring 0, plus health checks that block promotion. Then a second reviewer and signed artifacts, so a compromised maintainer account alone can't publish.
+> **Quick answer:** Ring folders fixed to different tags, so a merge reaches only ring 0, plus health checks that block promotion. Then a second reviewer and signed files, so one stolen maintainer account alone cannot publish.
 
 > 🔗 **Go deeper:** [Multi-cluster delivery with Fleet Manager](#k8s-gitops/h-multi-cluster-delivery-with-fleet-manager) · [Removing cluster-admin from CI](#k8s-gitops/h-removing-cluster-admin-from-ci) · [Q897. DR cluster has a new OIDC issuer](#sa-m18/h-q897-dr-cluster-has-a-new-oidc-issuer)
 
@@ -3307,37 +3454,42 @@ stringData:
 
 ### Q943. Canary blind to a 0.4% card scheme
 
-> **Scenario.** A payments API's automated canary runs at 5% for 30 minutes, passes and promotes, but the new version mishandles one card scheme that is 0.4% of traffic, and refunds fail for six hours. Why did the canary analysis miss it, and how do you design segment-aware canary metrics and bake times?
+> **Scenario.** A payments API's automatic canary (small trial release) runs at 5% for 30 minutes, passes and goes live. But the new version mishandles one card type that is 0.4% of traffic, and refunds fail for six hours. Why did the check miss it? How do you design measures per customer group and waiting times?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The analysis averaged the failure away. The arithmetic below uses illustrative rates.
+A canary release sends a small share of traffic to the new version first. Here the check averaged the failure away. The maths below uses illustrative rates:
 
-- Refunds run at 20 a second, so the canary at 5% sees 1 a second, or **1,800 refunds in 30 minutes**.
-- The affected scheme is 0.4% of those: about **7 refunds**.
-- Even if all 7 failed, the canary's refund error rate rose by only 0.4 points, below a typical 1% gate.
+- Refunds run at 20 a second.
+- So the canary at 5% sees 1 a second, or **1,800 refunds in 30 minutes**.
+- The affected card scheme is 0.4% of those, about **7 refunds**.
+- Even if all 7 failed, the canary's refund error rate rose by only 0.4 points. That is below a typical 1% limit (gate).
 
-The same 7 out of 7, measured for that scheme alone, is a 100% failure rate.
+The same 7 failures out of 7, measured for that scheme alone, is a 100% failure rate.
 
-Two more gaps widened it:
+Two more gaps made it worse:
 
-- **The signal was HTTP, not outcome.** If the API accepts a refund and the acquirer rejects it later through a callback, the canary sees a 202 and a fast latency. The real failure shows up minutes later in another service.
-- **Production had no per-scheme alert either.** That is why it took six hours, not 30 minutes.
+- **The check looked at HTTP, not the result.** If the API accepts a refund and the acquirer (card-processing bank) rejects it later through a callback, the canary sees a 202 (accepted) and a fast response. The real failure appears minutes later in another service.
+- **Production had no alert per card scheme either.** That is why it took six hours, not 30 minutes.
 
-**How to prove it:** replay the canary window from the metrics store, split by `scheme` and by version. Per scheme, the failure jump is obvious. Pooled, it is not.
+**How to prove it:** replay the canary time window from the metrics store, split by `scheme` and by version. For each scheme, the jump in failures is clear. All together, it is not.
 
 **2. Production architectural fix**
 
-1. **Measure outcomes by segment.** Emit `refund_outcome_total{scheme, operation, outcome, version}` when the final result is known, including callbacks. Segments are the dimensions where code branches: scheme, currency, operation and merchant category. Keep the cardinality bounded.
-2. **Compare the canary with the baseline per segment.** Use a ratio such as "canary failure rate per scheme, divided by stable's", not an absolute threshold. Fail on the worst segment, not the mean.
-3. **Gate on sample size.** A segment with too few events is **inconclusive**, not passed. In Argo Rollouts, a measurement that meets neither condition is Inconclusive, and the rollout pauses for a human.
-4. **Derive the bake time, don't pick it.** The time needed is minimum events ÷ (rate × weight × segment share). To see 300 refunds for this scheme at 5%: 300 ÷ (20 × 0.05 × 0.004) = 75,000 seconds, about 21 hours. That's too slow, so:
-   - run synthetic refunds with every scheme's test cards against the canary before any real traffic;
+1. **Measure results by group (segment).** Record `refund_outcome_total{scheme, operation, outcome, version}` when the final result is known, including callbacks. Choose segments where the code behaves differently: scheme, currency, operation and merchant category. Keep the number of combinations (cardinality) limited.
+2. **Compare the canary with the current version per segment.** Use a ratio, such as "canary failure rate for a scheme, divided by stable's rate", not a fixed limit. Fail on the worst segment, not on the average.
+3. **Require enough samples.** A segment with too few events is **inconclusive** (unknown), not passed. In Argo Rollouts, a measurement that meets neither the pass nor fail condition is Inconclusive, and the rollout pauses for a person.
+4. **Calculate the test time, do not just pick it.**
+   - Time needed = minimum events ÷ (rate × canary share × segment share).
+   - To see 300 refunds for this scheme at 5%: 300 ÷ (20 × 0.05 × 0.004) = 75,000 seconds, about 21 hours.
+
+   That is too slow, so:
+   - run made-up (synthetic) refunds with every scheme's test cards against the canary before any real traffic;
    - hold at 25% overnight for payment paths;
-   - use header routing to send internal test merchants to the canary.
-5. **Keep watching after promotion.** Run background analysis on a per-scheme SLO for 24 hours, with automated rollback while the old ReplicaSet is still warm.
+   - use routing by header to send internal test merchants to the canary.
+5. **Keep watching after full release.** Run background checks on an SLO (service level objective, a target) per scheme for 24 hours. Roll back automatically while the old ReplicaSet (old pods) is still running.
 
 ```yaml
 # shape only - check the current Argo Rollouts docs
@@ -3366,51 +3518,51 @@ spec:
 
 **3. Key trade-offs**
 
-- **Longer bakes** catch rare segments but slow every release. Reserve them for money-moving paths.
-- **Per-segment gates** raise false alarms on tiny samples. The minimum count and baseline comparison exist to stop that.
-- **Synthetic transactions** cover rare paths cheaply, but test cards don't exercise every issuer quirk.
-- **Higher canary weights** find faults sooner but expose more customers. A feature flag per scheme can contain a fault better than traffic weight.
+- **Longer test times** catch rare groups but slow every release. Keep them for paths that move money.
+- **Limits per group** give false alarms on very small samples. The minimum count and comparison with the current version prevent that.
+- **Made-up transactions** cover rare paths cheaply. But test cards do not show every bank's special behaviour.
+- **A bigger canary share** finds faults sooner but affects more customers. A feature flag per scheme can limit a fault better than traffic share.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** You have 60 schemes and currencies. Doesn't checking each one multiply false positives?
+> **Follow-up:** You have 60 schemes and currencies. Does checking each one not create many false alarms?
 >
-> **Quick answer:** Yes: with 60 tests some will trip by chance. Require a minimum count, compare against the baseline in the same window, and demand a large effect for small segments. A business-owned list of critical segments gets stricter gates.
+> **Quick answer:** Yes: with 60 tests, some will fail by chance. Require a minimum count, compare with the current version over the same time, and require a large difference for small segments. The business keeps a list of important segments that get stricter limits.
 
 > 🔗 **Go deeper:** [Progressive delivery: canaries that judge themselves](#k8s-gitops/h-progressive-delivery-canaries-that-judge-themselves) · [Q96. Canary revisions for exam submissions](#sa-m02/h-q96-canary-revisions-for-exam-submissions) · [Strategy 4: Canary releases and traffic splitting](#services-deployments/h-strategy-4-canary-releases-and-traffic-splitting)
 
 ### Q944. Per-request canary splits viewer sessions
 
-> **Scenario.** A streaming service's canary sends 10% of requests, not 10% of viewers, to v2, so a viewer's session alternates between versions and the player errors whenever v2's resume-position format reaches v1. How do you choose canary assignment by request, user or device, and keep API contracts compatible across both versions?
+> **Scenario.** A streaming service's canary sends 10% of requests, not 10% of viewers, to v2. A viewer's session switches between versions, and the player fails whenever v2's resume position format reaches v1. Do you split by request, user or device, and how do you keep APIs compatible across both versions?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Weighted routing picks a backend **per request**, with no memory of the last one. That applies to Gateway API weights, Istio weights and Container Apps traffic splitting.
+Weighted routing picks a server **for each request**, and does not remember the last choice. This is true for Gateway API weights, Istio weights and Container Apps traffic splitting.
 
-A session makes many calls. With 20 calls at 10%, the chance that a viewer never touches v2 is 0.9^20, about 12%. So a "10% canary" exposed roughly **88% of viewers** to both versions. The blast radius was most of the audience, not a tenth of it.
+One viewing session makes many calls. With 20 calls at 10%, the chance that a viewer never reaches v2 is 0.9^20, about 12%. So a "10% canary" exposed about **88% of viewers** to both versions. Most of the audience was affected, not a tenth.
 
-The second fault is the data contract. v2 wrote resume positions in a new format to shared state, and v1 could not read it. Sticky assignment alone would not fix this. On rollback, every v2 viewer goes back to v1 and reads what v2 wrote.
+The second fault is the data format. v2 wrote resume positions in a new format to shared storage, and v1 could not read it. Keeping each viewer on one version would not fix this alone. On rollback, every v2 viewer goes back to v1 and reads what v2 wrote.
 
 **How to prove it:**
 
-- Group requests by session ID and count the distinct versions per session.
-- Match the player's errors to v1 reads of records last written by v2.
+- Group requests by session ID and count the different versions in each session.
+- Match the player's errors to cases where v1 read a record last written by v2.
 
 **2. Production architectural fix**
 
-1. **Pick the assignment unit by where the state lives:**
+1. **Choose what gets assigned to a version, based on where the data (state) lives:**
 
-| Unit | Use when | Mechanism |
+| Assign by | Use when | How |
 |---|---|---|
-| Request | Stateless, idempotent reads; no cross-call state | Plain weights |
-| User or profile | Sessions, personalisation, anything written and read back | Hash of user ID into a cohort |
-| Device or app build | Client-specific behaviour, signed-out playback | Device ID or app-version header |
+| Request | Reads that keep no state and are safe to repeat. Calls do not depend on each other. | Plain weights |
+| User or profile | Sessions, personal settings, anything written and read back | A hash of the user ID picks a group (cohort) |
+| Device or app version | Behaviour differs by client, or playback without sign-in | Device ID or app-version header |
 
-For playback, assign by **profile**, falling back to device when signed out.
+For playback, assign by **profile**. Use the device when the viewer is not signed in.
 
-2. **Assign the cohort once, at the edge.** An auth or edge service computes the cohort from a stable hash and sets a header. The gateway routes on the header, not on a weight. With Argo Rollouts, `setHeaderRoute` does this, but its docs list Istio as the supported router. Container Apps session affinity works only in single revision mode, so it can't pin a canary. In code, App Configuration variant allocation by percentile is stable per user: a given user gets the same percentage calculation, seeded by the feature name by default.
+2. **Choose the group once, at the edge.** An authentication or edge service calculates the group from a stable hash and sets a header. The gateway routes on the header, not on a weight. With Argo Rollouts, `setHeaderRoute` does this, but its documents list Istio as the supported router. Container Apps session affinity (sticky sessions) works only in single revision mode, so it cannot hold a canary. In code, App Configuration variant allocation by percentile is stable for each user. A given user gets the same percentage result, seeded by the feature name by default.
 
 ```yaml
 # shape only - check the current Gateway API docs
@@ -3426,52 +3578,57 @@ spec:
   - backendRefs: [{ name: playback-v1, port: 80 }]
 ```
 
-3. **Make both versions read both formats (expand-contract):**
+3. **Make both versions read both formats (expand-contract: add the new, remove the old later):**
    - v2 keeps writing the old `positionSeconds` and **adds** `positionMs` with a `schemaVersion`. It never changes the meaning of an existing field.
-   - v1 must be a tolerant reader that ignores unknown fields. If it isn't, ship a v1.1 that is, **before** v2.
-   - Drop the old field only after v1 has gone and no rollback window remains.
-4. **Test compatibility both ways in CI.** Run consumer-driven contract tests of the v1 client against the v2 API, the v2 client against the v1 API, and v1 reading v2-written records. Release rule: version N reads N-1 data, and N-1 reads N data.
-5. **Measure by cohort.** Compute canary health per cohort (playback start failures, rebuffer ratio), not per request.
+   - v1 must be a tolerant reader that ignores fields it does not know. If it is not, release a v1.1 that is, **before** v2.
+   - Remove the old field only after v1 is gone and no rollback is possible any more.
+4. **Test compatibility in both directions in CI.** Run contract tests (checks of the agreed request and response shape) of:
+   - the v1 client against the v2 API;
+   - the v2 client against the v1 API;
+   - v1 reading records written by v2.
+
+   Release rule: version N reads N-1 data, and N-1 reads N data.
+5. **Measure by group.** Calculate canary health for each group (playback start failures, share of time buffering), not per request.
 
 **3. Key trade-offs**
 
-- **User cohorts** limit the blast radius to real people, but cohorts are lumpy. One heavy user can skew a small canary.
-- **Header routing** needs a component that sets the header, and it needs mesh or gateway support.
-- **Dual-format writes** cost storage and code for a release or two.
-- **Request-level canaries** stay right for stateless reads: they reach statistical confidence fastest.
+- **User groups** limit damage to real people. But the groups are uneven. One heavy user can distort a small canary.
+- **Header routing** needs a part that sets the header, and support from the mesh or gateway.
+- **Writing both formats** costs storage and code for a release or two.
+- **Per-request canaries** are still right for reads that keep no state. They give reliable results fastest.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** The TV app caches API responses for 24 hours. Does user assignment still keep versions apart?
+> **Follow-up:** The TV app caches API responses for 24 hours. Does assigning by user still keep the versions apart?
 >
-> **Quick answer:** No: cached v2 payloads outlive the cohort and the rollback. Put the version in cache keys, or send only backward-compatible payloads, and keep the compatibility window longer than the longest client cache.
+> **Quick answer:** No: cached v2 responses last longer than the group and the rollback. Put the version in the cache key, or send only responses the old version can read. Keep the compatibility period longer than the longest client cache.
 
 > 🔗 **Go deeper:** [A/B testing is not a canary](#services-deployments/h-a-b-testing-is-not-a-canary) · [Canary weights in HTTPRoute](#k8s-ingress-gateway/h-canary-weights-in-httproute) · [Expand and contract: the four phases](#db-schema-migrations/h-expand-and-contract-the-four-phases)
 
 ### Q945. Blue-green leaves blue consumers running
 
-> **Scenario.** During an airline's blue-green switch, green takes all HTTP traffic, but blue's background workers keep consuming the same Service Bus queue with old handling code, and 3,000 bookings are processed by both versions. What does blue-green have to mean for consumers and scheduled jobs, not just web traffic?
+> **Scenario.** In an airline's blue-green switch (two full copies), green takes all web traffic. But blue's background workers keep reading the same Service Bus queue with old code, and 3,000 bookings are processed by both versions. What must blue-green mean for queue readers and timed jobs, not only web traffic?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The switch moved the **front door**, but a queue has no front door. Every active receiver competes for messages, whatever colour it is, so both colours kept working the same backlog.
+Blue-green runs an old copy (blue) and a new copy (green), then switches traffic. The switch moved the **front door**, but a queue has no front door. Every active receiver competes for messages, whatever its colour. So both colours kept working on the same queue.
 
-The usual tools don't switch receivers:
+The usual tools do not switch queue receivers:
 
-- Container Apps traffic weights, slot swaps and HTTPRoute weights only govern HTTP. An active Container Apps revision at 0% still runs its replicas and their queue scale rule.
-- In Functions slots, non-HTTP triggers run in every slot unless disabled. Learn says it is common to disable timer functions in slots "to prevent simultaneous executions".
+- Container Apps traffic weights, slot swaps and HTTPRoute weights control only HTTP. An active Container Apps revision at 0% still runs its replicas (copies) and their queue scale rule.
+- In Functions slots, triggers that are not HTTP run in every slot unless you disable them. Learn says people often disable timer functions in slots "to prevent simultaneous executions".
 
-Service Bus gives each message to one receiver under peek-lock. So "processed by both" means a booking touched both versions in one of these ways:
+Service Bus gives each message to one receiver, using peek-lock (the message is locked while it is processed). So "processed by both" means a booking was handled by both versions in one of these ways:
 
-- **Redelivery.** Blue was scaled down without a drain, so its locks expired or were abandoned after side effects such as a seat hold or a ticket issue. Green then got the message again: the `DeliveryCount` is above 1.
-- **Split workflows.** One booking's messages went to different versions with different rules.
-- **Duplicated jobs.** A scheduled "stuck booking" sweeper ran in both colours, and blue's sweeper did not understand a status value that green introduced.
+- **Redelivery.** Blue was scaled down without draining (finishing current work first). Its locks expired or were given up after actions such as holding a seat or issuing a ticket. Then green got the message again, with a `DeliveryCount` above 1.
+- **Split workflows.** Messages for one booking went to different versions with different rules.
+- **Duplicated jobs.** A scheduled "stuck booking" clean-up job ran in both colours. Blue's job did not understand a status value that green added.
 
-Duplicate detection doesn't help. It drops repeat **sends** with the same `MessageId` within a window. It does nothing about repeat processing.
+Duplicate detection does not help. It drops repeat **sends** with the same `MessageId` within a time window. It does nothing about processing a message twice.
 
-**How to prove it:** in Application Insights, group by booking ID and show the distinct `application_Version` values and the `DeliveryCount` on each processing span.
+**How to prove it:** in Application Insights, group by booking ID. Show the different `application_Version` values and the `DeliveryCount` on each processing step (span).
 
 **2. Production architectural fix**
 
@@ -3485,16 +3642,16 @@ flowchart LR
   SB["Service Bus"] --> G3
 ```
 
-1. **Make "active colour" a single switch.** Store it in App Configuration. Consumers and schedulers check it, not just the HTTP route.
-2. **Cut consumers over in order.** Stop blue, then start green. `ServiceBusProcessor.StopProcessingAsync` stops receiving and waits for in-flight handlers to return. Set the shutdown grace period longer than the longest handler. The pause is seconds of queue growth, not duplicates.
-3. **Platform levers per host:**
-   - **Functions:** a slot-sticky `AzureWebJobs.<name>.Disabled=true` on the staging slot.
-   - **Container Apps:** deactivate the old revision; 0% traffic is not enough.
+1. **Use one switch for the active colour.** Store it in App Configuration. Message consumers and schedulers check it, not just the HTTP route.
+2. **Switch the consumers in order.** Stop blue, then start green. `ServiceBusProcessor.StopProcessingAsync` stops receiving and waits for messages in progress to finish. Set the shutdown waiting time longer than the longest message handler. The cost is a few seconds of queue growth, not duplicates.
+3. **The setting to use on each platform:**
+   - **Functions:** `AzureWebJobs.<name>.Disabled=true` on the staging slot, set so it stays with the slot.
+   - **Container Apps:** deactivate the old revision. 0% traffic is not enough.
    - **AKS:** scale blue's workers to zero and pause their KEDA ScaledObject. Set `suspend: true` on blue's CronJobs.
-4. **One owner for scheduled jobs.** Use a blob lease or a database lock keyed by job name, so even a mistake can't run the sweeper twice.
-5. **Idempotent handlers.** An inbox table keyed by booking ID and step makes a second delivery a no-op. This is the real safety net, because at-least-once delivery will happen anyway.
-6. **Compatible messages.** Use expand-contract on the message schema, so a rollback to blue can read whatever green wrote.
-7. **Repair the 3,000.** Reconcile them against the inventory and ticketing systems, and compensate any double seat holds or tickets.
+4. **One owner for scheduled jobs.** Use a blob lease or a database lock named after the job. Then even a mistake cannot run the clean-up job twice.
+5. **Idempotent handlers** (handling a message twice does no harm). An inbox table keyed by booking ID and step makes a second delivery do nothing. This is the real safety net, because messages can always arrive more than once (at-least-once delivery).
+6. **Compatible messages.** Use expand-contract on the message format. Then a rollback to blue can read whatever green wrote.
+7. **Repair the 3,000.** Compare them with the inventory and ticketing systems, and fix any double seat holds or tickets.
 
 ```csharp
 // shape only - check the current Azure SDK docs
@@ -3517,44 +3674,53 @@ public sealed class BookingWorker(ServiceBusProcessor proc, IColour colour) : Ba
 
 | Choice | Benefit | Cost |
 |---|---|---|
-| Serial cutover of consumers | No overlap | A short backlog while switching |
-| Both colours consume, idempotent handlers | No pause | Needs strict message compatibility both ways |
-| Separate queues per colour | Hard isolation | Producers must know the colour; in-flight messages get stranded |
-| Inbox table | Survives any redelivery | An extra write per message |
+| Switch consumers one after the other | No overlap | A short queue while switching |
+| Both colours consume, with idempotent handlers | No pause | Needs messages that both versions can read |
+| A separate queue for each colour | Fully separate | Senders must know the colour. Messages in progress get stuck. |
+| Inbox table | Survives any redelivery | One extra write for each message |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Green fails 20 minutes after the cutover. How do you roll consumers back?
+> **Follow-up:** Green fails 20 minutes after the switch. How do you roll the consumers back?
 >
-> **Quick answer:** Flip the colour flag: green stops and drains, and blue starts. Blue must read any message green produced, which is why the schema change is expand-only. Messages green dead-lettered are replayed to blue only after triage.
+> **Quick answer:** Change the colour flag. Green stops and drains, and blue starts. Blue must be able to read any message green created, which is why the format change only adds fields. Messages that green moved to the dead-letter queue (failed messages) go to blue only after someone checks them.
 
 > 🔗 **Go deeper:** [Q260. Duplicate shipments despite duplicate detection](#sa-m06/h-q260-duplicate-shipments-despite-duplicate-detection) · [Q215. Idempotency keys for a timed-out debit](#sa-m05/h-q215-idempotency-keys-for-a-timed-out-debit) · [Strategy 3: Blue-green](#services-deployments/h-strategy-3-blue-green)
 
 ### Q946. Tax deadline week release strategy
 
-> **Scenario.** A national tax-filing portal faces its deadline week at 20,000 concurrent filers and must choose between blue-green with full duplicate capacity, a mesh-based canary on AKS, and dark launches behind feature flags. Which do you choose for that week, and what does each cost in capacity, rollback speed and data risk?
+> **Scenario.** A national tax filing website faces its deadline week with 20,000 people filing at once. Choose blue-green with full double capacity, a mesh-based canary on AKS, or hidden launches behind feature flags. Which do you pick for that week, and what does each cost in capacity, rollback speed and data risk?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The three techniques answer different questions, so "which one" is really "what are we allowed to change this week". Deadline week is the point where a bad release costs the most and a new feature is worth the least.
+The three methods answer different questions. So "which one" really means "what are we allowed to change this week". In deadline week, a bad release costs the most and a new feature is worth the least.
 
-- **Blue-green** swaps the whole stack. Rollback is one routing change, but you pay for a second full copy of compute. The database is shared, so the schema must suit both colours, and in-flight multi-step filings, background consumers and caches all cross the switch.
-- **Mesh canary** sends a slice of traffic to v2 through weighted routes. On AKS that is the Istio-based service mesh add-on plus a controller such as Argo Rollouts, which shifts weights on an Istio `VirtualService`. Extra capacity is small and rollback is a weight change. But canary filers make **real submissions**, and a per-request split breaks a filing that spans several pages unless routing is sticky per filer.
-- **Dark launch behind flags** ships the code switched off. It costs no extra capacity, and rollback is a flag change, not a deploy. In the App Configuration .NET provider, feature flags refresh on a default 30-second interval, which you can change. The risk moves into the code itself: both paths run in one binary, and "hidden" code can still write data.
+- **Blue-green** swaps the whole set of services. Rollback is one routing change, but you pay for a second full copy of the servers. The database is shared, so its structure must suit both colours. Filings in progress (with several steps), background consumers and caches all cross the switch.
+- **Mesh canary** sends a small share of traffic to v2 through weighted routes. (A service mesh is a layer that controls traffic between services.) On AKS that is the Istio-based mesh add-on plus a controller such as Argo Rollouts, which changes weights on an Istio `VirtualService`. Extra capacity is small and rollback is a weight change. But canary filers make **real submissions**. A per-request split breaks a filing that spans several pages, unless routing keeps each filer on one version (sticky).
+- **Dark launch behind flags** releases the code switched off. It costs no extra capacity, and rollback is a flag change, not a deployment. In the App Configuration .NET provider, feature flags refresh every 30 seconds by default, and you can change this. The risk moves into the code itself. Both paths run in one program, and "hidden" code can still write data.
 
-**How to decide with evidence:** last year's deadline traffic curve, the change failure rate and time to restore for each mechanism in a rehearsal, and whether the mesh is already proven in production. A mesh installed *for* deadline week is a new failure domain, not a safety net.
+**How to decide with evidence:**
+
+- last year's traffic curve around the deadline;
+- the change failure rate and time to restore for each method in a practice run;
+- whether the mesh is already proven in production.
+
+A mesh installed *for* deadline week is a new thing that can fail, not a safety net.
 
 **2. Production architectural fix**
 
-My choice for the week: **feature freeze, flags as the main lever, and a canary only for urgent fixes.** Blue-green belongs to the release that ships the week's code, a fortnight earlier.
+My choice for the week: **freeze new features, use flags as the main tool, and use a canary only for urgent fixes.** Use blue-green for the release that ships this week's code, two weeks earlier.
 
-1. **Two weeks before.** Ship the final release by blue-green or a canary while traffic is normal. All schema changes stay expand-only, so the previous version still runs against them. Every risky path sits behind a flag that defaults to off, with a named owner and a kill switch.
-2. **Pre-scale.** Illustrative arithmetic: at 200 concurrent filers per pod, 20,000 filers need 100 pods. Spread them over three zones and keep N+1 zone headroom: 150 pods. Blue-green would add 150 more, plus doubled database connection pools from the idle colour.
-3. **During the week, flags only.** Use the targeting filter: staff and synthetic filers first, then a percentage of filers. Every flag is evaluated per filer ID, never per request, so one filing never flips paths mid-journey.
-4. **Urgent fixes.** If the mesh already runs in production, use a canary of 1–5% that is sticky by filer, through a header or cookie match. Analysis runs on errors **and** on business signals such as submissions accepted per minute. Abort sets the weight to 0. With no mesh, do a rolling update with surge capacity and readiness gates.
-5. **Data guardrails.** Canary and dark code never change the submission contract with the revenue back end. Shadow traffic, if any, uses a sink that cannot submit.
+1. **Two weeks before.** Release the final version by blue-green or a canary while traffic is normal. All database structure changes only add things, so the previous version still works with them. Every risky path sits behind a flag that is off by default, with a named owner and an off switch (kill switch).
+2. **Add capacity early.** Illustrative maths:
+   - At 200 filers at the same time per pod, 20,000 filers need 100 pods.
+   - Spread them over three zones, with enough spare to lose one zone: 150 pods.
+   - Blue-green would add 150 more, plus twice the database connections from the unused colour.
+3. **During the week, change only flags.** Use the targeting filter: staff and made-up test filers first, then a percentage of filers. Decide every flag per filer ID, never per request, so one filing never changes path halfway.
+4. **Urgent fixes.** If the mesh already runs in production, use a canary of 1–5% that keeps each filer on one version, by matching a header or cookie. Check errors **and** business numbers, such as submissions accepted per minute. To stop, set the weight to 0. With no mesh, do a rolling update with extra pods during the update and readiness checks.
+5. **Data guardrails.** Canary and hidden code never change the format of submissions to the tax back end. If you copy live traffic (shadow traffic), send it to a target that cannot submit.
 
 ```json
 {
@@ -3571,54 +3737,60 @@ My choice for the week: **feature freeze, flags as the main lever, and a canary 
 }
 ```
 
-*Shape only: check the current feature flag schema.*
+*Shape only: check the current feature flag format.*
 
 **3. Key trade-offs**
 
 | Option | Extra capacity | Rollback speed | Data risk |
 |---|---|---|---|
-| Blue-green | About 100% more compute, plus connections | Seconds, by routing | Shared schema and in-flight sessions across the switch |
-| Mesh canary | Small, for example 5% | Seconds, by weight | Real filings on v2; sidecar overhead and a new failure domain |
-| Flags | None | One refresh interval | Both paths in production; flag debt |
+| Blue-green | About 100% more servers, plus connections | Seconds, by routing | Shared database structure, and sessions in progress across the switch |
+| Mesh canary | Small, for example 5% | Seconds, by weight | Real filings on v2. Sidecar (helper container) overhead and a new thing that can fail. |
+| Flags | None | One refresh interval | Both paths in production. Old flags to clean up. |
 
-Choose blue-green for platform-level changes, such as a node image or the ingress, and only outside peak.
+Choose blue-green for platform changes, such as a node image or the ingress (entry point), and only outside the peak.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** What if App Configuration is slow or unreachable at peak? Do 20,000 filers hammer it for flags?
+> **Follow-up:** What if App Configuration is slow or cannot be reached at peak? Will 20,000 filers flood it for flags?
 >
-> **Quick answer:** No. Flags are cached in-process and refreshed once per interval per instance, so the load scales with pods, not filers. Learn says that if a refresh fails, the app keeps using its cached configuration. Add a replica in a second region and make every kill switch fail safe.
+> **Quick answer:** No. Flags are cached inside each app and refreshed once per interval per instance. So the load grows with pods, not filers. Learn says that if a refresh fails, the app keeps using its cached settings. Add a replica in a second region, and make every off switch safe when it fails.
 
 > 🔗 **Go deeper:** [Strategy 5: Feature flags, the remote control for your code](#services-deployments/h-strategy-5-feature-flags-the-remote-control-for-your-code) · [Progressive delivery: canaries that judge themselves](#k8s-gitops/h-progressive-delivery-canaries-that-judge-themselves) · [Q96. Canary revisions for exam submissions](#sa-m02/h-q96-canary-revisions-for-exam-submissions)
 
 ### Q947. Contract step in the same release breaks rollback
 
-> **Scenario.** A retailer renames a column using expand-contract but runs the contract step in the same release. When the new version fails its canary, rollback to the old version crashes on the missing column and the site is down for 50 minutes. How should the phases be split across releases, and what keeps each one reversible?
+> **Scenario.** A shop renames a column with expand-contract (add new, move, then remove old), but removes the old one in the same release. The new version fails its canary, rollback crashes on the missing column, and the site is down for 50 minutes. How do you split the steps across releases, and keep each reversible?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Expand-contract works only because each phase ships in its **own** release, and each release leaves a schema that the previous app version can still run on. Here one migration added `PostalCode`, copied `Postcode` into it and dropped `Postcode`, all before the canary started. The pipeline's rollback redeployed only the old app artefact. Schema changes are forward-only, so the old code met a table with no `Postcode`, and every query failed with "Invalid column name" (error 207).
+Expand-contract means: first add the new structure (expand), and remove the old one later (contract). It works only because each phase goes out in its **own** release. Each release leaves a database structure (schema) that the previous app version can still use.
 
-The deeper flaw is a missing invariant: **the rollback target must run against the current schema and the current data.** Nothing checked it. The 50 minutes were spent re-adding the column and copying data back under pressure.
+Here one migration (database change script) added `PostalCode`, copied `Postcode` into it, and dropped `Postcode`. All of this happened before the canary started. The pipeline's rollback deployed only the old app again. Database changes only go forward. So the old code found a table with no `Postcode`, and every query failed with "Invalid column name" (error 207).
 
-**How to prove it:** the migration history table shows the drop in the same deployment as the app change. The failure rate climbs at the moment the rollback finishes. Error 207 names `Postcode`.
+The deeper fault is a missing rule that must always be true: **the version you roll back to must work with the current database structure and data.** Nothing checked it. The 50 minutes went on adding the column again and copying data back under pressure.
+
+**How to prove it:**
+
+- The migration history table shows the drop in the same deployment as the app change.
+- The failure rate rises at the moment the rollback finishes.
+- Error 207 names `Postcode`.
 
 **2. Production architectural fix**
 
-**In the incident:** decide quickly between rolling forward (fix the canary bug) and restoring the column. To restore, add `Postcode` back as nullable, which is a metadata-only change, then copy it from `PostalCode` in keyset batches. Never restore the database to an earlier point while it is taking live orders.
+**During the incident:** decide quickly whether to fix forward (fix the canary bug) or restore the column. To restore, add `Postcode` back as nullable (empty values allowed), which changes only metadata. Then copy it from `PostalCode` in keyset batches (small groups, ordered by key). Never restore the database to an earlier time while it is taking live orders.
 
-**Then split the phases across releases:**
+**Then spread the phases across releases:**
 
-| Release | Schema | App writes | App reads | Safe rollback to |
+| Release | Database structure | App writes | App reads | Safe to roll back to |
 |---|---|---|---|---|
-| R1 expand | Add `PostalCode`, add a sync trigger, backfill | `Postcode` | `Postcode` | R0 |
+| R1 expand | Add `PostalCode`, add a sync trigger, backfill (copy old data) | `Postcode` | `Postcode` | R0 |
 | R2 | none | Both | `PostalCode`, behind a flag | R1 |
-| R3 | none | `PostalCode`; the trigger keeps `Postcode` filled | `PostalCode` | R2 with its flag on |
+| R3 | none | `PostalCode`. The trigger keeps `Postcode` filled. | `PostalCode` | R2 with its flag on |
 | R4 contract | Drop the trigger and `Postcode` | `PostalCode` | `PostalCode` | R3 |
 
-R4 runs only when no release that could be deployed still reads `Postcode`, and after a soak that includes a trading peak.
+Run R4 only when no release that could be deployed still reads `Postcode`. Also wait through a test period that includes a busy sales peak.
 
 ```sql
 -- R1 expand (shape only - check the current docs)
@@ -3637,48 +3809,48 @@ BEGIN
 END;
 ```
 
-The trigger catches writers from the old version, from batch jobs and from ad hoc scripts. `RECURSIVE_TRIGGERS` is off by default, so its own update does not fire it again.
+A trigger is code the database runs on each write. It catches writes from the old version, from batch jobs and from one-off scripts. `RECURSIVE_TRIGGERS` is off by default, so the trigger's own update does not start it again.
 
 **Guardrails that keep each step reversible:**
 
-1. **Migrations run as their own pipeline stage**, before the app, never at app start-up. Contract migrations go through a separate pipeline that needs an approval naming the release that last read the column.
-2. **A migration linter in CI.** It blocks `DROP COLUMN`, `sp_rename`, narrowing `ALTER COLUMN` and `NOT NULL` without a default, unless the script is tagged as a contract step and the column is absent from the last two released artefacts. Hand-check ORM output too: a scaffolded rename can become `sp_rename`, or a drop and an add.
-3. **An N-1 compatibility test.** Apply release N's schema in staging, then run release N-1's integration tests against it. A failure blocks the release.
-4. **The rollback runbook says** "roll back the app, never the schema". Any destructive step is the only change in its release.
+1. **Migrations run as their own pipeline stage**, before the app, never at app start-up. Contract migrations use a separate pipeline. Its approval must name the release that last read the column.
+2. **A migration checker (linter) in CI.** It blocks `DROP COLUMN`, `sp_rename`, an `ALTER COLUMN` that makes the type smaller, and `NOT NULL` without a default. The only exception: the script is marked as a contract step and the last two released versions do not use the column. Check ORM (database library) output by hand too. A generated rename can become `sp_rename`, or a drop and an add.
+3. **An N-1 compatibility test.** Apply release N's database structure in staging. Then run release N-1's integration tests against it. A failure blocks the release.
+4. **The rollback instructions say** "roll back the app, never the database structure". Any destructive step is the only change in its release.
 
 **3. Key trade-offs**
 
-- **Four releases instead of one.** The rename takes weeks, and two columns plus a trigger add write cost and clutter until R4.
-- **Trigger or app dual-writes.** A trigger is complete but hidden. App dual-writes are visible, but they miss scripts and older versions.
-- **The N-1 test** adds pipeline time and needs the previous artefact to be kept.
-- Skip all of this only for a truly unused column, or when you can take a maintenance window.
+- **Four releases instead of one.** The rename takes weeks. Two columns and a trigger add write cost and clutter until R4.
+- **Trigger or writing both from the app.** A trigger catches everything but is hidden. Writing both from the app is visible, but misses scripts and older versions.
+- **The N-1 test** adds pipeline time, and you must keep the previous build.
+- Skip all of this only for a column that really nobody uses, or when you can take planned downtime (a maintenance window).
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Why not keep the old name alive with a view or a synonym instead of a second column?
+> **Follow-up:** Why not keep the old name working with a view or a synonym instead of a second column?
 >
-> **Quick answer:** In SQL Server, synonyms alias objects, not columns. A view that exposes both names can bridge reads, and simple writes, but only if the old code already queries the view. Retrofitting that during an incident is more churn than restoring the column.
+> **Quick answer:** In SQL Server, synonyms give another name to objects, not to columns. A view that shows both names can cover reads, and simple writes, but only if the old code already queries the view. Adding a view during an incident is more work than restoring the column.
 
 > 🔗 **Go deeper:** [Expand and contract: the four phases](#db-schema-migrations/h-expand-and-contract-the-four-phases) · [Feature flags and deploy ordering](#db-schema-migrations/h-feature-flags-and-deploy-ordering) · [Q948. Backfill races live updates on 2 billion addresses](#sa-m19/h-q948-backfill-races-live-updates-on-2-billion-addresses)
 
 ### Q948. Backfill races live updates on 2 billion addresses
 
-> **Scenario.** A bank moves customer addresses from a 2-billion-row table into a new normalised table with expand-contract. During the backfill, live updates race the batch job and 0.3% of addresses end up stale in the new table. How do you design dual writes, backfill and verification so switching reads is provably safe?
+> **Scenario.** A bank moves customer addresses from a 2-billion-row table into a new separate table with expand-contract. While copying old rows, live updates race the copy job, and 0.3% of addresses are old in the new table. How do you design double writes, copying and checking so switching reads is provably safe?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-0.3% of 2 billion is about **6 million** wrong addresses. A bank cannot switch reads on that.
+0.3% of 2 billion is about **6 million** wrong addresses. A bank cannot switch its reads with that.
 
-Stale rows come from a lost update between two writers that each think they are right:
+The out-of-date (stale) rows come from a lost update. This happens when two writers each think they are right:
 
-- The **batch job** reads a range, for example under read committed snapshot isolation (on by default in Azure SQL Database), and writes later. Its values can be seconds old by then.
-- The **live dual-write** was coded as `UPDATE dbo.CustomerAddress ... WHERE CustomerId = @id`. For a customer the batch had not reached yet, that touched 0 rows and succeeded. The batch then inserted the address it had read *before* the change.
+- The **batch job** (the backfill, which copies old data) reads a range of rows and writes it later. It can do this, for example, under read committed snapshot isolation, which is on by default in Azure SQL Database. Its values can be seconds old by then.
+- The **live dual-write** (the app writes to old and new tables) was coded as `UPDATE dbo.CustomerAddress ... WHERE CustomerId = @id`. For a customer the batch had not reached yet, this changed 0 rows and reported success. The batch then inserted the address it had read *before* the change.
 
-The other common variant: the batch used `MERGE` or upsert and overwrote a fresher live value with its older read.
+Another common form: the batch used `MERGE` or upsert (insert or update) and overwrote a newer live value with its older read.
 
-**How to prove it:** log each batch's key range and its start and end times. For the stale rows, `Customer.ModifiedAt` falls inside the execution window of their own range. Rows outside the windows are clean.
+**How to prove it:** record each batch's key range and its start and end times. For the stale rows, `Customer.ModifiedAt` falls inside the running time of the batch for their range. Rows changed outside those times are correct.
 
 ```mermaid
 sequenceDiagram
@@ -3695,8 +3867,8 @@ sequenceDiagram
 
 **2. Production architectural fix**
 
-1. **Make the live path upsert in the same transaction.** Both tables are in one database, so an `AFTER INSERT, UPDATE` trigger on `dbo.Customer` upserts the new row. It also writes `SourceVersion` = the old row's `rowversion`. The trigger runs inside the user's transaction, so the new table can never lag a committed change, and it catches batch jobs and scripts too. If the tables were in different stores, use an outbox instead.
-2. **Make the backfill insert-only.** It never overwrites, and it serialises with the trigger on the key:
+1. **Make the live path upsert in the same transaction.** Both tables are in one database. So an `AFTER INSERT, UPDATE` trigger on `dbo.Customer` upserts the new row. It also writes `SourceVersion` = the old row's `rowversion` (a number that changes on every update). The trigger runs inside the user's transaction. So the new table can never be behind a saved change, and it catches batch jobs and scripts too. If the tables were in different data stores, use an outbox (a table of messages to send) instead.
+2. **Make the backfill insert-only.** It never overwrites, and it takes turns with the trigger on each key:
 
 ```sql
 -- One keyset batch (shape only - check the current docs)
@@ -3713,65 +3885,71 @@ WHERE c.CustomerId BETWEEN @from AND @to
 
 If the trigger wins, the batch skips the row. If the batch wins, the trigger's upsert overwrites it with the newer value.
 
-3. **Throttle.** Illustrative: 10,000 rows per batch is 200,000 batches. Watch log write percentage and replica lag, and back off when they rise.
-4. **Verify with an exact invariant, not a sample.** For every customer, `a.SourceVersion = c.RowVer`. `rowversion` changes on every update, so any mismatch is a stale copy. Scan in keyset ranges, repair mismatches from the source, and record a zero count for each range. Then compare values: a cheap aggregate checksum per range first, then a row-level `HASHBYTES` compare only on ranges that differ, because checksums can collide.
-5. **Keep it proven until the switch.** Change Tracking on `dbo.Customer` feeds a reconciler that re-checks the invariant for every changed key.
-6. **Switch reads in stages.** Shadow reads serve the old table, read both and emit a mismatch metric. Ramp 1%, 10%, 100%. Flip the source of truth only after zero mismatches across a full statement cycle. Then reverse the trigger so the old table stays current for rollback until the contract step.
+3. **Limit the speed.** Illustrative: 10,000 rows per batch means 200,000 batches. Watch log write percentage and replica delay (lag), and slow down when they rise.
+4. **Check every row with an exact rule, not a sample.** For every customer, `a.SourceVersion = c.RowVer` must be true.
+   - `rowversion` changes on every update, so any mismatch is a stale copy.
+   - Scan in key ranges, repair mismatches from the source, and record a zero count for each range.
+   - Then compare values. First use a cheap total checksum for each range. Then compare row by row with `HASHBYTES`, only for ranges that differ, because two different values can give the same checksum.
+5. **Keep proving it until the switch.** Change Tracking on `dbo.Customer` feeds a checking job (reconciler) that tests the rule again for every changed key.
+6. **Switch reads in stages.** Shadow reads answer from the old table, read both tables, and count the mismatches. Increase to 1%, 10%, 100%. Make the new table the main source only after zero mismatches over a full statement cycle. Then reverse the trigger, so the old table stays up to date for rollback until the contract step.
 
 **3. Key trade-offs**
 
-- **The trigger** adds a keyed upsert to every address write. Address writes are rare next to reads, but measure it in Query Store.
-- **`HOLDLOCK` range locks** can block live writers for one batch. Small batches keep that to milliseconds.
-- **Full verification** costs a second 2-billion-row scan. It is cheaper than the regulatory cost of wrong addresses.
-- **App dual-writes** instead of a trigger are more visible, but they miss jobs and older versions.
+- **The trigger** adds one upsert by key to every address write. Address writes are rare compared with reads, but measure the cost in Query Store.
+- **`HOLDLOCK` range locks** can block live writes during one batch. Small batches keep that to milliseconds.
+- **Full checking** costs a second scan of 2 billion rows. That is cheaper than the regulator's penalty for wrong addresses.
+- **Writing both from the app** instead of a trigger is more visible, but misses jobs and older versions.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** The invariant passes, but the transform could still be wrong, for example a mis-split address line. How do you catch that?
+> **Follow-up:** The rule passes, but the conversion could still be wrong, for example an address line split in the wrong place. How do you catch that?
 >
-> **Quick answer:** `SourceVersion` proves the copy is current, not correct. Shadow reads compare the rendered address that customers see from both paths. A golden set of tricky addresses runs in CI against the transform.
+> **Quick answer:** `SourceVersion` proves the copy is current, not that it is correct. Shadow reads compare the address that customers see from both paths. A fixed set of difficult addresses (golden set) runs in CI against the conversion code.
 
 > 🔗 **Go deeper:** [The backfill race you must design out](#db-schema-migrations/h-the-backfill-race-you-must-design-out) · [Splitting a 2-billion-row table](#db-schema-migrations/h-splitting-a-2-billion-row-table) · [Q211. Dual writes that lose and invent orders](#sa-m05/h-q211-dual-writes-that-lose-and-invent-orders)
 
 ### Q949. Expand-contract for Cosmos DB documents and messages
 
-> **Scenario.** A SaaS company's green release writes a new document and event schema to Cosmos DB and Service Bus. When it rolls back, blue cannot deserialise 40,000 documents and messages written by green. How do you apply expand-contract to messages and documents, not only to SQL tables?
+> **Scenario.** A software company's green release writes a new document and event format to Cosmos DB and Service Bus. After rollback, blue cannot read 40,000 documents and messages written by green. How do you use expand-contract for messages and documents, not only SQL tables?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Schemaless storage moves the schema into every reader. Green did, in one release, what SQL expand-contract would spread over three: it changed shapes in place, for example `total` from a number to `{ amount, currency }`. It also started publishing the new `OrderPlaced` shape. Blue was never built to read either.
+A schemaless database (no fixed structure) does not remove the schema. Every program that reads the data must know it. Green did in one release what SQL expand-contract would spread over three. It changed data shapes in place, for example `total` from a number to `{ amount, currency }`. It also started publishing the new `OrderPlaced` message shape. Blue was never built to read either.
 
-Unknown fields are not the problem. System.Text.Json ignores them by default, and so does Newtonsoft (the Cosmos DB v3 SDK's default serializer). The breaks come from:
+New unknown fields are not the problem. System.Text.Json ignores them by default. So does Newtonsoft (the default converter in the Cosmos DB v3 SDK). Things break because of:
 
 - **type changes**;
-- **renamed or removed fields** that blue requires;
-- **new enum values** blue doesn't know.
+- **renamed or removed fields** that blue needs;
+- **new enum values** (new allowed values in a fixed list) that blue does not know.
 
-Two more harms follow:
+Two more problems follow:
 
-- **Messages.** Blue's handlers throw and abandon. Service Bus redelivers each message up to the max delivery count (default 10), then dead-letters it with `MaxDeliveryCountExceeded`.
-- **Documents.** Blue's replace operations write back its own model, which silently **drops** green's fields.
+- **Messages.** Blue's handlers throw errors and abandon the message. Service Bus delivers each message again, up to the max delivery count (default 10). Then it moves it to the dead-letter queue (failed messages) with `MaxDeliveryCountExceeded`.
+- **Documents.** When blue replaces a document, it writes back only its own model. This silently **removes** green's new fields.
 
 **How to prove it:**
 
 - In Cosmos DB, count documents with `IS_DEFINED(c.totalMoney)` or with `schemaVersion = 2`.
 - In Service Bus, group the dead-letter queue by `DeadLetterReason`.
-- In Application Insights, group the exceptions by type.
+- In Application Insights, group the errors by type.
 
 **2. Production architectural fix**
 
 **Contain:**
 
-1. Make blue dead-letter immediately on a deserialisation error instead of retrying 10 times, and keep the dead-letter queue intact.
-2. Ship blue-plus-tolerant-reader: blue's code plus a mapper from the v2 shape to its model. Then resubmit the dead-lettered messages, through a small replayer or Service Bus Explorer.
+1. Make blue dead-letter at once on a read (deserialisation) error instead of retrying 10 times. Keep the dead-letter queue as it is.
+2. Release blue with a tolerant reader: blue's code plus a converter from the v2 shape to blue's model. Then send the dead-lettered messages again, with a small replay tool or Service Bus Explorer.
 
-**Durable rules for documents:**
+**Lasting rules for documents:**
 
-1. **Version every document** (`schemaVersion`), and change shapes **additively**. A new type gets a new field (`totalMoney`) while `total` keeps being written.
-2. **Release the reader first.** N+1 reads v1 and v2 but still writes v1, and it becomes the rollback target. N+2 writes v2, with the v1 fields still filled. Migrate lazily on write, plus a change-feed backfill. N+3 stops writing v1 fields only when no reader needs them: change feed processors, analytics and other services included.
-3. **Don't destroy what you don't understand.** Round-trip unknown fields with extension data, or use partial document update (patch) for the fields the code owns. Use ETags for optimistic concurrency.
+1. **Give every document a version** (`schemaVersion`), and change shapes **only by adding**. A new type gets a new field (`totalMoney`), while `total` is still written.
+2. **Release the reader first.**
+   - Release N+1 reads v1 and v2 but still writes v1. It becomes the rollback target.
+   - N+2 writes v2, with the v1 fields still filled. Convert old documents when they are written, plus a backfill through the change feed (a stream of changed documents).
+   - N+3 stops writing v1 fields only when no reader needs them. That includes change feed processors, analytics and other services.
+3. **Do not destroy what you do not understand.** Keep unknown fields with extension data (a catch-all store for extra fields). Or use partial document update (patch) for only the fields your code owns. Use ETags (version tags) so two writers cannot silently overwrite each other (optimistic concurrency).
 
 ```csharp
 // Shape only. With the SDK's default Newtonsoft serializer,
@@ -3791,65 +3969,67 @@ var msg = new ServiceBusMessage(BinaryData.FromObjectAsJson(evt))
 msg.ApplicationProperties["schemaVersion"] = 2;
 ```
 
-**Durable rules for messages:**
+**Lasting rules for messages:**
 
-4. **Put the version in the envelope.** Carry `schemaVersion` and the type in application properties, so topic subscription SQL filters can route on them without parsing the body.
-5. **Never change a contract in place.** A producer publishes v2 only after every consumer, the rollback target included, reads v2. If one can't, publish both versions during the transition, filtered per subscription.
-6. **Contract only after draining.** No v1 messages may remain in queues, dead-letter queues or scheduled messages. The TTL is your upper bound.
-7. **Test compatibility in CI.** Feed sample documents and messages from release N into release N-1's deserialisers.
+4. **Put the version outside the body (in the envelope).** Carry `schemaVersion` and the type in application properties. Then topic subscription SQL filters can route on them without reading the body.
+5. **Never change a message format in place.** A sender publishes v2 only after every reader, including the rollback target, can read v2. If one cannot, publish both versions during the change, filtered for each subscription.
+6. **Remove the old format only after the queues are empty of it.** No v1 messages may remain in queues, dead-letter queues or scheduled messages. The TTL (message lifetime) is your longest wait.
+7. **Test compatibility in CI.** Give sample documents and messages from release N to the readers of release N-1.
 
-   If you use Avro with Azure Schema Registry, note that rollback needs **forward** compatibility: an old consumer reads new data. Learn defines backward compatibility as new consumers reading old data, and the registry supports schema evolution for Avro only.
+   If you use Avro with Azure Schema Registry, note that rollback needs **forward** compatibility: an old reader reads new data. Learn defines backward compatibility as new readers reading old data. The registry supports format changes (schema evolution) for Avro only.
 
 **3. Key trade-offs**
 
 | Choice | Gain | Cost |
 |---|---|---|
-| Additive fields plus a version | Rollback stays safe | Larger documents and more RU for a while |
-| Reader-first releases | Every step is reversible | One more release per change |
-| Dual publishing | Old and new consumers both work | Duplicate traffic and filter rules |
-| Patch or extension data | No silent field loss | Model and serializer complexity |
+| Added fields plus a version | Rollback stays safe | Bigger documents and more RU (Cosmos request units) for a while |
+| Release readers first | Every step can be undone | One more release for each change |
+| Publishing both versions | Old and new readers both work | Duplicate traffic and filter rules |
+| Patch or extension data | No silent loss of fields | More complex models and converters |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** After the rollback, the change feed keeps delivering green's v2 documents to blue's processors. What now?
+> **Follow-up:** After the rollback, the change feed keeps sending green's v2 documents to blue's processors. What now?
 >
-> **Quick answer:** Change feed processors are readers too. They get the latest version of every changed document, so they need the same tolerant reader and the same N-1 tests. Fix the processor and let it carry on from its lease. Don't rewind the leases unless the side effects are idempotent.
+> **Quick answer:** Change feed processors are readers too. They get the latest version of every changed document. So they need the same tolerant reader and the same N-1 tests. Fix the processor and let it continue from its lease (its saved position). Do not move the leases back unless repeating the actions does no harm.
 
 > 🔗 **Go deeper:** [Cosmos DB: schema evolution without ALTER](#db-schema-migrations/h-cosmos-db-schema-evolution-without-alter) · [Q224. Versioning ItemGranted across three event shapes](#sa-m05/h-q224-versioning-itemgranted-across-three-event-shapes)
 
 ### Q950. Fleet migration halted at 1,100 of 3,000 tenants
 
-> **Scenario.** A B2B SaaS with 3,000 tenant databases rolls out a schema change through its pipeline. After 1,100 succeed, a lock timeout halts the run, leaving mixed schema versions for two days while the application assumes one. How do you design fleet-wide migrations with version compatibility, waves and resumable runs?
+> **Scenario.** A B2B software company with 3,000 customer databases rolls out a table change through its pipeline. After 1,100 succeed, a lock timeout stops the run. Mixed versions remain for two days, while the app expects one. How do you design changes across all databases with version support, waves and resumable runs?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The lock timeout was the one part that worked: database 1,101 had a long transaction, and failing fast beats queueing every user behind the DDL's schema-modification lock. Three design gaps turned one busy tenant into a two-day incident:
+The lock timeout was the one part that worked. Database 1,101 had a long transaction. It is better to fail fast than to make every user wait behind the lock that the structure change (DDL) needs.
 
-1. **Fail-fast across the fleet.** The pipeline ran tenants in a loop and stopped on the first error. A per-tenant transient failure was treated as a fleet failure.
-2. **No safe resume.** The scripts were not idempotent and there was no per-tenant record. Re-running would have replayed the change on the 1,100 done databases, so the team hand-checked them instead.
-3. **The app assumed one version.** The release supported only the new schema, so 1,900 tenants errored for two days. The alternative was just as bad: an old app on the new schema.
+Three design gaps turned one busy tenant into a two-day incident:
+
+1. **One failure stopped everything.** The pipeline ran tenants one by one in a loop and stopped at the first error. A short, temporary failure for one tenant was treated as a failure for all.
+2. **No safe way to continue.** The scripts were not idempotent (safe to run twice), and there was no record per tenant. Running again would have repeated the change on the 1,100 finished databases. So the team checked them by hand.
+3. **The app expected one version.** The release supported only the new database structure. So 1,900 tenants had errors for two days. The other choice, the old app on the new structure, was just as bad.
 
 **How to prove it:**
 
-- Query the version spread across the fleet, from the migration history table in each database.
-- Find error 1222 (lock request time-out) for tenant 1,101 and its head blocker in `sys.dm_exec_requests`.
-- Correlate app errors per tenant with that tenant's schema version.
+- Check which version each database has, using the migration history table in each one.
+- Find error 1222 (lock request time-out) for tenant 1,101, and the session blocking it, in `sys.dm_exec_requests`.
+- Match each tenant's app errors with that tenant's database version.
 
 **2. Production architectural fix**
 
-1. **Stop the harm now.** Hotfix the app to read each tenant's schema version from a registry and branch on it. Then resume the remaining 1,900 tenants with retries.
-2. **Compatibility contract.** Every fleet migration is expand-only. App release N works on schema S **and** S+1. Code that needs S+1 sits behind a per-tenant flag, which turns on only when the registry says that tenant is on S+1. Contract steps are a later, separate fleet run.
-3. **A registry as the single source of truth.** A catalog table holds `(TenantId, Database, Version, State, Attempts, LastError)`, and each database keeps its own history table. The orchestrator, the app and the dashboards all read the registry.
-4. **An orchestrator that expects failure.** Azure SQL elastic jobs fit T-SQL-only changes:
-   - target groups enumerate servers and pools at run time;
-   - steps retry automatically, by default 10 times with exponential backoff;
+1. **Stop the harm now.** Hotfix the app to read each tenant's database version from a registry (a central list) and act on it. Then run the remaining 1,900 tenants again, with retries.
+2. **A compatibility rule.** Every fleet-wide migration only adds things. App release N works on schema S **and** S+1. Code that needs S+1 is behind a flag per tenant. The flag turns on only when the registry says that tenant is on S+1. Removal (contract) steps are a later, separate run.
+3. **One registry as the only source of truth.** A catalog table holds `(TenantId, Database, Version, State, Attempts, LastError)`. Each database also keeps its own history table. The controller (orchestrator), the app and the dashboards all read the registry.
+4. **A controller that expects failures.** Azure SQL elastic jobs fit changes made only with T-SQL:
+   - target groups find servers and pools when the job runs;
+   - steps retry automatically, by default 10 times, waiting longer each time (exponential back-off);
    - Learn requires scripts to be idempotent;
-   - `@max_parallelism` caps concurrent databases per elastic pool;
+   - `@max_parallelism` limits how many databases run at once in each elastic pool;
    - the default JA100 agent tier connects to 100 targets at once, and higher tiers go up to JA800.
 
-   Illustrative: at 30 seconds each, 3,000 databases take about 15 minutes at 100 in parallel, or 25 hours one at a time. For changes that mix code and data, use Durable Functions fan-out over the registry.
+   Illustrative: at 30 seconds each, 3,000 databases take about 15 minutes with 100 at a time, or 25 hours one at a time. For changes that mix code and data, use Durable Functions fan-out (many parallel tasks) over the registry.
 
 ```sql
 -- Run in the job database (shape only - check the current docs)
@@ -3866,7 +4046,7 @@ EXEC dbo.usp_RecordSchemaVersion 42;',
   @max_parallelism = 10;
 ```
 
-5. **Waves with gates.** Each gate checks the wave's failure rate, per-tenant app error SLOs and pool log-write pressure.
+5. **Waves (groups) with checks between them.** Each check looks at the wave's failure rate, app error targets (SLOs) per tenant, and log-write load on the pool.
 
 ```mermaid
 flowchart LR
@@ -3880,25 +4060,24 @@ flowchart LR
   W2 -.->|"single failure"| Q["Quarantine tenant,<br/>retry later"]
 ```
 
-   A single failure is quarantined and retried. Only a failure rate above the threshold (illustrative: 1% of a wave) halts the fleet.
-6. **Be polite with locks.** Use a short `LOCK_TIMEOUT`, then retry with jitter. Use `WAIT_AT_LOW_PRIORITY` with `ABORT_AFTER_WAIT = SELF` for online index rebuilds and partition switches. Use resumable online index builds, and schedule each tenant in its own off-peak hours.
-7. **Resume by state.** A re-run targets only tenants whose state is not `Done`.
-8. **Guardrail.** Alert on version skew older than 24 hours (illustrative) and on any tenant failing N attempts. The app's readiness check confirms the minimum schema version.
+   A single failure is set aside and retried. Only a failure rate above the limit (illustrative: 1% of a wave) stops the whole fleet.
+6. **Be gentle with locks.** Use a short `LOCK_TIMEOUT`, then retry after a random wait (jitter). Use `WAIT_AT_LOW_PRIORITY` with `ABORT_AFTER_WAIT = SELF` for online index rebuilds and partition switches. Use resumable online index builds, and run each tenant in its own quiet hours.
+7. **Continue based on state.** A new run handles only tenants whose state is not `Done`.
+8. **Guardrail.** Alert when versions stay different for more than 24 hours (illustrative), and when any tenant fails N attempts. The app's readiness check confirms the lowest database version it needs.
 
 **3. Key trade-offs**
 
-- **Supporting two schema versions** costs branching code and tests until the contract step.
-- **Waves** trade speed for blast radius. A full rollout takes days, not minutes.
-- **Elastic jobs** are simple for T-SQL. A custom orchestrator handles mixed code and data steps, but you own its reliability.
+- **Supporting two database versions** needs extra code paths and tests until the contract step.
+- **Waves** are slower but limit the damage. A full rollout takes days, not minutes.
+- **Elastic jobs** are simple for T-SQL. A controller you write yourself handles steps that mix code and data, but you must make it reliable.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** One whale tenant needs a six-hour data backfill as part of S+1. How does that fit the waves?
+> **Follow-up:** One very large (whale) tenant needs a six-hour data backfill as part of S+1. How does that fit the waves?
 >
-> **Quick answer:** Split it in two. The metadata-only expand runs fleet-wide in the waves. The backfill is a throttled, resumable per-tenant job with its own registry state, such as `S+1 backfilling`. The tenant's feature flag waits for `Done`, so the whale never holds up the other 2,999.
+> **Quick answer:** Split it in two. The add step that changes only metadata runs for the whole fleet in the waves. The backfill is a separate job for that tenant, with limited speed, able to resume, and with its own registry state, such as `S+1 backfilling`. The tenant's feature flag waits for `Done`. So the large tenant never delays the other 2,999.
 
 > 🔗 **Go deeper:** [Lock timeouts: the one setting that would have saved five minutes](#db-schema-migrations/h-lock-timeouts-the-one-setting-that-would-have-saved-five-minutes) · [Q555. Pools, serverless or shared schema for 1,500 HR databases](#sa-m12/h-q555-pools-serverless-or-shared-schema-for-1-500-hr-databases) · [Q626. Nullable column migration stuck in the lock queue](#sa-m13/h-q626-nullable-column-migration-stuck-in-the-lock-queue)
-
 
 > **Module 19 is complete.** The answers continue in [Module 20 answers · HA, Observability and Live Debugging](#sa-m20).
 
