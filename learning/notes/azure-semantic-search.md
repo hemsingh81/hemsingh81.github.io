@@ -2,30 +2,51 @@
 title: Semantic search and vector stores
 track: Azure AI Playbook
 date: 2026-12-01
-summary: Every way to search on Azure, from keyword and vector to hybrid, reranking and scoring profiles, plus an honest comparison of the vector stores on Azure (AI Search, Cosmos DB, DocumentDB, PostgreSQL, Azure SQL and Redis) and how to choose.
+summary: Every way to search on Azure, from keyword and vector to hybrid, reranking and scoring profiles. Also an honest comparison of the vector stores on Azure (AI Search, Cosmos DB, DocumentDB, PostgreSQL, Azure SQL and Redis) and how to choose.
 ---
 
 ## In short
 
-**Semantic search** means finding things by **meaning**, not just by matching words. On Azure you can do it in several services, and inside each one you have many knobs: keyword or vector, which algorithm, how to filter, whether to rerank. This page covers **every search option** with a clear rule for when to use it, then compares **every vector store on Azure** so you can pick the right home for your vectors. [Chapter 3](#azure-rag-search) showed one good setup for RAG. This page shows the whole toolbox.
+**Semantic search** means finding things by **meaning**, not only by matching words. Several Azure services can do it. Each one has many settings: keyword or vector, which algorithm, how to filter, whether to rerank.
+
+This page covers **every search option**, with a clear rule for when to use each. Then it compares **every vector store on Azure**, so you can choose the right place for your vectors. [Chapter 3](#azure-rag-search) showed one good setup for RAG. This page shows all the tools.
 
 > **Related tracks:** [RAG and LLM Applications: Ch 7 · Hybrid search, query transformation and reranking](#rag-hybrid-rerank); [RAG and LLM Applications: Ch 6 · Embeddings and vector index internals](#rag-embeddings-indexes).
 
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Keyword search | Search by the exact words |
+| Vector search | Search by meaning, using embeddings |
+| Hybrid search | Keyword and vector search together |
+| BM25 | The formula that scores keyword matches |
+| Analyzer | Rules that split text into searchable words |
+| Filter | A yes or no rule that removes results |
+| Reranker | A model that reads the top results again and sorts them |
+| Boost | An extra push to some results, such as newer ones |
+| ANN | Finding almost certainly the nearest vectors, but fast |
+| Recall | The share of correct results that search found |
+| HNSW | A popular fast method for vector search |
+| Index | The store that makes data searchable |
+| Partition | A separate part of a database, often one per customer |
+| Latency | How long one request takes |
+
 ## The hook: the search box that made customers angrier
 
-Monday, 9:05, one week after launch. Nandini opens the new help centre's search dashboard expecting a quiet week. Instead the "did this help?" column is a wall of thumbs-down, and Sameer has forwarded three complaints with the subject line "Is the search box broken?" It isn't broken. It's doing exactly what it was built to do:
+Monday, 9:05, one week after launch. Nandini opens the search dashboard of the new help centre and expects a quiet week. Instead, the "did this help?" column is full of thumbs-down. Sameer has sent three complaints with the subject "Is the search box broken?" It is not broken. It does exactly what it was built to do:
 
-1. A customer types **"E07"**, the error code on their display, and gets articles about "error-free operation".
-2. A customer types **"my purifier sounds like a coffee grinder"** and gets nothing at all.
-3. A customer types **"filter"** and gets 400 results, with a 2023 article about a discontinued model at the top.
+1. A customer types **"E07"**, the error code on their screen, and gets articles about "error-free operation".
+2. A customer types **"my purifier sounds like a coffee grinder"** and gets nothing.
+3. A customer types **"filter"** and gets 400 results. A 2023 article about an old model that is no longer sold is at the top.
 
-Three complaints, three different failures:
+The three complaints are three different failures:
 
-- The first is a **vector search** failure: meaning-based search is bad at exact codes.
+- The first is a **vector search** failure: search by meaning is bad at exact codes.
 - The second is a **keyword search** failure: no article uses the words "coffee grinder".
-- The third is a **ranking** failure: too many matches, no sense of freshness or product.
+- The third is a **ranking** failure: too many matches, and no idea of date or product.
 
-> **Aha!** There is no single "best search". Keyword search is a **sniper**: perfect for exact words, useless for paraphrases. Vector search is a **bloodhound**: follows the scent of meaning, but can't read a serial number. Great search uses **both**, then adds a **judge** (a reranker) and **house rules** (filters and boosts). This page is about building that team.
+> **Aha!** There is no single "best search". Keyword search is a **sharpshooter**: perfect for exact words, useless for other wording. Vector search is a **sniffer dog**: it follows meaning, but cannot read a serial number. Great search uses **both**. Then it adds a **judge** (a reranker) and **house rules** (filters and boosts). This page is about building that team.
 
 ## The search toolbox at a glance
 
@@ -50,41 +71,41 @@ flowchart TB
   FUSE --> RR --> BOOST --> OUT
 ```
 
-Every box is optional except one search method. Let's go through them.
+Every box is optional, except that you need one search method. Let's look at each one.
 
-**In plain English:** a search request is a small assembly line. Each station either finds candidates, throws some out, or re-orders what's left. You choose which stations your line needs.
+**In plain English:** a search request is a small production line. Each station finds results, removes some, or puts the rest in a new order. You choose which stations you need.
 
-> **Boundary check:** every box you add costs latency, money or both, and each one can only work with what the boxes before it passed along. A reranker can't promote a document that keyword and vector search never found.
+> **Boundary check:** every box you add costs time, money or both. Each box can only use what the earlier boxes passed to it. A reranker cannot move up a document that keyword and vector search never found.
 
 ## 1. Keyword search (full-text)
 
 ### The hook
 
-Keyword search is decades old and still wins every time the user knows the exact word. Error codes, order numbers, model names, part numbers, legal phrases: the sniper never misses these.
+Keyword search is decades old. It still wins every time the user knows the exact word. Error codes, order numbers, model names, part numbers, legal phrases: the sharpshooter never misses these.
 
 ### How it works: BM25 in plain words
 
-Azure AI Search scores keyword matches with **BM25**, a formula that rewards three things:
+Azure AI Search scores keyword matches with **BM25**. This formula rewards three things:
 
-1. **The word appears in the document**, more times is better, but with diminishing returns (ten mentions isn't ten times better than one).
-2. **The word is rare across all documents.** Matching "E07" is far more telling than matching "the".
-3. **The document isn't padded.** A short article that mentions "rattling" twice beats a 50-page manual that mentions it twice.
+1. **The word is in the document.** More times is better, but each extra time counts less. Ten mentions are not ten times better than one.
+2. **The word is rare in all documents.** Matching "E07" tells much more than matching "the".
+3. **The document is not long and full of extra text.** A short article that says "rattling" twice beats a 50-page manual that says it twice.
 
-**A real-life worked example.** Say the help centre has 20,000 articles (illustrative). "E07" appears in 3 of them; "filter" appears in 6,000. A match on "E07" carries far more weight, which is why "E07 filter" puts the three error-code articles first, even if "filter" appears ten times in a buying guide.
+**A real-life worked example.** Say the help centre has 20,000 articles (illustrative). "E07" is in 3 of them, and "filter" is in 6,000. A match on "E07" counts much more. So "E07 filter" puts the three error-code articles first, even if a buying guide says "filter" ten times.
 
-Where the sniper analogy breaks: a sniper sees the target. BM25 sees **terms**, and terms are whatever the analyzer made of the text.
+The sharpshooter picture has a weak point. A sharpshooter sees the target. BM25 sees only **terms** (words after processing), and the analyzer decides what the terms are.
 
 **Edge cases and exceptions:**
 
-- **Hyphenated codes get split.** A general-purpose analyzer can turn "HEPA-13" into "hepa" and "13", which then also match "HEPA-14" and "13 minutes". Keep codes in a field with the `keyword` analyzer, as Section 7 does.
-- **Stop words vanish.** A query for "A-55821" may lose the "a" entirely and match on "55821" alone. Usually harmless; check with the Analyze API.
-- **Changing an analyzer on an existing field** means a rebuild, because the stored terms were made by the old one.
+- **Codes with hyphens are split.** A general analyzer can turn "HEPA-13" into "hepa" and "13". These then also match "HEPA-14" and "13 minutes". Keep codes in a field with the `keyword` analyzer, as Section 7 does.
+- **Stop words (very common words) disappear.** A search for "A-55821" may lose the "a" and match only "55821". Usually this is harmless. Check with the Analyze API.
+- **Changing the analyzer of an existing field** needs a rebuild, because the old analyzer made the stored terms.
 
-> **Mini-challenge:** a customer searches "rattles" and finds the "Rattling or grinding noise" article. Another searches "rattly" and gets nothing. Why, and what's the cheapest fix?
+> **Mini-challenge:** a customer searches "rattles" and finds the "Rattling or grinding noise" article. Another searches "rattly" and gets nothing. Why? What is the cheapest fix?
 
 <details><summary>Answer</summary>
 
-The English analyzer reduces "rattles" and "rattling" to the same root, but "rattly" isn't a form it knows. Add it to the synonym map with "rattling". Hybrid search would also catch it through the vector half.
+The English analyzer reduces "rattles" and "rattling" to the same base word. It does not know the form "rattly". Add it to the synonym map (list of words with the same meaning) with "rattling". Hybrid search would also find it through the vector half.
 
 </details>
 
@@ -92,13 +113,13 @@ The English analyzer reduces "rattles" and "rattling" to the same root, but "rat
 
 | Knob | What it does | AirPure example | Watch out |
 |---|---|---|---|
-| **Analyzers** | Break text into searchable terms: lowercase, remove plurals, handle language rules | `en.microsoft` turns "rattling" and "rattles" into the same root | Pick per field and per language; changing it means a rebuild |
-| **Custom analyzers** | Your own rules, for example keep "HEPA-13" as one token | Part numbers stay intact | Test with the Analyze API before indexing |
-| **Synonym maps** | Treat words as equivalent at query time | "noisy, loud, rattling" ; "purifier, air cleaner" | Keep the list short and reviewed; synonyms can widen results too much |
+| **Analyzers** | Break text into searchable terms: lower case, remove plurals, handle language rules | `en.microsoft` turns "rattling" and "rattles" into the same base word | Choose per field and language. Changing it needs a rebuild |
+| **Custom analyzers** | Your own rules, for example keep "HEPA-13" as one word | Part numbers stay whole | Test with the Analyze API before indexing |
+| **Synonym maps** | Treat words as equal at query time | "noisy, loud, rattling" ; "purifier, air cleaner" | Keep the list short and reviewed. Synonyms can widen results too much |
 | **Fuzzy search** | Match close spellings | "purifer\~" finds "purifier" | Needs the full Lucene query syntax; slower |
-| **Phrase and proximity** | Words together, or near each other | `"filter light"` | Phrases miss reworded text |
-| **Wildcards and prefixes** | Partial matches | `A-558*` | Can be slow on big indexes |
-| **Field weights** | Some fields matter more | A title match beats a body match | Set in a scoring profile |
+| **Phrase and proximity** | Words together, or near each other | `"filter light"` | Phrases miss text with other wording |
+| **Wildcards and prefixes** | Match part of a word | `A-558*` | Can be slow on big indexes |
+| **Field weights** | Some fields count more | A title match beats a body match | Set in a scoring profile |
 | **Filters** | Hard yes or no rules, not scoring | `product eq 'AirPure 300'` | Field must be marked **filterable** |
 | **Facets** | Counts per category for the side panel | "Manuals (12), FAQs (30)" | Field must be **facetable** |
 | **Suggesters** | Autocomplete as you type | "air p…" → "AirPure 300" | Define them at index creation |
@@ -123,28 +144,28 @@ for r in results:
     print(r["title"], r["@search.score"], r.get("@search.highlights"))
 ```
 
-> **Try this yourself:** Run `search.analyze_text` (the Analyze API) on "Rattling HEPA-13 filters" with two different analyzers. Look at the tokens each produces. You'll instantly understand why "my search can't find HEPA-13" bugs happen.
+> **Try this yourself:** Run `search.analyze_text` (the Analyze API) on "Rattling HEPA-13 filters" with two different analyzers. Look at the words each one makes. You will quickly understand "my search cannot find HEPA-13" bugs.
 
 ## 2. Vector search
 
 ### The hook
 
-The bloodhound. It turns the query into an embedding and finds the documents whose embeddings sit nearest on the map of meaning. "Sounds like a coffee grinder" finds "rattling or grinding noise" without sharing a single important word. (All about embeddings themselves: [Embeddings in depth](#azure-embeddings).)
+This is the sniffer dog. It turns the query into an embedding (a list of numbers for its meaning). Then it finds the documents whose embeddings are nearest on the map of meaning. "Sounds like a coffee grinder" finds "rattling or grinding noise", although they share no important word. For more about embeddings, see [Embeddings in depth](#azure-embeddings).
 
-**In plain English:** every article and every query becomes a point on a map, and search returns the articles whose points sit closest to the query's point. No shared words needed.
+**In plain English:** every article and every query becomes a point on a map. Search returns the articles whose points are closest to the query's point. They do not need the same words.
 
 ### Exact vs approximate: the big trade-off
 
-To find the nearest neighbours **exactly**, you'd compare the query to **every** vector. That's fine for 10,000 vectors and painful for 100 million. So vector stores use **approximate nearest neighbour (ANN)** algorithms: they find *almost certainly* the nearest neighbours, much faster.
+To find the nearest neighbours **exactly**, you must compare the query with **every** vector. That is fine for 10,000 vectors and very slow for 100 million. So vector stores use **approximate nearest neighbour (ANN)** methods. They find *almost certainly* the nearest neighbours, much faster.
 
 | Algorithm | How it works (analogy) | Best for | Watch out |
 |---|---|---|---|
-| **Exhaustive KNN (flat)** | Visit every house on the map and measure the distance | Small collections, gold-standard testing, highly selective filters | Slow and costly as data grows |
-| **HNSW** | A multi-level **motorway network**: fast highways first, then local streets down to the right house | Most workloads; very fast queries in memory | Memory hungry; builds take time |
-| **IVF** | Divide the map into **districts**, only search the nearest districts | Large collections in some stores | Needs tuning of how many districts to visit |
-| **DiskANN** | A clever graph designed to live mostly **on disk**, with compressed vectors in memory | Very large collections at lower memory cost | Availability and status differ by service; check docs |
+| **Exhaustive KNN (flat)** | Visit every house on the map and measure the distance | Small collections, checking the correct answer, filters that leave very little | Slow and costly as data grows |
+| **HNSW** | A **road network** with levels: motorways first, then small streets down to the right house | Most workloads; very fast queries in memory | Uses a lot of memory; building takes time |
+| **IVF** | Divide the map into **districts** and search only the nearest ones | Large collections in some stores | You must tune how many districts to visit |
+| **DiskANN** | A clever graph that mostly stays **on disk**, with compressed vectors in memory | Very large collections with lower memory cost | Which services have it, and its status, differ; check the docs |
 
-Here's the motorway network behind HNSW, layer by layer. The `m` and `efSearch` knobs below tune exactly this graph:
+Here is the road network behind HNSW, layer by layer. The `m` and `efSearch` settings below control this graph:
 
 ```mermaid
 flowchart TB
@@ -154,9 +175,9 @@ flowchart TB
   l0 --> nn["Nearest neighbours<br/>almost certainly the true ones"]
 ```
 
-> **Aha!** **Recall** is the price of speed. If the exact top 10 contains ten documents and your ANN search returns nine of them, its recall is 90%. Every ANN knob is a dial between **"faster"** and **"finds more of the true neighbours"**.
+> **Aha!** **Recall** is what you pay for speed. Say the exact top 10 has ten documents and your ANN search returns nine of them. Then its recall is 90%. Every ANN setting moves between **"faster"** and **"finds more of the true neighbours"**.
 
-> **Boundary check:** ANN misses are **silent**. Nothing in the response says "I skipped the best match". At 10,000 chunks, exhaustive search is often fast enough and exact; ANN earns its keep in the hundreds of thousands and up. Measure before choosing.
+> **Boundary check:** when ANN misses a result, **nobody is told**. Nothing in the response says "I skipped the best match". At 10,000 chunks, exact search is often fast enough. ANN is worth it at hundreds of thousands and more. Measure before you choose.
 
 ### HNSW knobs (as named in Azure AI Search)
 
@@ -167,28 +188,28 @@ flowchart TB
 | `efSearch` | How many candidates a query keeps in mind | Better recall at query time | Slower queries |
 | `metric` | `cosine`, `dotProduct`, `euclidean` (or `hamming` for binary) | Match your embedding model | Wrong metric = wrong results |
 
-Azure AI Search has sensible defaults for these. Change them only after measuring recall on your own queries, and remember that a few settings need an index rebuild.
+Azure AI Search has sensible defaults for these. Change them only after you measure recall on your own queries. Remember that a few settings need an index rebuild.
 
-> **Try this yourself:** Run 50 queries with `exhaustive=True` (exact KNN) and again with HNSW. Compare the top 10 for each query. The overlap is your real recall. If it's above 95%, leave the defaults alone and spend your energy elsewhere.
+> **Try this yourself:** Run 50 queries with `exhaustive=True` (exact KNN), and again with HNSW. Compare the top 10 for each query. The share that matches is your real recall. If it is above 95%, keep the defaults and work on something else.
 
-> **Mini-challenge:** recall against exhaustive KNN is 88%. A colleague wants to double `m`. Which knob do you try first, and why?
+> **Mini-challenge:** recall compared with exact KNN is 88%. A colleague wants to double `m`. Which setting do you try first, and why?
 
 <details><summary>Answer</summary>
 
-`efSearch`: it's a query-time setting, cheap to try and easy to undo. `m` changes the graph itself, costs memory and needs a rebuild. Raise `efSearch`, re-measure recall and latency, and only then consider rebuilding.
+Try `efSearch` first. It is used at query time, so it is cheap to try and easy to undo. `m` changes the graph itself, uses more memory and needs a rebuild. Raise `efSearch` and measure recall and speed again. Only then think about rebuilding.
 
 </details>
 
 ### Vector search with filters: pre vs post
 
-Filters and ANN don't naturally get along. Imagine a graph of 1 million vectors where only 2,000 belong to the "AirPure 300".
+Filters and ANN do not work together easily. Think of 1 million vectors, where only 2,000 belong to the "AirPure 300".
 
 | Mode | What happens | Risk |
 |---|---|---|
-| **Pre-filter** (Azure AI Search default) | Apply the filter first, then search among what's left | Slightly slower, but you get your full *k* results |
-| **Post-filter** | Search first, then drop results that fail the filter | You ask for 10, the top 10 were mostly other products, you get 2 |
+| **Pre-filter** (Azure AI Search default) | Apply the filter first, then search what is left | A little slower, but you get all your *k* results |
+| **Post-filter** | Search first, then remove results that fail the filter | You ask for 10. Most of the top 10 are other products. You get 2 |
 
-The same 1 million vectors both ways, asking for 10 results:
+Here are the same 1 million vectors in both ways, asking for 10 results:
 
 ```mermaid
 flowchart TB
@@ -204,18 +225,18 @@ flowchart TB
   end
 ```
 
-> **Watch out!** With very selective filters (one customer's documents, one product among thousands), check that you still get enough results. Pre-filtering is the safe default. For tiny filtered sets, exhaustive KNN on just those documents can be faster and exact.
+> **Watch out!** Some filters leave very little, such as one customer's documents or one product among thousands. Check that you still get enough results. Pre-filtering is the safe default. For a very small filtered set, exact KNN on only those documents can be faster and exact.
 
 **Edge cases and exceptions:**
 
-- **pgvector's HNSW index filters after the index scan**, from a candidate list sized by `hnsw.ef_search` (40 by default). A selective `WHERE` can leave you with three rows when you asked for ten. Newer pgvector versions add iterative index scans; check which version your server runs.
-- **A filter on a field that isn't `filterable`** is rejected outright, which is the good failure. The bad one is filtering on the wrong field, such as a display name instead of the product id.
+- **pgvector's HNSW index filters after the index scan.** It filters a list of possible results, sized by `hnsw.ef_search` (40 by default). A strict `WHERE` can give you three rows when you asked for ten. Newer pgvector versions can keep scanning the index until there are enough (iterative index scans). Check which version your server runs.
+- **A filter on a field that is not `filterable`** is rejected. That is the good kind of failure. The bad kind is filtering on the wrong field, such as a display name instead of the product id.
 
 ### Multi-vector and multi-field queries
 
-You can send **more than one vector query** in a single request: for example, one against `title_vector` and one against `content_vector`, or a text query plus an image query. Each can have a **weight**, and results are fused. Use it when items have several meaningful parts, like a product with a name, a description and a photo.
+You can send **more than one vector query** in one request. For example, one against `title_vector` and one against `content_vector`, or a text query and an image query. Each can have a **weight**, and the results are joined. Use this when items have several important parts, such as a product with a name, a description and a photo.
 
-> **Boundary check:** weights are relative nudges inside the fusion, not percentages. Weighting the title at 0.5 doesn't mean "half as important"; measure the ranking with and without it. Each extra vector query also adds query-time work.
+> **Boundary check:** weights give small pushes when results are joined. They are not percentages. A title weight of 0.5 does not mean "half as important". Measure the ranking with and without it. Each extra vector query also adds work at query time.
 
 ```python
 # Shape only: two vector queries plus keywords, fused into one ranking.
@@ -237,9 +258,9 @@ results = search.search(
 
 ### The hook
 
-What if the sniper and the bloodhound hunted together? That's hybrid search: run keyword **and** vector search in one request, then merge the two ranked lists.
+What if the sharpshooter and the sniffer dog work together? That is hybrid search. Run keyword **and** vector search in one request, then join the two ranked lists.
 
-The merge uses **Reciprocal Rank Fusion (RRF)**, which [Chapter 3](#azure-rag-search) explains with the talent-show judges analogy: it combines **ranks**, not raw scores, because BM25 scores and vector similarities live on different scales.
+The join uses **Reciprocal Rank Fusion (RRF)**. [Chapter 3](#azure-rag-search) explains it with the talent show judges. It joins **positions**, not raw scores, because BM25 scores and vector similarity use different scales.
 
 | Query | Keyword alone | Vector alone | Hybrid |
 |---|---|---|---|
@@ -247,15 +268,15 @@ The merge uses **Reciprocal Rank Fusion (RRF)**, which [Chapter 3](#azure-rag-se
 | "sounds like a coffee grinder" | Misses | Finds it | Finds it |
 | "E07 grinding noise after delivery" | Partial | Partial | Best of both |
 
-> **Aha!** Hybrid is the closest thing search has to a free lunch. For most business content, it beats either method alone. Make it your default, and only drop to one method when your eval shows a reason.
+> **Aha!** Hybrid gives a lot of quality for very little effort. For most business content, it beats either method alone. Make it your default. Use only one method when your test gives a reason.
 
-> **Boundary check:** the lunch isn't quite free. Vector search always returns its `k` neighbours, relevant or not, so for an exact-code query its half of the fusion is mostly noise. ([Chapter 3, Step 7](#azure-rag-search/h-step-7-the-query-modes-four-ways-to-search) works the RRF sums by hand.)
+> **Boundary check:** it is not completely free. Vector search always returns its `k` neighbours, useful or not. So for a query with an exact code, the vector half is mostly noise. ([Chapter 3, Step 7](#azure-rag-search/h-step-7-the-query-modes-four-ways-to-search) does the RRF sums by hand.)
 
-> **Mini-challenge:** for "E07", the keyword half ranks the right article 1st. The vector half ranks an unrelated "error-free operation" article 1st and the right one nowhere. With RRF's constant of 60, which comes out on top?
+> **Mini-challenge:** for "E07", the keyword half puts the right article 1st. The vector half puts an unrelated "error-free operation" article 1st and does not find the right one. With RRF's fixed number of 60, which one wins?
 
 <details><summary>Answer</summary>
 
-Neither: both score 1/61, a tie. Something else must break it: the semantic ranker, a higher weight on the keyword-friendly `error_codes` field, or a lower `weight` on the vector query for code-shaped input. That's why the walkthrough in Section 7 doesn't rely on fusion alone.
+Neither. Both score 1/61, so it is a tie. Something else must decide. It can be the semantic ranker, a higher weight on the `error_codes` field that suits keywords, or a lower `weight` on the vector query for code-like input. That is why the example in Section 7 does not rely on fusion alone.
 
 </details>
 
@@ -263,16 +284,16 @@ Neither: both score 1/61, a tie. Something else must break it: the semantic rank
 
 ### The hook
 
-Fast search methods are like a **recruiter scanning CVs**: quick and decent, but shallow. A **reranker** is the **hiring manager**: slower, more careful, and only reads the shortlist. You get speed from the first and judgement from the second.
+Fast search methods are like a **recruiter looking quickly at CVs**: fast and good enough, but not deep. A **reranker** is the **hiring manager**: slower and more careful, and reads only the short list. You get speed from the first and good judgement from the second.
 
 | Option | How it works | Best for | Watch out |
 |---|---|---|---|
-| **Azure AI Search semantic ranker** | A Microsoft language model re-reads the top results (up to 50) with the query and re-orders them; gives a **reranker score from 0 to 4**, plus **captions** and **answers** | Almost any text search on Azure AI Search; one setting to turn on | Adds some latency and has its own billing; check language support |
-| **Rerank models in the Foundry catalogue** (for example Cohere Rerank v4.0, `-pro` or `-fast`) | You send the query and candidate passages; it returns relevance scores | Stores without a built-in reranker (PostgreSQL, Cosmos DB, SQL); multilingual needs | One more API call; check catalogue availability |
-| **A chat model as judge** | Ask a small chat model "which of these passages answer the question?" | Very specialised relevance rules | Slowest and most expensive; easy to overuse |
-| **Your own trained reranker** | A cross-encoder fine-tuned on your click or label data | Big search products with lots of feedback | A real ML project |
+| **Azure AI Search semantic ranker** | A Microsoft language model reads the top results (up to 50) again with the query and re-orders them. It gives a **reranker score from 0 to 4**, plus **captions** and **answers** | Almost any text search on Azure AI Search; one setting turns it on | Adds some delay and is billed separately; check language support |
+| **Rerank models in the Foundry catalogue** (for example Cohere Rerank v4.0, `-pro` or `-fast`) | You send the query and possible passages; it returns relevance scores | Stores without a built-in reranker (PostgreSQL, Cosmos DB, SQL); many languages | One more API call; check the catalogue for availability |
+| **A chat model as judge** | Ask a small chat model "which of these passages answer the question?" | Very special rules for what is relevant | Slowest and most expensive; easy to use too much |
+| **Your own trained reranker** | A cross-encoder (a model that reads query and passage together), trained on your clicks or labels | Big search products with a lot of feedback | A real ML project |
 
-Where the recruiter analogy breaks: a hiring manager can ask for more CVs. A reranker can't. If the right article isn't in the top 50 it receives, it stays invisible.
+The recruiter picture has a weak point. A hiring manager can ask for more CVs. A reranker cannot. If the right article is not in the 50 it receives, nobody will see it.
 
 **A real-life worked example.** For "my purifier sounds like a coffee grinder" (illustrative scores):
 
@@ -282,61 +303,61 @@ Where the recruiter analogy breaks: a hiring manager can ask for more CVs. A rer
 | How loud is turbo mode? | 1 | 1.6 | 2 |
 | Coffee-scented filter add-on | 2 | 0.3 | 3 |
 
-The keyword match on "coffee" no longer wins.
+The match on the word "coffee" no longer wins.
 
-> **Boundary check:** the semantic ranker reads only a limited slice of each result's prioritised fields (check the current token limits), so put the text that matters in the title and the start of the content. It also adds a step to every query, so skip it where an exact keyword match is already decisive.
+> **Boundary check:** the semantic ranker reads only a limited part of the important fields of each result (check the current token limits). So put the important text in the title and at the start of the content. It also adds a step to every query. Skip it where an exact keyword match already decides.
 
-> **Mini-challenge:** to save latency, a developer sends only the top 5 hybrid results to the semantic ranker instead of 50. Recall@5 drops. Why?
+> **Mini-challenge:** to save time, a developer sends only the top 5 hybrid results to the semantic ranker, not 50. Recall@5 drops. Why?
 
 <details><summary>Answer</summary>
 
-The ranker can only re-order what it's given. The "rattling" article sat 4th in the example above, but for other queries the right article sits 12th or 30th in hybrid order, and the ranker used to lift it into the top 5. Give it a deep enough candidate list.
+The ranker can only re-order what it receives. In the example above, the "rattling" article was 4th. For other queries, the right article is 12th or 30th in hybrid order. Before, the ranker moved it up into the top 5. Give it a long enough list.
 
 </details>
 
 ### Captions and answers: search that talks back
 
-With the semantic ranker on, Azure AI Search can return:
+With the semantic ranker on, Azure AI Search can also return:
 
-- **Captions:** the most relevant sentence or two from each result, with key phrases highlighted. Perfect for a results page.
-- **Answers:** when a result contains a direct answer, Search pulls it out ("The fan and motor are covered for 2 years from delivery"). This is **extractive**: it quotes your content, it doesn't generate new text.
+- **Captions:** the most useful one or two sentences from each result, with key words highlighted. Very good for a results page.
+- **Answers:** when a result has a direct answer, Search takes it out ("The fan and motor are covered for 2 years from delivery"). This is **extractive**: it copies your content and writes no new text.
 
-> **Aha!** Captions and extractive answers give you **80% of the "AI answer" experience with zero generation**, zero hallucination risk and a fraction of the cost. For a help-centre search box, that's often all you need.
+> **Aha!** Captions and extractive answers give you **80% of the "AI answer" experience without generating any text**. There is no risk of made-up answers, and the cost is much lower. For a help-centre search box, this is often enough.
 
-> **Boundary check:** an extractive answer appears only when one passage states the answer directly. "Can I return a rattling unit after 40 days?" needs the warranty **and** the returns rule together; captions can show both passages, but combining them is generation, which is [Chapter 3](#azure-rag-search)'s job.
+> **Boundary check:** an extractive answer appears only when one passage states the answer directly. "Can I return a rattling unit after 40 days?" needs the warranty rule **and** the returns rule together. Captions can show both passages. Joining them needs generation (writing new text), which is the job of [Chapter 3](#azure-rag-search).
 
 ## 5. Scoring profiles and boosts
 
 ### The hook
 
-Back to complaint number three: "filter" returned a 2023 article about a discontinued model. The content matched, but the business rules didn't.
+Back to complaint number three: "filter" returned a 2023 article about a model that is no longer sold. The words matched, but the business rules did not.
 
-**Scoring profiles** let you nudge rankings with house rules:
+**Scoring profiles** let you push rankings with your house rules:
 
 | Function | What it boosts | AirPure use |
 |---|---|---|
-| **Text weights** | Matches in certain fields | Title matches count three times as much as body matches |
-| **Freshness** | Newer documents | Articles updated in the last 12 months rise |
-| **Magnitude** | A number, like popularity or rating | Articles with more "this helped" votes rise |
-| **Tag** | Documents whose tags match tags you pass in | Boost articles tagged with the customer's own product |
+| **Text weights** | Matches in certain fields | A title match counts three times as much as a body match |
+| **Freshness** | Newer documents | Articles updated in the last 12 months move up |
+| **Magnitude** | A number, such as popularity or rating | Articles with more "this helped" votes move up |
+| **Tag** | Documents whose tags match the tags you send | Boost articles tagged with the customer's own product |
 | **Distance** | Geographic closeness | Nearest service centre |
 
-> **Watch out!** Boosts **nudge**; filters **decide**. Never use a boost for something that must be true, like "only show published articles" or "only show documents this user may see". Those are filters, and access rules always come from the user's session, never from the query text.
+> **Watch out!** Boosts only **push**, but filters **decide**. Never use a boost for something that must be true, such as "only show published articles" or "only show documents this user may see". Those are filters. Access rules always come from the user's session, never from the query text.
 
-How boosts interact with hybrid and semantic ranking depends on your API version and settings. Test the final ranking, not each piece in isolation.
+How boosts work with hybrid and semantic ranking depends on your API version and settings. Test the final ranking, not each part alone.
 
-**The everyday analogy:** a supermarket puts this week's bread at eye level. That's a boost. Taking out-of-date milk off the shelf is the law. That's a filter.
+**The everyday analogy:** a supermarket puts this week's bread where your eyes fall first. That is a boost. Removing old milk from the shelf is the law. That is a filter.
 
 **Edge cases and exceptions:**
 
-- **Freshness punishes evergreen pages.** The warranty policy hasn't changed in 18 months, so a 365-day freshness boost quietly sinks it below newer blog posts. Boost freshness on `doc_type` values that age, or use a "reviewed" date instead of "updated".
-- **Magnitude boosts need a sensible range.** One viral article with 40,000 votes can flatten every other score. Cap or bucket the value before indexing.
+- **Freshness hurts pages that stay true for years.** The warranty policy has not changed in 18 months. A 365-day freshness boost moves it below newer blog posts, and nobody notices. Boost freshness only on `doc_type` values that get old, or use a "reviewed" date, not "updated".
+- **Magnitude boosts need a sensible range.** One very popular article with 40,000 votes can make all other scores look tiny. Limit or group the value before indexing.
 
-> **Mini-challenge:** the discontinued 2023 article still appears for "filter", now in 4th place. Should a stronger boost push it lower?
+> **Mini-challenge:** the 2023 article about the old model still appears for "filter", now in 4th place. Should a stronger boost push it lower?
 
 <details><summary>Answer</summary>
 
-No. If customers must never see discontinued products, that's a rule, so it's a filter: `status eq 'published'`, with the article marked retired at the source. Boosts can only nudge; something nudged can always come back.
+No. If customers must never see old products, that is a rule, so use a filter: `status eq 'published'`, and mark the article as retired at the source. Boosts can only push, and a pushed result can always come back.
 
 </details>
 
@@ -344,35 +365,35 @@ No. If customers must never see discontinued products, that's a rule, so it's a 
 
 ### The hook
 
-Users type badly. "purifer noisey after delivry". Short. Misspelled. Vague. Rewriting the query before searching fixes a surprising amount.
+Users type badly: "purifer noisey after delivry". It is short, misspelled and unclear. Rewriting the query before you search fixes a lot.
 
 | Technique | What it does | Cost | Best for |
 |---|---|---|---|
-| **Spelling correction** | Fixes typos | Tiny | Every consumer search box |
-| **Synonym maps** | Adds equivalent words at query time | Tiny | Known vocabulary ("air cleaner" = "purifier") |
-| **Generative query rewriting** | A model writes several better versions of the query | A small model call | Short or vague queries; Azure AI Search offers this alongside the semantic ranker (check status) |
-| **Multi-query** | Search with several rewrites, merge the results | Several searches | Broad questions |
-| **HyDE** | Search with a model-written fake answer | A model call | Very short questions (see [Embeddings in depth](#azure-embeddings)) |
-| **Conversation condensing** | Turn "and what about the filter?" into a standalone question using chat history | A small model call | Chat and copilots (see [RAG patterns](#azure-rag-patterns)) |
-| **Agentic retrieval** | A model plans several sub-queries, runs them and merges results | Several calls | Complex, multi-part questions |
+| **Spelling correction** | Fixes typing mistakes | Very small | Every public search box |
+| **Synonym maps** | Adds words with the same meaning at query time | Very small | Known words ("air cleaner" = "purifier") |
+| **Generative query rewriting** | A model writes several better versions of the query | A small model call | Short or unclear queries; Azure AI Search offers this with the semantic ranker (check status) |
+| **Multi-query** | Search with several rewrites and join the results | Several searches | Broad questions |
+| **HyDE** | Search with a fake answer written by a model | A model call | Very short questions (see [Embeddings in depth](#azure-embeddings)) |
+| **Conversation condensing** | Use chat history to turn "and what about the filter?" into a complete question | A small model call | Chat and copilots (see [RAG patterns](#azure-rag-patterns)) |
+| **Agentic retrieval** | A model plans several small searches, runs them and joins the results | Several calls | Hard questions with several parts |
 
-**Agentic retrieval** is what **Foundry IQ** knowledge bases on Azure AI Search do: they plan sub-queries, search one or more knowledge sources and return merged, cited results. Core capabilities are generally available in recent REST API versions, with some features still in preview. [Chapter 3](#azure-rag-search) shows how it fits into RAG.
+**Foundry IQ** knowledge bases on Azure AI Search do **agentic retrieval**. They plan small searches, search one or more knowledge sources and return joined results with citations. The main features are generally available in recent REST API versions. Some are still in preview. [Chapter 3](#azure-rag-search) shows how this fits into RAG.
 
-**The everyday analogy:** a good shop assistant hears "the thingy that goes in the air machine" and fetches a filter. Where the analogy breaks: the assistant asks before guessing. A rewriter just guesses, and you only see its guess in your logs.
+**The everyday analogy:** a good shop assistant hears "the thing that goes in the air machine" and brings a filter. The weak point: the assistant asks before guessing. A rewriter just guesses, and you see the guess only in your logs.
 
-> **Boundary check:** rewriting can change meaning. "Fan not covered?" rewritten as "fan warranty coverage" drops the negation; "A-55821" "corrected" to something else is a disaster. Never rewrite codes, ids or quoted phrases, and log the original and the rewrite side by side.
+> **Boundary check:** rewriting can change the meaning. "Fan not covered?" rewritten as "fan warranty coverage" loses the word "not". "Correcting" "A-55821" to something else is very bad. Never rewrite codes, ids or quoted phrases. Log the original and the rewrite side by side.
 
 > **Mini-challenge:** the query is "purifer noisey after delivry". Which technique do you try first?
 
 <details><summary>Answer</summary>
 
-Spelling correction: almost free, and it turns this into "purifier noisy after delivery", which synonyms then widen to "rattling". Hybrid search is fairly forgiving of typos already, because the vector half sees the meaning. Save generative rewriting for queries that are vague, not just misspelled.
+Try spelling correction first. It is almost free and gives "purifier noisy after delivery". Synonyms then add "rattling". Hybrid search already handles typing mistakes fairly well, because the vector half sees the meaning. Keep model rewriting for queries that are unclear, not only misspelled.
 
 </details>
 
 ## 7. A full walkthrough: the AirPure help-centre search box
 
-Let's fix all three complaints from the hook with **search only, no generation**.
+Let's fix all three complaints from the start of the page with **search only, without generating text**.
 
 ### The index
 
@@ -444,9 +465,9 @@ index = SearchIndex(
 admin.create_or_update_index(index)
 ```
 
-> **Watch out!** The vectorizer's `dimensions` must match how you embedded the documents (here 1,024). If documents were embedded at 1,024 and queries at 3,072, the service will refuse the query, which is the *good* outcome. The bad outcome is two indexes built with different settings that nobody notices. Store the embedding settings next to the index name in one config.
+> **Watch out!** The vectorizer's `dimensions` must match how you embedded the documents (here 1,024). If documents were embedded at 1,024 and queries at 3,072, the service rejects the query. That is the *good* result. The bad result is two indexes built with different settings, and nobody notices. Keep the embedding settings next to the index name in one config.
 
-> **Boundary check:** `default_scoring_profile` applies the freshness boost to **every** query, including searches for the 18-month-old warranty policy. A default is convenient; just know it's on.
+> **Boundary check:** `default_scoring_profile` applies the freshness boost to **every** query, also searches for the 18-month-old warranty policy. A default is easy to use. Just remember that it is on.
 
 ### The query
 
@@ -486,48 +507,48 @@ def help_search(text: str, product: str | None):
 
 | Complaint | What fixed it |
 |---|---|
-| "E07" returned unrelated articles | An `error_codes` field with the `keyword` analyzer and a high text weight; keyword half of hybrid |
+| "E07" returned unrelated articles | An `error_codes` field with the `keyword` analyzer and a high text weight; the keyword half of hybrid |
 | "Coffee grinder" returned nothing | The vector half of hybrid, plus synonyms for "grinding" |
-| "Filter" returned an old article first | A product filter from the customer's account, plus the freshness boost and the semantic ranker |
+| "Filter" showed an old article first | A product filter from the customer's account, plus the freshness boost and the semantic ranker |
 
-> **Mini-challenge:** Add a "Did this help?" button. Log the query, the clicked result's id and the vote (no personal data). After a month, you'll have a free evaluation dataset of real queries and good answers.
+> **Mini-challenge:** Add a "Did this help?" button. Log the query, the id of the clicked result and the vote (no personal data). After a month, you have a free test set of real queries and good answers.
 
 **Edge cases and exceptions:**
 
-- **Customers who own two products.** A single `product eq` filter hides half their answers. Use `search.in(product, 'AirPure 300,AirPure 200', ',')` built from the account.
-- **Anonymous visitors** have no product, so `help_search` correctly skips the filter. Make sure the freshness boost and the semantic ranker still keep discontinued pages out of the top, which only the `status` filter guarantees.
+- **Customers with two products.** One `product eq` filter hides half of their answers. Use `search.in(product, 'AirPure 300,AirPure 200', ',')`, built from the account.
+- **Visitors who are not signed in** have no product, so `help_search` correctly skips the product filter. Make sure old pages stay out of the top results. Only the `status` filter guarantees this, not the freshness boost or the semantic ranker.
 
 ## 8. Vector stores on Azure: which home for your vectors?
 
 ### The hook
 
-"Which vector database should we use?" is one of the most argued-about questions in AI. On Azure, here's the honest answer: **the best vector store is often the database you already run**, unless search quality is the product, in which case it's a search engine.
+"Which vector database should we use?" is one of the most argued questions in AI. On Azure, the honest answer is this: **the best vector store is often the database you already run**. The exception is when search quality is your product. Then the best choice is a search engine.
 
 ### The big comparison
 
 | Store | Search types | Vector index options | Built-in reranking | Pick it when… | Watch out |
 |---|---|---|---|---|---|
-| **Azure AI Search** | Keyword (BM25), vector, hybrid, semantic ranker, agentic retrieval | HNSW, exhaustive KNN; scalar and binary quantization | **Yes** (semantic ranker) | Search quality matters most; documents from many sources; you want indexers, skillsets and Foundry IQ | Another service to run and pay for; data is copied in |
-| **Cosmos DB for NoSQL** | Vector, full-text (BM25) and hybrid with RRF, GA since May 2025 | flat, quantizedFlat, DiskANN | No (use a catalogue reranker) | Your app data already lives in Cosmos DB; you want vectors **next to** the operational data, at global scale | quantizedFlat and DiskANN need at least 1,000 vectors; DiskANN shines above about 50,000 vectors per physical partition |
-| **Azure DocumentDB** (formerly Cosmos DB for MongoDB vCore) | Vector, text | IVF, HNSW, DiskANN (check docs) | No | Your team speaks MongoDB | Feature set differs from Cosmos DB for NoSQL; check carefully |
-| **Azure Database for PostgreSQL** | Vector (pgvector), full-text (PostgreSQL), hybrid with SQL | HNSW, IVFFlat (pgvector); DiskANN (pg_diskann) | No (use a catalogue reranker) | Relational data with joins; you love SQL; one database for everything | You build hybrid fusion and reranking yourself |
-| **Azure SQL Database** | Vector, full-text, hybrid with T-SQL | Native vector type and distance functions; DiskANN vector index (GA in Azure SQL Database; preview in SQL Server 2025) | No | .NET and SQL Server shops; vectors next to transactional tables | Newest of the options; check feature status per region |
-| **Azure Managed Redis** | Vector, tag and numeric filters | FLAT, HNSW | No | Ultra-low latency, **semantic caching**, short-lived data | Memory cost; not a long-term system of record |
-| **Fabric / OneLake** | Via Azure AI Search or Foundry IQ knowledge sources | Through the search layer | Through AI Search | Your knowledge already lives in Fabric | Usually indexed into AI Search rather than searched directly |
+| **Azure AI Search** | Keyword (BM25), vector, hybrid, semantic ranker, agentic retrieval | HNSW, exhaustive KNN; scalar and binary quantization | **Yes** (semantic ranker) | Search quality matters most; documents come from many sources; you want indexers, skillsets and Foundry IQ | One more service to run and pay for; data is copied into it |
+| **Cosmos DB for NoSQL** | Vector, full-text (BM25) and hybrid with RRF, GA since May 2025 | flat, quantizedFlat, DiskANN | No (use a catalogue reranker) | Your app data is already in Cosmos DB; you want vectors **next to** the live data, at global scale | quantizedFlat and DiskANN need at least 1,000 vectors; DiskANN works best above about 50,000 vectors per physical partition |
+| **Azure DocumentDB** (formerly Cosmos DB for MongoDB vCore) | Vector, text | IVF, HNSW, DiskANN (check docs) | No | Your team knows MongoDB | Its features differ from Cosmos DB for NoSQL; check carefully |
+| **Azure Database for PostgreSQL** | Vector (pgvector), full-text (PostgreSQL), hybrid with SQL | HNSW, IVFFlat (pgvector); DiskANN (pg_diskann) | No (use a catalogue reranker) | Related tables with joins; you like SQL; one database for everything | You build the hybrid joining and reranking yourself |
+| **Azure SQL Database** | Vector, full-text, hybrid with T-SQL | Native vector type and distance functions; DiskANN vector index (GA in Azure SQL Database; preview in SQL Server 2025) | No | .NET and SQL Server teams; vectors next to transaction tables | The newest option; check feature status per region |
+| **Azure Managed Redis** | Vector, tag and number filters | FLAT, HNSW | No | Very fast responses, **semantic caching**, short-lived data | Memory cost; not the place to keep your main data for a long time |
+| **Fabric / OneLake** | Through Azure AI Search or Foundry IQ knowledge sources | Through the search layer | Through AI Search | Your knowledge is already in Fabric | Usually indexed into AI Search, not searched directly |
 
-> **Aha!** Notice the pattern: **Azure AI Search is a search engine that stores data; the others are databases that can search.** If search quality, ranking, captions and connectors matter most, choose the search engine. If keeping vectors next to your live data and transactions matters most, choose the database.
+> **Aha!** See the pattern. **Azure AI Search is a search engine that stores data. The others are databases that can search.** If search quality, ranking, captions and connectors matter most, choose the search engine. If vectors next to your live data and transactions matter most, choose the database.
 
-> **Boundary check:** "use the database you already run" stops being right when search becomes heavy enough to hurt the transactions, when you need connectors to many sources, or when ranking quality is the product. A search-heavy help centre on the orders database can slow checkout at the busiest hour.
+> **Boundary check:** "use the database you already run" stops being right in three cases: search is so heavy that it slows the transactions; you need connectors to many sources; or ranking quality is your product. A busy help-centre search on the orders database can slow checkout at the busiest hour.
 
-> **Mini-challenge:** AirPure wants "similar past tickets" for Sameer. The tickets live in Cosmos DB for NoSQL, and must be deleted within days of an erasure request. Where do the vectors go?
+> **Mini-challenge:** AirPure wants "similar past tickets" for Sameer. The tickets are in Cosmos DB for NoSQL. They must be deleted within days when a customer asks. Where do the vectors go?
 
 <details><summary>Answer</summary>
 
-Next to the tickets, in Cosmos DB, using its vector index. Deleting a ticket deletes its vector in the same operation, so there's no second copy to chase. The help-centre articles still live in Azure AI Search, because there ranking quality is the product.
+Put them next to the tickets, in Cosmos DB, with its vector index. Deleting a ticket deletes its vector in the same step, so there is no second copy to find. The help-centre articles stay in Azure AI Search, because there ranking quality is the product.
 
 </details>
 
-Here's that pattern as a map. The placements are judgement calls from the table above, not measurements:
+Here is that idea as a map. The positions are opinions based on the table above, not measurements:
 
 ```mermaid
 quadrantChart
@@ -577,15 +598,19 @@ flowchart TB
 
 ### Azure AI Search
 
-You've seen it all over this page and in [Chapter 3](#azure-rag-search). It's the most complete search option: every query mode, the semantic ranker, quantization, indexers that pull from Blob Storage, SQL, Cosmos DB, OneLake and more, and **Foundry IQ** knowledge bases for agents.
+You have seen it all over this page and in [Chapter 3](#azure-rag-search). It is the most complete search option:
 
-**Pick it when:** the main job is "find the right content", you have documents from many sources, or you want the richest ranking with the least custom code.
+- every query mode, the semantic ranker and quantization;
+- indexers that pull from Blob Storage, SQL, Cosmos DB, OneLake and more;
+- **Foundry IQ** knowledge bases for agents.
 
-> **Boundary check:** it's a **copy**. Indexers keep it in step on a schedule, which means it's always slightly behind the source, and deletes need deletion detection or your own clean-up.
+**Pick it when:** the main job is "find the right content", your documents come from many sources, or you want the best ranking with the least code of your own.
+
+> **Boundary check:** it is a **copy**. Indexers update it on a schedule, so it is always a little behind the source. For deletes, you need deletion detection or your own clean-up.
 
 ### Cosmos DB for NoSQL
 
-Cosmos DB stores vectors as a property of your JSON documents. You declare a **vector embedding policy** (path, dimensions, distance) and a **vector index** in the indexing policy, then query with `VectorDistance()`.
+Cosmos DB stores vectors as a field in your JSON documents. You declare a **vector embedding policy** (path, dimensions, distance) and a **vector index** in the indexing policy. Then you query with `VectorDistance()`.
 
 ```python
 # Shape only: pip install azure-cosmos azure-identity
@@ -619,7 +644,7 @@ for it in items:
 | Index type | How it works | Pick it when |
 |---|---|---|
 | **flat** | Exact search over full vectors | Small sets, or when exact results matter most |
-| **quantizedFlat** | Exact-style scan over compressed vectors | Medium sets; needs at least 1,000 vectors |
+| **quantizedFlat** | Checks every item, using compressed vectors | Medium sets; needs at least 1,000 vectors |
 | **diskANN** | Approximate graph search, mostly on disk | Large sets; best above about 50,000 vectors per physical partition |
 
 The same table as a quick decision:
@@ -633,18 +658,18 @@ flowchart TB
   big -->|"yes"| dann["diskANN<br/>approximate graph, mostly on disk"]
 ```
 
-Cosmos DB for NoSQL also offers **full-text search** and **hybrid search** that fuses vector and full-text ranks with RRF in a query. Full-text and hybrid search went GA in May 2025; check Microsoft Learn for current limits.
+Cosmos DB for NoSQL also has **full-text search** and **hybrid search**, which joins vector and full-text positions with RRF in one query. Full-text and hybrid search became GA in May 2025. Check Microsoft Learn for the current limits.
 
-**Pick it when:** the copilot's data (orders, tickets, chat history) already lives in Cosmos DB and you want vectors right beside it, with Cosmos DB's global distribution and scale.
+**Pick it when:** the copilot's data (orders, tickets, chat history) is already in Cosmos DB. You want vectors right next to it, with Cosmos DB's global spread and scale.
 
 **Edge cases and exceptions:**
 
-- **Cross-partition vector queries fan out** to every physical partition and cost request units on each. If most queries are "within one customer" or "within one product", choose a partition key that makes them single-partition.
-- **The vector policy is part of the container's design.** Plan dimensions and distance function up front, and check the current docs for which parts can be changed later.
+- **A vector query across partitions goes to** every physical partition and costs request units (the Cosmos DB price unit) on each. If most queries stay "within one customer" or "within one product", choose a partition key that sends each one to a single partition.
+- **The vector policy is part of the container's design.** Plan dimensions and distance function at the start. Check the current docs to see which parts you can change later.
 
 ### Azure DocumentDB (formerly Cosmos DB for MongoDB vCore)
 
-If your team thinks in MongoDB, this gives you vector search inside aggregation pipelines, with vector index kinds including IVF, HNSW and DiskANN (check which are available for your tier).
+If your team works with MongoDB, this gives you vector search inside aggregation pipelines (MongoDB's query steps). Vector index kinds include IVF, HNSW and DiskANN (check which your tier has).
 
 ```python
 # Shape only: pip install pymongo. Check the exact $search stage names in the docs.
@@ -657,13 +682,13 @@ for doc in db.articles.aggregate(pipeline):
     print(doc["title"], doc["score"])
 ```
 
-**Pick it when:** you're already on MongoDB-style APIs and want to stay there.
+**Pick it when:** you already use MongoDB-style APIs and want to keep them.
 
-> **Boundary check:** "MongoDB-compatible" isn't "identical". Vector stage names, index kinds and filter support differ from MongoDB Atlas and from Cosmos DB for NoSQL, so samples from elsewhere often need changes.
+> **Boundary check:** "MongoDB-compatible" is not "the same". Vector stage names, index kinds and filter support differ from MongoDB Atlas and from Cosmos DB for NoSQL. So examples from other places often need changes.
 
 ### Azure Database for PostgreSQL
 
-PostgreSQL with **pgvector** is the "one database for everything" favourite. Add the **pg_diskann** extension for DiskANN indexes on large data, and the **azure_ai** extension can even call Azure OpenAI from SQL.
+PostgreSQL with **pgvector** is a favourite for "one database for everything". Add the **pg_diskann** extension (add-on) for DiskANN indexes on large data. The **azure_ai** extension can even call Azure OpenAI from SQL.
 
 ```sql
 -- Shape only: check extension availability and names on your server version.
@@ -690,7 +715,7 @@ ORDER BY embedding <=> $1
 LIMIT 5;
 ```
 
-Hybrid in PostgreSQL means **you** write the fusion: run the vector query and the full-text query, then merge by rank (RRF) in SQL or in Python:
+For hybrid search in PostgreSQL, **you** write the joining. Run the vector query and the full-text query. Then join them by position (RRF) in SQL or in Python:
 
 ```python
 # Shape only: RRF in a few lines; k=60 is a common constant.
@@ -710,13 +735,13 @@ merged = rrf(vector_ids, fulltext_ids)
 | `<->` | Euclidean (L2) distance | `vector_l2_ops` |
 | `<#>` | Negative inner product | `vector_ip_ops` |
 
-**Pick it when:** your data is relational, you need joins ("chunks for products this customer owns"), and you'd rather run one well-known database than two services.
+**Pick it when:** your data is in related tables, you need joins ("chunks for products this customer owns"), and you want to run one known database, not two services.
 
-> **Boundary check:** an approximate index trades recall for speed here too, and the filter caveat from "pre vs post" applies: with `WHERE product = 'AirPure 300'` on a large table, check that you still get five rows back. The `azure_ai` extension makes calls from SQL easy, which also makes it easy to put a slow model call inside a transaction; keep embedding outside the hot path.
+> **Boundary check:** an approximate index here also loses some recall for speed. The filter warning from "pre vs post" also applies. With `WHERE product = 'AirPure 300'` on a large table, check that you still get five rows. The `azure_ai` extension makes calls from SQL easy. That also makes it easy to put a slow model call inside a transaction. Keep embedding out of the busy request path.
 
 ### Azure SQL Database
 
-Azure SQL now has a native **vector data type** and functions like `VECTOR_DISTANCE`, so .NET and SQL Server teams can keep vectors right next to their tables. A **DiskANN-based vector index** is available for approximate search at scale; it is GA in Azure SQL Database (and still preview in SQL Server 2025), with insert, update and delete supported; check Microsoft Learn for current limits.
+Azure SQL now has a built-in **vector data type** and functions such as `VECTOR_DISTANCE`. So .NET and SQL Server teams can keep vectors right next to their tables. A **DiskANN-based vector index** gives approximate search for large data. It is GA in Azure SQL Database (and still preview in SQL Server 2025), and supports insert, update and delete. Check Microsoft Learn for the current limits.
 
 ```sql
 -- Shape only: check syntax and feature status on Microsoft Learn.
@@ -736,17 +761,17 @@ WHERE Product = N'AirPure 300'
 ORDER BY Distance;     -- exact search; use the vector index for large tables
 ```
 
-**Pick it when:** your system of record is SQL Server or Azure SQL, your team writes T-SQL and C#, and you want vectors under the same security, backup and governance as the rest of your data.
+**Pick it when:** SQL Server or Azure SQL holds your main data, your team writes T-SQL and C#, and you want the same security, backup and rules for vectors as for the rest of your data.
 
-> **Boundary check:** the sample query is **exact**: it computes the distance to every row that passes the `WHERE`. That's fine for thousands of chunks per product and a full scan at millions. Move to the vector index when the table grows, and re-measure recall when you do.
+> **Boundary check:** the sample query is **exact**. It calculates the distance to every row that passes the `WHERE`. That is fine for thousands of chunks per product, but at millions it reads everything. Move to the vector index when the table grows, and measure recall again when you do.
 
 ### Azure Managed Redis
 
-Redis keeps everything in memory, so lookups are extremely fast. It supports vector fields with FLAT and HNSW indexes plus tag and numeric filters.
+Redis keeps everything in memory, so lookups are extremely fast. It supports vector fields with FLAT and HNSW indexes, plus tag and number filters.
 
-Its killer use in AI apps is the **semantic cache**: store "question vector → answer" for recent questions, and serve near-identical questions instantly. Azure API Management's semantic caching policies for Azure OpenAI use Redis for exactly this (see [Chapter 6](#azure-production)).
+Its best use in AI apps is the **semantic cache**. It stores "question vector → answer" for recent questions. Very similar questions then get the answer at once. The semantic caching policies of Azure API Management for Azure OpenAI use Redis for exactly this (see [Chapter 6](#azure-production)).
 
-Here's one semantic-cache lookup in time order:
+Here is one semantic cache lookup, step by step:
 
 ```mermaid
 sequenceDiagram
@@ -768,67 +793,82 @@ sequenceDiagram
   end
 ```
 
-**Pick it when:** you need a cache or very hot, short-lived data. Don't make it your only copy of the knowledge base.
+**Pick it when:** you need a cache, or very busy, short-lived data. Do not make it your only copy of the knowledge base.
 
 **Edge cases and exceptions:**
 
-- **A loose similarity threshold serves the wrong answer.** "Warranty for the AirPure 200?" sits very close to "warranty for the AirPure 300?". If the cache treats them as the same question, the customer gets the 300's answer. Tighten the threshold and include the product in the cache key.
-- **Stale answers outlive the policy.** When the returns policy changes, cached answers don't. Give entries a short time to live and clear the cache on policy changes.
+- **A loose similarity threshold gives the wrong answer.** "Warranty for the AirPure 200?" is very close to "warranty for the AirPure 300?". If the cache treats them as the same question, the customer gets the 300's answer. Make the threshold stricter and put the product in the cache key.
+- **Old answers stay after the policy changes.** The returns policy changes, but cached answers do not. Give entries a short lifetime and clear the cache when a policy changes.
 
 ### Fabric and OneLake
 
-If your knowledge already lives in Microsoft Fabric, you usually don't search it directly for RAG. Index it into Azure AI Search, or connect it as a **knowledge source** for a Foundry IQ knowledge base, and search there.
+If your knowledge is already in Microsoft Fabric, you usually do not search it directly for RAG. Put it into the Azure AI Search index, or connect it as a **knowledge source** for a Foundry IQ knowledge base, and search there.
 
-> **Real-world scenario (illustrative):** A team on PostgreSQL starts a second service just for vectors, then spends weeks keeping the two in sync: deleted products still show up in search, and permissions drift. Moving the vectors into PostgreSQL with pgvector removes the sync job entirely. A different team, building a public help centre over 20,000 documents in four languages, does the opposite and moves to Azure AI Search for the semantic ranker and analyzers. Both are right for their situation.
+> **Real-world scenario (illustrative):** A team on PostgreSQL starts a second service only for vectors. Then it spends weeks keeping the two the same: deleted products still appear in search, and permissions become different. Moving the vectors into PostgreSQL with pgvector removes the sync job completely.
+>
+> A different team builds a public help centre with 20,000 documents in four languages. It does the opposite and moves to Azure AI Search for the semantic ranker and analyzers. Both teams are right for their case.
 
 ## 9. Running search in production
 
 ### Sizing Azure AI Search
 
-Azure AI Search capacity comes in **tiers**, and within a tier you add:
+Azure AI Search comes in **tiers** (price levels). Inside a tier, you add:
 
-- **Partitions** for **storage** (and indexing throughput). More vectors or documents → more partitions.
-- **Replicas** for **query throughput** and **availability**. Microsoft's SLA for queries needs at least **two replicas**, and for queries plus indexing at least **three**.
+- **Partitions** for **storage** (and indexing speed). More vectors or documents need more partitions.
+- **Replicas** (copies) for **query capacity** and **availability**. Microsoft's SLA (uptime promise) for queries needs at least **two replicas**. For queries and indexing, it needs at least **three**.
 
-Vector storage has its **own quota per partition**, which depends on the tier. Compression (fewer dimensions, quantization, dropping the original vectors) is the cheapest way to fit more. Use the Azure pricing calculator and the service limits page for real numbers, and check your index's vector usage in the portal.
+Vector storage has its **own limit per partition**, which depends on the tier. Compression is the cheapest way to fit more: fewer dimensions, quantization, or removing the original vectors. Use the Azure pricing calculator and the service limits page for real numbers. Check your index's vector usage in the portal.
 
-**A real-life worked example.** The help centre has 20,000 articles cut into about 100,000 chunks (illustrative). At 1,024 dimensions and 4 bytes each, that's 100,000 × 4 KB ≈ 410 MB of raw vectors. Scalar quantization to `int8` keeps one byte per dimension: about 100 MB, plus graph overhead. That decides how many partitions you need far more than the text does ([Embeddings in depth: storage maths](#azure-embeddings/h-7-storage-maths-compression-and-quantization)).
+**A real-life worked example.** The help centre has 20,000 articles, cut into about 100,000 chunks (illustrative).
 
-> **Boundary check:** replicas don't add storage, and partitions don't add availability. A busy but small index needs replicas; a quiet but huge one needs partitions.
+- At 1,024 dimensions and 4 bytes each, one vector is about 4 KB.
+- 100,000 × 4 KB ≈ 410 MB of vectors.
+- Scalar quantization to `int8` keeps one byte per dimension: about 100 MB, plus space for the graph.
+
+This decides how many partitions you need much more than the text does ([Embeddings in depth: storage maths](#azure-embeddings/h-7-storage-maths-compression-and-quantization)).
+
+> **Boundary check:** replicas do not add storage, and partitions do not add availability. A busy but small index needs replicas. A quiet but very big one needs partitions.
 
 ### Latency budgets
 
 | Step | Typical contribution | How to trim it |
 |---|---|---|
 | Embedding the query | Tens to a few hundred ms | Use the built-in vectorizer; cache query vectors for repeated queries |
-| Keyword + vector search | Usually milliseconds to tens of ms | Right tier, enough replicas, compression |
-| Semantic ranker or rerank model | Adds a noticeable step | Rerank fewer candidates; skip it for exact-code queries |
-| Query rewriting | A model call | Only for short or vague queries |
+| Keyword + vector search | Usually a few ms to tens of ms | Right tier, enough replicas, compression |
+| Semantic ranker or rerank model | Adds a step you can notice | Rerank fewer results; skip it for exact-code queries |
+| Query rewriting | A model call | Only for short or unclear queries |
 
-> **Watch out!** Measure the **whole** search path, end to end, at your busiest hour. The slowest step is rarely the one you suspect.
+> **Watch out!** Measure the **whole** search path, from start to end, at your busiest hour. The slowest step is often not the one you expect.
 
-**A real-life worked example.** An illustrative budget for the help-centre box, measured at the Monday peak: query embedding 60 ms, hybrid search 35 ms, semantic ranker 180 ms, network and app 45 ms. Total 320 ms. The ranker is over half of it, which is why "skip it for exact-code queries" is on the list above.
+**A real-life worked example.** An illustrative time budget for the help-centre box, measured at the Monday peak:
+
+- query embedding 60 ms
+- hybrid search 35 ms
+- semantic ranker 180 ms
+- network and app 45 ms
+
+The total is 320 ms. The ranker is more than half of it. That is why the list above says "skip it for exact-code queries".
 
 ### Security
 
-- **Keyless access** with Microsoft Entra ID and roles (Search Index Data Reader for apps, Search Index Data Contributor for ingestion).
-- **Private endpoints** so the search service isn't reachable from the internet.
-- **Document-level security:** store allowed groups on each document and filter by the **user's groups from their session**, as in [Chapter 3](#azure-rag-search). Azure AI Search also has newer native options for Entra-based document permissions; check their status before relying on them.
-- In databases (PostgreSQL, SQL, Cosmos DB), use the database's own **row-level security** or partition design, and never build filters from text the model wrote.
+- **Access without keys**, using Microsoft Entra ID and roles (Search Index Data Reader for apps, Search Index Data Contributor for ingestion).
+- **Private endpoints**, so the search service cannot be reached from the internet.
+- **Security for each document:** store the allowed groups on each document and filter by the **user's groups from their session**, as in [Chapter 3](#azure-rag-search). Azure AI Search also has newer built-in options for Entra-based document permissions. Check their status before you rely on them.
+- In databases (PostgreSQL, SQL, Cosmos DB), use the database's own **row-level security** or partition design. Never build filters from text that the model wrote.
 
-> **Boundary check:** security trimming protects **results**, not everything around them. Facet counts, autocomplete suggestions, a semantic cache and query logs can all reveal that a staff-only document exists. Check each of them as a customer.
+> **Boundary check:** security filtering protects **results**, but not everything around them. Facet counts, autocomplete suggestions, a semantic cache and query logs can all show that a staff-only document exists. Check each of them as a customer.
 
 ### Measuring search quality
 
-You can't improve what you don't measure. Five numbers, in plain words:
+You cannot improve what you do not measure. Here are five numbers in plain words:
 
 | Measure | Question it answers | Simple example |
 |---|---|---|
 | **Recall@k** | "Is a right answer anywhere in the top *k*?" | Right chunk in the top 5 for 47 of 50 questions = 94% |
-| **MRR** (mean reciprocal rank) | "How high is the **first** right answer, on average?" | 1st place scores 1, 2nd scores 0.5, 3rd scores 0.33; average them |
-| **NDCG** | "Are the **best** answers near the top, allowing several right answers of different quality?" | Rewards a great answer at #1 more than at #4 |
-| **Zero-result rate** | "How often do users get nothing?" | Spot missing content and missing synonyms |
-| **Click-through and "did this help?"** | "Do real users find what they need?" | The most honest signal you'll ever get |
+| **MRR** (mean reciprocal rank) | "How high is the **first** right answer, on average?" | 1st place scores 1, 2nd scores 0.5, 3rd scores 0.33; take the average |
+| **NDCG** | "Are the **best** answers near the top, when several answers are right but not equally good?" | A great answer at #1 scores more than at #4 |
+| **Zero-result rate** | "How often do users get nothing?" | Find missing content and missing synonyms |
+| **Click-through and "did this help?"** | "Do real users find what they need?" | The most honest sign you will ever get |
 
 ```python
 # Shape only: MRR over a labelled query set.
@@ -843,13 +883,13 @@ def mrr(queries, run_search) -> float:
     return total / len(queries)
 ```
 
-> **Try this yourself:** Pull last week's 100 most common search queries and the top 20 queries that returned **zero results**. The zero-result list is a to-do list: missing articles, missing synonyms, missing error codes.
+> **Try this yourself:** Get last week's 100 most common search queries, and the top 20 queries with **zero results**. The zero-result list is a to-do list: missing articles, missing synonyms, missing error codes.
 
-> **Mini-challenge:** three labelled queries return their first right answer at ranks 1, 4 and nowhere in the top 10. What's MRR, and what's recall@5?
+> **Mini-challenge:** for three labelled queries, the first right answer is at position 1, position 4 and nowhere in the top 10. What is MRR, and what is recall@5?
 
 <details><summary>Answer</summary>
 
-MRR = (1 + 0.25 + 0) / 3 ≈ 0.42. Recall@5 = 2/3 ≈ 0.67. Two of three are found, but one is too low on the page to be read.
+MRR = (1 + 0.25 + 0) / 3 ≈ 0.42. Recall@5 = 2/3 ≈ 0.67. Two of three are found, but one is so low on the page that people will not read it.
 
 </details>
 
@@ -857,33 +897,33 @@ MRR = (1 + 0.25 + 0) / 3 ≈ 0.42. Recall@5 = 2/3 ≈ 0.67. Two of three are fou
 
 | Pitfall | What happens | Fix |
 |---|---|---|
-| **Vector-only search for codes and ids** | "E07" and "A-55821" go missing | Hybrid search; a keyword-analysed field for codes |
-| **Keyword-only search for help content** | Paraphrased questions find nothing | Hybrid search |
-| **Forgetting `filterable`** | You can't filter by product later without a rebuild | Design metadata up front; version index names |
-| **Post-filtering a selective filter** | You ask for 10 results and get 2 | Pre-filter (the default) or exhaustive search on the subset |
-| **Tuning HNSW before measuring** | Hours spent, nothing improved | Compare with exhaustive KNN first; tune only if recall is low |
-| **Boosts used as rules** | An unpublished or forbidden document still appears | Rules are filters; boosts only nudge |
-| **Two copies of the truth** | Search returns deleted or changed data | Delete and update chunks in the same job that changes the source; or keep vectors in the source database |
+| **Only vector search for codes and ids** | "E07" and "A-55821" are not found | Hybrid search; a field with keyword analysis for codes |
+| **Only keyword search for help content** | Questions with other wording find nothing | Hybrid search |
+| **Forgetting `filterable`** | You cannot filter by product later without a rebuild | Plan metadata at the start; put versions in index names |
+| **Filtering after search with a strict filter** | You ask for 10 results and get 2 | Pre-filter (the default) or exact search on the small set |
+| **Tuning HNSW before measuring** | Hours of work, no improvement | Compare with exact KNN first; tune only if recall is low |
+| **Boosts used as rules** | An unpublished or forbidden document still appears | Rules are filters; boosts only push |
+| **Two copies of the truth** | Search returns deleted or old data | Delete and update chunks in the same job that changes the source; or keep vectors in the source database |
 | **No query logs** | No idea what users search for | Log queries (no personal data), clicks and zero-result queries |
-| **Choosing a store by hype** | A new service to run, sync and secure | Start from where your data and skills already are |
+| **Choosing a store because it is popular** | A new service to run, sync and secure | Start from where your data and skills already are |
 
 ## Where the AirPure Support Copilot stands now
 
-- The **help-centre search box** uses Azure AI Search with hybrid search, synonyms, a keyword field for error codes, the semantic ranker with **captions and extractive answers**, a product filter and a freshness boost. No generation needed.
+- The **help-centre search box** uses Azure AI Search with hybrid search, synonyms, a keyword field for error codes and the semantic ranker with **captions and extractive answers**. It also uses a product filter and a freshness boost. No text generation is needed.
 - The **Copilot's RAG** uses the same index with access-group filters ([Chapter 3](#azure-rag-search)).
-- **Order and ticket history** stay in their operational database, with vectors next to them for "similar past tickets", so there's no second copy to keep in sync.
-- A **Redis semantic cache** behind API Management answers the most repeated general questions instantly.
-- Search quality is tracked weekly: **recall@5, MRR, zero-result rate and "did this help?" votes**.
+- **Order and ticket history** stay in their own database, with vectors next to them for "similar past tickets". So there is no second copy to keep the same.
+- A **Redis semantic cache** behind API Management answers the most repeated general questions at once.
+- The team checks search quality every week: **recall@5, MRR, zero-result rate and "did this help?" votes**.
 
-Now that you can find anything, see every way to turn search into answers in [RAG patterns](#azure-rag-patterns).
+Now you can find anything. Next, see every way to turn search into answers in [RAG patterns](#azure-rag-patterns).
 
 ## Mini-challenges
 
-1. **Sniper vs bloodhound.** Run "E07", "coffee grinder noise" and "warranty for a fan that rattles after delivery" in keyword, vector and hybrid modes. Fill in a 3 × 3 table of which mode found the right article.
-2. **Recall check.** For 50 queries, compare HNSW results with `exhaustive=True`. What's your real recall? Is any HNSW tuning needed?
-3. **Filter trap.** Filter to one tiny product line (5 documents out of 50,000) and ask for 10 results. Do you get them? Try pre- and post-filtering.
-4. **Store swap.** Put the same 1,000 chunks in Azure AI Search and in PostgreSQL with pgvector. Implement RRF hybrid in PostgreSQL. Compare recall@5 and the amount of code you wrote.
-5. **Zero-result hunt.** Write ten realistic misspelled or vague queries. How many return nothing? Fix them with synonyms, a suggester or query rewriting.
+1. **Sharpshooter vs sniffer dog.** Run "E07", "coffee grinder noise" and "warranty for a fan that rattles after delivery" in keyword, vector and hybrid modes. Fill in a 3 × 3 table of which mode found the right article.
+2. **Recall check.** For 50 queries, compare HNSW results with `exhaustive=True`. What is your real recall? Does HNSW need any tuning?
+3. **Filter trap.** Filter to one very small product line (5 documents out of 50,000) and ask for 10 results. Do you get them? Try pre-filtering and post-filtering.
+4. **Store swap.** Put the same 1,000 chunks in Azure AI Search and in PostgreSQL with pgvector. Build RRF hybrid search in PostgreSQL. Compare recall@5 and how much code you wrote.
+5. **Zero-result hunt.** Write ten real-looking queries that are misspelled or unclear. How many return nothing? Fix them with synonyms, a suggester or query rewriting.
 
 ### Check yourself
 
@@ -891,7 +931,7 @@ Now that you can find anything, see every way to turn search into answers in [RA
 
 <details><summary>Answer</summary>
 
-"E07" is a rare, exact term, which BM25 rewards heavily. An embedding captures meaning, and a code has very little of it to capture.
+"E07" is a rare, exact word, and BM25 rewards that a lot. An embedding holds meaning, and a code has very little meaning to hold.
 
 </details>
 
@@ -899,7 +939,7 @@ Now that you can find anything, see every way to turn search into answers in [RA
 
 <details><summary>Answer</summary>
 
-Ranks. BM25 scores and vector similarities live on different scales, so adding them is meaningless.
+Positions. BM25 scores and vector similarity use different scales, so adding them means nothing.
 
 </details>
 
@@ -907,7 +947,7 @@ Ranks. BM25 scores and vector similarities live on different scales, so adding t
 
 <details><summary>Answer</summary>
 
-A filter decides what may appear; a boost nudges the order of what's left. Rules, including access rules, are always filters.
+A filter decides what may appear. A boost changes the order of what is left. Rules, including access rules, are always filters.
 
 </details>
 
@@ -915,7 +955,7 @@ A filter decides what may appear; a boost nudges the order of what's left. Rules
 
 <details><summary>Answer</summary>
 
-pgvector when the data is relational, lives in PostgreSQL already and needs joins. Azure AI Search when ranking quality, captions, connectors and many sources matter most.
+Choose pgvector when the data is in related tables, is already in PostgreSQL and needs joins. Choose Azure AI Search when ranking quality, captions, connectors and many sources matter most.
 
 </details>
 
@@ -923,7 +963,7 @@ pgvector when the data is relational, lives in PostgreSQL already and needs join
 
 <details><summary>Answer</summary>
 
-The filter ran after an approximate search (post-filtering), so most of the top candidates were thrown away. Pre-filter, or run exhaustive search on the small subset.
+The filter ran after an approximate search (post-filtering), so most of the top results were removed. Filter first, or run exact search on the small set.
 
 </details>
 
@@ -931,7 +971,7 @@ The filter ran after an approximate search (post-filtering), so most of the top 
 
 <details><summary>Answer</summary>
 
-Tighten the similarity threshold and put the product in the cache key. Questions that depend on who asks, or on which product, shouldn't share entries.
+Make the similarity threshold stricter and put the product in the cache key. Questions that depend on who asks, or on which product, should not share cache entries.
 
 </details>
 
