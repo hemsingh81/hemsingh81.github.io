@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: One page to keep open in design reviews and interviews, with token rules, the RAG vs long context vs fine-tuning decision, choosers for chunking, vector stores, indexes, query transformations and agentic patterns, RRF worked by hand, the reranker pipeline, tool-calling and security-trimming checklists, memory patterns, latency levers, current Azure model and API facts, and 34 rules of thumb.
 ---
 
+This page helps you make quick design choices for RAG and LLM apps. Keep it open in design reviews and interviews, and follow the links when you need the reason.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Estimate tokens and check that a request will fit.
+- Choose between RAG, long context and fine-tuning.
+- Pick chunking, storage, index and search options.
+- Check tools, memory, permissions, delay and cost.
+
 ## In short
 
 This is the page DocuMind's engineers keep open all the time. It does not teach; the chapters do. This page **helps you decide**. Every section links to the chapter that explains why.
@@ -19,6 +30,11 @@ Four things on this page settle most arguments:
 The facts were checked in early December 2026 against Microsoft Learn, the MCP specification and the papers in Sources. They change every month, so check the current docs before you deploy. All money and savings are illustrative.
 
 ## How to use this page
+
+Start with your question in the first column. Then jump to the section it points to.
+
+> [!TIP]
+> Don't learn from this page first. If a row is new to you, read the linked chapter and come back.
 
 | Your question | Go to |
 |---|---|
@@ -637,6 +653,8 @@ These APIM facts matter at 09:00, at the time of writing:
 
 ## Current model and API facts, as of December 2026
 
+These facts change often. Check them again before you deploy.
+
 These facts were checked against Microsoft Learn and the official specs in early December 2026. They change every month: check before you deploy.
 
 | Area | Fact | Date or version |
@@ -677,6 +695,8 @@ timeline
 > **Watch out!** Model names and setting rules change every month. The Azure AI Playbook pages [Choosing and customising models](#azure-models) and [Calling the model](#azure-api-calls) were updated to match this table in December 2026. But always check Microsoft Learn last, before you deploy.
 
 ## Rules of thumb
+
+These are the short lessons from the whole track, grouped by topic.
 
 **Strategy and context**
 

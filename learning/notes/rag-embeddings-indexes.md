@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: What an embedding is geometrically, dense vs sparse vectors, cosine vs dot product vs Euclidean and why normalisation matters, Matryoshka truncation with the dimensions parameter, the current Azure embedding models, how flat, IVF, HNSW and DiskANN indexes work, scalar and binary quantisation with oversampling and rescoring, the memory maths at 40 million chunks, a zero-downtime re-embedding migration, and how to choose between Azure AI Search, Cosmos DB, PostgreSQL, Azure SQL and Azure Managed Redis.
 ---
 
+Search by meaning works by turning text into lists of numbers. This chapter shows you how those numbers and their indexes work, so you can size, tune and change them safely.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what an embedding and a similarity metric are.
+- Compare flat, IVF, HNSW and DiskANN indexes.
+- Work out how much memory your vectors need.
+- Move to a new embedding model without mixing the two.
+
 ## In short
 
 An **embedding** turns a piece of text into a list of numbers. The list is a point in a space with hundreds or thousands of dimensions (directions). Texts with similar meaning land near each other.
@@ -64,6 +75,8 @@ Key facts to remember:
 | Tenant | One customer of the product |
 
 ## The production AI failure
+
+This story shows search that gets strange for German users while nothing looks broken. No error appears in the logs.
 
 ### Month 5, Monday 08:50: the German answers go strange
 
@@ -182,6 +195,13 @@ Jayashree Mokashi, the CEO, asks the main question of this chapter: "Why does a 
 The honest answer has two parts. The numbers only mean something for the model that made them and the measure you use. And the index that searches them trades memory, speed and accuracy. You have to choose that trade on purpose. The rest of this chapter shows how.
 
 ## Under the hood
+
+Here you go from one vector to millions of them. An **embedding** is a list of numbers that stands for the meaning of a text.
+
+**Think of it like this:** two maps of the same city can use different grids. A grid point from one map sends you to the wrong street on the other.
+
+> [!IMPORTANT]
+> Compare vectors only if the same model made them. Store the model name with every vector.
 
 ### What an embedding is, geometrically
 
@@ -701,6 +721,8 @@ All text vectors use one embedding model and one dimension size. These are recor
 
 ## Boundaries, trade-offs and anti-patterns
 
+This section says when to tune these things and when the defaults are fine.
+
 ### When to use it
 
 - **Dense embeddings** for meaning: different wording, synonyms, questions in another language, loose "find things like this".
@@ -743,6 +765,8 @@ All text vectors use one embedding model and one dimension size. These are recor
 > - Change models only by building a new index and switching in one step.
 
 ## Architecture decision matrix
+
+This compares the places where your vectors can live.
 
 **Vector store comparison (as of December 2026; check the current docs for limits)**
 
@@ -788,6 +812,8 @@ All text vectors use one embedding model and one dimension size. These are recor
 | Embeddings that are not text, trained with L2 | `euclidean` |
 
 ## Python, C# and Azure implementation
+
+The code creates vectors, checks them, searches and switches models. It covers several Azure stores.
 
 As in every chapter of this track: use managed identity everywhere (`DefaultAzureCredential` in development, `ManagedIdentityCredential` in production), no keys, and placeholder deployment names.
 
@@ -1166,6 +1192,11 @@ Exact module paths and the Entra login helper depend on your `redis-py` version:
 
 ## War stories
 
+These stories show failures that tests and dashboards can miss.
+
+> [!WARNING]
+> A search in the wrong vector space does not raise an error. It returns wrong results that look confident.
+
 > **War story:** *The upgrade that passed every test.* On a Friday, a team switched its query embedder to a newer model version. They planned to embed the documents again "next sprint". Every test passed: the API returned 200 (success), results came back with scores, and the dimension counts matched. But relevance became very bad. The dashboards only measured latency and errors. The first sign was a customer's complaint the next Wednesday. **Lesson:** a vector query never fails because of a wrong space. It returns nonsense that looks confident. Tag vectors with their model, guard the query side, and watch a relevance signal (golden-set recall, clicks, "no answer" rate), not only whether the system is up.
 
 > **War story:** *The replica nobody counted.* A team planned the size of its search service for the vector index of one copy of the data. Then they added two replicas before a launch, for availability. Memory and cost both became three times bigger. During the launch, indexing started failing on a quota they thought had lots of spare room. **Lesson:** vector memory is vectors plus graph, **times replicas**, against a quota for each partition. Do the maths for the production setup, not the development one, and quantise before you add more machines.
@@ -1173,6 +1204,8 @@ Exact module paths and the Entra login helper depend on your `redis-py` version:
 > **War story:** *The limit copied from a tutorial.* A product team wanted to stop weak answers. They added "only answer if the top result scores above 0.8", copied from a cosine-similarity tutorial. In their store, the score was 1 / (1 + cosine distance). So 0.8 meant a cosine similarity of 0.75, which was easier to pass than they wanted. It changed again when they turned on hybrid search, where scores are RRF sums of about 1/60 per list. **Lesson:** know what your score field means in each query mode. To decide "should I answer?", use the reranker's tested score (the semantic ranker's 0–4) or ask a model to check relevance. Do not use a raw vector score.
 
 ## Interview corner
+
+These questions cover metrics, indexes and memory. Show your maths when you can.
 
 The [Tier 1 interview bank](#rag-interview-tier1) (embeddings and similarity) and the [Tier 3 interview bank](#rag-interview-tier3) (system design at scale) cover these questions in more detail, with follow-ups.
 
@@ -1237,6 +1270,37 @@ Redis is for small, busy sets like a semantic cache, on a tier with the Search m
 6. **Quantise with rescoring.** int8 cut DocuMind's vector memory to about 41 GB at 40 million chunks with no measured loss. Binary goes to about 5 GB with a small loss.
 7. **Embedding again is a migration, not an update.** New index, dual-write, backfill, shadow evaluation, one-step switch, rollback window. Practise it before 2028-02-09 forces you to.
 8. **Choose stores by the job.** AI Search for the search index. Cosmos DB, PostgreSQL or Azure SQL for vectors that belong to working data. Redis for fast caches.
+
+## Check your knowledge
+
+**1. Why can a vector search return nonsense without any error?**
+
+<details><summary>Show answer</summary>
+
+The query and the documents may come from different embedding models. The store still returns results with scores.
+
+</details>
+
+**2. What should you include when you plan vector memory?**
+
+<details><summary>Show answer</summary>
+
+The vectors and the index graph, times the number of replicas. Check it against the quota for each partition, for the production setup.
+
+</details>
+
+**3. Why is a score limit copied from a tutorial risky?**
+
+<details><summary>Show answer</summary>
+
+A score means different things in different stores and query modes. Know what your score field means before you set a limit.
+
+</details>
+
+## Next steps
+
+- [Chapter 7 · Hybrid search, query transformation and reranking](#rag-hybrid-rerank)
+- [Chapter 5 · Chunking strategies and metadata enrichment](#rag-chunking)
 
 ## Sources
 

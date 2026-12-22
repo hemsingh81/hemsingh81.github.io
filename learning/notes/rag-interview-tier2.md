@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: Twenty-two practical questions. They cover BM25 vs vectors, RRF maths, rerankers, HyDE, multi-query, step-back, parent-child, contextual retrieval and late chunking. They also cover HNSW tuning, quantisation, embedding again, tool calling, parallel tools, MCP, Text-to-SQL safety, memory, security trimming, caching and 429 errors. Each is answered with DocuMind's production fixes, with follow-up questions.
 ---
 
+This page gives you twenty-two practical questions about building a RAG system and running it with real users. Use it to practise explaining how to tune it and keep it safe and affordable.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain hybrid search, rank fusion, reranking and query changes.
+- Compare parent-child, contextual and late chunking.
+- Tune vector indexes and change embedding models safely.
+- Secure tools, memory and search, and control cost and limits.
+
 ## In short
 
 This is part 2 of the RAG and LLM Applications interview bank: **Q17–Q38**. Tier 1 asked "do you know what the model and the retriever (search part) do?". Tier 2 asks the harder question: **can you build the production pipeline, tune it, and keep it safe and cheap enough?**
@@ -30,6 +41,11 @@ The questions cover:
 > **Aha!** In Tier 2, every good answer names **a setting and a measurement**. "We use hybrid search" scores little. Here is a strong answer: "We merge BM25 and vector results with RRF at k = 60. The semantic ranker reranks the top 50, and we send the top 5. Recall@5 on `ERR-` style queries went from poor to almost perfect." That sounds like someone who shipped it.
 
 ## How to use this tier
+
+This part shows how answers are scored and how to build one. Read it before the questions.
+
+> [!TIP]
+> Give the trade-off with every answer. Say what you gain and what you pay.
 
 ### How answers are scored
 
@@ -105,6 +121,8 @@ Keep the [cheat sheet](#rag-cheatsheet) open. Read [the DocuMind story](#rag-sto
 
 ### Q17. BM25 vs vector search: what does each miss, and why did DocuMind go hybrid?
 
+> **The idea:** One method matches exact words and the other matches meaning. Each misses what the other catches, so you run both.
+
 **Short answer:** **BM25** scores documents by **exact word matches**. Rare words count more, and long documents are adjusted. It's excellent for codes, SKUs, names, short forms and clause numbers. But it misses other wording ("cancel" vs "terminate") and matches across languages. **Vector search** finds **meaning**, so it handles other wording and other languages. But it blurs exact strings: `ERR-9042B` and `ERR-9042` look almost the same. **Hybrid search** runs both and merges the two ranked lists, usually with RRF (Reciprocal Rank Fusion). So each covers the other's weak point. It's the default for company RAG.
 
 **Full answer:**
@@ -151,6 +169,8 @@ Gitanjali's golden set (trusted test questions) of 60 questions showed it in one
 ---
 
 ### Q18. Explain Reciprocal Rank Fusion. Work through an example.
+
+> **The idea:** Fusion merges lists by position, not by score. A document that ranks well in both lists moves to the top.
 
 **Short answer:** RRF merges several ranked lists **using only the ranks, not the scores**. Each list gives a document **1 / (k + rank)**. The document's final score is the sum over all lists. **k = 60** is the value from Cormack, Clarke and Büttcher (SIGIR 2009), and Azure AI Search uses it. With it, a document ranked well in **both** lists beats one that is first in only one. RRF ignores raw scores. So it doesn't need to put BM25 scores (no upper limit) and vector similarity (limited range) on the same scale.
 
@@ -218,6 +238,8 @@ flowchart LR
 
 ### Q19. Semantic ranker vs a cross-encoder reranker: what's the difference, and when do you add one?
 
+> **The idea:** A reranker reads the question and a result together, so it judges better but slower. Add it only to a short list of results.
+
 **Short answer:** First-step search (BM25, vectors) is fast because it compares data **prepared in advance**. A **reranker** is slower but more accurate. It reads the **query and each result together** and scores how well they match. A **cross-encoder** is the general type of this model. Azure AI Search's **semantic ranker** is a managed second-step (L2) reranker built on Microsoft's multilingual models. It sorts the **top 50** results and returns `@search.rerankerScore` from **0 to 4**. Foundry also sells **Cohere Rerank v4.0** (pro and fast, GA) if you want a model you call yourself. Add a reranker when recall@50 is good but precision@5 (how many of the top 5 are right) is poor.
 
 **Full answer:**
@@ -280,6 +302,8 @@ Searching 50 and sending 5 is now the company standard.
 
 ### Q20. What is HyDE, when does it help, and when does it hurt?
 
+> **The idea:** You search with a made-up answer because it looks like a real document. If the guess is wrong, the search follows the wrong path.
+
 **Short answer:** **HyDE** (Hypothetical Document Embeddings; Gao, Ma, Lin and Callan, arXiv 2212.10496) asks an LLM to **write a believable answer** to the question. Then it **embeds that made-up answer** and searches with it. A made-up answer looks more like a real document than a short question does. So its vector lands closer to the right chunks. It helps with **short or vague questions in plain words** against **formal documents**. It hurts when the model's guess is **wrong, or the topic is special**, because search goes to the wrong area. It also adds an LLM call of **delay and cost**, and does nothing for exact codes.
 
 **Full answer:**
@@ -331,6 +355,8 @@ DocuMind's results on its golden set (illustrative):
 
 ### Q21. What is multi-query retrieval (and RAG-Fusion), and what does it cost?
 
+> **The idea:** Ask the question in several ways and merge what you find. You find more, but you pay for extra calls and searches.
+
 **Short answer:** Multi-query asks an LLM to **rewrite the user's question in several ways** (other words, a narrower angle, a translation). It searches with **each one** and merges the results, usually with RRF. **RAG-Fusion** is the same idea with RRF as the named merge step. It improves **recall** for unclear or incomplete questions. The costs are an extra LLM call, **many times the search load** and more results to rerank. There is also the risk that a rewrite **changes the meaning** (drift).
 
 **Full answer:**
@@ -380,6 +406,8 @@ The key detail is the last box: rerank against the **original** question. Then a
 
 ### Q22. What is step-back prompting, and how does it differ from decomposition?
 
+> **The idea:** Step-back asks a wider question to find the general rule. Decomposition cuts one big question into smaller ones.
+
 **Short answer:** **Step-back prompting** first asks the model to write a **more general question** behind the specific one. It searches for **both** and answers with the general rule plus the details. It helps when the question's words don't match the documents, but the **idea underneath** does. **Decomposition** is different. It splits a **multi-part** question into smaller questions that each need an answer, then joins them. Step-back goes **up** to a more general level. Decomposition goes **across** into parts.
 
 **Full answer:**
@@ -426,6 +454,8 @@ The idea comes from Google DeepMind's 2023 "Take a Step Back" paper (Zheng et al
 ## Smarter chunks
 
 ### Q23. What is parent-child (small-to-big) retrieval, and what goes wrong with it?
+
+> **The idea:** Search with small pieces but give the model the larger section around them. This gets sharp matches and enough context.
 
 **Short answer:** You **search on small chunks** (a sentence, a clause, a few hundred tokens), because their embeddings are sharp and match exactly. But you **send the larger parent** (the whole section or clause group) to the model. The parent holds the definitions, exceptions and context needed to answer. Each child stores its `parent_id`. After reranking, you replace children with their parents and remove copies. It fixes "the chunk matched but didn't hold enough to answer". It goes wrong when parents are **too large**, when several children point to the **same parent**, and when **ACL fields** aren't on every child.
 
@@ -489,6 +519,8 @@ In Azure AI Search, **index projections** let one skillset (processing steps) wr
 ---
 
 ### Q24. What is contextual retrieval, and is it worth the ingestion cost?
+
+> **The idea:** A chunk taken alone can lose what it is about. A short note added before indexing tells the search where it came from.
 
 **Short answer:** Contextual retrieval adds a short context, **written by an LLM**, to the front of every chunk before embedding and BM25 indexing. It is one or two sentences saying where the chunk sits ("From the Acme MSA, Section 9 Liability; this sub-clause caps indirect loss"). Then a chunk like "The cap shall not apply in such cases" can be found. Anthropic's Contextual Retrieval post (September 2024) reported that top-20 search failures, from a base of 5.7%, fell by:
 
@@ -556,6 +588,8 @@ These are the authors' results on their data. DocuMind's own golden set showed a
 
 ### Q25. What is late chunking, and how is it different from contextual retrieval?
 
+> **The idea:** The embedding model reads the whole text before it is split into chunk vectors. So each chunk keeps some of its surroundings.
+
 **Short answer:** **Late chunking** (Günther et al., Jina AI, arXiv 2409.04701) puts the **whole document** (or a long part) through a long-context embedding model **once**. This gives an embedding for **every token**. Only then are the token embeddings inside each chunk **pooled** (averaged) into that chunk's vector. So each chunk's vector has "seen" the text around it. Then words that point back ("the Supplier", "such cases") carry meaning. It needs **no LLM calls**, unlike contextual retrieval. But it needs an embedding model that **gives token-level outputs** and accepts a long enough input.
 
 **Full answer:**
@@ -605,6 +639,8 @@ flowchart TB
 ## Vector index engineering
 
 ### Q26. Explain HNSW's parameters, and how you would tune them in Azure AI Search.
+
+> **The idea:** The settings trade better matching against memory, build time and speed. Change one, then measure again.
 
 **Short answer:**
 
@@ -669,6 +705,8 @@ Measure recall per tenant.
 
 ### Q27. How does vector quantisation work in Azure AI Search, and what does it do to recall?
 
+> **The idea:** Store each number with fewer bits to save space. Then check a few extra results with the full numbers to win back accuracy.
+
 **Short answer:** Quantisation stores each vector with fewer bits.
 
 - **Scalar quantisation** turns each float32 number into **int8** (a small whole number): about **4× smaller**.
@@ -730,6 +768,8 @@ sequenceDiagram
 ---
 
 ### Q28. How do you migrate to a new embedding model without mixing vector spaces?
+
+> **The idea:** Vectors from two models can't be compared. So build a second index beside the old one and switch only after testing.
 
 **Short answer:** Vectors from two different models, or two dimension settings, **live in different spaces**. Comparing them makes no sense. And you **can't upgrade in place** between Azure OpenAI embedding models. So you do this:
 
@@ -795,6 +835,8 @@ stateDiagram-v2
 ## Tools and MCP
 
 ### Q29. Walk through the tool-calling loop. How do you stop an agent looping?
+
+> **The idea:** The model asks, your code checks and runs, and the result goes back. You set the limits that end the loop.
 
 **Short answer:** You send the model the chat plus **tool definitions** (name, description, JSON schema). The model either answers, or returns one or more **function calls** with arguments (inputs). **Your code** checks each call and permission, runs it, and sends back the result with the call's ID. The model then answers or calls again. The loop ends when the model gives a final message, or when **your guards** stop it:
 
@@ -878,6 +920,8 @@ while (calls := [i for i in resp.output if i.type == "function_call"]):
 
 ### Q30. What are parallel tool calls, and what goes wrong with them?
 
+> **The idea:** Independent reads can run at the same time and save waiting. Actions that change things may clash or half fail.
+
 **Short answer:** In one turn the model can ask for **several independent function calls** (for example, fetch three contracts at once). You can run them **at the same time** and return all results, each with its `call_id`. This saves time for independent reads. It goes wrong in these cases:
 
 - **side effects**: two changes happen in an order you didn't expect;
@@ -938,6 +982,8 @@ sequenceDiagram
 ---
 
 ### Q31. What is MCP, what changed in the current spec, and how do you secure an MCP server?
+
+> **The idea:** MCP lets many agents use one connection to a system. Check the current spec, because how servers work has changed.
 
 **Short answer:** The **Model Context Protocol** (MCP) is an open standard for offering **tools** (and also resources and prompts) to AI apps through one interface. So you connect each system once, and many agents reuse it. The current spec is **`2026-07-28`**:
 
@@ -1002,6 +1048,8 @@ flowchart LR
 
 ### Q32. How do you make Text-to-SQL safe?
 
+> **The idea:** Expect that the model will one day write a bad query. Make the database itself unable to be harmed by it.
+
 **Short answer:** Assume the model **will** one day write a harmful or wrong query, and make that harmless.
 
 - Run queries with a **read-only login with the fewest rights**, on **chosen views** (saved, limited queries), never base tables.
@@ -1062,6 +1110,8 @@ flowchart LR
 ## Memory and security
 
 ### Q33. Short-term vs long-term memory: what's the difference, and why did DocuMind's bot forget after six turns?
+
+> **The idea:** The model remembers nothing by itself. Your app chooses what to send again now and what to keep for later.
 
 **Short answer:** **Short-term memory** is the current chat. Recent turns are sent again on every call. You can link stored responses (`previous_response_id` on the Responses API, stored for 30 days by default) or use your own store. **Long-term memory** is what stays **between** chats: user preferences, saved facts, past decisions. You pick and store them on purpose, then fetch them when useful. The model itself remembers nothing between calls. DocuMind's bot "forgot" for three reasons:
 
@@ -1129,6 +1179,8 @@ sequenceDiagram
 
 ### Q34. How does summarisation memory work, and what does it lose?
 
+> **The idea:** Old turns are squeezed into a short summary to save space. Exact details can disappear, so keep key facts separately.
+
 **Short answer:** Keep the last few turns **word for word**. Replace older turns with a **running summary**, updated when the chat grows past a token limit. This keeps long chats within budget and cheap. But it loses **exact details** (numbers, IDs, clause references, who said what). It can **drift** (slowly go wrong), because each summary summarises the last one. And it can **keep** a prompt injection or wrong fact in every later turn. Fix this by saving **structured facts** (names, document IDs, decisions) separately from the written summary.
 
 **Full answer:**
@@ -1191,6 +1243,8 @@ On the Responses API, **compaction** (shrinking history: `responses.compact`, or
 ---
 
 ### Q35. What is security trimming in RAG, and why must it happen inside the query?
+
+> **The idea:** A person should only get text they may read. If hidden text reaches the prompt, hiding it later is too late.
 
 **Short answer:** Security trimming means each user only **gets** chunks they're allowed to read. Apply it **in the search query itself**, **before** results reach your code or the model. Use a filter on tenant and permission fields, or the search service's built-in document-level access control. Trimming later, for example hiding citations, still puts restricted text into the **prompt**. The model can then quote or reword it. It can also leave too few results. On Azure AI Search, built-in ACL checks are GA in REST `2026-10-01`, using the user's token in the `x-ms-query-source-authorization` header.
 
@@ -1256,6 +1310,8 @@ flowchart TB
 
 ### Q36. How does prompt caching work on Azure OpenAI, and how did DocuMind use it?
 
+> **The idea:** The service can reuse work on a prompt start it has just seen. So put the unchanging parts first and the changing parts last.
+
 **Short answer:** If a request's prompt **starts with the same tokens** as a recent one, the service reuses its work on that start. This means less delay and cheaper input tokens. On Azure OpenAI, the prompt needs at least **1,024 tokens**, with an **identical first 1,024 tokens**. Hits show as **`cached_tokens`** in the usage block. From **GPT-5.6**:
 
 - you can set **explicit breakpoints** (marks where the cached part ends);
@@ -1313,6 +1369,8 @@ flowchart LR
 ---
 
 ### Q37. What are the risks of semantic caching for a RAG bot?
+
+> **The idea:** A saved answer is reused for a question that only sounds the same. It may be wrong, old or meant for someone else.
 
 **Short answer:** A semantic cache returns a **stored answer** when a new question is **close enough** in meaning to an earlier one. So it saves an LLM call. The risks are:
 
@@ -1376,6 +1434,8 @@ flowchart TB
 ---
 
 ### Q38. How do you handle 429s from Azure OpenAI, and what fixed DocuMind's 09:00 storms?
+
+> **The idea:** A 429 means you've hit a limit. Wait as told, spread the load and stop sending more than the service can take.
 
 **Short answer:** A 429 means you hit a **rate limit or tokens-per-minute limit** (on the deployment, or on your gateway's own policy). Handle it in layers:
 
@@ -1442,6 +1502,8 @@ flowchart LR
 
 ## Rapid-fire round
 
+These are quick questions with one-line answers. Use them to warm up.
+
 | Question | One-line answer |
 |---|---|
 | What does BM25 catch that vectors miss? | Exact codes, SKUs, short forms, clause numbers. |
@@ -1491,6 +1553,14 @@ flowchart LR
 - More related tracks: [Agentic SDLC: agent security](#agentic-security), [Databases: Cosmos DB modelling](#db-cosmos-modeling), [Databases: Cosmos DB partitioning](#db-cosmos-partitioning).
 - Also: [System Design: caching](#sd-caching), [System Design: resilience](#sd-resilience).
 - Offline testing, using an LLM as judge, and automatic quality checks in CI (the build pipeline) are in the [LLMOps and AI Evaluation track](#llmops-story).
+
+## Summary
+
+- Run keyword and vector search together, then rerank a short list.
+- Test every extra step on a golden set before you keep it.
+- Never compare vectors from two different embedding models.
+- Check every tool call in your own code and limit the loop.
+- Filter by permission inside the search, including anything you cache.
 
 ## Sources
 

@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: How DocuMind made scanned forms, diagrams and call recordings searchable. It cut p95 latency (95 of 100 requests are faster) from 15 s to about 3 s. It survived the 09:00 storm of 429 errors. It cut a £54,000 monthly token bill to about £16,000. It used image descriptions, multimodal embeddings and ColPali-style visual retrieval. It also used streaming, two kinds of caching, model routing, retries with jitter (random delay), APIM backend pools and token limits per tenant.
 ---
 
+A real system must read pictures and audio, answer quickly and survive a busy morning. This chapter shows you how to do that without a huge bill.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Choose a way to search images, scans and call recordings.
+- Find where the waiting time goes and cut it.
+- Use caching and model routing to lower cost.
+- Handle rate limits with retries and backend pools.
+
 ## In short
 
 By month 10, DocuMind finds the right text well:
@@ -59,6 +70,8 @@ Key facts to remember (as of December 2026):
 | PTU | Provisioned throughput units: capacity you reserve and pay for |
 
 ## The production AI failure
+
+This story starts when many support agents log in at the same minute. Requests jump and the errors begin.
 
 ### Month 10, Monday 09:00: the storm
 
@@ -147,6 +160,13 @@ These are the findings, in the order you'll fix them:
 > **Aha!** These five problems have one cause. The system was designed for one request at a time: "make *this* answer correct". Production is about **all** the requests together. What do thousands of them cost? How do they collide at 09:00? Which 80% are the same twenty questions?
 
 ## Under the hood
+
+Here you work through new kinds of content, then speed, cost and failures. **Latency** means the time a person waits for an answer.
+
+**Think of it like this:** if everyone arrives at a shop at nine, one till cannot cope. You add tills, serve quick questions first and tell people when to come back.
+
+> [!IMPORTANT]
+> Let only one layer retry. Retries at several layers multiply each other and make an overload worse.
 
 ### Multimodal RAG: three ways to search a picture
 
@@ -957,6 +977,8 @@ pie title Month 12 AI bill, about £16,000 (illustrative)
 
 ## Boundaries, trade-offs and anti-patterns
 
+This section says when each speed or cost trick is safe to use.
+
 ### When to use it
 
 - **Multimodal ingestion** when a clear share of failed questions needs an image or a recording. Measure first. For DocuMind it was about a quarter of bad support answers.
@@ -1014,6 +1036,8 @@ Prompt caching, yes: it reuses work, never output. A fixed model per route, yes.
 
 ## Architecture decision matrix
 
+These tables compare the options for visual search, caching and resilience.
+
 **Multimodal retrieval options**
 
 | | A · Describe as text | B · Multimodal embeddings | C · ColPali-style late interaction |
@@ -1067,6 +1091,8 @@ Start with Option A, with descriptions that list every label and part number, so
 | Best for | Known routes, compliance | Unclear difficulty, few move-ups | Varied traffic, no test set yet |
 
 ## Python, C# and Azure implementation
+
+The code shows streaming, caching, routing, retries and gateway limits.
 
 All samples use managed identity (login with no password) and the v1 API (`https://<resource>.openai.azure.com/openai/v1/`, no `api-version`). Deployment names are generic. Where an SDK method or property name may have changed, it says **shape only — check the current docs**.
 
@@ -1648,6 +1674,11 @@ dependencies
 
 ## War stories
 
+These stories show small changes that cost money or leaked data.
+
+> [!TIP]
+> Put changing values, such as the current time, at the end of the prompt. This keeps the start the same, so it can be cached.
+
 > **War story:** *The time line that cost £4,000 a month.* A team added "Current UTC time: 2026-…T09:14:07Z" as the first line of the system prompt, so the model could answer "is the office open?". Their cached share of input tokens fell from 70% to 0% in one night. Their bill rose by about a fifth. Nobody connected the two for three weeks, because nothing logged `cached_tokens`. **Lesson:** put changing values at the end of the prompt. Measure the cached share and set an alert on it.
 
 > **War story:** *The cache that knew too much.* A knowledge assistant added a semantic cache keyed only on the question text. In one tenant, an HR manager asked about "the redundancy process for the Leeds team" (redundancy: losing a job when the role ends). The answer used a restricted HR folder. Two days later, a team lead in Leeds asked "what's the redundancy process for Leeds?". They got the cached answer, which quoted documents they couldn't open. The links returned 403, and that is how it was found. **Lesson:** a cache hit skips security trimming. Put the caller's access level in the key, or don't cache answers built on restricted sources.
@@ -1655,6 +1686,8 @@ dependencies
 > **War story:** *Three layers of good intentions.* A region was short of capacity. An app's SDK retried 3 times, its retry code retried 3 times, and the gateway retried 3 times. Each user question became up to 27 calls to a backend that was already slowing callers down. The gateway's limit for the subscription then slowed every other app that shared it. **Lesson:** choose one layer to own retries, turn the others off, and give that layer a budget.
 
 ## Interview corner
+
+These questions cover delay, cost and overload. Start with what you would measure.
 
 **Q1. Your RAG system's p95 is 15 seconds. Where do you start?**
 
@@ -1760,6 +1793,11 @@ So batch work can never compete with live traffic for the same tokens-per-minute
 5. **Route by difficulty.** Most questions are simple. Set reasoning effort per route, not once for everything.
 6. **Design for 09:00.** Use `Retry-After`, full jitter, one retry layer and a budget. Add backend pools with circuit breakers, PTU with spillover, token limits per tenant and a separate batch path.
 7. **Watch cost on a dashboard, not only on the invoice.** Cost per answered question, by tenant and feature, with a named person who checks it every week.
+
+## Next steps
+
+- [Chapter 10 · Conversational memory, multi-tenancy and security-trimmed RAG](#rag-memory-security)
+- [Interview bank · Tier 3, GraphRAG, multi-tenant security, lost in the middle, latency and system design](#rag-interview-tier3)
 
 ## Sources
 

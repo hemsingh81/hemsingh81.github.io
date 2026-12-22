@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: Why the DocuMind prototype miscounted invoice lines, lost an answer in the middle of a 40-chunk prompt, gave different answers on every run, silently cut a termination clause and froze behind a proxy, and the mechanics that explain all five, from BPE tokenisation, logits and self-attention to the KV cache, lost in the middle, sampling, reasoning effort and SSE streaming.
 ---
 
+A model that answers well in a demo can still miscount, forget or change its mind. This chapter shows you how a model works inside, so you can see why, and fix your design.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what tokens are and why they set cost and limits.
+- Describe the context window and why position in a prompt matters.
+- Choose sampling and reasoning settings for a task.
+- Find why a streamed answer arrives all at once.
+
 ## In short
 
 A large language model (LLM) reads a list of **token IDs** (numbers that stand for small pieces of text). It then gives a probability (chance) for every possible next token. Chat, tools, JSON and "reasoning" are all built on one loop:
@@ -49,6 +60,8 @@ Key facts, as of December 2026:
 | Truncation | Cutting text off because it is too long |
 
 ## The production AI failure
+
+This story shows five failures in one demo. Keep them in mind, because the chapter explains each one.
 
 ### Week 1, Thursday 14:00: the demo
 
@@ -135,6 +148,13 @@ Your Monday note starts with a sentence that sets the tone for this whole track:
 | Waiting 62 seconds | The proxy buffers SSE | Turn off buffering and compression on the streaming path. Send heartbeat events (small "still alive" signals). |
 
 ## Under the hood
+
+Here you follow your text from the moment it is cut into tokens to the moment the answer reaches the screen. A **token** is a small piece of text.
+
+**Think of it like this:** a model is like a very fast reader who only sees numbered word pieces. That is why counting letters is hard for it.
+
+> [!IMPORTANT]
+> Count tokens with the model's own tokenizer. A guess from the number of words can be badly wrong, especially in other languages.
 
 ### 1. Tokenisation: the model reads chunks, not letters
 
@@ -1096,6 +1116,11 @@ mindmap
 
 ## Boundaries, trade-offs and anti-patterns
 
+This section says when these ideas matter, and what goes wrong at the limits.
+
+> [!WARNING]
+> Never cut text silently to make it fit. The answer may then miss the very part you needed.
+
 ### When to use it
 
 Use what you learned in this chapter whenever you design or debug anything that calls a model:
@@ -1142,6 +1167,8 @@ None of them. Temperature 0 and seeds are best effort. Structured outputs fix th
 
 ## Architecture decision matrix
 
+These tables help you choose settings and designs. Start with the row closest to your task.
+
 ### Prompt size: how much context to send
 
 | Option | Input tokens per question (DocuMind, illustrative) | TTFT | Lost-in-the-middle risk | Cost | When to choose |
@@ -1180,6 +1207,8 @@ The whole-document row. Send about 90,000 tokens as an **exactly identical start
 | Asking again and again for a stored response (polling) | Still works after a disconnect | More delay; more requests | Long background jobs |
 
 ## Python, C# and Azure implementation
+
+Here is the code for the fixes. It signs in without passwords and records what each call used.
 
 All code below uses the **v1 API** with the plain `OpenAI` client, **managed identity** (Azure login without passwords: `DefaultAzureCredential` in development, `ManagedIdentityCredential` in production), and **general deployment names** in settings. `chat-primary` points to a GPT-6.x or GPT-5.6 deployment, and `chat-fast` to a smaller model of the GPT-5.4 type. Method and type names show the **shape only — check the current SDK docs**, because the SDKs change quickly.
 
@@ -1604,6 +1633,8 @@ By default, never log the text of prompts or answers. The reasons are in [Part 1
 
 ## War stories
 
+This story shows a check that seemed to work and did not. The model kept agreeing with the written total.
+
 > **War story:** *The invoice check that always agreed.* A finance team asked a chat model to "check the total" on supplier invoices. It agreed with the written total almost every time, even on invoices with errors added on purpose. The most likely words after "The stated total of £12,480.00 is" were "correct". They moved the sum into code and asked the model only to explain differences. This caught every added error. **Lesson:** a model that is asked to check a number it has just seen tends to agree. Calculate first, then explain.
 
 > **War story:** *The prompt cache that never worked.* In DocuMind's first caching attempt in month 2, `cached_tokens` was zero. The system prompt began "Today is {date} {time}. You are assisting {user_name} from {tenant}." So no two prompts had even the same first line. They moved these details to the end. Within a day, the hit rate went from near zero to most requests. **Lesson:** anything personal or time-based goes last.
@@ -1611,6 +1642,8 @@ By default, never log the text of prompts or answers. The reasons are in [Part 1
 > **War story:** *Streaming worked only on a laptop.* Straight from API to browser, streaming was smooth. In staging (the test copy of production), there was a gateway, compression middleware and a company proxy. Answers arrived all at once after 30–60 seconds, and long ones hit an idle timeout. **Lesson:** test streaming through every hop with a slow, long answer, and add heartbeats.
 
 ## Interview corner
+
+These questions test if you can explain the mechanics in plain words. Answer aloud first.
 
 The interview question banks go further: [Tier 1](#rag-interview-tier1) covers tokens and prompts, and [Tier 3](#rag-interview-tier3) covers lost in the middle and delay.
 
@@ -1694,6 +1727,11 @@ Any rule that reads or changes the whole response body, such as body logging or 
 8. **Facts about models get old.** As of December 2026, GPT-6.x and GPT-5.6 lead. GPT-4o and GPT-4.1 are deprecated. The o-series retired on 2026-11-19.
 
 Next: [Chapter 2](#rag-vs-long-context) uses these ideas on Jayashree's month 1 question: fine-tune on all 50,000 PDFs, or put everything into a 1M-token prompt?
+
+## Next steps
+
+- [Chapter 2 · RAG vs long context vs fine-tuning: the architect's decision framework](#rag-vs-long-context)
+- [Chapter 3 · Production prompt and context engineering](#rag-context-engineering)
 
 ## Sources
 

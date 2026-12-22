@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: How to answer "why don't we just fine-tune on all 50,000 PDFs, or put everything in a 1M-token prompt?" It covers cost and speed maths, freshness, citations, access control, GDPR erasure, how each option gets things wrong, a decision tree, the mixed designs that really get released, and the small test you need before you decide.
 ---
 
+"Why not put everything in the prompt, or train the model on it?" You will hear this question often. This chapter gives you a clear way to answer it with numbers and rules.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Compare RAG, long context and fine-tuning.
+- Work out cost and waiting time for each option.
+- Explain freshness, citations, access control and erasure.
+- Choose an option, or a safe mix, with a decision tree.
+
 ## In short
 
 You want an LLM (large language model, the AI that writes the answers) to use your company's knowledge. There are three ways to do this:
@@ -58,6 +69,8 @@ You confirm the choice with a small test on a golden set (fixed questions with k
 | ACL (access control list) | The list of who may read a document |
 
 ## The production AI failure
+
+This section shows where the question comes from. The team also writes down the limits that any answer must meet.
 
 ### Month 1, Monday 10:00: the question
 
@@ -126,6 +139,13 @@ Look at the whiteboard again. Every limit is a **veto** (it can rule an option o
 2. **Choose** the cheapest and fastest of the options that are left.
 
 ## Under the hood
+
+Here you test each option against cost, speed, freshness, proof and privacy. **Fine-tuning** means changing the model itself by training it on your examples.
+
+**Think of it like this:** RAG is an exam with a book you may look in. Fine-tuning is practice that changes how you write your answers.
+
+> [!IMPORTANT]
+> Keep knowledge and behaviour apart. Put facts in an index or the prompt, and use fine-tuning for format, tone and habits.
 
 ### 1. Knowledge injection vs behavioural adaptation
 
@@ -935,6 +955,8 @@ MRR = (1/2 + 1/2 + 0 + 1) ÷ 4 = **0.5**, up from 0.458. Recall@1 = **0.25**, an
 
 ## Boundaries, trade-offs and anti-patterns
 
+This section says when to use each option and when not to. Read the "do not" lines with care.
+
 ### When to use it
 
 **Use RAG when:**
@@ -998,6 +1020,8 @@ MRR = (1/2 + 1/2 + 0 + 1) ÷ 4 = **0.5**, up from 0.458. Recall@1 = **0.25**, an
 
 ## Architecture decision matrix
 
+The tables compare the options side by side and name who watches each risk.
+
 ### The five constraints, side by side
 
 | Criterion | RAG | Long context | Long context with caching | Fine-tuning (for knowledge) | RAG plus small fine-tune (for behaviour) |
@@ -1036,6 +1060,8 @@ Read the two tables together. If an option has "No" for something the feature ne
 | Search quality | Gitanjali Sathe | Recall@k and MRR on the golden set |
 
 ## Python, C# and Azure implementation
+
+This code puts the decision into practice. It chooses a path, checks permission and measures the result.
 
 The code uses the v1 API with the plain `OpenAI` client, managed identity (Azure signs in the app, with no password). It uses general deployment names (`chat-primary` means a GPT-6.x or GPT-5.6 deployment). The SDK method names, request fields and headers are **shape only — check the current docs**.
 
@@ -1329,6 +1355,11 @@ For the long-context option, "retrieved" means the list of documents chosen for 
 
 ## War stories
 
+This story shows what can happen when private files are used for fine-tuning.
+
+> [!WARNING]
+> A fine-tuned model has no access control for each user. What it learned may reach anyone who can use it.
+
 > **War story:** *The fine-tune that knew everyone's salary.* A company fine-tuned an internal assistant on its HR handbook and a folder of "anonymised" case notes. They wanted the right tone. Weeks later, an employee asked a general question about pay levels. The answer quoted a named colleague's salary, from a case note that the black-out script had missed. There was no filter to apply and no index to delete from. The only fix was to remove the model and retrain from a cleaned data set. **Lesson:** anything in a training set can come out of the model, to anyone. Taking it back means retraining.
 
 > **War story:** *The million-token bill.* A team building a policy assistant did not use search. They sent the whole 600,000-token policy library with every question, saying "the model is smart enough". The trial lasted two weeks with a few hundred users. The token bill went over the planned monthly budget, and TTFT averaged over 20 seconds. Answers about rarely used policies were worse than the old keyword search. Caching helped very little, because the library changed every day and broke the cache. **Lesson:** you pay and wait for long context for every token, every time. Cache it only when the start of the prompt stays the same and is used again.
@@ -1336,6 +1367,8 @@ For the long-context option, "retrieved" means the list of documents chosen for 
 > **War story:** *RAG that leaked anyway.* A team chose RAG for access control. Then they checked permissions in app code **after** fetching the top 10 chunks. When all 10 were restricted, the code fell back to "answer without context". The model then repeated the main idea, led by the question. It took it from a chunk that was included in an earlier turn's history. **Lesson:** RAG makes access control possible, but does not do it for you. Filter inside the query, and treat chat history as data that also needs trimming ([Chapter 10](#rag-memory-security)).
 
 ## Interview corner
+
+These questions sound simple but need a careful answer. Give a number or a rule for each point.
 
 There are more questions on this topic in the [Tier 1](#rag-interview-tier1) and [Tier 3](#rag-interview-tier3) interview banks.
 
@@ -1433,6 +1466,11 @@ No. A fine-tune adds a training pipeline, versions and a rebuild every time the 
 7. **Decide for each feature with a golden set**, and keep it as your regression suite.
 
 Next: in [Chapter 3](#rag-context-engineering), an invented citation reaches a client review. Then the RAG prompt gets careful engineering.
+
+## Next steps
+
+- [Chapter 3 · Production prompt and context engineering](#rag-context-engineering)
+- [Chapter 4 · Data ingestion and layout-aware parsing](#rag-ingestion)
 
 ## Sources
 

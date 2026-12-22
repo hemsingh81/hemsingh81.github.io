@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: How DocuMind fixed an invented clause citation, broken JSON and an overused reasoning model by building a proper context pipeline. It covers system, developer and user roles in the Responses API, the window layout and token budget, XML and Markdown delimiters, picking examples for each question, chain of thought vs reasoning effort, strict structured outputs, citations checked in code, prompt versions and the basics of prompt injection.
 ---
 
+In a real product, a program builds the prompt on every request. This chapter shows you how to build it well, get valid output and check that citations are real.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what context engineering is.
+- Lay out roles, order and a token budget.
+- Use structured outputs and check citations in code.
+- Treat outside text as untrusted.
+
 ## In short
 
 In production, a prompt is not a sentence that someone typed. A small program builds it on every request. That program decides:
@@ -58,6 +69,8 @@ Key facts to remember, as of December 2026:
 | Golden set | Fixed test questions with known correct answers |
 
 ## The production AI failure
+
+This section shows an answer that cited a clause that did not exist. It also shows why one extra sentence in the prompt was not a real fix.
 
 ### Month 2, Wednesday 14:30: the clause that wasn't there
 
@@ -173,6 +186,13 @@ flowchart LR
 *The month-2 goal: code builds the prompt, the output has a fixed format, and a checker stands between the model and the user.*
 
 ## Under the hood
+
+You build the model's input piece by piece, then check what comes out. **Grounding** means the given sources support the answer, and nothing else does.
+
+**Think of it like this:** you hand a temporary worker one folder for each job. What is in the folder, and in what order, decides how well the job goes.
+
+> [!IMPORTANT]
+> Check citations with code after the model answers. An instruction alone cannot prove that a source is real.
 
 ### The prompt is a program, and the window is its working memory
 
@@ -843,6 +863,8 @@ Then the answer route still has no write tools.
 
 ## Boundaries, trade-offs and anti-patterns
 
+This section says when the extra work is worth it. A weekend demo needs much less.
+
 ### When to use it
 
 Carefully built context, strict outputs and citation checks are worth the cost when:
@@ -891,6 +913,8 @@ Give them prompt versions and logging, because every production prompt must be t
 </details>
 
 ## Architecture decision matrix
+
+These tables compare layouts, strategies and checks. Choose by the risk of a wrong answer.
 
 ### Delimiter choice
 
@@ -942,6 +966,8 @@ Model names change every month. So DocuMind's settings use deployment aliases (`
 | People review a sample | Hours | Everything, slowly | Large volumes |
 
 ## Python, C# and Azure implementation
+
+Here is the answer route, cut down to the main parts. It loads prompts from files, checks citations and logs each call.
 
 The code below is DocuMind's contract-answer route after month 2, cut down to the important parts. The deployment names are placeholders (`chat-fast`, `chat-primary`, `chat-deep`). Settings map them to current GPT-5.x and GPT-6.x deployments. Sign-in uses managed identity (Azure signs in the app, with no password). Development uses `DefaultAzureCredential` and production uses `ManagedIdentityCredential`, as in [Chapter 4 of the Security and Identity track](#sec-managed-identity).
 
@@ -1549,6 +1575,11 @@ By default, never send raw prompts or contract text to a shared log store. They 
 
 ## War stories
 
+This story shows the checker catching a guessed citation. The user still got a correct answer, and only the logs showed the slip.
+
+> [!CAUTION]
+> Everything you did not write can carry instructions, including files and tool results. Treat it as data, not as orders.
+
 > **War story:** *The missing clause, run again.* Six weeks after the fixes, Mrunal asked the Harbourline question again. The top-5 chunks included clause 11.4 as `C-2041`, with the exception in the same chunk. The model's first answer cited `C-2041` for the cap, and `C-2042` for the data-protection exception. `C-2042` had not been retrieved. The model had guessed that the next chunk existed. The checker flagged it. The repair call returned an answer citing only `C-2041`, and quoting the exception sentence that really was inside it. The user got a correct answer. Only the logs showed the failure. **Lesson:** the model still makes the same kind of mistake. But now the system catches it before a lawyer does.
 
 > **War story:** *The time stamp that broke the cache.* After the layout change, contract route cache hits stayed at about 60% (illustrative) for a month. Then they fell to almost zero in one night. Nothing in the prompt file had changed. The cause was a helpful code change to the shared request middleware. It added a "request received at" line to the developer message for debugging. The prompt hash did not change, because code added the line, not the file. **Lesson:** watch `cached_tokens` for each route as a main measure with an alert. Hash the *final* fixed start of the prompt, not only the file.
@@ -1556,6 +1587,8 @@ By default, never send raw prompts or contract text to a shared log store. They 
 > **War story:** *Strict mode and the 101st property.* Sushma's team wanted one call to extract every business term from a contract: 14 sections, each with 6 to 10 fields. The schema went over the 100-property limit and the request failed in testing. The first workaround (turn strict off) brought back broken JSON. The real fix was three calls, one per group of sections, each with its own schema, run at the same time. This was better anyway. Each call had a smaller, clearer context. A failure in one group no longer lost the other two. **Lesson:** schema limits tell you something about your design. If your schema is huge, your task is probably too big.
 
 ## Interview corner
+
+These questions cover prompts, roles and made-up citations. Explain the cause before the fix.
 
 **Q1. What's the difference between prompt engineering and context engineering?**
 
@@ -1650,6 +1683,11 @@ Yes. The same prompt can behave differently on another model. So run the golden 
 6. **Strict structured outputs guarantee shape, not truth.** Make schemas from typed models, handle `incomplete` and refusals, and check values in code.
 7. **Every citation is a claim you check.** IDs in, IDs and quotes out, checked by text match, one repair, then "I don't know".
 8. **Version prompts like releases**, and treat model upgrades as prompt changes. Injection defence starts with roles and delimiters, but does not end there.
+
+## Next steps
+
+- [Chapter 4 · Data ingestion and layout-aware parsing](#rag-ingestion)
+- [Chapter 10 · Conversational memory, multi-tenancy and security-trimmed RAG](#rag-memory-security)
 
 ## Sources
 

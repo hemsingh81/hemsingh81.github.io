@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: Why simple PDF text extraction mixed up DocuMind's pricing tables, joined two-column policies line by line, returned nothing for scanned invoices and lost every chart. The fix uses OCR, the Document Intelligence Layout model, Content Understanding, vision descriptions of figures, planned ways to write tables as text, and a safe-to-repeat pipeline from Blob to Event Grid to parser to chunker to index, with reprocessing, versions, dead letters and quality checks.
 ---
 
+A RAG system can only answer from what it managed to read. This chapter shows you how to turn messy PDFs, scans and tables into clean text without losing their meaning.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why a PDF can lose columns, tables and charts.
+- Choose a parser for each type of document.
+- Keep table values tied to their headers.
+- Build a loading pipeline that is safe to run again.
+
 ## In short
 
 Search can only find what ingestion (loading documents) put into the index. The parser (the tool that reads files) may turn a pricing table into numbers with no row labels. Then no reranker, prompt or model can work out which price belongs to which year. Many "the model made it up" incidents in document-heavy RAG start here, one step before anyone looks.
@@ -42,6 +53,8 @@ The main ideas of this chapter:
 | Confidence | A score from 0 to 1 for how sure the tool is |
 
 ## The production AI failure
+
+This story shows an answer with a real citation and a wrong price. The mistake happened when the file was read, not when the model answered.
 
 ### Month 3, Monday 09:40: the price that belonged to another year
 
@@ -161,6 +174,13 @@ flowchart LR
 *The month-3 goal: route by format, keep structure, check quality, and never index broken text without saying so.*
 
 ## Under the hood
+
+Here you see what is really inside a PDF, and the tools that rebuild its structure. **OCR** means reading text from a picture of a page.
+
+**Think of it like this:** cutting a printed table into single words and dropping them in a bag keeps every word. It loses which number belonged to which year.
+
+> [!IMPORTANT]
+> Check the parsed text before you index it. A valid citation can still point to text that lost its meaning.
 
 ### Why a PDF isn't a document: the content stream
 
@@ -866,6 +886,8 @@ Check which **check** is failing, and on which documents. A jump for only one te
 
 ## Boundaries, trade-offs and anti-patterns
 
+This section says when the heavier parsing is worth it, and where it fails.
+
 ### When to use it
 
 Parsing that understands layout, plus a managed loading pipeline, is worth it when:
@@ -908,6 +930,8 @@ Three bad patterns to name in design reviews:
 3. **"Success" means "no error".** A document with zero chunks, or chunks full of `(cid:` markers, has not succeeded. Define success with quality checks.
 
 ## Architecture decision matrix
+
+These tables help you pick a parser, a host and a way to write tables as text.
 
 ### Parser by document type
 
@@ -954,6 +978,8 @@ Three bad patterns to name in design reviews:
 | Table crossing pages | Join by matching header rows, then as above | As above | As above |
 
 ## Python, C# and Azure implementation
+
+The code parses a document, writes its tables and runs the loading workers. It also checks the quality of what came out.
 
 The code below is DocuMind's contracts pipeline, shortened. The worker signs in to every service with a managed identity (no passwords). Its user-assigned identity has these roles:
 
@@ -1392,6 +1418,11 @@ The indexer that runs this skillset signs in to Blob Storage and Azure OpenAI wi
 
 ## War stories
 
+These stories show trouble that only appears with real files.
+
+> [!WARNING]
+> Deleted text can still be inside a Word file with tracked changes. Decide how you handle it before you index anything.
+
 > **War story:** *The 6,800 invisible invoices.* When the scanned PDFs were found, the first wish was to reprocess them all at once. **Pradyumna Kale** stopped this. There were 6,800 documents, averaging 4 pages. With the workers' default settings, Layout would have hit Document Intelligence's limits within minutes and blocked the live loading queue. So the backfill ran as a separate job, on its own queue, at a fixed speed overnight. The live queue kept priority. By Thursday morning of week 12, every scan was indexed. 212 pages were quarantined for low OCR confidence, and Satish's team had a short list to check by hand. **Lesson:** reprocessing is real production load. Give it its own queue, its own speed and lower priority than live work.
 
 > **War story:** *The table that was right on every page but one.* After the redesign, a customer's 90-page rate card still gave a wrong answer. Layout had parsed it correctly. The table covered 14 pages, and Layout returned 14 tables. Each started with the header row that the PDF author had repeated, except page 9, where the author had not. Row-by-row text gave page 9's rows no header, so "Year 3: £13,230" became "£13,230" with no label. The fix was a joining step. Tables on following pages with the same number of columns are merged when the next one has no header, and use the earlier header. **Lesson:** layout analysis gives structure per page. Documents have structure across pages, and some of it is your job.
@@ -1399,6 +1430,8 @@ The indexer that runs this skillset signs in to Blob Storage and Azure OpenAI wi
 > **War story:** *Tracked changes, indexed.* A customer uploaded a negotiated contract as DOCX. The parser read all the text, including deleted text in tracked changes. The bot then answered a payment-term question with "60 days". The parties had removed that in favour of "30 days". The deleted text was still in the file, only marked as deleted. **Lesson:** decide clearly how you handle tracked changes, and never index comments by default. DocuMind indexes the accepted text and flags documents with unresolved changes.
 
 ## Interview corner
+
+These questions test if you know why loading documents is hard. Give an example with each answer.
 
 **Q1. Why does naive PDF text extraction fail on tables and multi-column layouts?**
 
@@ -1486,6 +1519,11 @@ The answer depends on a rough reading that a vision model may have got wrong. La
 6. **Choose how to write tables.** Summary plus raw for small tables, row groups with repeated headers for large ones.
 7. **Loading is a safe-to-repeat, event-driven pipeline** with a manifest, fixed IDs, versions, deletion, reprocessing and dead letters.
 8. **Success means passing quality checks**, not "no error". Zero chunks is always a failure.
+
+## Next steps
+
+- [Chapter 5 · Chunking strategies and metadata enrichment](#rag-chunking)
+- [Chapter 11 · Multimodal RAG, latency engineering and production resilience](#rag-multimodal-latency)
 
 ## Sources
 

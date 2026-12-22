@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: The premise, cast, crisis map and platform behind a story-driven RAG and LLM applications masterclass, plus a map of what the Azure AI Playbook teaches beginners and what this track adds in depth.
 ---
 
+This page tells the story behind the RAG track and maps every chapter. Read it first to see the problems you'll learn to solve and where to start.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Describe what DocuMind AI sells and why each product is hard.
+- Explain the five steps every chapter follows.
+- Find which chapter or track covers a topic.
+- Choose a reading path that fits your job.
+
 ## In short
 
 This track teaches **how to build LLM applications that survive production** (real use by real customers). An LLM (large language model) is the AI model that reads and writes text.
@@ -61,6 +72,8 @@ At the end, you can design a retrieval pipeline (the steps that find text) in a 
 | p95 | 95 out of 100 requests are faster than this time |
 
 ## Week 1: the demo, the invoice and the missing clause
+
+This story shows how a demo went wrong in front of a customer. Each problem returns in a later chapter.
 
 ### Thursday, 14:00: the demo
 
@@ -166,6 +179,8 @@ timeline
 
 ## The premise
 
+Here you meet the company, its products and its numbers. The numbers are all illustrative.
+
 ### What DocuMind AI is
 
 DocuMind AI sells a knowledge platform to large companies. Customers upload their documents. Their staff can then:
@@ -225,6 +240,8 @@ Each one is right for its own topic. DocuMind's code had the same problem. One t
 
 ## Meet the cast
 
+These are the people you'll follow. Come back here when you forget who does what.
+
 Each person has one fixed role on every page of this track.
 
 | Who | Role | Where they shine | What they care about |
@@ -251,6 +268,8 @@ And these are the people outside DocuMind. They are known only by their role:
 > **Watch out!** Nilesh appears in the "before" part of almost every chapter, because the prototype was his. He is not the bad person in this story. The prototype did its job: it proved the idea in one weekend. The mistake was that it became the real product, and nobody asked what it needed for that. After a failure, a review should lead to a design change. If it only names a person, the same failure will happen again.
 
 ## The crisis map
+
+This table lists the failure that starts each chapter. Use it to find the problem that looks like yours.
 
 Every chapter starts with a failure of the AI system in production. Here is the whole list, in story order:
 
@@ -313,6 +332,10 @@ quadrantChart
 > **Aha!** The most dangerous item on the chart is one that nobody has seen yet: a user sees a document from another tenant or another department. It is on the "rarely hit" side only because nobody has looked. You add it to the list in week 1, although it does not cause trouble until [Chapter 10](#rag-memory-security). If you add access control late, you add it after retrieval. That is the bug.
 
 ## DocuMind's platform, before and after
+
+You'll see the first weak design and then the stronger one. The charts also show what happened to cost and trust.
+
+**Think of it like this:** the first design is a shed built in a weekend. It stands, but each weak joint needs work before many people use it.
 
 This is the Friday whiteboard from week 1, drawn neatly. Every weak arrow on it becomes a chapter.
 
@@ -550,6 +573,11 @@ journey
 
 ## The 5-step loop
 
+Every chapter follows the same five steps. Knowing them helps you find things quickly.
+
+> [!TIP]
+> Pay close attention to step 3 in each chapter. It tells you when a method does not work.
+
 Every chapter uses the same five steps, in the same order:
 
 ```mermaid
@@ -612,6 +640,8 @@ Azure AI Search's semantic ranker reranks the top 50 by design.
 </details>
 
 ## The cross-link map
+
+Some topics live in other parts of this site. These tables tell you where to go.
 
 This track has one main rule: **explain the RAG system once, here, and link to the basics and related topics where they already are.** When a chapter needs something that another track teaches, it repeats it in one or two sentences and links to the exact section, like this:
 
@@ -714,6 +744,8 @@ Four related tracks continue where this one stops:
 
 ## Master table of contents
 
+This lists every page in the track with one line about it.
+
 | # | Page | One line |
 |---|---|---|
 | — | [The DocuMind AI story and cross-link map](#rag-story) | The premise (starting idea), cast, failure list, platform and every link out of this track (you are here) |
@@ -762,6 +794,8 @@ mindmap
 ```
 
 ## Choose your reading path
+
+You don't have to read everything in order. Pick the row that sounds like you.
 
 Start from what you need this month:
 
@@ -837,6 +871,8 @@ flowchart TB
 
 ## A promise before you begin
 
+This section says what the track will be honest about, and what to ask of any LLM app.
+
 Many guides say that RAG "grounds the model" and stop there. This track shows you where grounding fails:
 
 - a chunk that never reached the prompt;
@@ -856,6 +892,45 @@ The goal is not to memorise HNSW settings. The goal is to look at any LLM applic
 Go back to week 1: an invoice with a wrong total, a clause cut off at the end of a prompt, and three lines on a whiteboard. Let's start with what the model really does with the tokens you send it.
 
 **Next:** [Chapter 1 · How LLMs actually work](#rag-llm-internals)
+
+## Check your knowledge
+
+**1. Which three kinds of product work does DocuMind's platform include for answering questions?**
+
+<details><summary>Show answer</summary>
+
+Knowledge search, contract analysis and a support bot. It also has tenant admin for uploads, permissions and audit logs.
+
+</details>
+
+**2. What are the five steps of each chapter?**
+
+<details><summary>Show answer</summary>
+
+The production failure, how it works, its limits, a decision matrix, and the code on Azure.
+
+</details>
+
+**3. What should you ask about each arrow in an LLM application?**
+
+<details><summary>Show answer</summary>
+
+What reaches the model, how you know it is right, who may see it and what happens when it is wrong.
+
+</details>
+
+## Summary
+
+- The track teaches how to build LLM applications that survive real use.
+- One story, DocuMind AI, links every chapter.
+- Each chapter starts with a failure and ends with code.
+- Measure, change one thing and measure again.
+
+## Next steps
+
+- [Chapter 1 · How LLMs actually work: what every application engineer must know](#rag-llm-internals)
+- [RAG fundamentals](#rag-fundamentals)
+- [RAG and LLM architecture cheat sheet](#rag-cheatsheet)
 
 ## Sources
 

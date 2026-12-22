@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: How tool calling really works on the Responses API (JSON schemas, tool_choice, parallel calls, call IDs and error recovery), the loop guards every agent needs, what changed in the stateless MCP spec 2026-07-28 and how to run MCP on Azure with OAuth 2.1, APIM and Foundry Agent Service, how to make Text-to-SQL safe with a read-only identity, views, a parser and human approval, and when a fixed Agent Framework workflow beats a free-form agent.
 ---
 
+Users don't only want answers. They want the assistant to check, list and open things for them. This chapter shows you how to let a model use tools without giving it too much power.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain how a tool call works, step by step.
+- Add limits and error handling to an agent loop.
+- Run MCP servers with proper sign-in.
+- Make Text-to-SQL safe and choose between a workflow and an agent.
+
 ## In short
 
 Retrieval (search) lets a model **read**. Tools let it **act**: look up a ticket, run a query, open a case. With this step, a question-answering bot becomes software that changes things. So it needs the same care as any other code that changes things.
@@ -42,6 +53,8 @@ And one design rule above all: **if you can draw the steps on a whiteboard, writ
 | Workflow | Fixed steps that you write in code |
 
 ## The production AI failure
+
+This story shows three incidents in one week, including a database delete nobody meant to happen. The tools were built for the normal case only.
 
 Wednesday, 09:00, month 8. Sushma sends you an email from a customer's contract manager, with one line on top: "Their 90-day renewal reminder never fired. Did we lose it?" Whole runs of that customer's reminder rows are missing. The database audit log shows one `DELETE`, run on Monday at 10:41 under the login of the nightly ingestion (data loading) job. The bot wrote it. It was trying to help, because somebody asked it to tidy up.
 
@@ -149,6 +162,13 @@ The Security track covers each in [LLM06 Excessive agency](#sec-owasp-llm/h-llm0
 > **Aha!** The model did not "go rogue" (act on its own) in any of these incidents. It did what it was asked, with the access it was given, using the information it was shown. Tool safety is almost never a model problem. It is a problem of access rights, checks and control flow in your code.
 
 ## Under the hood
+
+The model asks for a tool, and your program decides whether to run it. A **schema** is the description of what a tool accepts.
+
+**Think of it like this:** a diner orders from a waiter but never walks into the kitchen. The kitchen checks the order before anyone cooks it.
+
+> [!IMPORTANT]
+> Put safety in your code and your permissions, not in the prompt. The database user should only be able to do safe things.
 
 ### A tool is an order slip, not a function call
 
@@ -1005,6 +1025,8 @@ The base part grows in a straight line. The growth part grows with *n*². At 41 
 
 ## Boundaries, trade-offs and anti-patterns
 
+This section says when a tool or an agent is the right choice, and when a fixed flow is better.
+
 ### When to use it
 
 - **Tool calling** when the answer depends on live or structured data that the index cannot hold: ticket status, account rights, contract data, prices, today's date. Search answers "what does the document say?". Tools answer "what is true right now?".
@@ -1051,6 +1073,8 @@ The base part grows in a straight line. The growth part grows with *n*². At 41 
 > </details>
 
 ## Architecture decision matrix
+
+These tables compare the ways to run tools and workflows.
 
 **Tool integration style**
 
@@ -1101,6 +1125,8 @@ The base part grows in a straight line. The growth part grows with *n*². At 41 
 | DocuMind uses it for | Ticket status, contract comparison, reminder cleanup, Text-to-SQL | Internal operations sorting, open research for the legal team |
 
 ## Python, C# and Azure implementation
+
+The code shows the loop, its guards, an MCP server and a safe SQL path.
 
 The code below is DocuMind's rebuilt tool layer. It uses the OpenAI v1 client against Azure OpenAI with Entra tokens from a managed identity (`ManagedIdentityCredential` in production, `DefaultAzureCredential` only on a developer's computer). Model deployment names are placeholders: `<reasoning-deployment>` is a GPT-6.x or GPT-5.6 family deployment. SDKs change fast. Where a method or property name is marked **shape only — check the current docs**, treat it as the shape of the call, not code that is sure to run.
 
@@ -1911,6 +1937,11 @@ An Azure Monitor alert on this query would have called Pradyumna in the first tw
 
 ## War stories
 
+These stories show small settings and messages that caused large trouble.
+
+> [!WARNING]
+> Check what an empty allow list means before you use one. In one story, it allowed every tool.
+
 > **War story:** *The helpful error message.* A team's calendar tool returned "Invalid date format, please use YYYY-MM-DD and try again" when the model sent "next Tuesday". That was sensible. Later, the calendar API changed its format to include a time zone. Now the same message appeared for every call, even correct ones. The agent kept changing the format and retrying the same date until the turn timed out, thousands of times a day. **Lesson:** error messages for models need a `retryable` flag set by code that knows if a retry can help, and repeat detection that stops the loop when it cannot.
 
 > **War story:** *The allow list that allowed everything.* A team connected a Foundry agent to an internal MCP server with `allowed_tools: []`, meaning "start with nothing and add tools later". An empty allow list means all tools. The server had a `delete_document` tool added for an admin screen. Nothing bad happened, because a reviewer noticed the setting in a pull request. But one planted instruction in a found document would have been enough. **Lesson:** list every tool by name, review the server's full tool list whenever it changes, and require approval for anything destructive.
@@ -1918,6 +1949,8 @@ An Azure Monitor alert on this query would have called Pradyumna in the first tw
 > **War story:** *Read-only, except for the temp table.* A Text-to-SQL checker allowed any statement that was read as a `SELECT`. A model wrote `SELECT * INTO #scratch FROM reporting.big_view` to "prepare the data". That is a `SELECT` with an `INTO` part. It filled `tempdb` (the temporary database) and slowed every query on the server for twenty minutes. **Lesson:** "it's a SELECT" is not enough. Reject `INTO`, limit rows, set time limits, and run on a read copy so the worst legal query hurts nobody else.
 
 ## Interview corner
+
+These questions cover tool calling, MCP and Text-to-SQL. Say who checks each call.
 
 **Q1. Walk me through exactly what happens in one tool-calling turn.**
 
@@ -2026,6 +2059,11 @@ I use a free agent only when the path is truly unknown. Even then I put it insid
 7. **MCP 2026-07-28 is stateless and strict on OAuth 2.1.** Tokens limited to one audience, no passing on, named tool allow lists, APIM in front (tools only), API Center as the registry.
 8. **Text-to-SQL is safe only in layers:** read-only identity, views, allowed list, parser, row-level security, limits, time limits and human approval for writes.
 9. **If you can draw it, make it a workflow.** A free agent is the exception you must explain.
+
+## Next steps
+
+- [Chapter 10 · Conversational memory, multi-tenancy and security-trimmed RAG](#rag-memory-security)
+- [Chapter 8 · Agentic RAG, corrective RAG, Self-RAG and GraphRAG](#rag-agentic-graphrag)
 
 ## Sources
 

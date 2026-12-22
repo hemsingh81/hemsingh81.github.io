@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: Why pure vector search missed the error code ERR-9042B, how BM25 scores words with IDF and TF saturation, how reciprocal rank fusion with k = 60 merges keyword and vector results, when query rewriting, multi-query, HyDE and step-back prompting help, how a two-stage retriever (top 50 candidates, then the semantic ranker or Cohere Rerank v4.0, then the top 5) fits a latency budget, and how to prove the gain with recall@k and MRR on a small golden set.
 ---
 
+Search by meaning is strong, but it can miss an exact error code. This chapter shows you how to combine two kinds of search, improve the question and sort the results again.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why vector search can miss codes and acronyms.
+- Describe how BM25 and rank fusion work.
+- Choose when to rewrite or expand a question.
+- Prove the gain with recall@k and MRR.
+
 ## In short
 
 Vector search finds text that **means** the same thing as the question. Keyword search finds text that **says** the same thing. Most real questions need both. Some questions (error codes, SKUs, clause numbers, short forms) need the second much more than the first.
@@ -45,6 +56,8 @@ Key facts to remember (as of December 2026):
 | Latency / p95 | Response time; 95 of 100 requests are faster than p95 |
 
 ## The production AI failure
+
+This story shows a missed article that cost customers their drafts. The right article existed, but search never found it.
 
 ### Month 6, Monday 08:40: the code nobody could find
 
@@ -133,6 +146,13 @@ mindmap
 </details>
 
 ## Under the hood
+
+You combine keyword search with vector search, then rerank the best results. **Reranking** means a second, more careful model sorts a short list again.
+
+**Think of it like this:** one helper finds books by the exact words on the cover. Another finds books on the same subject. You ask both, then read the best ones closely.
+
+> [!IMPORTANT]
+> Reranking can't fix what search never found. Check that the right chunk is in the first list.
 
 ### Two kinds of search, two kinds of memory
 
@@ -871,6 +891,8 @@ The 0.02 change is about one question (0.02 × 60 = 1.2), so the average proves 
 
 ## Boundaries, trade-offs and anti-patterns
 
+This section says when each extra step helps and when it only adds waiting time.
+
 ### When to use it
 
 - **Hybrid search: almost always.** Any data with codes (error codes, SKUs, ticket numbers, clause numbers, names, short forms) needs BM25. Even data without them usually gains a few points of recall@50. On Azure AI Search, it costs one extra query that runs at the same time, inside the same request.
@@ -906,6 +928,8 @@ The 0.02 change is about one question (0.02 × 60 = 1.2), so the average proves 
 > **Aha!** The most common mistake with reranker scores is to use them as **confidence in the answer**. A score of 3.6 means "this chunk is very relevant to this query". It does not mean the LLM's answer is right. But a **low top score** (for example, below 1.5) is a strong sign that search failed. [Chapter 8](#rag-agentic-graphrag) uses it to start corrective retrieval (try to search again).
 
 ## Architecture decision matrix
+
+These tables help you choose a search method, a question change and a reranker.
 
 ### Retrieval strategy
 
@@ -962,6 +986,8 @@ flowchart TD
 *Before you add any part, look at the gap between recall@50, recall@5 and MRR.*
 
 ## Python, C# and Azure implementation
+
+The code builds the index, runs the hybrid query and measures the result.
 
 All samples use managed identity (an Azure login for a service, with no password), the OpenAI v1 endpoint on Azure (`/openai/v1/`, no `api-version`), and `azure-search-documents`. Deployment names are placeholders. The embedding deployment is `text-embedding-3-large` at 1,024 dimensions. The rewrite deployment is a small, fast GPT-5.x-family model. Exact SDK method and property names change between versions: check anything marked "shape only" against the current docs.
 
@@ -1344,6 +1370,11 @@ The identity setup follows [Managed identity to Search, OpenAI and Cosmos DB](#s
 
 ## War stories
 
+These stories show fixes that looked good and did harm.
+
+> [!WARNING]
+> A rewrite prompt can delete an error code as if it were noise. Take codes out with program code, and test after every change.
+
 > **War story:** *The rewrite that removed the code.* A team added an LLM rewrite step to "clean up" support tickets before search. In a quick demo, answers looked better overall. Two weeks later, tickets with error codes were failing much more often than before. The rewrite prompt said "remove noise such as ticket IDs and log fragments". The model treated error codes as log fragments. **Lesson:** take out codes with program code, not with a prompt. Run the golden set again after every prompt change in the search path, because a rewrite prompt is part of the search system.
 
 > **War story:** *The limit that moved.* A team blocked answers when the top `@search.rerankerScore` was below 2.4, a value they tuned carefully on a test set. After a model update on the service side, all scores moved down a little. The bot started to refuse a quarter of good questions. Nothing in their code had changed. **Lesson:** reranker scores are made for ranking. They are not a stable probability. Use rough limits, check the share of low-confidence answers weekly, and send an alert on sudden changes.
@@ -1351,6 +1382,8 @@ The identity setup follows [Managed identity to Search, OpenAI and Cosmos DB](#s
 > **War story:** *Reranking the wrong 50.* Another team added a cross-encoder to a vector-only system and were happy that MRR jumped. Their complaint rate hardly moved. They had built the golden set from questions that vector search already answered well, so recall@50 looked high. Real complaints were about part numbers that never reached the top 50. **Lesson:** build the golden set from **failures** as well as successes, and always report recall@50 next to recall@5. You cannot rerank what you did not find.
 
 ## Interview corner
+
+These questions cover hybrid search and reranking. Explain the failure each step removes.
 
 The Tier 2 interview bank ([Interview bank · Tier 2](#rag-interview-tier2)) covers these questions in more detail, with follow-ups.
 
@@ -1458,6 +1491,11 @@ The model writes a believable passage with an invented or general fix, and the s
 6. **Change queries on purpose.** Always take out codes with rules. Use one fast rewrite for follow-ups. Use multi-query, HyDE or step-back only where you have measured a gain.
 7. **Filters remove; scoring profiles prefer.** Never use a boost as a security control.
 8. **Measure with recall@50, recall@5 and MRR on a golden set** built from real failures, and fit everything into a time budget.
+
+## Next steps
+
+- [Chapter 8 · Agentic RAG, corrective RAG, Self-RAG and GraphRAG](#rag-agentic-graphrag)
+- [Chapter 6 · Embeddings and vector index internals](#rag-embeddings-indexes)
 
 ## Sources
 

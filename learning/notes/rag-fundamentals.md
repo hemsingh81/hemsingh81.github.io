@@ -5,6 +5,17 @@ date: 2026-11-30
 summary: The end-to-end pipeline behind a Retrieval-Augmented Generation app: ingest, chunk, embed, retrieve, ground, evaluate.
 ---
 
+RAG lets a model answer from your own documents instead of only from memory. This page shows you the whole pipeline once, from loading files to checking the answers.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain the two halves of a RAG pipeline.
+- Choose a chunk size and know what it changes.
+- Keep answers tied to their sources.
+- Check quality with a small set of real questions.
+
 ## In short
 
 - **RAG in one sentence:** when a question arrives, find the useful pieces of your own content and give them to the model as context (input text). Then the answer comes from your data, not from the model's memory.
@@ -31,6 +42,8 @@ summary: The end-to-end pipeline behind a Retrieval-Augmented Generation app: in
 | Top-k | The best k results, for example the best 4 |
 
 ## Why RAG
+
+This short story shows the problem RAG solves. A general chat assistant doesn't know what is inside your own product.
 
 It is 09:10 on a busy morning at DocuMind, a few weeks before Nilesh built his weekend prototype (first quick version). One of Satish Limaye's support agents pastes a customer's question into a general chat assistant: "What does the sync client mean by *quarantine folder*, and is it safe to delete?"
 
@@ -68,6 +81,10 @@ The fix and its firmware number are in the release notes: that is RAG. It is an 
 </details>
 
 ## The pipeline
+
+Here are all the steps in order. One half prepares the documents, and the other half answers questions.
+
+**Think of it like this:** first you put books on labelled shelves. Later, when someone asks, you fetch the right pages and read from them.
 
 ```mermaid
 flowchart TD
@@ -118,6 +135,8 @@ Indexing. The online half has not changed, so the inputs have changed. Maybe a n
 
 ## Chunking
 
+A **chunk** is a small piece of a document. This section shows why its size matters so much.
+
 Chunk size affects quality more than anything else.
 
 | Choice | Effect |
@@ -158,6 +177,8 @@ Bigger chunks bring more context. But matches are less exact (one useful sentenc
 </details>
 
 ## A minimal LangChain version
+
+This code is the smallest working pipeline. Read it to see each step, not as finished production code.
 
 ```python
 from langchain_text_splitters import RecursiveCharacterTextSplitter
@@ -208,6 +229,11 @@ The **sources**. The code joins `d.page_content` and throws away `d.metadata`, s
 
 ## Grounding the answer
 
+**Grounding** means the answer comes from the text you found. These rules help the model stay with it and admit when it can't answer.
+
+> [!IMPORTANT]
+> Let the model say that it doesn't know. An honest "I can't find this" is safer than a confident guess.
+
 - Tell the model to answer **only** from the context, and to say when it cannot.
 - Return the source of each chunk (file, email subject, runbook page) and show it with the answer. (A runbook is a how-to guide for operations.)
 - Keep `temperature` at 0 for support answers.
@@ -242,6 +268,8 @@ Probably not. The model is doing its job: it refuses when the context does not h
 </details>
 
 ## Evaluating it
+
+You can't improve what you don't measure. This section says what to check.
 
 You cannot improve what you do not measure. Make a small set of real questions with known good answers. Then follow these:
 
@@ -286,6 +314,11 @@ In **retrieval** (or in the documents). High faithfulness means the model stayed
 </details>
 
 ## Running it on Azure
+
+Now you see the same pipeline built from Azure services. Treat the diagram as a simple picture, not a finished design.
+
+> [!WARNING]
+> This simple design does not filter by who is asking. A removed user could still get answers from documents they lost access to.
 
 Here is the same pipeline on Azure services. Every box with an icon is a real Azure service, shown with Microsoft's official architecture icon. Click **Enlarge** to see it full screen.
 
@@ -343,6 +376,8 @@ Yes, until something removes or relabels those chunks. Nothing in the diagram co
 </details>
 
 ## Checklist
+
+Use this list to check your own pipeline before you share it.
 
 - [ ] Source files cleaned (signatures, legal footers and quoted replies removed)
 - [ ] Chunking tuned on real questions
@@ -414,6 +449,13 @@ RAG. The knowledge changes every week, and only retrieval can show which article
 | Write the grounding prompt well | [Ch 3 · Prompt and context engineering](#rag-context-engineering) |
 | Measure retrieval and faithfulness properly | [Evaluating RAG](#llmops-rag-eval) in the LLMOps track |
 | Build the same thing step by step on Azure, from zero | [Giving AI your data (RAG)](#azure-rag-search) in the Azure AI Playbook |
+
+## Summary
+
+- Indexing prepares the documents, and querying answers each question.
+- Chunk size has a big effect on quality, so tune it on real questions.
+- Tell the model to answer only from the context and to show sources.
+- Test with real questions that have known good answers.
 
 ## Sources
 

@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: How to give an LLM application short-term memory (sliding windows, summarisation and token budgets in Azure Managed Redis) and long-term memory (semantic user profiles in Cosmos DB) that can also forget under GDPR, how to choose between index-per-tenant, shared-index and hybrid multi-tenancy, why security trimming after retrieval leaks, how to filter by Entra group IDs safely (including group overage), how AI Search's built-in document-level access control works since REST 2026-10-01, and how to prove it with leak tests, access-aware citations and audit logs.
 ---
 
+An assistant must remember the conversation, but must never show one person another person's secrets. This chapter shows you how to do both.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Manage short-term and long-term memory within a token budget.
+- Choose how to separate customers from each other.
+- Filter by permission inside the search, not after it.
+- Prove it with leak tests and audit logs.
+
 ## In short
 
 A chat model has no memory. Every request is a stranger walking into the room. What feels like memory is your application choosing, on every turn, **what to put back into the prompt**. That choice has three layers, and each needs its own design:
@@ -48,6 +59,8 @@ Finally, **prove it**. Plant canary (marker) documents. Run leak tests in CI (th
 | Audit log | A record of who did what, and when |
 
 ## The production AI failure
+
+This story shows a manager reading about secret store closures. It also shows a bot that forgets after a few turns.
 
 Tuesday, 10:05. Anand's phone lights up with a number he does not know. It is Tenant A's security lead, and she goes straight to the point. "One of our regional managers has just read, in your assistant's answer, about store closures that only our HR leadership may know about. I need to know who else has seen it." Anand writes "who else?" on a sticky note and walks to Ketaki's desk. Here is how DocuMind got there.
 
@@ -152,6 +165,13 @@ Luckily, the audit log recorded chunk IDs for every answer. It shows that three 
 > **Aha!** The leak and the memory bug have the same shape. Both came from deciding "what goes into the prompt" in quickly written code that ran after the important choices had already been made. Memory and access control are both **context assembly** problems (building the prompt). Context assembly needs a design, not one line that cuts a list.
 
 ## Under the hood
+
+Here you build memory first, then access control. A **tenant** is one customer organisation that shares your system with others.
+
+**Think of it like this:** a good hotel key opens only your own room. It is not enough to open every door and then ask guests not to look.
+
+> [!IMPORTANT]
+> Apply permissions before search returns anything. Removing results afterwards can still leak.
 
 ### Memory is three different things
 
@@ -851,6 +871,8 @@ journey
 
 ## Boundaries, trade-offs and anti-patterns
 
+This section says where each design stops working and what to do then.
+
 ### When to use it
 
 - **Sliding window plus pinned state** for every chat app; it is the basic setup.
@@ -901,6 +923,8 @@ journey
 </details>
 
 ## Architecture decision matrix
+
+Use these tables to choose how to store memory and separate tenants.
 
 **Short-term memory strategies**
 
@@ -956,6 +980,8 @@ Responses API server-side chaining. For internal tools, 30-day default storage a
 | Limits to check | None | Filter size and complexity | Parsing mode `default` only; SharePoint 5 sites per index for group resolution |
 
 ## Python, C# and Azure implementation
+
+The code keeps conversation history, stores profiles, builds permission filters and tests for leaks.
 
 All services sign in with managed identity (`ManagedIdentityCredential` in production, `DefaultAzureCredential` on a developer's computer), as in the Security track's [managed identity chapter](#sec-managed-identity). Deployment names are placeholders: `<chat-deployment>` is a GPT-5.6 or GPT-6.x family deployment, `<small-deployment>` a small GPT-5.x model for summaries and extraction, and `<embedding-deployment>` is `text-embedding-3-large` at 1,024 dimensions. Anything marked **shape only — check the current docs** shows the shape of a call, not a sure signature.
 
@@ -1582,6 +1608,11 @@ A second saved query raises an alert on any sudden rise in `acl_mode == "fail_cl
 
 ## War stories
 
+These stories show leaks that came through summaries, caches and old permissions.
+
+> [!WARNING]
+> A cache can hand one person's answer to another. Split it by tenant and by permissions.
+
 > **War story:** *The summary that remembered too much.* A legal software assistant summarised long conversations to save tokens. One conversation had used a privileged (legally protected) memo, which the partner who asked could see. The running summary quoted two sentences of the memo. Later it was shown in a "continue this conversation" view shared with a trainee. No search was involved; the leak was through data made from the memo. **Lesson:** summaries and memories get the strictest access label of anything they were built from, and summaries never quote documents word for word.
 
 > **War story:** *The cache that ignored the badge.* A company put a semantic cache in front of its HR assistant to cut costs. The cache key was the embedding of the question. A manager asked about a colleague's leave rights and got an answer built from restricted records. A minute later, the colleague's co-worker asked almost the same question and got the saved answer. **Lesson:** a cache is also a way of finding content. Split it by tenant and by the permissions that shaped the answer, or do not cache personal answers at all.
@@ -1589,6 +1620,8 @@ A second saved query raises an alert on any sudden rise in `acl_mode == "fail_cl
 > **War story:** *Revoked on Monday, visible on Tuesday.* An employee was moved off a secret project on Monday morning and removed from its group. On Tuesday they could still see the project's documents in an AI search tool. The index's ACLs were refreshed only at night, and the tool cached group lookups for 24 hours. Nobody had written down the revocation window, so nobody had agreed it. **Lesson:** measure the real time from source change to search result. Shorten what you can (cache TTLs, resync triggers), and give data owners a fast way to pull a document out of the index.
 
 ## Interview corner
+
+These questions cover memory and access control. Explain how you would prove your design is safe.
 
 **Q1. Why is security trimming after retrieval unsafe, even if the filter function is correct?**
 
@@ -1687,6 +1720,11 @@ Any four of: Redis conversation keys and the group cache, chunks uploaded by the
 7. **Fail closed,** especially on group overage and Graph failures.
 8. **ACLs are snapshots.** Measure and agree the time to remove access.
 9. **Prove it** with canary leak tests on every entry point, citations that check access, and an audit log of IDs.
+
+## Next steps
+
+- [Chapter 11 · Multimodal RAG, latency engineering and production resilience](#rag-multimodal-latency)
+- [Interview bank · Tier 3, GraphRAG, multi-tenant security, lost in the middle, latency and system design](#rag-interview-tier3)
 
 ## Sources
 

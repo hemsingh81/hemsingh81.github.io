@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: Why one retrieval per question fails on multi-hop, corpus-wide and low-confidence questions, how to route between Text-to-SQL, vector search and web search, how agentic retrieval in Foundry IQ (Azure AI Search) plans and runs subqueries, how corrective RAG and Self-RAG grade evidence and fall back, how to cap an agent's retrieval budget, how GraphRAG builds entity graphs and community summaries for global, local and DRIFT search, what its indexing really costs, and how to build it with Microsoft Agent Framework 1.0 or LangGraph 1.x.
 ---
 
+One search per question is not enough for some questions. This chapter shows you when to let the system search more than once, check what it found or use a graph.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why one retrieval fails on some questions.
+- Send each question to the right tool.
+- Cap how much an agent may search.
+- Choose when GraphRAG is worth its indexing cost.
+
 ## In short
 
 The pipeline from [Chapter 7](#rag-hybrid-rerank) does **one** search per question: hybrid search, rerank, top 5, answer. That is right for most questions. It fails on three kinds:
@@ -41,6 +52,8 @@ Each one needs a different fix, and each fix costs more than one-shot RAG (one s
 | Reranker score | A 0 to 4 mark for how relevant a chunk is |
 
 ## The production AI failure
+
+This story shows answers that are correct but arrive far too slowly. It also shows questions that one search cannot handle.
 
 ### Month 7, week 1: the 15-second answers
 
@@ -119,6 +132,13 @@ flowchart TB
 *Climb only as far as the question needs. Most questions stop at the second step.*
 
 ## Under the hood
+
+Here you learn to route a question, plan several searches and grade the results. **GraphRAG** builds a map of the things in your documents and how they link.
+
+**Think of it like this:** a librarian may answer a simple question from one shelf. A harder one needs a plan, a few shelves and a check that the pages really answer it.
+
+> [!IMPORTANT]
+> Give every agent a search budget. Without a limit, it can keep searching while the user waits.
 
 ### From librarian to research assistant
 
@@ -776,6 +796,8 @@ quadrantChart
 
 ## Boundaries, trade-offs and anti-patterns
 
+This section says when these extra steps pay off. Most simple questions don't need them.
+
 ### When to use it
 
 - **A router: almost always,** once you have more than one kind of question. It is one fast call, and it stops expensive paths from running on easy questions.
@@ -819,6 +841,8 @@ Not a free agent. You know the two-step shape in advance, so write it as two ste
 > **Watch out!** An agent that can search **and** act is a much bigger target for prompt injection than one-shot RAG, because found text can steer the next tool call. The defences (treat found content as data, limit tools, ask approval before changes) are covered in [Prompt injection: when data becomes instructions](#agentic-security/h-prompt-injection-when-data-becomes-instructions) and [LLM01 Prompt Injection](#sec-owasp-llm/h-llm01-prompt-injection). Do not invent them again here. Use them.
 
 ## Architecture decision matrix
+
+Use these tables to match a type of question to a method.
 
 ### Which pattern for which question
 
@@ -870,6 +894,8 @@ flowchart LR
 *The live path never builds a graph. The weekly job does, per tenant, and the agent only reads its saved output.*
 
 ## Python, C# and Azure implementation
+
+The code routes questions, grades evidence, limits the loop and builds the graph.
 
 All samples use managed identity (an Azure login for a service, with no password) and the OpenAI v1 endpoint on Azure. Deployment names are placeholders. The router and graders use a small, fast GPT-5.x-family model. Answer writing uses a GPT-5.6 or GPT-6.x-family model through the Responses API. Agent Framework and agentic retrieval APIs are new and still changing: check everything marked "shape only" against the current docs.
 
@@ -1227,6 +1253,11 @@ Before the first full build, run the whole pipeline on a 5% sample. Record total
 
 ## War stories
 
+These stories show agents and graphs going wrong in ways a demo would not show.
+
+> [!WARNING]
+> A summary built from many customers' documents can leak one customer's facts to another. Filtering the search alone does not stop this.
+
 > **War story:** *The agent that read every contract, one at a time.* A team gave a strong model a `search` tool and the instruction "be thorough". They asked it to compare payment terms across a list of suppliers. It searched each supplier separately, then searched several again "to double-check", making 31 calls for one question. The answer was correct and arrived after 70 seconds. By then the user had refreshed the page twice, so the whole thing ran three times. **Lesson:** a strong model with no budget will use whatever you allow. Put the list step in SQL, plan once, run searches at the same time, and limit calls in code.
 
 > **War story:** *The themes that came from the wrong customers.* A pilot built one GraphRAG index over every customer's documents to "get better communities". A demo of global search showed a finding about "exclusivity clauses with a named retailer". The retailer was another customer's business partner, and the finding was summed up from that customer's contracts. No search had crossed tenants in the usual way. The leak was inside a community report. **Lesson:** you cannot filter summaries by permission. Build graphs per permission group, or not at all.
@@ -1234,6 +1265,8 @@ Before the first full build, run the whole pipeline on a 5% sample. Record total
 > **War story:** *The grader that agreed with everything.* A team added an LLM relevance grader, with the prompt "Is this document relevant to the question?". It said yes to 97% of chunks, including the wrong-company chunks it should catch, because they all matched the topic. They changed the question to "Does this chunk answer the question **about the named party and agreement**? Answer no if the party or agreement differs". This cut wrong-company answers a lot. **Lesson:** a grader must be as precise as the failure it should catch, and it needs its own golden set.
 
 ## Interview corner
+
+These questions cover agentic search and GraphRAG. Say what the extra cost buys you.
 
 The [Tier 3 interview bank](#rag-interview-tier3) covers these questions in more detail, with follow-ups. Routing and reranking basics are in [Tier 2](#rag-interview-tier2).
 
@@ -1356,6 +1389,11 @@ Agentic retrieval. This is the standard plan-and-split shape, limited by effort 
 6. **GraphRAG answers questions about all the documents** with entities, Leiden communities and community reports, using global, local and DRIFT search (`graphrag` 3.3.0).
 7. **GraphRAG indexing can cost hundreds of times more than embeddings.** Test on 5%, batch and cache global answers, and build one graph per tenant.
 8. **LazyGraphRAG and RAPTOR are cheaper choices to test,** with the availability warnings above.
+
+## Next steps
+
+- [Chapter 9 · Tool calling, MCP and structured workflows](#rag-tool-calling)
+- [Chapter 7 · Hybrid search, query transformation and reranking](#rag-hybrid-rerank)
 
 ## Sources
 

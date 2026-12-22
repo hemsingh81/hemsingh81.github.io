@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: Sixteen basic questions. They cover tokens, maths failures, context windows and the KV cache, sampling and embeddings. They also cover basic RAG, chunking, metadata, prompts and structured outputs. The last ones cover grounding, streaming, vector indexes and invented facts. Each is answered using DocuMind's first test version, with follow-up questions.
 ---
 
+This page gives you sixteen basic questions about tokens, embeddings, chunking, prompts and simple RAG. Use it to practise saying how each part works and how it can fail.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain tokens, the context window and sampling.
+- Describe embeddings, similarity and vector indexes.
+- Choose chunk size, overlap and metadata.
+- Keep answers grounded, structured and streamed safely.
+
 ## In short
 
 This is part 1 of the RAG and LLM Applications interview bank: **Q1–Q16**. (RAG means retrieval-augmented generation: search your documents first, then let an LLM, a large language model, answer.) Tier 1 asks one question under every topic. **Do you know what the model and the retriever (search part) really do, well enough to say how they will fail?**
@@ -29,6 +40,11 @@ The questions cover:
 > **Aha!** A Tier 1 answer that only defines the word scores little. "A token is a piece of a word" is a definition. An engineer says more: "A token is a piece of a word. So `ERR-9042B` might be five tokens. So the model can't spell it back reliably, and we search for it with BM25 (keyword search), not vectors." Every strong answer on this page ends with **what it means for the system you build**.
 
 ## How to use this tier
+
+This part shows how answers are scored and how to build one. Read it before the questions.
+
+> [!TIP]
+> Say each answer aloud before you read it. Include one way the thing can fail.
 
 ### How answers are scored
 
@@ -90,6 +106,8 @@ Keep the [cheat sheet](#rag-cheatsheet) open next to this page. Read [the DocuMi
 ## Tokens and generation
 
 ### Q1. What is a token, how does BPE tokenisation work, and why should an application engineer care?
+
+> **The idea:** A model reads small pieces of text, not words or letters. Those pieces decide your cost and your limits.
 
 **Short answer:** A token is the unit a language model reads and writes. It is usually a common word, part of a rare word, part of a number or a punctuation mark. **Byte-pair encoding (BPE)** builds the vocabulary (list of tokens). It starts from bytes. Then it joins the most common neighbouring pair into a new symbol, again and again, until the list is the target size. Common text becomes one token. Rare text, codes and non-English text split into many. You care because **tokens are the unit of cost, speed, size limits and caching**. Also, the model never sees single letters. So it finds it hard to spell, count letters or copy unusual codes exactly.
 
@@ -171,6 +189,8 @@ Do not translate everything to English first, unless your tests show it helps. T
 
 ### Q2. Why do LLMs get arithmetic and counting wrong, and how did DocuMind fix invoice totals?
 
+> **The idea:** The model guesses likely text and does not run sums. So let the model read the numbers and let code calculate.
+
 **Short answer:** An LLM guesses the next token from patterns. It doesn't run a maths method. Numbers split into uneven token pieces. Carrying digits needs exact step-by-step memory, which the model doesn't keep reliably. Counting items in a long list means tracking the position over many tokens. Reasoning models do much better, but they are still not a calculator, and they are slower and cost more. **The fix is to never let the model do the maths.** Take out the numbers as structured data (fields), calculate in code, and let the model explain the result.
 
 **Full answer:**
@@ -246,6 +266,8 @@ Mark contracts where extraction confidence is low. Also mark those where the cap
 ---
 
 ### Q3. What is the context window, what is the KV cache, and what happens when you exceed the window?
+
+> **The idea:** The window is one shared space for everything in a request. The cache saves the model from working out the same text again.
 
 **Short answer:** The **context window** is the most tokens the model can look at in one request. The system prompt, chat history, found chunks, tool definitions, the output and, on reasoning models, reasoning tokens all share it. Current top models such as GPT-6.x and GPT-5.6 list about **1.05 million tokens** in total, with separate input and output limits. The **KV cache** stores working values (attention keys and values) for every token already read. So the model doesn't calculate them again for each new output token. Its memory grows with length, so long prompts are slow and costly. Going over the window makes the request fail. Worse, your own code or framework may **cut the text without telling you**.
 
@@ -332,6 +354,8 @@ flowchart LR
 
 ### Q4. What do temperature and top-p do, and what should DocuMind set them to?
 
+> **The idea:** Both settings control how freely the next word piece is picked. For facts from sources, keep the choice narrow.
+
 **Short answer:** At each step, the model gives a probability to every token it knows. **Temperature** changes these probabilities before one is picked. Low values favour the top token. High values make unlikely tokens come up more often. **Top-p** (nucleus sampling) keeps only the smallest group of top tokens whose probabilities add up to p, then picks from that group. For factual work based on sources, such as contract Q&A, use a **low temperature** (about 0 to 0.3). Change one of the two settings, not both. Neither makes output fully the same every time (deterministic), and **many reasoning models don't accept them at all**.
 
 **Full answer:**
@@ -394,6 +418,8 @@ At temperature 1.0, about one answer in three says "60" or "90". That is DocuMin
 ## Embeddings and similarity
 
 ### Q5. What is an embedding, and what can and can't it capture?
+
+> **The idea:** An embedding places text by its meaning, so similar ideas sit close together. It is weak where one exact character or a "not" matters.
 
 **Short answer:** An embedding is a fixed-length list of numbers. It places a text (or an image) as a point in a space with many dimensions. The model is trained so that texts with similar **meaning** land close together. DocuMind uses `text-embedding-3-large`, which gives 3,072 dimensions (numbers). DocuMind shortens them to **1,024 dimensions** with Matryoshka (MRL) truncation. Embeddings are good with different wording and topics. They are weak with **exact strings, "not", numbers and rare codes**. And you can't compare a query and a document embedded by **different models**.
 
@@ -468,6 +494,8 @@ The right-hand column is why DocuMind moved to **hybrid search** in month 6 ([Q1
 
 ### Q6. Cosine similarity vs dot product vs Euclidean distance: when does the choice matter?
 
+> **The idea:** These are three ways to measure how close two vectors are. When all vectors have the same length, they rank results the same way.
+
 **Short answer:** **Cosine similarity** measures the angle between two vectors and ignores their length. **Dot product** multiplies matching numbers and adds the results, so it rewards both direction and length. **Euclidean distance** measures straight-line distance. For **unit-length (normalised) vectors**, all three give the **same ranking**. Dot product equals cosine, and Euclidean distance follows directly from it. The choice matters when vectors are **not** normalised. It also matters when you compare scores from systems that use different scales. For Azure OpenAI embeddings, use `cosine`.
 
 **Full answer:**
@@ -535,6 +563,8 @@ In the same week, a pgvector test sorted the `<#>` operator `DESC` (largest firs
 ## Basic RAG and chunking
 
 ### Q7. What is RAG, and why use it instead of fine-tuning or a giant prompt?
+
+> **The idea:** First find the right passages, then let the model answer from them. That keeps answers fresh and lets you show the source.
 
 **Short answer:** Retrieval-augmented generation (RAG) means two steps. When a question comes, **find** the most useful passages in your own data. **Give them to the model** with the question, so it answers from that proof and names its source. You use it because answers stay:
 
@@ -615,6 +645,8 @@ Long context is right for "compare these two contracts fully", not for "search 3
 
 ### Q8. How do you choose chunk size and overlap?
 
+> **The idea:** A chunk should be about one thing, yet make sense on its own. Start with a sensible size, then test it on real questions.
+
 **Short answer:** A chunk must be **small enough to be specific**, so its embedding means one thing and it doesn't waste context. It must be **large enough to stand alone**, so it holds the facts and conditions needed to answer. A good start is a few hundred tokens per chunk, with **about 10–20% overlap** (shared text between neighbours). Split on **structure** (headings, clauses, paragraphs), not at a fixed number of characters. Then **measure** recall@k on a golden set at two or three sizes. The right size depends on the documents and the questions.
 
 **Full answer:**
@@ -675,6 +707,8 @@ flowchart TB
 ---
 
 ### Q9. What metadata should every chunk carry, and why?
+
+> **The idea:** Metadata is the label on each chunk. It lets you filter what a person may see and point to where a fact came from.
 
 **Short answer:** At least these:
 
@@ -761,6 +795,8 @@ erDiagram
 
 ### Q10. What are system prompts and message roles, and is the system prompt a security boundary?
 
+> **The idea:** Roles tell the model whose words are rules and whose are questions. The model can still be talked round, so real security lives in code.
+
 **Short answer:** A chat request is a list of messages, each with a **role**.
 
 - The **system** (or **developer**) message sets fixed rules: who the assistant is, what it may do, how to quote and when to refuse.
@@ -844,6 +880,8 @@ Output checks can also block answers that ask for passwords.
 
 ### Q11. What is few-shot prompting, and when does it help or hurt?
 
+> **The idea:** You show the model a few solved examples. It copies them closely, so their faults are copied too.
+
 **Short answer:** Few-shot prompting puts a few **worked examples** (input and ideal output) in the prompt, so the model copies the pattern. (Zero-shot means no examples.) It helps most with **format, labels, tone and unusual cases** that are hard to describe in words. It hurts when examples are:
 
 - **biased**: the model copies their content, not only their shape;
@@ -919,6 +957,8 @@ flowchart LR
 ---
 
 ### Q12. How do you get reliable JSON out of a model?
+
+> **The idea:** Let the service enforce the shape instead of asking politely. A correct shape can still hold wrong values, so check in code.
 
 **Short answer:** Use **structured outputs** (the API forces a set answer shape) with a **strict JSON schema**, not "please answer in JSON". On the Responses API the schema goes in `text.format` (with `type`, `name`, `schema` and `strict`). On Chat Completions it goes in `response_format` with `type: "json_schema"`. Strict mode makes the output match the schema's shape. You still have to **check it in code**, for these reasons:
 
@@ -1006,6 +1046,8 @@ flowchart LR
 
 ### Q13. How do you make a RAG bot ground its answers and say "I don't know"?
 
+> **The idea:** One instruction is not enough. Ask for proof in the prompt, refuse when the proof is weak and check the citations in code.
+
 **Short answer:** Grounding is the rule that **found text must support every claim in the answer**. You get it with three layers:
 
 - a **prompt** that says "answer only from these documents, cite each sentence, and say you don't know if they don't contain the answer";
@@ -1090,6 +1132,8 @@ Lower the limit only if the proof was found and was strong.
 
 ### Q14. How does streaming work, and what goes wrong with it in production?
 
+> **The idea:** The answer arrives piece by piece, so the user sees words sooner. Any step on the way that holds data back spoils this.
+
 **Short answer:** With streaming, the model sends output **token by token** as server-sent events (SSE, small messages on one open connection). It doesn't wait to send one response at the end. So the user sees words in a second or two. It improves the delay the user **feels** (time to first token), not total time. In production, streams break or freeze because of:
 
 - **proxies and gateways that buffer** (hold back) responses;
@@ -1158,6 +1202,8 @@ sequenceDiagram
 ## Retrieval and failure basics
 
 ### Q15. How does a vector index find nearest neighbours quickly, and what does it trade away?
+
+> **The idea:** Checking every vector is slow when there are many. A faster index looks at only some of them and may miss a true match.
 
 **Short answer:** Exact (brute-force) k-nearest-neighbour search compares the query with **every** vector. It finds everything, but the cost grows with the number of documents. **Approximate nearest neighbour (ANN)** indexes check only a small part of the vectors. Examples:
 
@@ -1241,6 +1287,8 @@ flowchart LR
 ---
 
 ### Q16. What causes hallucinations in a RAG system, and how do you find which cause you have?
+
+> **The idea:** A made-up answer often starts before the model. Check each step in order, from reading the file to writing the prompt.
 
 **Short answer:** A hallucination is a smooth answer that the sources or the facts don't support. In RAG systems, the model is often the **last** link, not the first cause. There are five groups of causes:
 
@@ -1331,6 +1379,8 @@ I also promise a feedback loop. Every reported error gets a cause from the decis
 
 ## Rapid-fire round
 
+These are quick questions with one-line answers. Use them to warm up.
+
 | Question | One-line answer |
 |---|---|
 | English tokens per word, roughly? | About 0.75 words per token, or four characters. Measure with the model's tokenizer. |
@@ -1374,6 +1424,14 @@ I also promise a feedback loop. Every reported error gets a cause from the decis
 - For beginners, start in the Azure AI Playbook: [how AI thinks](#azure-how-ai-thinks), [calling the model](#azure-api-calls), [prompt engineering](#azure-prompt-engineering), [tokens and cost](#azure-tokens-cost).
 - Then: [embeddings](#azure-embeddings), [semantic search and vector stores](#azure-semantic-search), [giving AI your data](#azure-rag-search), [RAG patterns](#azure-rag-patterns).
 - Related tracks: [Security: OWASP for LLMs](#sec-owasp-llm), [Security: Entra and authorisation](#sec-entra-authz), [System Design: caching](#sd-caching), [System Design: resilience](#sd-resilience).
+
+## Summary
+
+- Tokens set the price, the limits and much of the model's behaviour.
+- Let code do maths and checks, and let the model handle language.
+- Size chunks on real questions and label each one well.
+- A system prompt guides the model but is not a security boundary.
+- Find the failing step before you blame the model for a made-up answer.
 
 ## Sources
 

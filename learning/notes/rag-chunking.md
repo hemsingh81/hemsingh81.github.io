@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: Why a chunk edge can separate a clause from its exception. How fixed-size, recursive, structure-aware, semantic, parent-child, late-chunking and contextual-retrieval methods cut the same contract differently. How to choose chunk sizes, and how to design tenant, access, start-date and version metadata so that filters run inside the vector query, not after it.
 ---
 
+Where you cut a document decides what the model gets to see. This chapter shows you how to cut well, and how to label each piece so search returns the right ones.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain how a chunk edge can lose an exception.
+- Compare the main chunking strategies.
+- Choose a chunk size for your documents.
+- Design metadata for tenant, access, dates and versions.
+
 ## In short
 
 A retriever (search step) never sees your documents. It sees **chunks**: the pieces you cut documents into before embedding them (turning them into numbers that show meaning). Search cannot join back what you cut apart. The model cannot reason about what it never received. So chunking decides what "a fact" means to your whole RAG system. Often someone writes it in one afternoon, before moving on to something more interesting.
@@ -56,6 +67,8 @@ Key facts to remember:
 | Effective date | The date from which a version applies |
 
 ## The production AI failure
+
+This story shows an answer that was correct as far as it went. The exception to the rule sat in a different chunk.
 
 ### Month 4, Wednesday 11:05: the clause that lost its exception
 
@@ -161,6 +174,13 @@ Anand gives you a clear task at the end. Rebuild chunking and metadata for the `
 The rest of this chapter shows how to build each of these.
 
 ## Under the hood
+
+You'll cut the same contract in several ways and compare the results. **Metadata** means the labels stored with each chunk, such as who may read it.
+
+**Think of it like this:** cutting a recipe in half between two pages is risky. One page says "bake", and the other says "except when using this tray".
+
+> [!IMPORTANT]
+> Keep a rule and its exceptions together, or make sure both are returned. Half a rule can be worse than none.
 
 ### What a chunk is for
 
@@ -990,6 +1010,8 @@ Every arrow uses managed identity (Azure signs in the service, with no password)
 
 ## Boundaries, trade-offs and anti-patterns
 
+This section says when the clever methods pay off and when a simple cut is enough.
+
 ### When to use it
 
 - **Structure-aware chunking** whenever the parser gives reliable headings: contracts, policies, manuals, standards, regulations, wiki pages. It is the default, and everything else improves it.
@@ -1045,6 +1067,8 @@ Hold back generated context notes. With hourly edits, every change means new not
 
 ## Architecture decision matrix
 
+Use this to match a strategy to your kind of document.
+
 **Chunking strategy by content type**
 
 | Content | Primary strategy | Refinement | Parent unit | Context |
@@ -1098,6 +1122,8 @@ There is a strong reason not to chunk. 30 two-page policies fit easily in one lo
 </details>
 
 ## Python, C# and Azure implementation
+
+The code splits documents, adds labels, searches with filters and measures the result.
 
 The code below is the core of DocuMind's rebuilt chunking path. It uses managed identity everywhere: `DefaultAzureCredential` on a developer machine, and `ManagedIdentityCredential` with a user-assigned identity in production. The model deployment names are placeholders; say which model family you deploy.
 
@@ -1651,6 +1677,11 @@ For two-clause questions, parent-child gave the biggest jump. For MRR, context n
 
 ## War stories
 
+These stories show how small choices in cutting and labelling cause real trouble.
+
+> [!WARNING]
+> Updating access labels touches many chunks and can stop halfway. Retry safely, then count the chunks to check.
+
 > **War story:** *The price list with no prices.* A distributor's support bot said "the trade price is £4.20" for the wrong product about one time in five. Its chunker split a 300-row price table every 40 rows, and only the first chunk had the header row ("Product code, Description, Trade price, RRP"). The other seven chunks were columns of codes and numbers with no names. Embeddings of rows without headers all look alike, so search returned whichever was closest by chance. **Lesson:** a table is one unit. Keep it whole if it fits. Otherwise split into row groups, repeat the header in every piece, and use the table's caption as a context header.
 
 > **War story:** *The access update that stopped halfway.* A firm limited a board pack to a smaller group. The sync job updated chunks in batches, hit a rate-limit error on batch 14 of 30, and stopped with no retry and no alert. For four days, a question matching the early pages was correctly refused. A question matching the later pages was answered for anyone in the old, larger group. **Lesson:** a metadata change touches many chunks with no all-or-nothing guarantee. Make the job safe to repeat, retry with waits, then count chunks per `docId` per access value to check, and alert on any mismatch.
@@ -1658,6 +1689,8 @@ For two-clause questions, parent-child gave the biggest jump. For MRR, context n
 > **War story:** *The context that became a clause.* A team used contextual retrieval and, to "help the model", also put the generated context into the answering prompt. For a contract made from a template, the context model had read the sample company names on the cover and written them into every note. The answering model then named the sample company as a party in a client's real contract. **Lesson:** generated context helps search; it is not evidence. Keep it out of the answer, or mark it clearly as machine-written and never cite it. Pass known facts (parties, version, dates) from metadata, not from the model's reading of the cover page.
 
 ## Interview corner
+
+These questions test how you choose a strategy. Say what the documents look like first.
 
 The [Tier 1 interview bank](#rag-interview-tier1) (chunking basics) and the [Tier 2 interview bank](#rag-interview-tier2) (parent-child chunking and metadata) have longer versions of these questions, with follow-ups.
 
@@ -1748,6 +1781,11 @@ DocuMind chose the same index, without vectors: one access model, one erasure pa
 6. **Versions and start dates are inputs to search.** Without them, old and new policies compete and the model mixes them.
 7. **Copy metadata onto every chunk and pre-filter on it.** Post-filtering leaves few results and invites unsafe backups.
 8. **Measure what the model sees.** Measure recall@5 over the clauses that really reach the prompt, on a golden set with multi-passage questions, at every chunking change.
+
+## Next steps
+
+- [Chapter 6 · Embeddings and vector index internals](#rag-embeddings-indexes)
+- [Chapter 7 · Hybrid search, query transformation and reranking](#rag-hybrid-rerank)
 
 ## Sources
 
