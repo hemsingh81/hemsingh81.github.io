@@ -2,12 +2,35 @@
 title: Sangam · Ch 3 · Five million doorbells
 track: The Scale Chronicles
 date: 2026-12-15
-summary: A comedian with five million followers posts backstage during her TV special, unbounded fan-out workers seize every database connection, a hot key pins one Redis shard, and Sangam learns to put fan-out cost where it is small and to bulkhead every workload.
+summary: A comedian with five million followers posts from backstage during her TV show. Workers that copy posts to followers take every database connection, and one Redis server is overloaded. Sangam learns to copy posts only where it is cheap and to keep each kind of work separate.
 ---
 
 ## In short
 
-Sangam has 7.2 million users and copies every new post into each follower's timeline in Redis. That works when authors have hundreds of followers. Then a comedian with **five million** followers, most of them added by a growth job, posts four times in twelve minutes during her live TV special. Each post becomes 5,000 database batch jobs that page through her follower list with OFFSET, so each batch gets slower than the last. The fan-out workers autoscale on queue depth to 2,400 threads, and they share one connection pool with the website. Within minutes the workers hold all 300 connections, and feed, like and comment requests can't get one. At the same time, one Redis shard melts under reads of her post and its like counter. Feed errors reach 31%. The fix: a kill switch, a separate pool, and an in-process cache that night; then **hybrid fan-out** (push for most authors, pull for the few with huge active followings, merged at read time), bounded workers, bulkheads and the first service boundaries.
+Sangam has 7.2 million users. It copies every new post into each follower's timeline (ready-made feed list) in Redis. This is called fan-out. It works when authors have hundreds of followers.
+
+Then a comedian with **five million** followers posts four times in twelve minutes during her live TV show. A growth job had added most of those followers.
+
+- Each post becomes 5,000 database batch jobs (small groups of work).
+- The jobs walk her follower list with OFFSET (skip N rows), so each batch is slower than the one before.
+- The fan-out workers grow automatically with the queue, up to 2,400 threads.
+- They share one connection pool (a set of database connections) with the website.
+- Within minutes the workers hold all 300 connections. Feed, like and comment requests cannot get one.
+- At the same time, one Redis shard (one part of the Redis cluster) is overloaded by reads of her post and its like counter.
+- Feed errors reach 31%.
+
+The fix that night:
+
+- a kill switch (an emergency off button);
+- a separate pool;
+- a cache inside the web app.
+
+The fix afterwards:
+
+- **hybrid fan-out**: push (copy at post time) for most authors; pull (fetch at read time) for the few with huge active followings; then combine them when the feed is read;
+- limits on workers;
+- bulkheads (separate resources for each kind of work);
+- the first split into separate services.
 
 | Scale card | |
 |---|---|
@@ -19,28 +42,56 @@ Sangam has 7.2 million users and copies every new post into each follower's time
 
 **You'll learn:**
 
-- why fan-out on write breaks for accounts with huge followings, and how hybrid fan-out fixes it;
-- how connection-pool exhaustion works in PgBouncer, and why a shared pool lets one workload starve another;
-- why autoscaling on queue depth can amplify an overload instead of absorbing it;
-- how to find and defuse a Redis hot key, including the hash-tag trap in Redis Cluster;
-- why OFFSET batching turns a linear job into a quadratic one;
-- where to draw the first service boundaries, and why a transactional outbox comes with them.
+- why fan-out on write fails for accounts with huge followings, and how hybrid fan-out fixes it;
+- how a connection pool in PgBouncer runs out, and why a shared pool lets one kind of work starve another;
+- why adding workers automatically when the queue grows can make an overload worse;
+- how to find and fix a Redis hot key (one key that gets too much traffic), including the hash-tag trap in Redis Cluster;
+- why batching with OFFSET makes total work grow with the square of the size;
+- where to split the first services, and why you need a transactional outbox (events saved in the database first) with them.
 
 > **Related tracks:** [Fan-out on write vs read vs hybrid](#sd-case-news-feed/h-deep-dive-1-fan-out-on-write-vs-fan-out-on-read-vs-hybrid) covers the core trade-off. [Hot keys](#sd-caching/h-9-failure-mode-4-hot-keys) covers the cache failure mode. [Bulkheads: isolate the blast radius](#sd-resilience/h-bulkheads-isolate-the-blast-radius) covers the pattern that saves the website.
 
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Fan-out | Copying one new post to many followers' lists |
+| Push mode | Copy the post to followers when it is posted |
+| Pull mode | Fetch the post when the follower opens the feed |
+| Worker | A program that does jobs from a queue, in the background |
+| Autoscaling | Adding or removing servers automatically |
+| Connection pool | A limited set of database connections that many clients share |
+| PgBouncer | The tool that manages that pool |
+| Shard | One part of data that is split across servers |
+| Hot key | One cache key that gets far too much traffic |
+| Hash tag | The part of a Redis key in braces that decides its shard |
+| Bulkhead | A wall between kinds of work, so one cannot sink the others |
+| Backoff and jitter | Wait longer before each retry, with a small random change |
+| Kill switch | A setting that turns a feature off at once |
+| Token bucket | A limit on how many actions can happen each second |
+| Outbox | A table where events are saved before they are sent |
+
 ## Previously on Sangam
 
-Utsav Bangla's opening night taught Sangam that a replica is always a little in the past: a downsized replica fell 12 seconds behind, students couldn't see their own posts, and 7,450 duplicates appeared. LSN tokens, idempotency keys and a CDN fixed it. But on the fest's last night, Kishore noticed that one 48,212-follower post took 9.4 seconds to fan out, that the fan-out workers now autoscaled with no maximum, and that they shared a connection pool with the website. Then Kalyani signed Sangam's first **Sitara**, a stand-up comedian with five million followers elsewhere, and Growth built `onboarding-importer` to follow her for every new signup in one tap. Seven months later, she has **5.0 million Sangam followers**. Only 2.6 million of them have opened the app in the last 30 days.
+Utsav Bangla's opening night taught Sangam that a replica (database copy) is always a little behind.
+
+- A smaller replica fell 12 seconds behind.
+- Students could not see their own posts, and 7,450 duplicates appeared.
+- LSN tokens (log position markers), idempotency keys and a CDN fixed it.
+
+But on the last night of the festival, Kishore noticed three things. One post to 48,212 followers took 9.4 seconds to fan out. The fan-out workers now autoscaled with no maximum. And they shared a connection pool with the website.
+
+Then Kalyani signed Sangam's first **Sitara** (star), a stand-up comedian with five million followers on other platforms. Growth built `onboarding-importer`, which follows her for every new signup in one tap. Seven months later, she has **5.0 million Sangam followers**. Only 2.6 million of them have opened the app in the last 30 days.
 
 ## 1 · The scene and the scale numbers
 
 **Friday, September, 20:30. The 9th floor, Sector V.**
 
-Sangam's new war room is a glass box with two wall screens and the old whiteboard: *"Days since last fan-out incident: 61"*, the longest streak yet. Keerthi doesn't trust it.
+Sangam's new war room is a glass room with two wall screens and the old whiteboard. It says *"Days since last fan-out incident: 61"*, the longest run so far. Keerthi does not trust it.
 
-At 21:00 the comedian's live special airs on national TV. She has promised to "post backstage all night". Kalyani is at home on the sofa with Ma, both holding phones.
+At 21:00 the comedian's live show starts on national TV. She has promised to "post backstage all night". Kalyani is at home on the sofa with Ma, and both are holding phones.
 
-Gauravi Saxena, Head of Trust and Safety for three weeks, is in the room by chance: her charger is the only one that fits the projector. She has annotated the on-call runbook in green ink. Lalita still has the fest's napkin: **×104**.
+Gauravi Saxena has been Head of Trust and Safety for three weeks. She is in the room by chance, because only her charger fits the projector. She has added notes in green ink to the on-call runbook (incident guide). Lalita still has the napkin from the festival: **×104**.
 
 | Metric | Value |
 |---|---|
@@ -61,9 +112,9 @@ Gauravi Saxena, Head of Trust and Safety for three weeks, is in the room by chan
 | Team | 34 engineers |
 | Monthly cost | about $180,000 (illustrative) |
 
-**The business goal.** The channel will show Sangam's logo during the break, and Monday's board meeting is about a funding round. "We were on national television" is slide three.
+**The business goal.** The TV channel will show Sangam's logo during the break. Monday's board meeting is about raising money. "We were on national television" is slide three.
 
-**The spike.** Nobody predicted it. A normal post goes to 230 followers; hers go to 5,000,000, about 21,700 times as many. And she said "all night".
+**The traffic jump.** Nobody expected it. A normal post goes to 230 followers. Hers go to 5,000,000, about 21,700 times as many. And she said "all night".
 
 ## 2 · The architecture before it breaks
 
@@ -85,17 +136,17 @@ flowchart TD
 
 **The post path, for any author:**
 
-1. `adda` inserts the post on the primary and writes `post:{id}` (3.1 KB) to Redis.
-2. It enqueues one `FanoutJob` per 1,000 followers: one job for a typical author, 5,000 for the comedian.
-3. Each job reads its slice of followers **from the primary**, moved off the replicas after Chapter 2 so a brand-new follower never misses a post: a reasonable over-correction.
-4. It pipelines one `ZADD tl:{follower}` per follower, trimmed to 500 entries.
+1. `adda` saves the post on the primary (main database) and writes `post:{id}` (3.1 KB) to Redis.
+2. It queues one `FanoutJob` per 1,000 followers. That is one job for a typical author, and 5,000 for the comedian.
+3. Each job reads its group of followers **from the primary**. After Chapter 2 this was moved off the replicas, so a brand-new follower never misses a post. It was a sensible over-reaction.
+4. It sends one `ZADD tl:{follower}` per follower, all in one pipeline (one network trip), and keeps each list at 500 entries.
 
 **The feed read path:**
 
-1. `ZREVRANGEBYSCORE tl:{uid}` returns the next 20 post IDs. For 4% of requests the timeline is missing (an inactive user returning) and is rebuilt from SQL, which takes about 40 ms on a pooled connection.
-2. Hydrate each post from `post:{id}`, plus its like count from `likes:{id}`. If a Redis read times out (25 ms), `adda` falls back to loading the post from SQL, on a pooled connection.
+1. `ZREVRANGEBYSCORE tl:{uid}` returns the next 20 post IDs. For 4% of requests the timeline is missing (an inactive user who returns). It is rebuilt from SQL, which takes about 40 ms on a pooled connection.
+2. It fills in each post from `post:{id}`, and its like count from `likes:{id}`. If a Redis read times out (25 ms), `adda` loads the post from SQL instead, on a pooled connection.
 
-Here is `FanoutJob` as it ran that night. Look at three lines: the OFFSET, the primary, and the retry.
+Here is `FanoutJob` as it ran that night. Look at three things: the OFFSET, the primary, and the retry.
 
 ```ruby
 # app/jobs/fanout_job.rb (Month 9, unchanged since)
@@ -127,7 +178,7 @@ class FanoutJob
 end
 ```
 
-And the autoscaler rule, from Kishore's ticket after the fest semi-finals:
+And this is the autoscaler rule, from the ticket Kishore wrote after the festival semi-finals:
 
 ```yaml
 # k8s/fanout-autoscaler.yaml (excerpt)
@@ -152,45 +203,45 @@ maxReplicaCount: 100000      # "effectively unlimited" — the ticket said "neve
 
 ### The mistake
 
-Fan-out treated every author the same, and nothing bounded the work. Five decisions, each sensible alone, stacked up:
+Fan-out treated every author the same, and nothing limited the work. Five choices, each sensible alone, added up:
 
-- autoscaling on queue depth with no maximum, at 20 threads per pod;
-- one PgBouncer pool shared by workers and the website (both used the `adda` user);
-- OFFSET batches, so batch *k* re-read every row before it;
+- workers grew with the queue length, with no maximum, at 20 threads per pod (one running copy);
+- workers and the website shared one PgBouncer pool (both used the `adda` user);
+- OFFSET batches, so batch *k* read again every row before it;
 - timeline writes for inactive followers who would never read them;
-- immediate retries with no backoff and no cap.
+- retries at once, with no waiting and no limit.
 
-**Why it was reasonable.** When `FanoutJob` was written, the largest account had 48,000 followers. Autoscaling had "saved" the fest semi-final backlog. The comedian's followers came from a growth job nobody connected to fan-out cost: in the growth dashboard she was a success story; in the fan-out code she didn't exist until she posted.
+**Why it seemed reasonable.** When `FanoutJob` was written, the biggest account had 48,000 followers. Autoscaling had "saved" the backlog in the festival semi-final. The comedian's followers came from a growth job that nobody linked to fan-out cost. In the growth dashboard she was a success story. The fan-out code did not notice her until she posted.
 
-**Who.** The autoscaling change was Kishore's ticket; Ramesh approved it. Blameless: there was no per-workload pool, no concurrency limit and no cost model for an author. Nothing said no.
+**Who.** The autoscaling change was Kishore's ticket, and Ramesh approved it. No one is blamed. There was no separate pool for each kind of work, no limit on parallel work and no cost estimate per author. Nothing said no.
 
 ### Live incident timeline
 
 | Time | Event |
 |---|---|
-| 20:58:00 | The comedian posts backstage (post 1). 5,000 batch jobs enqueue. |
-| 20:59:30 | The autoscaler goes from 20 to 60 pods. PgBouncer `cl_waiting` 420. |
-| 21:02:10 | **Alerts:** `feed 5xx > 2%` and `pgbouncer maxwait > 5s`. |
+| 20:58:00 | The comedian posts from backstage (post 1). 5,000 batch jobs are queued. |
+| 20:59:30 | The autoscaler goes from 20 to 60 pods. PgBouncer `cl_waiting` (clients waiting) is 420. |
+| 21:02:10 | **Alerts:** `feed 5xx > 2%` (server errors) and `pgbouncer maxwait > 5s` (longest wait). |
 | 21:03:00 | Post 2. Pods reach 120: 2,400 worker threads. |
-| 21:05:40 | **Alert:** `redis shard-7 latency p99 > 20ms`. Everyone stares at Redis. |
+| 21:05:40 | **Alert:** `redis shard-7 latency p99 > 20ms`. Everyone looks at Redis. |
 | 21:07:00 | Kalyani: "Ma says everyone's feed shows the same comedian post and nothing else, and now nothing at all." |
 | 21:07:30 | Post 3. |
-| 21:09:00 | Keerthi declares SEV-1. Lalita: "Show me the fan-out." |
+| 21:09:00 | Keerthi declares SEV-1 (the most serious level). Lalita: "Show me the fan-out." |
 | 21:10:30 | Post 4. Primary CPU 100%. Likes and comments fail with no connection. |
-| 21:14:00 | **Peak: 46,000 RPS. Feed errors 31%.** Feed p99 2.8 s for the requests that succeed. |
-| 21:16:00 | **CEO interruption:** "She's on national TV telling people to open Sangam. The channel is putting our logo on screen. Do NOT let it be an error page." |
-| 21:17:00 | Experiment: Kishore enables an old, dormant in-process post cache on all web pods. Errors fall from 31% to 24%. |
+| 21:14:00 | **Peak: 46,000 RPS. Feed errors 31%.** For requests that succeed, feed p99 is 2.8 s. |
+| 21:16:00 | **The CEO steps in:** "She's on national TV telling people to open Sangam. The channel is putting our logo on screen. Do NOT let it be an error page." |
+| 21:17:00 | A test: Kishore turns on an old, unused post cache inside all web pods. Errors fall from 31% to 24%. |
 | 21:19:00 | Kishore finds `OFFSET 2481000` in `pg_stat_activity`. |
-| 21:20:00 | The dormant cache is rolled back: it has no TTL and shows like counts frozen at 21:17. |
-| 21:21:00 | Phase A begins: kill switch `fanout.pause_over = 1000000`, queued jobs dropped. |
-| 21:24:00 | Feed errors 9%. Gauravi, deadpan: "Is this a safety incident?" Keerthi: "Only for the database." |
-| 21:24:30 | Emergency read-merge: the feed injects the comedian's last 20 posts for her followers. |
-| 21:26:30 | Fan-out moved to its own pool of 40 on replica-2; pods capped at 40 × 8 threads. `cl_waiting` 0. |
-| 21:29:00 | The hot post is served from an in-process L1 cache with a 2 s TTL. Shard 7 CPU 41%. |
-| 21:33:00 | Retries capped at 3, with exponential backoff and jitter. |
-| 21:34:00 | Post 5 arrives: no fan-out; the read-merge shows it to her followers within 2 s. |
-| 21:40:00 | Growth stops `onboarding-importer` from auto-following the comedian. |
-| 21:47:00 | Feed errors 0.2%; p99 410 ms. |
+| 21:20:00 | The old cache is turned off again. It has no TTL (expiry time), so like counts stay frozen at 21:17. |
+| 21:21:00 | Phase A begins: kill switch `fanout.pause_over = 1000000`, waiting jobs deleted. |
+| 21:24:00 | Feed errors 9%. Gauravi, with a straight face: "Is this a safety incident?" Keerthi: "Only for the database." |
+| 21:24:30 | Emergency fix: at read time, the feed adds the comedian's last 20 posts for her followers. |
+| 21:26:30 | Fan-out moves to its own pool of 40 on replica-2. Pods are limited to 40 × 8 threads. `cl_waiting` 0. |
+| 21:29:00 | The busy post is served from an L1 cache (memory inside the app) with a 2 s TTL. Shard 7 CPU 41%. |
+| 21:33:00 | Retries are limited to 3, with exponential backoff and jitter. |
+| 21:34:00 | Post 5 arrives: no fan-out. The read-time merge shows it to her followers within 2 s. |
+| 21:40:00 | Growth stops `onboarding-importer` from following the comedian automatically. |
+| 21:47:00 | Feed errors 0.2%. p99 410 ms. |
 
 ### The war room
 
@@ -203,30 +254,30 @@ Fan-out treated every author the same, and nothing bounded the work. Five decisi
   redis shard-7 p99 > 20ms     current: 31ms
   assigned: keerthi.shetty     escalated: ramesh.bose, lalita.krishnan
 
-keerthi.shetty    21:09  SEV-1. I'm IC. Three alerts. Graphs before guesses. Kishore: error
-                         breakdown by exception class. Ramesh: pool. Lalita: fan-out.
+keerthi.shetty    21:09  SEV-1. I'm IC (incident lead). Three alerts. Graphs before guesses.
+                         Kishore: errors by exception class. Ramesh: pool. Lalita: fan-out.
 ramesh.bose       21:10  Redis shard 7 is on fire. 97% CPU. That's the comedian's post key, has to be.
 kishore.das       21:11  errors: ConnectionTimeoutError 61%, Redis::TimeoutError 23%, budget exceeded 16%
-lalita.krishnan   21:11  So the biggest bucket is the database pool, not Redis.
+lalita.krishnan   21:11  So the biggest group is the database pool, not Redis.
 ramesh.bose       21:12  SHOW POOLS: cl_active 300 cl_waiting 1870 maxwait 14. We're out of connections.
 keerthi.shetty    21:12  Who holds them?
 ramesh.bose       21:13  pg_stat_activity by application_name: fanout-worker 291. adda-web 7.
-kishore.das       21:13  291?? there are 2,400 worker threads. they're all queued for the pool
+kishore.das       21:13  291?? there are 2,400 worker threads. they're all waiting for the pool
                          behind... themselves
-lalita.krishnan   21:14  And web is queued behind them. Web's checkout timeout is 1s. Maxwait is 14.
+lalita.krishnan   21:14  And web is waiting behind them. Web gives up after 1s. Maxwait is 14.
 kalyani.verma     21:16  She's on national TV telling people to open Sangam. The channel is putting
                          our logo on screen. Do NOT let it be an error page.
-keerthi.shetty    21:16  Heard. Five minutes to a decision.
+keerthi.shetty    21:16  Understood. Five minutes to a decision.
 kishore.das       21:17  trying the old post_cache flag on web pods for the hot key
-keerthi.shetty    21:18  Errors 31 -> 24. Helps a bit. Doesn't touch the pool.
+keerthi.shetty    21:18  Errors 31 -> 24. Helps a bit. Doesn't fix the pool.
 kishore.das       21:19  found something. the top fanout query has OFFSET 2481000
-lalita.krishnan   21:19  OFFSET. Again. Every batch re-reads every follower before it.
-                         That's why jobs time out, and why they retry, and why they never finish.
-kishore.das       21:20  post_cache rolled back, it has no TTL, like counts frozen since 21:17
-keerthi.shetty    21:20  Decision: kill switch for authors over 1M followers. Drop the queued jobs.
-                         Her followers miss her posts until we merge at read. Objections?
+lalita.krishnan   21:19  OFFSET. Again. Every batch reads again every follower before it.
+                         That's why jobs time out, why they retry, and why they never finish.
+kishore.das       21:20  post_cache turned off, it has no TTL, like counts frozen since 21:17
+keerthi.shetty    21:20  Decision: kill switch for authors over 1M followers. Delete the waiting jobs.
+                         Her followers miss her posts until we merge at read. Any objections?
 lalita.krishnan   21:20  None. Pause it.
-ramesh.bose       21:21  fanout.pause_over=1000000 set. 18,400 jobs dropped.
+ramesh.bose       21:21  fanout.pause_over=1000000 set. 18,400 jobs deleted.
 gauravi.saxena    21:24  Is this a safety incident?
 keerthi.shetty    21:24  Only for the database.
 keerthi.shetty    21:24  Errors 9%. Next: separate pool for fan-out, then the hot key.
@@ -234,13 +285,13 @@ kalyani.verma     21:25  Ma's feed is back. Ma asks why we were down. I said "po
                          She said "that's not an answer".
 ```
 
-At 21:30 the channel cut to the break. Sangam's logo sat on screen for eleven seconds, and the app behind it worked.
+At 21:30 the channel went to the break. Sangam's logo stayed on screen for eleven seconds, and the app behind it worked.
 
 ## 4 · Live debugging
 
 ### Step 1 · Errors by cause, not by count
 
-Keerthi's first ask: errors by exception class, from the web pods' logs.
+Keerthi's first request: group the errors by exception class (error type), from the web pods' logs.
 
 ```plaintext
 feed errors by class (21:10–21:14, 31% of feed requests failing)
@@ -249,7 +300,7 @@ feed errors by class (21:10–21:14, 31% of feed requests failing)
   RequestBudgetExceeded                      16%    800 ms budget spent on retries
 ```
 
-The loudest alert was Redis; the biggest bucket was the pool.
+The loudest alert was Redis. The biggest group of errors was the pool.
 
 ### Step 2 · The pool
 
@@ -260,7 +311,12 @@ pgbouncer=# SHOW POOLS;
  sangam   | adda   |       300 |       1870 |       300 |       0 |       0 |      14 | transaction
 ```
 
-PgBouncer keeps one pool per user and database pair. Web and fan-out both connect as `adda`, so they share the pool of 300 server connections. All 300 are busy (`sv_active 300`, `sv_idle 0`) and 1,870 clients are queued. The oldest has waited 14 seconds. Web requests give up after 1 second.
+PgBouncer keeps one pool for each pair of user and database. Web and fan-out both connect as `adda`, so they share the pool of 300 server connections.
+
+- All 300 are busy (`sv_active 300`, `sv_idle 0`).
+- 1,870 clients are waiting.
+- The oldest has waited 14 seconds.
+- Web requests give up after 1 second.
 
 ### Step 3 · Who holds the connections?
 
@@ -276,9 +332,9 @@ GROUP BY 1, 2, 3 ORDER BY 4 DESC LIMIT 4;
  sidekiq-notify   | active | INSERT INTO "notifications" ("user_id", "kind", "actor_id", "post_id", |     2
 ```
 
-Two hundred and ninety-one of 300 connections are fan-out workers reading the comedian's follower list. Web has seven. And the fan-out query text, expanded, ends in `OFFSET 2481000`.
+Fan-out workers hold 291 of the 300 connections, to read the comedian's follower list. Web has seven. And the fan-out query, written out in full, ends in `OFFSET 2481000`.
 
-Why do so many *feed* requests need the database at all? Normally only 4% do, for timeline rebuilds. But tonight, every hydration read that timed out on shard 7 fell back to SQL, and joined the queue for the pool. The hot key was turning its own failures into pool failures.
+Why do so many *feed* requests need the database at all? Normally only 4% do, to rebuild timelines. But tonight, every read that timed out on shard 7 went to SQL instead, and joined the queue for the pool. So the hot key turned its own failures into pool failures.
 
 ### Step 4 · Why each batch is slow
 
@@ -298,9 +354,14 @@ ORDER BY follower_id LIMIT 1000 OFFSET 2481000;
  Execution Time: 1190.3 ms
 ```
 
-The index is right, `(followee_id, follower_id)`, built in Chapter 1 for "who follows me?", and the scan is index-only. It still takes 1.19 s, because skipping 2,481,000 entries means walking past every one. At about 0.5 ms per 1,000, batch 0 costs 0.5 ms and the last batch 2.5 s; the average is about 1.25 s. That alone fits inside the 5 s job timeout; the wait for a pooled connection (up to 14 s) on a CPU-saturated primary is what pushes most batches past it.
+The index is right: `(followee_id, follower_id)`, built in Chapter 1 for "who follows me?". The scan uses only the index. It still takes 1.19 s, because skipping 2,481,000 entries means walking past each one.
 
-Kishore turned to the first page of his Why Book: *"Why is OFFSET bad if the index makes it fast?"* Underlined beneath it: *"OFFSET still does the work."*
+- Each 1,000 entries costs about 0.5 ms.
+- Batch 0 costs 0.5 ms and the last batch 2.5 s. The average is about 1.25 s.
+- That alone is within the 5 s job timeout.
+- But jobs also wait up to 14 s for a connection, on a primary whose CPU is full. This pushes most batches past the limit.
+
+Kishore opened the first page of his Why Book: *"Why is OFFSET bad if the index makes it fast?"* Underlined below it: *"OFFSET still does the work."*
 
 ### Step 5 · The hot key on shard 7
 
@@ -322,9 +383,15 @@ $ redis-cli -h redis-shard-7 SLOWLOG GET 10
 (empty array)
 ```
 
-`--hotkeys` works because the cluster runs `allkeys-lfu`; two keys sit at the LFU counter's maximum. The main thread is at 97% CPU, and `SLOWLOG` is empty: no command is slow, there are just too many for one thread.
+`--hotkeys` works because the cluster uses `allkeys-lfu` (it counts how often each key is used). Two keys are at the highest value of that counter. The main thread is at 97% CPU, and `SLOWLOG` (the list of slow commands) is empty. No command is slow. There are just too many for one thread.
 
-Why are *both* keys on shard 7? A Redis Cluster slot is CRC16 of the key modulo 16,384, but if the key has a hash tag in braces, only the text inside is hashed. Both keys hash just `9182736455`, so they share a slot: deliberate once, so a post and its counter could be read together. Tonight it put both hottest keys on one single-threaded process:
+Why are *both* keys on shard 7?
+
+- Redis Cluster picks a slot (bucket) from a fingerprint of the key: CRC16 modulo 16,384.
+- If the key has a hash tag in braces, only the text inside the braces is used.
+- Both keys use only `9182736455`, so they share a slot.
+
+This was once done on purpose, so a post and its counter could be read together. Tonight it put the two busiest keys on one process that has only one thread:
 
 ```plaintext
 shard 7 · 21:14 (ops per second)
@@ -339,7 +406,7 @@ shard 7 · 21:14 (ops per second)
   egress on post object reads  30,480 x 3.1 KB = 94.5 MB/s, about 760 Mbit/s
 ```
 
-Every key on shard 7 got slow, including innocent timelines that happened to hash there.
+Every key on shard 7 became slow, including innocent timelines that happened to live there.
 
 ### Step 6 · The fan-out queue and the autoscaler
 
@@ -351,25 +418,25 @@ autoscaler · fanout
 primary · CPU 100%   load 61   connections in use 300 of 300 via adda/sangam
 ```
 
-Sixty-two per cent of batches timed out at 5 s and retried immediately from the same OFFSET, just as slowly. The queue never shrank, so the autoscaler kept adding pods, each with 20 more threads queueing for the same 300 connections.
+62% of batches timed out at 5 s and tried again at once from the same OFFSET, just as slowly. The queue never got shorter. So the autoscaler kept adding pods, each with 20 more threads waiting for the same 300 connections.
 
 > **Wait, why this?** *"Why didn't autoscaling help? More workers should finish the backlog faster."* — Kishore
 >
 > **Reasoning and trade-offs:**
-> - **The workers weren't the bottleneck.** The primary's CPU and the pool of 300 connections were. Each extra worker thread added demand for the same scarce resource and produced nothing.
-> - **It made things worse.** More threads meant more contention, longer waits, more 5 s timeouts, more immediate retries, a longer queue, and so more pods. Autoscaling on backlog formed a positive feedback loop with the overload it was meant to absorb.
-> - **And it starved the innocent.** Every new worker thread queued in the same pool as web requests, so the website lost connections in proportion to the workers' growth.
-> - **The rule:** scale on the constrained resource (database CPU, pool wait time, downstream latency), cap the maximum, and let the queue grow when the downstream is full. A growing queue is information; a growing worker fleet is load.
-> - **When backlog autoscaling wins:** when the work is CPU-bound in the workers themselves and the downstream has slack, such as image resizing, or stateless transcoding with its own storage.
+> - **The workers were not the limit.** The limits were the primary's CPU and the pool of 300 connections. Each new thread asked for more of the same scarce thing and produced nothing.
+> - **It made things worse.** More threads meant more competition, longer waits, more 5 s timeouts, more instant retries, a longer queue, and so more pods. It was a loop that fed the overload it was meant to remove.
+> - **It starved the innocent.** Every new worker thread waited in the same pool as web requests. The more workers there were, the fewer connections the website got.
+> - **The rule:** scale on the thing that is limited (database CPU, pool wait time, delay in the next system). Set a maximum. Let the queue grow when the next system is full. A growing queue is information. A growing group of workers is more load.
+> - **When scaling on backlog is right:** when the workers' own CPU is the limit and the next system has spare power, such as image resizing, or video conversion with its own storage.
 
 ### Red herring: the Redis hot key
 
-Shard 7 was the loudest thing in the room, with its own alert and a clear story: "her post is too popular". It was real, and caused 23% of errors. But two experiments, one accidental, showed it wasn't the main cause:
+Shard 7 was the loudest problem, with its own alert and a simple story: "her post is too popular". It was real and caused 23% of errors. But two tests, one of them by accident, showed it was not the main cause:
 
-- **Fix the hot key alone.** From 21:17 to 21:20, Kishore's dormant in-process cache took most of the load off shard 7. Feed errors fell from **31% to 24%**. The pool stayed full.
-- **Fix the pool alone.** At 21:21, with the dormant cache rolled back and shard 7 hot again, the kill switch stopped fan-out. Within three minutes, feed errors fell from **31% to 9%**.
+- **Fix only the hot key.** From 21:17 to 21:20, Kishore's old cache took most of the load off shard 7. Feed errors fell from **31% to 24%**. The pool stayed full.
+- **Fix only the pool.** At 21:21, the old cache was off again and shard 7 was hot again. The kill switch stopped fan-out. Within three minutes, feed errors fell from **31% to 9%**.
 
-The hot key contributed. The pool was the outage.
+The hot key added to the problem. The pool caused the outage.
 
 ### The root cause
 
@@ -381,9 +448,25 @@ Feed errors at 21:14, 31% of feed requests:
 | Redis shard-7 timeouts: the hot key | 23% |
 | Request time budget exceeded by retries | 16% |
 
-**The chain:** one author with 5.0M followers → 5,000 batch jobs per post → OFFSET makes the average batch take 1.25 s and later ones up to 2.5 s → add the pool wait on a saturated primary, and 62% time out at 5 s and retry immediately → the queue never drains → the autoscaler adds pods to 2,400 threads → they share one pool of 300 with web traffic → the pool fills with fan-out work and web can't get a connection within 1 s → feeds, likes and comments fail. In parallel, every feed request hydrates her post and its like count from a single shard; that shard melts, and its timeouts fall back to SQL, adding to the queue for the pool.
+**The chain of events:**
 
-Total queued database work for four posts: 4 × 6,250 = 25,000 CPU-seconds, multiplied by 2.6 from retries to about **65,000 CPU-seconds**, about **34 minutes** of the entire 32-core primary. That's what the kill switch threw away at 21:21.
+1. One author with 5.0M followers means 5,000 batch jobs per post.
+2. OFFSET makes the average batch take 1.25 s, and later ones up to 2.5 s.
+3. Add the wait for the pool on an overloaded primary: 62% time out at 5 s and retry at once.
+4. The queue never empties, so the autoscaler adds pods up to 2,400 threads.
+5. These share one pool of 300 with web traffic.
+6. Fan-out work fills the pool, and web cannot get a connection within 1 s.
+7. Feeds, likes and comments fail.
+
+At the same time, every feed request reads her post and its like count from a single shard. That shard is overloaded. Its timeouts fall back to SQL, which makes the queue for the pool even longer.
+
+Total database work queued for four posts:
+
+- 4 × 6,250 = 25,000 CPU-seconds;
+- multiplied by 2.6 for retries, about **65,000 CPU-seconds**;
+- that is about **34 minutes** of the whole 32-core primary.
+
+The kill switch threw this work away at 21:21.
 
 ## 5 · The two-phase fix
 
@@ -391,15 +474,15 @@ Total queued database work for four posts: 4 × 6,250 = 25,000 CPU-seconds, mult
 
 | Time | Action | Side effect or debt it creates |
 |---|---|---|
-| 21:21 | Kill switch: pause fan-out for authors with more than 1M followers; drop 18,400 queued jobs | Her followers miss her posts until the read-merge hack ships |
-| 21:24 | Emergency read-merge: the feed injects the comedian's last 20 posts for her followers | A hard-coded author ID in the feed code; deleted in Phase B |
-| 21:26 | Separate PgBouncer pool for fan-out: DB user `fanout_ro`, pool 40, on replica-2. Workers capped at 40 pods × 8 threads | Normal fan-out p99 rises from 6 s to 25 s; replica lag can deliver a post to someone who just unfollowed |
-| 21:29 | L1 in-process cache, 2 s TTL, for posts read more than 10,000 times a second; 8 Redis copies of the hot post object | A deleted post can stay visible for up to 2 s; deletes must purge 8 copies |
-| 21:33 | Retries: at most 3, exponential backoff with jitter | Some jobs end in the dead-letter queue for review |
-| 21:40 | Growth stops `onboarding-importer` from auto-following the comedian, from the job's own admin panel | Growth's "one-tap" funnel drops; Kalyani agrees. The job keeps running for contact imports, writing `follows` with its own `importer_rw` login |
-| Next day | Keyset follower batches: `WHERE followee_id = :aid AND follower_id > :last ORDER BY follower_id LIMIT 1000` | None. A pure win. |
+| 21:21 | Kill switch: pause fan-out for authors with more than 1M followers. Delete 18,400 waiting jobs. | Her followers miss her posts until the read-time fix is released |
+| 21:24 | Emergency read-merge: the feed adds the comedian's last 20 posts for her followers | One author's ID is written into the feed code. Removed in Phase B. |
+| 21:26 | Separate PgBouncer pool for fan-out: database user `fanout_ro`, pool 40, on replica-2. Workers limited to 40 pods × 8 threads. | Normal fan-out p99 rises from 6 s to 25 s. Because of replica lag, someone who just unfollowed may still get a post. |
+| 21:29 | L1 in-app cache, 2 s TTL, for posts read more than 10,000 times a second. 8 Redis copies of the busy post. | A deleted post can stay visible for up to 2 s. A delete must clear 8 copies. |
+| 21:33 | Retries: at most 3, with exponential backoff (waits that double) and jitter | Some jobs end in the dead-letter queue (failed jobs) to be checked |
+| 21:40 | Growth stops `onboarding-importer` from following the comedian automatically, in the job's own admin screen | Fewer users finish Growth's "one-tap" steps. Kalyani agrees. The job keeps running for contact imports, writing to `follows` with its own `importer_rw` login. |
+| Next day | Keyset follower batches: `WHERE followee_id = :aid AND follower_id > :last ORDER BY follower_id LIMIT 1000` (start after the last one read) | None. Only good results. |
 
-The kill switch, as shipped at 21:21:
+The kill switch, as released at 21:21:
 
 ```ruby
 # FanoutJob.enqueue_for — 21:21
@@ -409,7 +492,7 @@ def self.enqueue_for(post)
 end
 ```
 
-The pool split, at 21:26:
+The split into two pools, at 21:26:
 
 ```ini
 ; pgbouncer.ini — 21:26
@@ -422,13 +505,26 @@ pool_mode = transaction
 default_pool_size = 300
 ```
 
-The hot-key copies came with a trap. Kishore's first attempt wrote eight copies as `post:{9182736455}:r0` to `post:{9182736455}:r7`, and shard 7's load didn't move. Lalita spotted it in a minute: the hash tag is still `{9182736455}`, so all eight copies hash to the same slot. The version that worked puts the copy number *inside* the braces, `post:{9182736455:r3}`, so each copy hashes differently and lands on a different shard. Readers pick a copy at random.
+The copies of the hot key had a trap. Kishore first wrote eight copies named `post:{9182736455}:r0` to `post:{9182736455}:r7`. The load on shard 7 did not move. Lalita saw why in a minute. The hash tag is still `{9182736455}`, so all eight copies go to the same slot.
+
+The version that worked puts the copy number *inside* the braces: `post:{9182736455:r3}`. Now each copy gets a different slot and lands on a different shard. Readers pick a copy at random.
 
 ### Phase B · The permanent fix
 
-**Design goals:** the cost of a post is bounded whoever wrote it; a storm in one workload can't take connections, CPU or Redis capacity from another; feeds stay inside the SLO for followers of any author; no key needs more than a fraction of one shard; and new consumers of "a post was created" don't touch the post path.
+**Design goals:**
 
-**1. Hybrid fan-out: classify authors by cost, not fame.** An author is in **Sitara mode** (pull) when their 30-day-active followers exceed **100,000**. The classification runs nightly on the graph replicas, and immediately when a follow spike is detected (more than 5,000 new follows in an hour). Everyone else stays in **push mode**.
+- the cost of a post has a limit, whoever wrote it;
+- a flood in one kind of work cannot take connections, CPU or Redis power from another;
+- feeds meet the SLO (promised speed) for followers of any author;
+- no key needs more than a small part of one shard;
+- new users of "a post was created" do not change the posting code.
+
+**1. Hybrid fan-out: sort authors by cost, not by fame.**
+
+- An author is in **Sitara mode** (pull) when more than **100,000** of their followers were active in the last 30 days.
+- This is checked every night on the graph replicas (copies of the follow data).
+- It is also checked at once when follows jump (more than 5,000 new follows in an hour).
+- Everyone else stays in **push mode**.
 
 ```sql
 -- nightly Sitara candidates, on graphdb replicas (mode changes apply hysteresis, below)
@@ -450,21 +546,28 @@ stateDiagram-v2
     Push --> Push: nightly recheck
 ```
 
-**Push mode** fans out only to 30-day-active followers; inactive users get their timeline rebuilt at next login by a new, rate-limited `rebuild-svc`. **Sitara mode** costs one write per post, `ZADD celeb:{author_id}` (capped at 200), and each user keeps `sitara_following:{user_id}`, the Sitaras they follow (6 on average, capped at 100).
+**Push mode** copies posts only to followers active in the last 30 days. Inactive users get their timeline rebuilt at next login by a new service, `rebuild-svc`, which has a speed limit.
+
+**Sitara mode** costs one write per post: `ZADD celeb:{author_id}` (at most 200 kept). Each user also keeps `sitara_following:{user_id}`, the list of Sitaras they follow (6 on average, at most 100).
 
 > **Wait, why this?** *"Why not pull for everyone? Then a big account can never do this again."* — Kalyani
 >
 > **Reasoning and trade-offs:**
-> - **Pull makes every read a scatter-gather.** The average user follows 195 accounts. Pull for everyone means each of 28,000 feed reads per second asks up to 195 author lists for recent posts and merges them: up to 5.5M list reads per second, to save 69,000 timeline writes per second. That moves the cost to the side that happens 7.5 times more often.
-> - **Hybrid puts each cost where it is small.** Most authors have few active followers, so pushing their posts is cheap. Most users follow only a handful of Sitaras, so pulling those few lists at read time is cheap. The comedian's post costs one write; her followers' feeds cost about six extra list reads.
-> - **The price is a second code path:** a merge at read time, a classification job, hysteresis, and a feed that is slightly more complex to reason about.
-> - **When pull-only wins:** products where reads per write are low (a rarely-read activity log), followings are tiny, or freshness at read time matters more than read latency.
+> - **Pull makes every read ask many lists.** The average user follows 195 accounts. With pull for everyone, each of 28,000 feed reads per second asks up to 195 author lists for new posts and combines them. That is up to 5.5M list reads per second, to save 69,000 timeline writes per second. It moves the cost to the side that happens 7.5 times more often.
+> - **Hybrid puts each cost where it is small.** Most authors have few active followers, so pushing their posts is cheap. Most users follow only a few Sitaras, so pulling those lists at read time is cheap. The comedian's post costs one write. Her followers' feeds cost about six extra list reads.
+> - **The price is a second code path:** combining at read time, a sorting job, two thresholds (hysteresis), and a feed that is a bit harder to understand.
+> - **When pull-only is right:** products where each write is read only a few times (a log that is rarely read), followings are very small, or fresh data at read time matters more than read speed.
 
-> **War story:** Twitter met the same wall in 2013. As summarised from a public talk, median delivery of a tweet to a million followers was about 3.5 s, but the p99 could reach five minutes, and replies sometimes appeared before the tweets they answered. Twitter had begun merging very large accounts at read time. Fan-out on write has a tail that grows with follower count; the fix is to move the outliers to the read path.
+> **War story:** Twitter hit the same problem in 2013. According to a public talk, half of tweets reached a million followers in about 3.5 s, but the slowest 1% (p99) could take five minutes. Replies sometimes appeared before the tweets they answered. Twitter had started to merge very large accounts at read time. With fan-out on write, the slowest cases grow with follower count. The fix is to move the unusual accounts to the read path.
 
 **2. The read path, in a new Go service, `feed-svc`.**
 
-It reads `tl:{uid}` and each followed Sitara's `celeb:` list in one pipeline, k-way merges by score with deduplication, filters deleted and hidden posts, hydrates through L1, Redis and `adda-core`, and returns 20 posts with a cursor.
+`feed-svc` reads `tl:{uid}` and the `celeb:` list of each followed Sitara, all in one pipeline. Then it:
+
+- combines the lists by time and removes repeats;
+- removes deleted and hidden posts;
+- fills in the post details from L1, Redis and `adda-core`;
+- returns 20 posts with a cursor.
 
 ```go
 // feed-svc/page.go (shape only; check your Redis client's current API)
@@ -491,13 +594,18 @@ func (s *Svc) Page(ctx context.Context, uid int64, cur Cursor) ([]Post, Cursor, 
 }
 ```
 
-Chapter 2's rule (score = millisecond timestamp, member = post ID) now pays off: posts get **Sangam IDs**, 64 bits made of 41 bits of milliseconds since the Sangam epoch, 12 bits of shard and 10 of sequence. They don't fit exactly in a Redis score, a double, but are safe as members.
+Chapter 2's rule (score = time in milliseconds, member = post ID) now helps. Posts get **Sangam IDs**: 64-bit numbers made of 41 bits of milliseconds since Sangam's start date, 12 bits of shard number and 10 bits of counter. They do not fit exactly in a Redis score, but they are safe as members.
 
-**3. Hot keys.** `feed-svc` keeps the hottest posts in an in-process L1 for 2 s, with Redis client-side caching in tracking mode, so an edit or delete sends an invalidation before the TTL. Keys above 20,000 reads a second get N copies, numbered inside the hash tag. Like counters leave the post's slot: post 9182736455's counter becomes `likes:{c9182736455}`, a different hash tag and so a different slot. (The rest of the season writes it `likes:{post_id}` for short.)
+**3. Hot keys.**
+
+- `feed-svc` keeps the busiest posts in an in-app L1 cache for 2 s.
+- It uses Redis client-side caching in tracking mode. So Redis tells the app about an edit or delete before the TTL ends.
+- Keys with more than 20,000 reads a second get N copies, numbered inside the hash tag.
+- Like counters move out of the post's slot. Post 9182736455's counter becomes `likes:{c9182736455}`. This is a different hash tag, so a different slot. (The rest of the season writes `likes:{post_id}` for short.)
 
 **4. Bounded fan-out, in a Go service, `fanout-workers`.**
 
-30 pods × a semaphore of 64; follower lists from `graph-svc` read replicas through their own pool of 60, with keyset paging and an `active_only` filter; a global token bucket of 150,000 ZADD per second (2.2 times normal, 5,000 per pod); and a hard maximum of 30 pods.
+30 pods × a limit of 64 jobs at once (a semaphore). Follower lists come from `graph-svc` read replicas, through their own pool of 60, with keyset paging and an `active_only` filter. There is a shared speed limit (token bucket) of 150,000 ZADD per second: 2.2 times normal, or 5,000 per pod. And there are never more than 30 pods.
 
 ```go
 // fanout-workers/run.go (shape only)
@@ -522,13 +630,17 @@ func handle(ctx context.Context, ev PostEvent) error {
 }
 ```
 
-**5. Service boundaries.** The first split of the monolith, drawn on Lalita's napkin along the lines where the incident crossed:
+**5. Service boundaries.** This is the first split of the monolith (single app). Lalita drew it on a napkin, along the lines where the incident crossed:
 
-- **`adda-core`**: posts and users; the slimmed monolith.
-- **`graph-svc`**: follows and, soon, blocks, on its own PostgreSQL cluster, `graphdb`. The migration plan moved four writers of `follows` behind its API: follow, unfollow, the block clean-up job and account deletion.
-- **`feed-svc`**, **`fanout-workers`**, **`notify-svc`** (own queue, pool and limits) and **`rebuild-svc`**.
+- **`adda-core`**: posts and users. This is the old app, now smaller.
+- **`graph-svc`**: follows and, soon, blocks, on its own PostgreSQL cluster, `graphdb`. In the migration plan, four things that write to `follows` now go through its API: follow, unfollow, the block clean-up job and account deletion.
+- **`feed-svc`**, **`fanout-workers`**, **`notify-svc`** (with its own queue, pool and limits) and **`rebuild-svc`**.
 
-**6. Kafka and the transactional outbox.** A post and its event are written in one local transaction; a relay publishes the event to `post-events` (64 partitions, keyed by `author_id`, so each author's events stay in order), where fan-out, notifications and, later, search and trending each consume it independently.
+**6. Kafka and the transactional outbox.** Kafka is a shared log of events that many programs can read.
+
+- A post and its event are saved in one database transaction.
+- A relay (a small sender) then publishes the event to `post-events`. It has 64 partitions (parts), keyed by `author_id`, so each author's events stay in order.
+- Fan-out, notifications and, later, search and trending each read it on their own.
 
 ```sql
 CREATE TABLE outbox_events (
@@ -570,7 +682,7 @@ flowchart TD
     Rebuild --> Graph
 ```
 
-What happens now when a Sitara posts, and a follower opens the feed:
+Here is what happens now when a Sitara posts and a follower opens the feed:
 
 ```mermaid
 sequenceDiagram
@@ -593,7 +705,7 @@ sequenceDiagram
     F-->>U: 20 posts including the new one
 ```
 
-**Rehearsal results.** Three weeks later, Keerthi replayed a synthetic Sitara post from a **6M-follower** test account against a production-shaped load of **46,000 RPS**:
+**Practice test results.** Three weeks later, Keerthi sent a fake Sitara post from a test account with **6M followers**, under realistic load of **46,000 RPS**:
 
 - the post cost **1 ZADD** to `celeb:` and **zero** timeline writes;
 - feed p99 was **180 ms**, against 2.8 s in the incident;
@@ -601,7 +713,7 @@ sequenceDiagram
 - the merge added **2.1 ms at p50 and 9 ms at p99**;
 - in the same test, a push-mode author with **80,000 active followers** was fanned out in **1.9 s**.
 
-Gauravi watched from the back and asked one question, about the 2 s cache. It's Q3 below.
+Gauravi watched from the back and asked one question, about the 2 s cache. It is Q3 below.
 
 ## 6 · Wait, why this? Rapid-fire questions
 
@@ -609,33 +721,41 @@ Gauravi watched from the back and asked one question, about the 2 s cache. It's 
 
 *Asked by Lalita.*
 
-**Reasoning and trade-offs:** A push-mode post costs one write per timeline, and from Phase B on only active followers get one. So active followers measure the cost. The comedian had 5.0M followers but 2.6M active: 2.4M writes went to people who would never read them. Total followers is a vanity metric; active followers is a cost metric, and an old account with 2M mostly dormant followers may be cheap to push. A total-count threshold wins only when you can't compute activity cheaply, such as a new product with no activity data yet.
+**Reasoning and trade-offs:** In push mode, a post costs one write for each timeline. From Phase B, only active followers get one. So active followers measure the cost.
+
+The comedian had 5.0M followers but only 2.6M were active. 2.4M writes went to people who would never read them. Total followers is a number for showing off. Active followers is a number for cost. An old account with 2M followers who are mostly inactive may be cheap to push. A limit on total followers is better only when you cannot work out activity cheaply, for example in a new product with no activity data yet.
 
 ### Q2. Why separate pools per workload, instead of one bigger pool?
 
 *Asked by Keerthi.*
 
-**Reasoning and trade-offs:** A bigger shared pool lets the noisy workload take more. With 800 connections the workers would have taken 800, and the primary's 32 cores, not its connection count, were the real limit, so more connections means more contention. Separate pools are bulkheads: web, fan-out and notifications each get their own compartment, and a storm can only exhaust its own. The cost is tuning several pools and some idle capacity in each. One pool wins when workloads share a priority and a shape, such as two similar web services.
+**Reasoning and trade-offs:** With one bigger shared pool, the heavy work just takes more. With 800 connections, the workers would take 800. The real limit was the primary's 32 cores, not the number of connections. So more connections means more competition.
+
+Separate pools are bulkheads. Web, fan-out and notifications each get their own part, and a flood can only use up its own. The cost is tuning several pools and leaving some unused space in each. One pool is right when the kinds of work have the same priority and the same pattern, such as two similar web services.
 
 ### Q3. Why does the 2-second L1 cache worry the Trust and Safety team?
 
 *Asked by Gauravi.*
 
-**Reasoning and trade-offs:** When a post is taken down, people expect it gone. A 2 s TTL means some pods could serve it for 2 s more, and eight Redis copies mean a takedown must purge eight keys. It is acceptable only because deletes also send invalidations through Redis client-side tracking, so the TTL is a backstop, not the mechanism. Gauravi asked for one more rule, adopted that day: takedowns write a tombstone that `feed-svc` checks on every hydration, so no cached copy is shown after a takedown. Longer TTLs win only for immutable data, such as image bytes.
+**Reasoning and trade-offs:** When a post is removed, people expect it to be gone. A 2 s TTL means some pods could still show it for 2 s. Eight Redis copies mean a removal must clear eight keys.
+
+This is acceptable only because deletes also send a "remove this" message through Redis client-side tracking. So the TTL is only a backup. Gauravi asked for one more rule, and it was adopted that day: removals write a tombstone (a "this is deleted" marker). `feed-svc` checks it for every post, so no cached copy is shown after removal. Longer TTLs are right only for data that never changes, such as image files.
 
 ### Q4. Why bring in Kafka now? Sidekiq worked for two years.
 
 *Asked by Ramesh.*
 
-**Reasoning and trade-offs:** Sidekiq is a job queue: one job, one consumer. "A post was created" now has several consumers (fan-out, notifications, search, soon trending), each at its own pace. With jobs, the post path enqueues one per consumer and grows with every new team. A log lets each consumer group read and replay independently, and keying by `author_id` keeps each author's events in order. The cost is a cluster to run, the outbox discipline and idempotent consumers. Sidekiq still wins for single-consumer background jobs, and stays in `adda-core` for those.
+**Reasoning and trade-offs:** Sidekiq is a job queue: one job, one receiver. "A post was created" now has several receivers (fan-out, notifications, search, soon trending), each at its own speed. With jobs, the posting code queues one job per receiver, and grows with every new team.
+
+With a log like Kafka, each group of readers reads, and re-reads, on its own. Using `author_id` as the key keeps each author's events in order. The cost is a cluster to run, the outbox rule and readers that are safe to run twice. Sidekiq is still right for background jobs with one receiver, and `adda-core` keeps using it for those.
 
 ## 7 · The cliffhanger
 
 **Two months later. A Tuesday in November, 18:40.**
 
-Hybrid fan-out has since carried three more Sitaras, including a cricketer, with no extra timeline writes. Blocks, which used to be a table in `adda`, now live in `graph-svc` too, announced on a Kafka topic, `graph-events`, so that feeds and notifications can filter them out.
+Since then, hybrid fan-out has handled three more Sitaras, including a cricketer, with no extra timeline writes. Blocks used to be a table in `adda`. Now they live in `graph-svc` too. Changes are announced on a Kafka topic (named stream), `graph-events`, so feeds and notifications can filter out blocked people.
 
-Gauravi has spent the afternoon reading the block design with Lalita. She stops on one panel and turns her laptop around.
+Gauravi has spent the afternoon reading the block design with Lalita. She stops at one part and turns her laptop around.
 
 ```plaintext
 graph-svc -> graph-events (48 partitions, key = target_id)
@@ -644,7 +764,7 @@ feed-svc block filter: cache blocked:{a}:{b}  TTL 300 s
 notify-svc block check: reads same cache
 ```
 
-She circles **TTL 300 s** in red on a printout.
+She circles **TTL 300 s** in red on a printed page.
 
 > **Gauravi:** "So a block can take five minutes to work?"
 >
@@ -652,13 +772,13 @@ She circles **TTL 300 s** in red on a printout.
 >
 > **Gauravi:** "Usually. And the 92 seconds of lag?"
 
-Lalita doesn't answer. She finds the napkin from the design review where she approved `key = target_id` for `graph-events` ("ordering per target keeps follower counts exact") and looks at it for a long time.
+Lalita does not answer. In the design review she approved `key = target_id` for `graph-events` ("ordering per target keeps follower counts exact"). She finds that napkin and looks at it for a long time.
 
 Then Kalyani walks in with champagne and plastic cups.
 
 > **Kalyani:** "We just passed **ten million registered users**. And for the T20 season, we're launching **Charcha**, live trending, and **real-time notifications** over WebSockets."
 
-Keerthi takes a cup, doesn't drink from it, and updates the whiteboard: *"Days since last fan-out incident: 58."* Underneath she adds a question mark.
+Keerthi takes a cup, does not drink from it, and updates the whiteboard: *"Days since last fan-out incident: 58."* Under it she adds a question mark.
 
 Kishore writes one line in the Why Book: *"Why do follower counts and blocks share a topic?"*
 
@@ -666,134 +786,147 @@ Kishore writes one line in the Why Book: *"Why do follower counts and blocks sha
 
 ## The maths, step by step
 
-Money figures are the scenario's own and illustrative.
+Money figures belong to the story and are illustrative.
 
 **1. The request mix at 21:14.**
 
-- Reads: 28,000 + 8,800 + 3,800 = **40,600**. Writes: 4,200 + 700 + 300 + 200 = **5,400**.
+- Reads: 28,000 + 8,800 + 3,800 = **40,600**.
+- Writes: 4,200 + 700 + 300 + 200 = **5,400**.
 - Total **46,000 RPS**. Read:write = 40,600 ÷ 5,400 = **7.5 : 1**.
 
-**2. Normal fan-out.** 300 posts per second × 230 followers = **69,000 ZADD per second**. The Phase B token bucket of 150,000 per second is 150,000 ÷ 69,000 = **2.2 times** normal.
+**2. Normal fan-out.** 300 posts per second × 230 followers = **69,000 ZADD per second**. The Phase B speed limit of 150,000 per second is 150,000 ÷ 69,000 = **2.2 times** normal.
 
 **3. One comedian post with OFFSET batching.**
 
 - 5.0M followers ÷ 1,000 per batch = **5,000 batch jobs** per post.
-- Batch *k* skips *k* entries, so it scans *k* + 1,000 index entries at about 0.5 ms per 1,000.
-- Offsets run from 0 to 4,999,000, so the average offset is about 2.5M: about 2,501 thousand entries × 0.5 ms ≈ **1.25 s** per batch. The last batch costs about 2.5 s.
-- Per post: 5,000 × 1.25 s = **6,250 CPU-seconds**. On a 32-core primary that's 6,250 ÷ 32 ≈ **195 s** of the whole machine.
-- With keyset batches, every batch scans only 1,000 entries: 5,000 × 0.5 ms = **2.5 s** of CPU per post, 2,500 times less.
-- OFFSET makes the total quadratic: the sum of offsets is about 5,000 × 2.5M = 12.5 billion entries walked, against 5 million with keyset.
+- Batch *k* skips *k* entries, so it reads *k* + 1,000 index entries, at about 0.5 ms per 1,000.
+- Offsets go from 0 to 4,999,000, so the average offset is about 2.5M.
+- So one batch takes about 2,501 thousand entries × 0.5 ms ≈ **1.25 s**. The last batch takes about 2.5 s.
+- Per post: 5,000 × 1.25 s = **6,250 CPU-seconds**.
+- On a 32-core primary that is 6,250 ÷ 32 ≈ **195 s** of the whole machine.
+- With keyset batches, every batch reads only 1,000 entries: 5,000 × 0.5 ms = **2.5 s** of CPU per post. That is 2,500 times less.
+- With OFFSET, total work grows with the square of the size. About 5,000 × 2.5M = 12.5 billion entries are walked, against 5 million with keyset.
 
 **4. Four posts and retries.**
 
 - 4 × 6,250 = **25,000 CPU-seconds**.
-- 62% of attempts time out and retry immediately. Expected attempts per job = 1 ÷ (1 − 0.62) = **2.63, about 2.6**.
-- 25,000 × 2.6 = **65,000 CPU-seconds**, and 65,000 ÷ 32 cores = 2,031 s, about **34 minutes** of the entire primary. That's the work the kill switch discarded.
+- 62% of attempts time out and retry at once. Expected attempts per job = 1 ÷ (1 − 0.62) = **2.63, about 2.6**.
+- 25,000 × 2.6 = **65,000 CPU-seconds**.
+- 65,000 ÷ 32 cores = 2,031 s, about **34 minutes** of the whole primary. This is the work the kill switch threw away.
 
 **5. Pool demand on a normal evening.**
 
-- Timeline misses: 4% × 28,000 = 1,120 rebuilds per second × 40 ms = **45 connections** busy (Little's law).
+- Missing timelines: 4% × 28,000 = 1,120 rebuilds per second × 40 ms = **45 connections** busy (Little's law).
 - Writes: 5,400 per second × 5 ms = **27**.
-- Hydration misses to SQL: about **8**.
-- Total about **80 of 300**: plenty of headroom, as long as nobody else is in the pool.
+- Cache misses that go to SQL: about **8**.
+- Total about **80 of 300**. There is plenty of spare room, if nobody else uses the pool.
 
 **6. Pool demand in the storm.**
 
 - Fan-out threads: 120 pods × 20 = **2,400**. Each holds a connection for about 1.25 s per batch.
-- At the moment of `SHOW POOLS`, about 2,090 worker threads and about 80 web requests wanted a connection: 2,170 clients for 300 connections, so **300 active and 1,870 waiting**.
-- `pg_stat_activity`: 291 fan-out + 7 web + 2 notify = **300**. Web held 7 connections against a normal need of about 80, so about nine web requests in ten that needed the database failed after the 1 s checkout timeout.
+- At the moment of `SHOW POOLS`, about 2,090 worker threads and about 80 web requests wanted a connection. That is 2,170 clients for 300 connections: **300 active and 1,870 waiting**.
+- `pg_stat_activity`: 291 fan-out + 7 web + 2 notify = **300**.
+- Web held 7 connections but normally needs about 80. So about nine in ten web requests that needed the database failed after the 1 s wait limit.
 
 **7. Shard 7, the hot key.**
 
-- Feed hydration GETs of the post: 28,000 × 0.9 = **25,200** per second.
+- Feed reads of the post: 28,000 × 0.9 = **25,200** per second.
 - Post opens: 8,800 × 0.6 = **5,280** per second.
-- Like-count reads, one per hydration or open: 25,200 + 5,280 = **30,480** per second.
-- Like INCRs: 4,200 × 0.7 = **2,940** per second.
-- Two keys: 25,200 + 5,280 + 30,480 + 2,940 = **63,900** ops per second. Plus about 30,000 normal = **about 94,000** on one single-threaded shard.
-- Egress for the post object: 30,480 × 3.1 KB = 94,488 KB/s ≈ 94.5 MB/s, × 8 = **about 760 Mbit/s** from one Redis process.
+- Like count reads, one for each of those: 25,200 + 5,280 = **30,480** per second.
+- Like INCRs (adding one to the counter): 4,200 × 0.7 = **2,940** per second.
+- Two keys: 25,200 + 5,280 + 30,480 + 2,940 = **63,900** operations per second.
+- Plus about 30,000 normal ones: **about 94,000** on one shard with one thread.
+- Data sent for the post: 30,480 × 3.1 KB = 94,488 KB/s ≈ 94.5 MB/s, × 8 = **about 760 Mbit/s** from one Redis process.
 
 **8. Timeline cache size.** 3.9M monthly active users × 500 × 64 B = 124,800,000,000 B = **124.8 GB**, across 12 shards = **10.4 GB** each.
 
 **9. The hybrid read cost.**
 
-- The average user follows 6 Sitaras: 6 extra list reads per feed request, in one pipeline. At 28,000 feed reads per second, 6 × 28,000 = **168,000** extra Redis reads per second, spread by author.
-- In exchange, the comedian's four posts cost 4 ZADDs instead of 20M timeline writes and 25,000 CPU-seconds.
+- The average user follows 6 Sitaras. That is 6 extra list reads per feed request, in one pipeline.
+- At 28,000 feed reads per second, 6 × 28,000 = **168,000** extra Redis reads per second, spread across authors.
+- In return, the comedian's four posts cost 4 ZADDs, not 20M timeline writes and 25,000 CPU-seconds.
 
-**10. Bounded fan-out.** 30 pods × 64 = **1,920** concurrent batches at most. An 80,000-active-follower author needs 80,000 ÷ 150,000 ≈ 0.53 s of the global write budget; 1.9 s end to end in the rehearsal.
+**10. Limited fan-out.** At most 30 pods × 64 = **1,920** batches run at once. An author with 80,000 active followers needs 80,000 ÷ 150,000 ≈ 0.53 s of the shared write limit. In the practice test it took 1.9 s from start to end.
 
-**11. Cost (illustrative).** About $180,000 a month (illustrative). Phase B adds services but drops inactive-follower writes; the team budgeted it as cost-neutral within about 5%.
+**11. Cost (illustrative).** About $180,000 a month (illustrative). Phase B adds services but stops writes for inactive followers. The team planned for about the same cost, within about 5%.
 
 ## In plain English
 
-Think of a wedding caterer. For a party of 50, the waiters carry a plate of sweets to every table. That's push: the work happens at serving time, and every guest gets their plate without moving. Now a film star's family of 5,000 arrives, and the caterer tries to carry 5,000 plates through one kitchen door. The waiters jam the door, the regular guests' dinner can't get out, and the whole wedding goes hungry.
+Think of a wedding caterer (the food company). For a party of 50, waiters carry a plate of sweets to every table. That is push: the work happens when serving, and every guest gets a plate without moving. Now a film star's family of 5,000 arrives. The caterer tries to carry 5,000 plates through one kitchen door. The waiters block the door, the normal guests' dinner cannot get out, and the whole wedding goes hungry.
 
-The fix is a sweet counter for the star's family: one tray, and the guests walk up and take what they want. That's pull. Everyone else still gets table service. Each guest's dinner is assembled from their table plate plus whatever they picked up at the counter: hybrid.
+The fix is a sweet counter for the star's family: one tray, and guests walk up and take what they want. That is pull. Everyone else still gets table service. Each guest's dinner is their table plate plus what they collected at the counter. That is hybrid.
 
-Where the analogy breaks: at a real counter, guests queue in one line, and that is the hot key. Five thousand people reaching for one tray is the same problem again, which is why the tray gets copies (eight Redis copies) and a small plate at every table, refilled every two seconds (the L1 cache).
+Where this comparison fails: at a real counter, guests wait in one line, and that is the hot key. Five thousand people reaching for one tray is the same problem again. So the tray gets copies (eight Redis copies), and each table gets a small plate that is refilled every two seconds (the L1 cache).
 
 ## Edge cases and exceptions
 
-- **Becoming a Sitara is itself a fan-out.** Every active follower's `sitara_following` set needs one `SADD`, once, through the same rate limiter. Until it finishes, some followers miss the author's posts.
-- **Switching back can lose posts.** Recent posts exist only in `celeb:`; keep reading it for a grace period or backfill timelines.
-- **Hysteresis is not optional.** Without separate thresholds (100,000 up, 80,000 down), authors near the line flip nightly and pay the switch each time.
-- **Superfans pay at read time.** A user following 100 Sitaras makes every feed read 100 list reads; the cap bounds it, a short per-user merge cache would bound it more.
-- **Keyset batches can miss a follower who arrives mid-scan** with a lower ID. The next post catches them.
-- **Copies multiply invalidation.** A takedown of a hot post writes nine keys; tombstones close the gap if one is missed.
-- **The outbox relay must keep per-author order.** Two uncoordinated relays can publish one author's events out of order.
-- **Inactive users pay on return,** and a sudden wave of returners can swamp `rebuild-svc` if its rate limit isn't sized for it.
+- **Becoming a Sitara is itself a fan-out.** Every active follower's `sitara_following` set needs one `SADD` (add to a set), once, through the same speed limit. Until it finishes, some followers miss the author's posts.
+- **Switching back can lose posts.** Recent posts are only in `celeb:`. Keep reading it for a while, or copy those posts into timelines.
+- **You must have two thresholds (hysteresis).** For example, 100,000 to switch on and 80,000 to switch off. Without this, authors near the limit switch every night and pay the cost each time.
+- **Heavy fans pay at read time.** A user who follows 100 Sitaras needs 100 list reads for every feed. The limit of 100 stops it growing. A short cache of the combined list per user would cut it more.
+- **Keyset batches can miss a new follower** with a lower ID who arrives during the scan. The next post reaches them.
+- **More copies mean more to clear.** Removing a busy post writes nine keys. Tombstones cover the case where one is missed.
+- **The outbox relay must keep each author's order.** Two relays that do not coordinate can publish one author's events in the wrong order.
+- **Inactive users pay when they return.** A sudden wave of returning users can overload `rebuild-svc` if its speed limit is not sized for it.
 
 ## How to use this in an interview
 
-The celebrity problem is the centrepiece of news-feed interviews: the cost formula, a defensible hybrid threshold, and the failure modes of fan-out workers.
+The celebrity problem is the centre of news feed interviews. You need the cost formula, a hybrid threshold you can defend, and the ways fan-out workers fail.
 
 **Things to say:**
 
-1. "Fan-out on write costs posts × followers. It's cheap for the median author and unbounded for the tail, so I'll classify authors by cost, using active followers."
-2. "Reads merge the precomputed timeline with the recent posts of the few high-cost authors a user follows, and I'll estimate that merge cost."
-3. "Fan-out workers get a hard concurrency limit, their own pool, a token bucket and jittered retries. I'd autoscale on downstream latency, not queue depth."
-4. "Hot keys need detection and a playbook: local caching, copies with distinct hash tags, counters apart from objects."
+1. "Fan-out on write costs posts × followers. It is cheap for a typical author and has no limit for the few very big ones. So I will sort authors by cost, using active followers."
+2. "A read combines the ready-made timeline with recent posts of the few expensive authors the user follows. I will estimate the cost of that."
+3. "Fan-out workers get a fixed limit on parallel work, their own pool, a speed limit and retries with jitter. I would scale them on the delay of the next system, not on queue length."
+4. "Hot keys need detection and a written plan: local caching, copies with different hash tags, and counters kept apart from objects."
 
 | Red flag | Strong answer |
 |---|---|
-| "Autoscale the workers" to clear a fan-out backlog | "The database is the constraint; I'd cap workers, give them their own pool and let the queue absorb it" |
-| "Pull for everyone" to avoid the celebrity problem | "Hybrid: push for the many small authors, pull for the few with huge active followings, merged at read" |
-| One connection pool for all workloads | Bulkheads: a pool per workload, sized to its share of the real bottleneck |
+| "Autoscale the workers" to clear a fan-out backlog | "The database is the limit. I would limit the workers, give them their own pool and let the queue hold the work" |
+| "Pull for everyone" to avoid the celebrity problem | "Hybrid: push for the many small authors, pull for the few with huge active followings, combined at read" |
+| One connection pool for all kinds of work | Bulkheads: a pool for each kind of work, sized to its share of the real limit |
 
 **Bar-raiser follow-up:** *"Your hybrid threshold is 100,000 active followers. A user follows 40 Sitaras and opens the app 200 times a day. Is your read path still fine, and what would you change if 5% of users looked like this?"*
 
-**Answer:** Each of that user's reads pipelines 41 sorted-set reads, about 12 to 16 ms of extra Redis work: fine for one user. At fleet level, if such users make 20% of feed requests, that's 0.2 × 28,000 × 40 ≈ 224,000 extra list reads per second. Options: cache each heavy user's merged Sitara list for a few seconds (Sitara posts are rare, so it's mostly hits); push Sitara posts only to their most engaged followers; or rank and cap the lists merged per page. Measure first: the distribution of Sitara follows per user.
+**Answer:** Each of that user's reads sends 41 sorted-set reads in one pipeline. That is about 12 to 16 ms of extra Redis work, fine for one user. Across all users, if such users make 20% of feed requests, that is 0.2 × 28,000 × 40 ≈ 224,000 extra list reads per second. Options:
+
+- cache each heavy user's combined Sitara list for a few seconds (Sitaras post rarely, so it will mostly be found);
+- push Sitara posts only to their most active followers;
+- or rank the lists and merge only a limited number per page.
+
+Measure first: how many Sitaras do users really follow?
 
 ## Mini-challenges
 
-> **Mini-challenge:** The comedian has 5.0M followers. Fan-out reads them in batches of 1,000 with `OFFSET k`, and the index walk costs about 0.5 ms per 1,000 entries scanned. Estimate the total database CPU per post with OFFSET, and with keyset paging (`follower_id > :last`). Then explain in one sentence why the difference is so large.
+> **Mini-challenge:** The comedian has 5.0M followers. Fan-out reads them in batches of 1,000 with `OFFSET k`, and walking the index costs about 0.5 ms per 1,000 entries read. Estimate the total database CPU per post with OFFSET, and with keyset paging (`follower_id > :last`). Then say in one sentence why the difference is so big.
 
 <details><summary>Answer</summary>
 
-With OFFSET, batch *k* scans its offset plus 1,000 entries. Offsets run from 0 to 4,999,000, averaging about 2.5M, so the average batch scans about 2.5M entries: 2,500 × 0.5 ms ≈ 1.25 s. There are 5,000 batches: 5,000 × 1.25 s = **6,250 CPU-seconds** per post.
+With OFFSET, batch *k* reads its offset plus 1,000 entries. Offsets go from 0 to 4,999,000, about 2.5M on average. So the average batch reads about 2.5M entries: 2,500 × 0.5 ms ≈ 1.25 s. There are 5,000 batches: 5,000 × 1.25 s = **6,250 CPU-seconds** per post.
 
-With keyset, every batch seeks straight to its starting follower and scans 1,000 entries: 5,000 × 0.5 ms = **2.5 CPU-seconds** per post.
+With keyset, every batch jumps straight to its starting follower and reads 1,000 entries: 5,000 × 0.5 ms = **2.5 CPU-seconds** per post.
 
-The ratio is 2,500 to 1. OFFSET makes each batch re-walk everything before it, so the total grows with the *square* of the follower count, while keyset grows linearly: double the followers and OFFSET costs four times as much.
+The ratio is 2,500 to 1. OFFSET makes each batch walk again over everything before it. So total work grows with the *square* of the follower count, but keyset grows in a straight line. Double the followers, and OFFSET costs four times more.
 
 </details>
 
-> **Mini-challenge:** PgBouncer has one pool of 300 server connections. Web normally needs about 80 at once and gives up after waiting 1 s. Fan-out has 2,400 threads, each holding a connection for about 1.25 s per batch. Roughly what happens to web requests? If you give fan-out its own pool, how big should web's pool be?
+> **Mini-challenge:** PgBouncer has one pool of 300 server connections. Web normally needs about 80 at once and gives up after waiting 1 s. Fan-out has 2,400 threads, each holding a connection for about 1.25 s per batch. What happens to web requests, roughly? If you give fan-out its own pool, how big should web's pool be?
 
 <details><summary>Answer</summary>
 
-PgBouncer serves waiting clients roughly in arrival order, and fan-out threads vastly outnumber web requests: about 2,400 against 80. Almost every free connection goes to a fan-out thread, which holds it for 1.25 s, while web requests wait behind a queue of about 1,870 clients. The oldest waiter has been there 14 s, so nearly every web request that needs the database exceeds its 1 s checkout timeout. Web got 7 connections against a need of 80: roughly nine in ten failed.
+PgBouncer serves waiting clients mostly in the order they arrive. There are far more fan-out threads than web requests: about 2,400 against 80. So almost every free connection goes to a fan-out thread, which keeps it for 1.25 s. Web requests wait behind about 1,870 clients. The oldest has waited 14 s. So nearly every web request that needs the database goes over its 1 s limit. Web got 7 connections but needed 80: about nine in ten failed.
 
-With a separate pool, size web to its own peak need plus headroom: about 80 normally, perhaps 100 to absorb spikes. Fan-out then gets a small pool on a replica (40 in Phase A), so its storms can only hurt itself.
+With a separate pool, size web for its own peak plus some spare: about 80 normally, perhaps 100 for jumps. Fan-out then gets a small pool on a replica (40 in Phase A), so its floods can only hurt itself.
 
 </details>
 
-> **Mini-challenge:** A user follows 8 Sitaras. Reading each `celeb:` list costs about 0.3 ms of Redis time and merging adds about 0.1 ms per list. What does hybrid add to each of that user's feed requests? If every one of the 28,000 feed requests per second came from users like this, how many extra Redis reads per second would that be?
+> **Mini-challenge:** A user follows 8 Sitaras. Reading each `celeb:` list costs about 0.3 ms of Redis time, and combining adds about 0.1 ms per list. What does hybrid add to each of that user's feed requests? If all 28,000 feed requests per second came from users like this, how many extra Redis reads per second would that be?
 
 <details><summary>Answer</summary>
 
-Per list: 0.3 ms to read plus 0.1 ms to merge = 0.4 ms. For 8 lists: 8 × 0.4 = **3.2 ms** of extra work per feed request. Pipelining keeps the added latency near one round trip, but Redis still does all 8 reads.
+Per list: 0.3 ms to read plus 0.1 ms to combine = 0.4 ms. For 8 lists: 8 × 0.4 = **3.2 ms** of extra work per feed request. With a pipeline, the added delay is close to one network round trip, but Redis still does all 8 reads.
 
-At 28,000 feed requests per second, all from 8-Sitara users: 8 × 28,000 = **224,000** extra Redis reads per second. That's real, but it's spread across shards by author, and it replaces timeline writes that would otherwise be millions per Sitara post. The average user follows 6, so the real figure is about 168,000.
+At 28,000 feed requests per second, all from users with 8 Sitaras: 8 × 28,000 = **224,000** extra Redis reads per second. That is real, but it is spread across shards by author. It also replaces timeline writes that would be millions for each Sitara post. The average user follows 6, so the real figure is about 168,000.
 
 </details>
 
@@ -803,7 +936,7 @@ At 28,000 feed requests per second, all from 8-Sitara users: 8 × 28,000 = **224
 
 <details><summary>Answer</summary>
 
-One pool per user and database pair. Web and fan-out both connected as `adda` to `sangam`, so they shared 300 server connections. The 2,400 worker threads filled the pool and the queue in front of it, and web requests, normally needing about 80, waited behind them past their 1 s timeout. A separate user per workload gives each its own pool.
+One pool for each pair of user and database. Web and fan-out both connected as `adda` to `sangam`, so they shared 300 server connections. The 2,400 worker threads filled the pool and the queue in front of it. Web requests, which normally need about 80, waited behind them past their 1 s limit. A separate user for each kind of work gives each one its own pool.
 
 </details>
 
@@ -811,7 +944,7 @@ One pool per user and database pair. Web and fan-out both connected as `adda` to
 
 <details><summary>Answer</summary>
 
-In Redis Cluster, when a key contains a hash tag in braces, only the text inside the braces is hashed to choose one of 16,384 slots. Both keys hash just `9182736455`, so they share a slot and a shard. `post:{9182736455}:r3` still has the same hash tag, so all eight copies landed in the same slot. Putting the copy number inside the braces, `post:{9182736455:r3}`, changes the hash and spreads the copies.
+In Redis Cluster, if a key has a hash tag in braces, only the text inside the braces is used to pick one of 16,384 slots. Both keys use just `9182736455`, so they share a slot and a shard. `post:{9182736455}:r3` still has the same hash tag, so all eight copies went to the same slot. With the copy number inside the braces, `post:{9182736455:r3}`, the fingerprint changes and the copies spread out.
 
 </details>
 
@@ -819,7 +952,7 @@ In Redis Cluster, when a key contains a hash tag in braces, only the text inside
 
 <details><summary>Answer</summary>
 
-The post goes only to `celeb:{author_id}`. A follower whose `sitara_following` set doesn't yet list the author won't pull that list, so won't see the post. The switch to Sitara mode must populate those sets first, with a one-time, rate-limited fan-out of `SADD`s, and dual-writing during the switch is safer.
+The post goes only to `celeb:{author_id}`. A follower whose `sitara_following` set does not list the author yet will not read that list, so will not see the post. Fill those sets first when switching to Sitara mode, with a one-time, speed-limited run of `SADD`s. It is safer to also write both ways during the switch.
 
 </details>
 
@@ -827,7 +960,7 @@ The post goes only to `celeb:{author_id}`. A follower whose `sitara_following` s
 
 <details><summary>Answer</summary>
 
-Batches cost about 0.5 ms instead of up to 2.5 s, so timeouts and retries become rare. But immediate retries stay a latent risk: if the database slows for any other reason, jobs retry at once, in sync, adding load when it is weakest. Capped retries with backoff and jitter remove that loop, so Phase A changed both.
+Batches then cost about 0.5 ms, not up to 2.5 s, so timeouts and retries become rare. But instant retries are still a hidden risk. If the database slows for another reason, jobs retry at once, all together, and add load when it is weakest. A limit on retries, with backoff and jitter, removes that loop. So Phase A changed both.
 
 </details>
 
@@ -835,7 +968,7 @@ Batches cost about 0.5 ms instead of up to 2.5 s, so timeouts and retries become
 
 <details><summary>Answer</summary>
 
-Active followers. The cost of a push-mode post is the number of timelines written, and Phase B writes only to active followers, so active followers measure the real cost. The comedian had 5.0M followers but 2.6M active; 2.4M writes went to people who wouldn't read them. Total followers is a vanity metric. Use it only when activity data is missing or too expensive to compute.
+Active followers. The cost of a push post is the number of timelines written. Phase B writes only to active followers, so they measure the real cost. The comedian had 5.0M followers but 2.6M active. 2.4M writes went to people who would not read them. Total followers is a number for showing off. Use it only when you have no activity data, or it costs too much to work out.
 
 </details>
 
@@ -843,7 +976,7 @@ Active followers. The cost of a push-mode post is the number of timelines writte
 
 <details><summary>Answer</summary>
 
-Separate pools. A bigger shared pool lets the noisy workload take even more, and the primary's CPU, not the connection count, was the true limit, so more connections would have meant more contention. Separate pools are bulkheads: each workload can exhaust only its own share. One pool is fine only when workloads have the same priority and similar shapes.
+Separate pools. A bigger shared pool lets the heavy work take even more. The true limit was the primary's CPU, not the number of connections, so more connections would mean more competition. Separate pools are bulkheads: each kind of work can only use up its own share. One pool is fine only when the work has the same priority and a similar pattern.
 
 </details>
 
@@ -851,7 +984,7 @@ Separate pools. A bigger shared pool lets the noisy workload take even more, and
 
 <details><summary>Answer</summary>
 
-300 × 230 = **69,000 ZADD per second** on a normal evening. Headroom of 2.2 times gives 69,000 × 2.2 = 151,800, rounded to a cap of **150,000 ZADD per second**. Spread across 30 `fanout-workers` pods, each pod's local bucket allows 150,000 ÷ 30 = 5,000 writes per second.
+300 × 230 = **69,000 ZADD per second** on a normal evening. 2.2 times spare room is 69,000 × 2.2 = 151,800, rounded to a limit of **150,000 ZADD per second**. Across 30 `fanout-workers` pods, each pod can do 150,000 ÷ 30 = 5,000 writes per second.
 
 </details>
 
@@ -859,31 +992,35 @@ Separate pools. A bigger shared pool lets the noisy workload take even more, and
 
 <details><summary>Answer</summary>
 
-Base work: 4 × 6,250 = 25,000 CPU-seconds. Retries: expected attempts per job = 1 ÷ (1 − 0.62) ≈ 2.6, so 25,000 × 2.6 = 65,000 CPU-seconds. On 32 cores: 65,000 ÷ 32 ≈ 2,031 s, about **34 minutes** of the entire primary at 100%, with nothing left for anyone else. That's what the kill switch discarded at 21:21.
+- Base work: 4 × 6,250 = 25,000 CPU-seconds.
+- Retries: expected attempts per job = 1 ÷ (1 − 0.62) ≈ 2.6. So 25,000 × 2.6 = 65,000 CPU-seconds.
+- On 32 cores: 65,000 ÷ 32 ≈ 2,031 s.
+
+That is about **34 minutes** of the whole primary at 100%, with nothing left for anyone else. The kill switch threw this work away at 21:21.
 
 </details>
 
 ## Key takeaways
 
-- **Fan-out cost is posts × followers, and the tail decides your fate.** Classify authors by the cost of their posts, measured in active followers.
-- **Hybrid fan-out puts each cost where it is small:** push for the many small authors, pull for the few huge ones, merged at read.
-- **Bound every concurrency and bulkhead every workload.** Own pools, semaphores, token buckets, capped retries with jitter.
-- **Never autoscale on backlog when the bottleneck is downstream.** Scale on the constrained resource, cap the maximum, and let queues grow.
-- **OFFSET in batch jobs is quadratic.** Use keyset paging everywhere, including internal jobs nobody looks at.
-- **Hot keys are a law of social networks.** Detect them (LFU sampling), cache locally, copy with distinct hash tags, and separate counters from objects.
-- **The loudest alert isn't always the biggest cause.** Rank errors by class before you choose what to fix first.
+- **Fan-out cost is posts × followers, and the few very big authors decide if you survive.** Sort authors by the cost of their posts, measured in active followers.
+- **Hybrid fan-out puts each cost where it is small:** push for the many small authors, pull for the few very big ones, combined at read.
+- **Limit all parallel work and separate every kind of work.** Own pools, semaphores, token buckets, limited retries with jitter.
+- **Never autoscale on backlog when the limit is in the next system.** Scale on the limited resource, set a maximum, and let queues grow.
+- **OFFSET in batch jobs grows with the square of the size.** Use keyset paging everywhere, even in internal jobs nobody looks at.
+- **Social networks will always have hot keys.** Find them (LFU sampling), cache them locally, make copies with different hash tags, and keep counters apart from objects.
+- **The loudest alert is not always the biggest cause.** Rank errors by type before you choose what to fix first.
 
 ## What next?
 
-- **Next:** [Chapter 4 · The Block That Didn't](#sc-s3-c4). On the night of a T20 final, a bulk job and a block share a Kafka partition, and a 19-year-old creator's blocks take up to ten minutes each to work.
+- **Next:** [Chapter 4 · The Block That Didn't](#sc-s3-c4). On the night of a T20 final, a bulk job and a block share a Kafka partition. A 19-year-old creator's blocks take up to ten minutes each to work.
 - **Deep dive:**
   - [The celebrity problem, solved](#sd-case-news-feed/h-deep-dive-2-the-celebrity-problem-solved-for-anushka)
   - [PgBouncer pool modes and how transaction pooling works](#db-postgres-scale/h-pgbouncer-pool-modes-and-how-transaction-pooling-works)
   - [A celebrity post needs 400 workers from zero](#perf-m03/h-q117-celebrity-post-needs-400-workers-from-zero)
   - [Bulkheads: isolate the blast radius](#sd-resilience/h-bulkheads-isolate-the-blast-radius)
 - **Challenge the team:**
-  - Sangam's growth team built `onboarding-importer` and the fan-out team never heard of it. Which of your growth or marketing jobs changes the shape of your load, and who would notice?
-  - If a Sitara's followers each followed 300 other Sitaras, hybrid fan-out would make reads expensive. Where is the line, and what would you build next?
+  - Sangam's growth team built `onboarding-importer`, and the fan-out team never heard of it. Which of your growth or marketing jobs changes the pattern of your load, and who would notice?
+  - If a Sitara's followers each followed 300 other Sitaras, hybrid fan-out would make reads expensive. Where is the limit, and what would you build next?
 - **Jump to season:** [Season 1 · Haat](#sc-s1-c1) · [Season 2 · Chitra](#sc-s2-c1) · [Season 4 · Tvara Exchange](#sc-s4-c1) · [Season 5 · Kosh](#sc-s5-c1) · [The series map](#sc-story)
 
 ## Sources
