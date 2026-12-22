@@ -2,26 +2,50 @@
 title: Chapter 10 · Claim check, asynchronous request-reply and valet key
 track: Design Patterns
 date: 2026-12-02
-summary: When a 200 MB supplier catalogue breaks Service Bus, a 4-minute price list times out over HTTP and every upload squeezes through the API servers, NexusCommerce learns claim check, asynchronous request-reply and valet key, with their boundaries and an Azure build using user delegation SAS, Event Grid, Service Bus, Durable Functions and Web PubSub.
+summary: A 200 MB supplier catalogue breaks Service Bus, a 4-minute price list times out over HTTP, and every upload passes through the API servers. NexusCommerce learns claim check, asynchronous request-reply and valet key. It learns their limits and builds them on Azure with user delegation SAS, Event Grid, Service Bus, Durable Functions and Web PubSub.
 ---
 
 ## In short
 
-Big things and slow things don't belong inside messages or HTTP requests. **Claim check** puts the big payload in Blob Storage and sends a small ticket that points to it. **Asynchronous request-reply** accepts a slow job, hands back a status address, and answers later. **Valet key** gives a client a narrow, short-lived key to Storage, so the bytes never pass through your servers. Three patterns, one idea: keep the fast lanes small, and move the heavy and slow work to places built for it.
+Do not put big things or slow things inside messages or HTTP requests. This chapter has three patterns for that.
+
+- **Claim check:** put the big payload (the data being sent) in Blob Storage. Send only a small ticket that points to it.
+- **Asynchronous request-reply:** accept a slow job, give back a status address, and answer later.
+- **Valet key:** give a client a small key to Storage that expires soon. The data never passes through your servers.
+
+All three have one idea. Keep the fast paths small. Move heavy and slow work to services built for it.
 
 > **Related tracks:** [Azure Services Field Guide: Ch 3 · Storage accounts and managed disks](#azs-storage); [Azure Services Field Guide: Ch 5 · Messaging, events, APIs and workflows](#azs-integration).
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Payload | The actual data being sent, such as a file |
+| Blob Storage | The Azure service that stores files |
+| Broker | A service that passes messages between programs, such as Service Bus |
+| TTL (time to live) | How long a message is kept before it expires |
+| Dead-letter queue | A side queue for messages that could not be processed |
+| Orphan | A stored file that no message points to |
+| Lifecycle rule | A Storage rule that moves or deletes files by itself |
+| Polling | The client asks again and again, "is it ready?" |
+| Callback / webhook | The server calls the client when the job is done |
+| Idempotency key | An ID sent with a request, so a repeat does not create a second job |
+| SAS (shared access signature) | A signed web address that gives limited access to Storage |
+| Managed identity | An Azure login for a service, with no password to store |
+| CORS | A browser rule about which websites may call a server |
 
 ## The architectural crisis
 
 ### Year 3, supplier onboarding week
 
-Lavanya Kamath's goal for the quarter is ambitious: onboard **120 new suppliers**, including several national distributors. Every supplier starts the same way: they upload their full catalogue as a CSV file with SKUs, pack sizes, list prices, volume tiers, barcodes and image links.
+Lavanya Kamath has a big goal for this quarter: add **120 new suppliers**, including several national distributors. Every supplier starts the same way. They upload their full catalogue as a CSV file. It has SKUs (product codes), pack sizes, list prices, volume tiers (lower prices for bigger orders), barcodes and image links.
 
-The catalogue import was built in year 2 by Nakul Sood and Ritesh Dutta, and it worked well for two years:
+Nakul Sood and Ritesh Dutta built the catalogue import in year 2. It worked well for two years:
 
-1. The supplier portal posts the CSV to `POST /suppliers/{id}/catalogue` on the **Catalogue API**, which runs on Azure Container Apps and also serves catalogue search for buyers.
-2. The API reads the whole file into memory, wraps it in a JSON envelope (base64, so about a third bigger) and sends it as **one Service Bus message** to the `catalogue-imports` queue. The namespace is Premium (chosen in year 2 for private networking), and large message support had been raised on that queue after a 1.4 MB catalogue once failed.
-3. A worker deserialises the message and upserts the rows.
+1. The supplier portal sends the CSV to `POST /suppliers/{id}/catalogue` on the **Catalogue API**. This API runs on Azure Container Apps. It also serves catalogue search for buyers.
+2. The API reads the whole file into memory. It puts the file in a JSON envelope (a wrapper). The file is base64 encoded (written as text), so it gets about a third bigger. The API sends it as **one Service Bus message** to the `catalogue-imports` queue. The namespace is Premium, chosen in year 2 for private networking. The team had turned on large message support on that queue after a 1.4 MB catalogue once failed.
+3. A worker (a background program) reads the message and upserts the rows (updates them, or inserts new ones).
 
 Prerna's paint catalogue is 900 lines and 140 KB. It has never caused a problem.
 
@@ -29,38 +53,38 @@ Prerna's paint catalogue is 900 lines and 140 KB. It has never caused a problem.
 
 **08:30.** A national tools distributor uploads its catalogue: **1.1 million rows, 200 MB**.
 
-**08:31.** The upload is accepted. Kestrel's default request-body limit (about 30 MB) would have refused it, but Ritesh had raised the limit to 512 MB last quarter "temporarily", for a 40 MB file.
+**08:31.** The upload is accepted. Kestrel (the .NET web server) has a default limit of about 30 MB for a request body, so it would have refused this file. But last quarter Ritesh had raised the limit to 512 MB "temporarily", for a 40 MB file.
 
-**08:33.** The API holds the upload in memory, then a base64 copy, then the JSON envelope. Transient memory passes **900 MB**, and the pod's 1 GiB limit kills it. The supplier's browser retries the upload twice. Two more pods die. Buyers searching the catalogue on those pods see `502` errors.
+**08:33.** The API holds the upload in memory. Then it makes a base64 copy, and then the JSON envelope. Short-term memory use goes over **900 MB**. The pod (one running copy of the app) has a limit of 1 GiB, and is killed. The supplier's browser tries the upload again twice. Two more pods die. Buyers who are searching the catalogue on those pods see `502` errors.
 
-**08:47.** Charu Bedi raises the pod memory to 4 GiB as a stopgap. This time the upload survives the API, and the send fails instead:
+**08:47.** As a temporary fix, Charu Bedi raises the pod memory to 4 GiB. This time the API survives the upload. But now the send fails:
 
 ```text
 Azure.Messaging.ServiceBus.ServiceBusException: The received message (size 279,620,412 bytes)
 exceeds the limit allowed by the entity. (MessageSizeExceeded)
 ```
 
-The envelope is about 267 MB. Even Premium's large-message ceiling is far below that (check the current limits per tier: Standard allows far less than Premium).
+The envelope is about 267 MB. Even Premium's limit for large messages is far below that. (Check the current limits per tier: Standard allows far less than Premium.)
 
-**09:15.** Nakul proposes splitting the file into 90 MB chunks, sending them as a session and reassembling them on the other side.
+**09:15.** Nakul suggests splitting the file into 90 MB chunks (pieces). The pieces would go as a session (a group of messages kept in order). The other side would join them again.
 
-"We'd be building a file transfer protocol on top of a message broker," Vaibhav Kulshreshtha, the CTO, says. "The broker is the post office. We don't post the warehouse."
+"Then we would be building a file transfer system on top of a message broker," says Vaibhav Kulshreshtha, the CTO. "The broker is like a post office. It is for letters. We do not post the whole warehouse."
 
 ### 11:00: the 4-minute price list
 
-**11:00.** Trisha's procurement team needs their quarterly contract price list: **180,000 SKUs**, each priced through Trisha's contract tiers and current promotions by the pricing engine from [Chapter 1](#dp-layered-hexagonal-clean), with tax lines from TaxCalc. The endpoint `GET /buyers/{id}/price-list.xlsx` builds the spreadsheet **synchronously**. It takes about **4 minutes**.
+**11:00.** Trisha's procurement (buying) team needs their price list for the quarterly contract: **180,000 SKUs**. The pricing engine from [Chapter 1](#dp-layered-hexagonal-clean) prices each one, using Trisha's contract tiers and current promotions. TaxCalc adds the tax lines. The endpoint `GET /buyers/{id}/price-list.xlsx` builds the spreadsheet **synchronously** (the caller waits until it is finished). It takes about **4 minutes**.
 
-**11:01.** Azure Front Door's origin response timeout (the team had left it at the default, 60 seconds; check the current default) gives up and returns `504`. The Catalogue API doesn't notice and keeps building the spreadsheet for nobody: the **zombie work** from [Chapter 9](#dp-resilience).
+**11:01.** Azure Front Door stops waiting and returns `504`. Its origin response timeout is how long it waits for the server. The team had left it at the default, 60 seconds (check the current default). The Catalogue API does not notice. It keeps building a spreadsheet that nobody will receive. This is the **zombie work** (work for a caller who has gone) from [Chapter 9](#dp-resilience).
 
-**11:04.** Trisha's analyst clicks "Download" three more times. Four identical price lists are now being generated at once. Catalogue API CPU sits at 95%.
+**11:04.** Trisha's analyst clicks "Download" three more times. Now the system is building four copies of the same price list at once. The Catalogue API's CPU is at 95%.
 
-**11:20.** Trisha emails Lavanya: "We need the price list by Friday for our planogram reset. The download keeps failing."
+**11:20.** Trisha emails Lavanya: "We need the price list by Friday to plan our shelf layout again. The download keeps failing."
 
 ### 14:00: the bandwidth bill
 
-Himani Ranade, the CFO, has a different question. Every catalogue upload, every product image batch and every price-list download flows **through the API pods**: in from the internet, through TLS termination, through application memory, and out again to Storage or to the buyer. The Catalogue API has scaled to 14 replicas, and most of them are moving bytes, not running business logic.
+Himani Ranade, the CFO (finance head), has a different question. All these go **through the API pods**: every catalogue upload, every batch of product images, and every price-list download. The data comes in from the internet, passes through TLS decryption and the app's memory, and goes out again to Storage or to the buyer. The Catalogue API now runs 14 replicas (copies). Most of them only move data. They do not run business logic.
 
-"Are we paying compute prices to be a very expensive network cable?" Himani asks. Nobody argues.
+"Are we paying for servers just to use them as a very expensive network cable?" Himani asks. Nobody disagrees.
 
 ```mermaid
 timeline
@@ -75,7 +99,7 @@ timeline
     14.00 : Himani asks why compute is moving bytes
 ```
 
-Here is the design that failed, with every heavy thing squeezed through the narrowest pipes:
+Here is the design that failed. Every heavy thing had to pass through the smallest parts of the system:
 
 ```mermaid
 flowchart LR
@@ -91,36 +115,40 @@ flowchart LR
 
 ### Three questions on the whiteboard
 
-Vaibhav wrote three questions, one per failure:
+Vaibhav wrote three questions, one for each failure:
 
 | Question | Pattern |
 |---|---|
-| How do we move a 200 MB payload through a broker built for small messages? | **Claim Check** |
-| How do we answer a request that takes 4 minutes, when every layer times out in 60 seconds? | **Asynchronous Request-Reply** |
-| How do we keep the bytes off our servers without handing out the storage account? | **Valet Key** |
+| How do we move a 200 MB payload through a broker made for small messages? | **Claim Check** |
+| How do we answer a request that takes 4 minutes, when every layer gives up after 60 seconds? | **Asynchronous Request-Reply** |
+| How do we keep the data off our servers without giving away access to the whole storage account? | **Valet Key** |
 
-> **Boundary check:** none of these patterns makes the work smaller. They move the bytes and the waiting to services designed for them, and that only helps if you also own what happens there: lifetimes, access and cleanup.
+> **Boundary check:** none of these patterns makes the work smaller. They move the data and the waiting to services designed for them. That only helps if you also manage what happens there: how long things live, who can access them, and cleanup.
 
 ## Pattern: Claim Check
 
 ### The core mechanics
 
-**In plain English:** don't send the big thing through the message channel. Store it somewhere built for big things, and send a small message that says where it is and how to check it's the right thing. The receiver uses the message to fetch the payload itself.
+**In plain English:** do not send the big thing through the message channel. Store it in a place made for big things. Then send a small message. The message says where the thing is and how to check it is the right one. The receiver uses the message to get the payload itself.
 
-**The everyday analogy:** a courier arrives with a sofa that won't fit through your letterbox. They don't try. They leave a **collection card**: "Your parcel is at the depot, reference 4471. Bring photo ID." The card is the message. The depot is Blob Storage. "Bring photo ID" is the important part: the card doesn't contain the key to the depot, you prove who you are when you collect.
+**The everyday analogy:** a courier brings a sofa that is too big for your door. They do not try to force it. They leave a **collection card**: "Your parcel is at the depot, reference 4471. Bring photo ID."
 
-The pattern is older than the cloud: Gregor Hohpe and Bobby Woolf named it in *Enterprise Integration Patterns*. Azure's version uses Blob Storage for the payload and Service Bus for the ticket.
+- The card is the message.
+- The depot is Blob Storage.
+- "Bring photo ID" is the important part. The card does not contain the key to the depot. You prove who you are when you collect.
 
-**The algorithm, in plain words:**
+The pattern is older than the cloud. Gregor Hohpe and Bobby Woolf named it in the book *Enterprise Integration Patterns*. On Azure, Blob Storage holds the payload and Service Bus carries the ticket.
 
-1. **Store** the payload in Blob Storage under a unique, immutable name that the system chooses, such as `incoming/catalogues/{supplierId}/{uploadId}.csv`.
-2. **Record** what you'll need to verify it later: size, the blob's **version ID** or ETag, and optionally a SHA-256 hash.
-3. **Send a small ticket**: the blob's container and name (never a key), the version, size, content type, schema version, a correlation ID, and a "claimable until" time.
-4. The consumer **validates the reference** before using it: right storage account, right container, right prefix for this supplier.
-5. The consumer **fetches with its own identity** (a managed identity with read access to that container), pinned to the announced version.
-6. The consumer **streams** the payload and processes it, then settles the message only after the work succeeds.
-7. The consumer **marks** the payload (a blob index tag such as `import-status=imported`).
-8. **Lifecycle rules** delete or archive payloads by tag and age, with retention longer than the message could ever live.
+**The algorithm (the steps), in simple words:**
+
+1. **Store** the payload in Blob Storage. The system chooses a name that is unique and never changes, such as `incoming/catalogues/{supplierId}/{uploadId}.csv`.
+2. **Record** what you need to check it later: the size, the blob's **version ID** or ETag (a version stamp), and, if you want, a SHA-256 hash (a fingerprint of the content).
+3. **Send a small ticket.** It has: the blob's container and name (never a key), the version, size, content type and schema version. It also has a correlation ID (to trace the job) and a "claimable until" time.
+4. The consumer (receiver) **checks the reference** before using it: the right storage account, the right container, and the right folder path for this supplier.
+5. The consumer **gets the file with its own identity**. This is a managed identity with read access to that container. It reads exactly the announced version.
+6. The consumer **streams** the payload (reads it piece by piece) and processes it. It settles the message (marks it as done) only after the work succeeds.
+7. The consumer **marks** the payload with a blob index tag (a label on the file), such as `import-status=imported`.
+8. **Lifecycle rules** delete or archive payloads by tag and age. They keep a payload longer than the message could ever live.
 
 ```mermaid
 sequenceDiagram
@@ -140,21 +168,21 @@ sequenceDiagram
     C->>SB: Complete the ticket
 ```
 
-> 🔗 **Deep dive:** The basic claim check on Service Bus, with a sender example, is already covered in [Messaging · Ch 4 · Azure Service Bus — Big messages: the claim-check pattern](#messaging-service-bus/h-big-messages-the-claim-check-pattern) and [9. Big payloads: the claim check](#messaging-service-bus/h-9-big-payloads-the-claim-check). This chapter focuses on what that page leaves open: the payload's lifecycle, consistency between blob and message, and the security of the reference.
+> 🔗 **Deep dive:** The basic claim check on Service Bus, with a sender example, is already explained in [Messaging · Ch 4 · Azure Service Bus — Big messages: the claim-check pattern](#messaging-service-bus/h-big-messages-the-claim-check-pattern) and [9. Big payloads: the claim check](#messaging-service-bus/h-9-big-payloads-the-claim-check). This chapter covers what that page does not: how long the payload lives, keeping the blob and the message consistent, and the security of the reference.
 
 #### Three ways to decide when to use the claim check
 
 | Variant | How it works | When it fits |
 |---|---|---|
-| **Always** | Every message of this type carries a reference | Catalogue imports: every file is potentially large |
-| **Conditional** | Inline the payload if it's under a threshold (say 64 KB); otherwise use a claim check | Mixed sizes, where most messages are small and latency matters |
-| **Library-provided** | A messaging library stores and fetches payloads for you transparently | Many message types; check the library's support and licence terms first |
+| **Always** | Every message of this type carries a reference | Catalogue imports: any file may be large |
+| **Conditional** | Put the payload inside the message if it is under a limit (say 64 KB). Otherwise use a claim check. | Mixed sizes, where most messages are small and speed matters |
+| **Library-provided** | A messaging library stores and gets payloads for you, without extra code | Many message types. First check the library's support and licence terms. |
 
-NexusCommerce chose **always** for catalogues. A conditional design means every consumer needs both code paths and both test suites, and the saving is small when the receiver usually needs the file anyway.
+NexusCommerce chose **always** for catalogues. With a conditional design, every consumer needs two code paths and two sets of tests. The saving is small, because the receiver usually needs the file anyway.
 
 #### The payload has a lifecycle of its own
 
-The moment a payload leaves the message, it needs its own owner, lifetime and cleanup. The message broker used to handle all three, through TTL and settlement. Now nobody does unless you design it:
+When the payload is no longer inside the message, it needs its own owner, lifetime and cleanup. The broker used to handle all three, through TTL and settlement. Now nobody does, unless you design it:
 
 ```mermaid
 stateDiagram-v2
@@ -179,7 +207,11 @@ stateDiagram-v2
     Orphaned --> Gone: reconciliation sweep
 ```
 
-**The retention rule that matters most:** an unprocessed payload must outlive every copy of its ticket. That includes the message's time to live, the time it might sit in the dead-letter queue before someone triages it, and the replay window after a fix.
+**The most important retention (keep-time) rule:** an unprocessed payload must live longer than every copy of its ticket. That includes:
+
+- the message's time to live;
+- the time it may sit in the dead-letter queue before someone looks at it;
+- the time when you may replay (resend) it after a fix.
 
 ```text
 Ticket TTL on the queue              7 days
@@ -188,11 +220,11 @@ Replay window after a fix            7 days
 Minimum retention for unprocessed   28 days  -> NexusCommerce uses 30
 ```
 
-If the payload is deleted first, a replayed ticket points at nothing, and a perfectly good fix turns into a `404`.
+If the payload is deleted first, a replayed ticket points to nothing. A correct fix then fails with a `404`.
 
 #### Consistency between the blob and the message
 
-Two systems are involved, so there are two writes, and either can fail. The order of the writes decides which failure you get:
+Two systems are involved, so there are two writes. Either one can fail. The order of the writes decides which problem you get:
 
 ```mermaid
 flowchart TB
@@ -206,56 +238,56 @@ flowchart TB
     BAD["Ticket first, then blob"] -.->|"never do this"| DANG["Dangling ticket<br/>consumer fails with 404"]
 ```
 
-- **Blob first, ticket second.** The worst case is an **orphan**: a stored payload nobody was told about. It's harmless and a sweep removes it.
-- **Ticket first** gives you a **dangling reference**: a consumer that fails on a payload that doesn't exist yet, or never will. Never do it.
-- If the ticket must be sent **atomically with a database change** (say, "upload accepted" in the supplier record), use the transactional outbox: write the blob, then commit the record and the outbox row together.
-- Even better, **let the blob commit be the event.** When the supplier finishes uploading, Storage raises `BlobCreated` through Event Grid. There's no producer-side dual write at all, which is exactly the design below.
+- **Blob first, ticket second.** The worst case is an **orphan**: a stored payload that nobody was told about. It does no harm, and a cleanup job removes it.
+- **Ticket first** gives you a **dangling reference** (a pointer to nothing). The consumer fails because the payload does not exist yet, or never will. Never do this.
+- Sometimes the ticket must be sent **atomically with a database change** (both happen or neither). An example is "upload accepted" in the supplier record. Then use the transactional outbox. Write the blob, then save the record and the outbox row together.
+- Even better, **let the finished blob be the event.** When the supplier finishes the upload, Storage raises `BlobCreated` through Event Grid. The sender never writes to two places. The design below does exactly this.
 
-> 🔗 **Deep dive:** Why two writes can't be made atomic, and how the outbox fixes it, is covered in [Messaging · Ch 3 · The dual-write trap and the outbox — The insight: make it one write](#messaging-outbox/h-the-insight-make-it-one-write).
+> 🔗 **Deep dive:** Why two writes cannot be made atomic, and how the outbox fixes it, is explained in [Messaging · Ch 3 · The dual-write trap and the outbox — The insight: make it one write](#messaging-outbox/h-the-insight-make-it-one-write).
 
 #### The reference is an instruction: secure it
 
-A claim-check ticket tells a privileged consumer "go and read this". Treat it like any other instruction from outside your trust boundary:
+A claim-check ticket tells a trusted service, which has strong access rights, "go and read this". Treat it like any other instruction from a source you do not fully trust:
 
-1. **No secrets in tickets.** For internal consumers, never put a SAS token in the message. A ticket can sit in a dead-letter queue for weeks, get copied into tooling and support tickets, and be read by anyone with peek rights. The consumer reads with its **own** managed identity.
-2. **Validate the reference.** The import worker has read access to every supplier's uploads. A buggy or forged ticket pointing at another supplier's file would make it a **confused deputy**: a privileged component tricked into acting for someone who lacks the privilege. The worker checks that the blob is in the expected account, container and `catalogues/{supplierId}/` prefix, and that the supplier in the path matches the supplier in the ticket and the upload record.
-3. **Pin the content.** Read the **version** the ticket announced (blob versioning on), not whatever is at that name now. If someone overwrites the blob between announcement and processing, you still import what was announced.
-4. **Keep sensitive data out of the broker.** A side benefit: price lists and catalogues stay in Storage with their own access rules, retention and encryption, instead of being copied into message bodies, dead-letter queues and logs.
-5. **For external consumers**, generate a short-lived read-only valet key at the moment you deliver, rather than storing one in a message.
+1. **No secrets in tickets.** For internal consumers, never put a SAS token in the message. A ticket can stay in a dead-letter queue for weeks. It can be copied into tools and support tickets. Anyone with peek rights (permission to look at messages) can read it. The consumer reads with its **own** managed identity.
+2. **Check the reference.** The import worker can read every supplier's uploads. A faulty or fake ticket could point to another supplier's file. The worker would then be a **confused deputy**: a trusted component tricked into acting for someone who has no right. So the worker checks that the blob is in the expected account, container and `catalogues/{supplierId}/` path. It also checks that the supplier in the path matches the supplier in the ticket and in the upload record.
+3. **Fix the content in place.** Read the **version** that the ticket announced (with blob versioning on), not whatever has that name now. If someone overwrites the blob before processing, you still import what was announced.
+4. **Keep sensitive data out of the broker.** This is an extra benefit. Price lists and catalogues stay in Storage, with their own access rules, retention and encryption. They are not copied into message bodies, dead-letter queues and logs.
+5. **For external consumers**, create a valet key that only allows reading and expires soon. Create it at the moment you deliver. Do not store one in a message.
 
-> **Watch out!** "We'll just put the SAS URL in the message, it's simpler" is the most common claim-check shortcut. The SAS then lives as long as the message, the dead-letter queue and every log that captured it. If a consumer can have a managed identity, give it one.
+> **Watch out!** "We will just put the SAS URL in the message, it is simpler" is the most common claim-check shortcut. The SAS then lives as long as the message, the dead-letter queue and every log that saved it. If a consumer can have a managed identity, give it one.
 
 ### Pattern boundaries
 
 | | Details |
 |---|---|
-| **When to use it** | Payloads larger than the broker allows, or large compared to the typical message (they slow sends, locks and dead-lettering). Fan-out where only some subscribers need the payload. Payloads that need different access rules or retention from the message. Messages that pass through systems that log or inspect them. |
-| **When NOT to use it** | Small payloads: under tens of kilobytes, just send them. Occasional messages of a few megabytes with one consumer, where Service Bus Premium's large-message support is simpler (check the current limits). Data that already lives in a system of record: send the **ID** and let the consumer query it, which is event notification, not a claim check. Latency-critical paths where an extra storage round trip matters. |
-| **Hard boundaries** | Orphaned payloads. Retention mismatches that break replays. Storage becomes a dependency of every consumer, so it needs the resilience pipeline from [Chapter 9](#dp-resilience). Cleanup with many subscribers: no single consumer knows when "everyone" has finished. |
+| **When to use it** | Payloads bigger than the broker allows. Payloads much bigger than normal messages (they slow down sends, locks and dead-lettering). Fan-out (one message to many subscribers) where only some need the payload. Payloads that need different access rules or retention from the message. Messages that pass through systems that log or inspect them. |
+| **When NOT to use it** | Small payloads: under tens of kilobytes, just send them. A few megabytes now and then, with one consumer: Service Bus Premium's large-message support is simpler (check the current limits). Data already in a system of record (the main database): send the **ID** and let the consumer ask for it. That is event notification, not a claim check. Paths where speed is critical and one more call to storage matters. |
+| **Hard boundaries** | Orphaned payloads. Retention times that do not match, so replays break. Every consumer now depends on Storage, so it needs the resilience pipeline (retries, timeouts) from [Chapter 9](#dp-resilience). Cleanup with many subscribers: no single consumer knows when "everyone" has finished. |
 
-**Over-engineering traps:**
+**Over-engineering traps (building more than you need):**
 
-- **Claim-checking everything**, including 2 KB events, "for consistency". You double the moving parts for no benefit.
-- **Deleting the blob in the consumer** as soon as it's processed. With a topic and three subscriptions, the first subscriber deletes the payload the other two still need. Let lifecycle rules delete by tag and age.
-- **Building chunking and reassembly** on the broker instead. That's a file-transfer protocol, and Storage already is one.
+- **Using a claim check for everything**, including 2 KB events, "to be consistent". You double the moving parts and get nothing.
+- **Deleting the blob in the consumer** as soon as it is processed. With a topic and three subscriptions, the first subscriber deletes the payload that the other two still need. Let lifecycle rules delete by tag and age.
+- **Building your own splitting and joining** on the broker. That is a file transfer system, and Storage already is one.
 
 **Trade-offs and costs:**
 
-- One extra round trip and two services to monitor instead of one.
-- Storage transactions and capacity, which lifecycle rules and tiering keep small.
-- Two kinds of "missing": a missing message (orphan) and a missing payload (dangling). Both need detection.
+- One extra network trip, and two services to monitor instead of one.
+- Costs for storage operations and space. Lifecycle rules and cheaper tiers keep them small.
+- Two kinds of "missing": a missing message (orphan) and a missing payload (dangling). You must detect both.
 
-> **Boundary check:** a claim check moves the payload, not the responsibility. The blob needs an owner, a lifetime and access rules, exactly as the message did.
+> **Boundary check:** a claim check moves the payload, not the responsibility. The blob needs an owner, a lifetime and access rules, just as the message did.
 
 ### Monolith vs distributed
 
 | | Inside one process | Across the network |
 |---|---|---|
-| **The "message"** | A method call or an in-memory job, such as an item in a `Channel` | A Service Bus message |
+| **The "message"** | A method call or a job in memory, such as an item in a `Channel` | A Service Bus message |
 | **The "payload"** | A `Stream` or a temporary file path | A blob reference |
 | **Size limit** | Memory and disk | The broker's message limit |
-| **Cleanup** | Delete the temp file in a `finally` block | Lifecycle rules by tag and age, plus a sweep |
-| **What breaks on scale-out** | A temp file on one machine's disk is invisible to the other instances | Nothing: every instance reads the same storage |
+| **Cleanup** | Delete the temporary file in a `finally` block | Lifecycle rules by tag and age, plus a cleanup job |
+| **What breaks when you add servers** | A temporary file on one machine's disk cannot be seen by the others | Nothing: every copy reads the same storage |
 
 ```mermaid
 flowchart LR
@@ -271,19 +303,19 @@ flowchart LR
     end
 ```
 
-The year-1 monolith did the left-hand version, and it worked until the second replica appeared. Then an upload landed on one machine's disk and the background job ran on the other. The claim check is what that design becomes once more than one machine is involved.
+The year-1 monolith (one single application) did the left-hand version. It worked until a second replica appeared. Then an upload landed on one machine's disk, and the background job ran on the other machine. A claim check is what that design becomes when there is more than one machine.
 
 ### Azure and C# implementation
 
-**The plan, in plain words:**
+**The plan, in simple words:**
 
-1. The supplier uploads **directly** to an `incoming` container using a valet key (next patterns). The bytes never touch the Catalogue API.
-2. When the upload commits, **Event Grid** raises `BlobCreated` for `incoming/catalogues/`, filtered to final commits.
-3. An **Azure Function** (.NET 10 isolated worker) validates the event against the upload record, checks the size, tags the blob `pending`, and sends a **claim-check ticket** to the `catalogue-imports` queue, with the upload ID as the message ID so **duplicate detection** absorbs repeated events.
-4. An **import worker** on Container Apps receives the ticket, validates the reference, streams the pinned version of the CSV, bulk-inserts in batches with a checkpoint, merges, tags the blob `imported`, and completes the message.
-5. **Lifecycle rules** archive imported originals and delete pending, rejected and orphaned ones on schedule. A nightly **reconciliation** job catches anything the rules can't see.
+1. The supplier uploads **directly** to an `incoming` container using a valet key (explained below). The data never touches the Catalogue API.
+2. When the upload is committed (finished and saved), **Event Grid** raises `BlobCreated` for `incoming/catalogues/`. A filter allows only final commits.
+3. An **Azure Function** (.NET 10 isolated worker) checks the event against the upload record and checks the size. It tags the blob `pending`. Then it sends a **claim-check ticket** to the `catalogue-imports` queue. The message ID is the upload ID, so **duplicate detection** removes repeated events.
+4. An **import worker** on Container Apps receives the ticket and checks the reference. It streams the fixed version of the CSV. It inserts rows in large batches and saves a checkpoint (how far it got). Then it merges, tags the blob `imported`, and completes the message.
+5. **Lifecycle rules** archive imported originals. They delete pending, rejected and orphaned files on a schedule. A nightly **reconciliation** job (a job that compares and fixes) catches anything the rules cannot see.
 
-The ticket itself is a few hundred bytes:
+The ticket itself is only a few hundred bytes:
 
 ```csharp
 // Contracts/CatalogueImportTicket.cs
@@ -299,7 +331,7 @@ public sealed record CatalogueImportTicket(
     DateTimeOffset ClaimableUntil);
 ```
 
-The Event Grid subscription sends only final commits under the catalogue prefix to the Function, and dead-letters undeliverable events to a container the reconciliation job reads:
+The Event Grid subscription sends only final commits under the catalogue path to the Function. Events that cannot be delivered are dead-lettered to a container, which the reconciliation job reads:
 
 ```bash
 # Final commits under incoming/catalogues/ go to the Function; failed deliveries are kept, not lost.
@@ -315,9 +347,9 @@ az eventgrid system-topic event-subscription create \
   --deadletter-endpoint "$STORAGE_ACCOUNT_ID/blobServices/default/containers/eventgrid-deadletter"
 ```
 
-> 🔗 **Deep dive:** Event Grid's role as "the doorbell" is covered in [Services · Ch 6 · Messaging and events — Event Grid: the doorbell](#services-messaging/h-event-grid-the-doorbell), and routing blob events straight to a queue (the lighter option, when you don't need validation in between) in [System Design · Ch 10 · Blobs, search and data pipelines — Routing blob events to a queue](#sd-data-pipelines/h-routing-blob-events-to-a-queue).
+> 🔗 **Deep dive:** Event Grid as the service that announces new events is explained in [Services · Ch 6 · Messaging and events — Event Grid: the doorbell](#services-messaging/h-event-grid-the-doorbell). Sending blob events straight to a queue is the lighter option, when you need no check in between. See [System Design · Ch 10 · Blobs, search and data pipelines — Routing blob events to a queue](#sd-data-pipelines/h-routing-blob-events-to-a-queue).
 
-The Function that turns a committed blob into a ticket:
+This Function turns a committed blob into a ticket:
 
 ```csharp
 // Functions/OnCatalogueBlobCreated.cs (.NET 10 isolated worker)
@@ -378,11 +410,11 @@ public sealed class OnCatalogueBlobCreated(
 }
 ```
 
-> **Watch out!** Setting blob index tags needs the tags permission, which not every "data" role includes. Check which built-in role grants tag read and write in the current docs, and give the Function exactly that on the `incoming` container. Event Grid delivers **at least once**, which is why the message ID is the upload ID: the queue's duplicate detection absorbs the repeat.
+> **Watch out!** Setting blob index tags needs the tags permission. Not every "data" role includes it. Check in the current docs which built-in role allows reading and writing tags. Give the Function exactly that on the `incoming` container. Event Grid delivers **at least once** (so it may repeat). That is why the message ID is the upload ID: the queue's duplicate detection removes the repeat.
 
-> 🔗 **Deep dive:** How duplicate detection works, and its time window, is covered in [Messaging · Ch 4 · Azure Service Bus — Duplicate detection: a bouncer with a short memory](#messaging-service-bus/h-duplicate-detection-a-bouncer-with-a-short-memory).
+> 🔗 **Deep dive:** How duplicate detection works, and its time window, is explained in [Messaging · Ch 4 · Azure Service Bus — Duplicate detection: a bouncer with a short memory](#messaging-service-bus/h-duplicate-detection-a-bouncer-with-a-short-memory).
 
-The queue that carries the tickets is now ordinary: small messages, duplicate detection on, and a TTL that the blob retention is designed around:
+The queue that carries the tickets is now a normal queue. Messages are small, duplicate detection is on, and the blob retention is designed around the message TTL:
 
 ```bicep
 // servicebus.bicep (excerpt): the claim-check queue
@@ -400,7 +432,7 @@ resource importsQueue 'Microsoft.ServiceBus/namespaces/queues@2022-10-01-preview
 }
 ```
 
-The import worker streams the file. Memory use stays flat whether the CSV is 140 KB or 2 GB:
+The import worker streams the file. Memory use stays the same whether the CSV is 140 KB or 2 GB:
 
 ```csharp
 // Worker/CatalogueImportWorker.cs (Container Apps, scaled by KEDA on queue length)
@@ -466,7 +498,7 @@ public sealed class CatalogueImportWorker(
 }
 ```
 
-The staging import is where "200 MB" stops being scary. It reads rows one at a time, writes them in batches of 5,000, and saves a checkpoint with each batch, so a redelivered ticket resumes instead of starting again:
+With the staging import (loading into a temporary table first), "200 MB" is no longer a problem. It reads rows one at a time and writes them in batches of 5,000. It saves a checkpoint with each batch. So if the ticket is delivered again, it continues from there instead of starting again:
 
 ```csharp
 // Worker/CatalogueStaging.cs
@@ -495,9 +527,9 @@ public async Task<ImportSummary> ImportAsync(CatalogueImportTicket ticket, Strea
 }
 ```
 
-> 🔗 **Deep dive:** Why lock renewal and prefetch matter for long-running handlers is covered in [Messaging · Ch 4 · Azure Service Bus — 5. Locks, renewal and prefetch: the sale-day fix](#messaging-service-bus/h-5-locks-renewal-and-prefetch-the-sale-day-fix). If a single import ever takes longer than you're comfortable renewing a lock for, hand it to a Durable Functions orchestration instead and complete the ticket as soon as the orchestration is scheduled.
+> 🔗 **Deep dive:** Why lock renewal and prefetch matter for long-running handlers is explained in [Messaging · Ch 4 · Azure Service Bus — 5. Locks, renewal and prefetch: the sale-day fix](#messaging-service-bus/h-5-locks-renewal-and-prefetch-the-sale-day-fix). A message lock is the time a worker holds a message for itself. If one import ever takes longer than you want to keep renewing the lock, give it to a Durable Functions orchestration (a saved workflow). Complete the ticket as soon as the workflow is scheduled.
 
-Finally, the lifecycle rules, driven by the index tags the Function and worker set. Each rule matches exactly one tag value, so no blob matches two rules:
+Last come the lifecycle rules. They use the index tags that the Function and worker set. Each rule matches exactly one tag value, so no blob matches two rules:
 
 ```json
 {
@@ -551,36 +583,41 @@ Finally, the lifecycle rules, driven by the index tags the Function and worker s
 }
 ```
 
-Originals are kept for about 13 months because Himani wants supplier price disputes to be answerable from the file the supplier actually sent. A blob with **no tag at all** (a commit whose Event Grid delivery was dead-lettered) matches none of the rules, so the nightly reconciliation job lists untagged blobs older than two days, replays their events or deletes them, and raises an alert either way.
+Originals are kept for about 13 months. Himani wants to answer supplier price disputes using the file the supplier really sent. A blob with **no tag at all** matches none of the rules. This happens when its Event Grid delivery was dead-lettered. So the nightly reconciliation job lists untagged blobs older than two days. It replays their events or deletes them, and raises an alert in both cases.
 
-> **Watch out!** Lifecycle management runs in the background, roughly daily, not the moment a blob qualifies. Check the docs for how overlapping rules are resolved; making the rules mutually exclusive, as above, means you never have to find out the hard way.
+> **Watch out!** Lifecycle management runs in the background, about once a day, not at the moment a blob qualifies. Check the docs for what happens when rules overlap. If no two rules can match the same blob, as above, you never have this problem.
 
-> 🔗 **Deep dive:** Storage tiers, minimum retention periods and a basic lifecycle rule are covered in [System Design · Ch 10 · Blobs, search and data pipelines — A lifecycle rule](#sd-data-pipelines/h-a-lifecycle-rule).
+> 🔗 **Deep dive:** Storage tiers, minimum retention periods and a basic lifecycle rule are explained in [System Design · Ch 10 · Blobs, search and data pipelines — A lifecycle rule](#sd-data-pipelines/h-a-lifecycle-rule).
 
 ## Pattern: Asynchronous Request-Reply
 
 ### The core mechanics
 
-**In plain English:** when a request takes longer than anyone should hold a connection open, split it in two. The first exchange says "I've accepted your job; here's where to check on it." Later exchanges ask "is it done yet?" and eventually get "yes, here's your result." The work happens in the background, on infrastructure built for long jobs, and no HTTP connection waits for it.
+**In plain English:** some requests take too long to keep a connection open. Split such a request in two.
 
-**The everyday analogy:** a busy food hall. You order a stone-baked pizza that takes twelve minutes, and instead of standing at the counter holding the cook's attention, you get an order number and a **buzzer**. Now you have three ways to find out it's ready:
+- The first call says: "I have accepted your job. Here is where to check on it."
+- Later calls ask: "Is it done yet?" In the end the answer is: "Yes, here is your result."
 
-- **Look at the screen** of ready numbers every so often (**polling**).
-- **Wait for the buzzer** to vibrate (**push notification**).
-- **Leave your phone number** for a text (**callback** or **webhook**).
+The work runs in the background, on services built for long jobs. No HTTP connection waits for it.
 
-Whichever you choose, the counter only ever answers short questions, and the oven does the slow part.
+**The everyday analogy:** a busy food hall. You order a pizza that takes twelve minutes. You do not stand at the counter and make the cook wait with you. You get an order number and a **buzzer**. Now you have three ways to learn that it is ready:
 
-**The HTTP algorithm, in plain words:**
+- **Look at the screen** of ready numbers now and then (**polling**).
+- **Wait for the buzzer** to shake (**push notification**).
+- **Leave your phone number** for a text message (**callback** or **webhook**).
+
+In all three cases, the counter only answers short questions. The oven does the slow part.
+
+**The HTTP steps, in simple words:**
 
 1. The client sends `POST /buyers/{buyerId}/price-lists`, with an `Idempotency-Key` header.
-2. The API authenticates, validates and authorises the request, then **starts the job** with an ID derived from the idempotency key, so a repeated `POST` finds the existing job instead of starting a second one.
-3. The API answers at once with **`202 Accepted`**, a **`Location`** header pointing at the status resource (`/price-list-jobs/{jobId}`), a **`Retry-After`** header (seconds to wait before asking), and a small body with the job ID.
-4. The client waits as long as `Retry-After` says, then sends `GET /price-list-jobs/{jobId}`.
-5. While the job runs, the status endpoint answers **`200 OK`** with the state and progress ("Applying promotions, 40%"), plus a fresh `Retry-After`. It reads a status record; it never does the work.
-6. When the job succeeds, the status endpoint answers **`303 See Other`** with a `Location` pointing at the result (`/price-lists/{jobId}`). Some APIs return `200` with a result link instead; pick one and document it.
-7. When the job fails, the status endpoint still answers **`200 OK`**, with `status: "Failed"` and a reason. The status request succeeded; the job didn't.
-8. The client may **cancel** (`DELETE /price-list-jobs/{jobId}`). After a retention period, status and results **expire** and the endpoint answers `404` or `410 Gone`.
+2. The API checks who the caller is, checks the request and checks permission. Then it **starts the job**. The job ID is made from the idempotency key. So a repeated `POST` finds the existing job and does not start a second one.
+3. The API answers at once with **`202 Accepted`**. It adds a **`Location`** header that points to the status address (`/price-list-jobs/{jobId}`). It adds a **`Retry-After`** header (seconds to wait before asking). A small body holds the job ID.
+4. The client waits as long as `Retry-After` says. Then it sends `GET /price-list-jobs/{jobId}`.
+5. While the job runs, the status endpoint answers **`200 OK`** with the state and progress ("Applying promotions, 40%"), and a new `Retry-After`. It only reads a status record. It never does the work.
+6. When the job succeeds, the status endpoint answers **`303 See Other`** (go to this other address). The `Location` header points to the result (`/price-lists/{jobId}`). Some APIs return `200` with a result link instead. Choose one and document it.
+7. When the job fails, the status endpoint still answers **`200 OK`**, with `status: "Failed"` and a reason. The status request worked. The job did not.
+8. The client may **cancel** (`DELETE /price-list-jobs/{jobId}`). After some time, status and results **expire**. The endpoint then answers `404` or `410 Gone`.
 
 ```mermaid
 sequenceDiagram
@@ -603,7 +640,7 @@ sequenceDiagram
     A->>BS: Download directly with the link
 ```
 
-The job moves through a small, explicit set of states. Writing them down early saves arguments later about what "done" means:
+The job moves through a small, fixed set of states. Write them down early. This avoids later arguments about what "done" means:
 
 ```mermaid
 stateDiagram-v2
@@ -630,12 +667,12 @@ stateDiagram-v2
 
 | Option | How the client learns it's done | Good for | Costs and risks |
 |---|---|---|---|
-| **Polling** | `GET` the status URL, honouring `Retry-After` | Every client, including scripts and partners behind firewalls | Wasted requests; poll storms if clients ignore `Retry-After` |
-| **Callback (webhook)** | The server `POST`s to a URL the client registered | Server-to-server integrations, such as a buyer's ERP | The server now makes outbound calls: retries, signing, SSRF protection, receivers that must be idempotent |
-| **Push (Web PubSub or SignalR)** | A message over an open WebSocket | Browser and mobile apps where a human is waiting | A connection per user; best-effort delivery; needs a negotiate endpoint |
-| **Email or in-app notification** | A human gets a message | Jobs that take hours | Slow; not machine-readable |
+| **Polling** | `GET` the status URL, and wait as `Retry-After` says | Every client, including scripts and partners behind firewalls | Wasted requests. Too many polls if clients ignore `Retry-After`. |
+| **Callback (webhook)** | The server `POST`s to a URL that the client registered | Server-to-server links, such as a buyer's ERP (business system) | The server now makes outgoing calls. It needs retries, signing and SSRF protection (stop attackers making your server call private addresses). Receivers must be idempotent (safe to repeat). |
+| **Push (Web PubSub or SignalR)** | A message over an open WebSocket (a two-way connection) | Browser and mobile apps where a person is waiting | One connection per user. Delivery is not guaranteed. Needs a negotiate (connection setup) endpoint. |
+| **Email or in-app notification** | A person gets a message | Jobs that take hours | Slow. A program cannot read it. |
 
-NexusCommerce's rule: **polling is always available and is the source of truth.** Push and callbacks are optimisations on top. A push message only says "job X changed, go and look"; it never carries the result or a download link, so a lost or duplicated push can't cause harm.
+NexusCommerce's rule: **polling is always available, and it is the source of truth.** Push and callbacks only make things faster. A push message only says "job X changed, go and look". It never carries the result or a download link. So a lost or repeated push cannot cause harm.
 
 ```mermaid
 flowchart TB
@@ -651,57 +688,57 @@ flowchart TB
 
 #### The Durable Functions HTTP API
 
-Durable Functions has this pattern built in. An HTTP-triggered starter schedules an orchestration and calls `CreateCheckStatusResponseAsync`, which returns `202 Accepted` with a `Location` header and a JSON body of management URLs: query status, raise an event, terminate, purge history. The built-in status endpoint answers `202` while the orchestration is running and `200` with the output when it completes (check the docs for the exact codes for failed and terminated instances in your version).
+Durable Functions has this pattern built in. A starter function, triggered by HTTP, schedules an orchestration and calls `CreateCheckStatusResponseAsync`. This returns `202 Accepted` with a `Location` header and a JSON body of management URLs: query status, raise an event, terminate, purge history. The built-in status endpoint answers `202` while the orchestration is running. It answers `200` with the output when it completes. (Check the docs for the exact codes for failed and terminated instances in your version.)
 
-It's a superb tool for internal callers and operators. NexusCommerce doesn't hand those URLs to buyers, though, for three reasons:
+It is a very good tool for internal callers and operators. But NexusCommerce does not give those URLs to buyers, for three reasons:
 
-1. The management URLs carry the Durable extension's **system key** in the query string. Anyone holding them can query, raise events on or **terminate** the orchestration.
-2. The built-in status payload exposes internal details (inputs, outputs, history options) that aren't a public contract.
-3. Buyers need **per-job authorisation**: Trisha's staff can see Trisha's price lists, and nobody else's.
+1. The management URLs carry the Durable extension's **system key** (a master secret) in the query string. Anyone who has them can query the orchestration, send it events, or **terminate** it.
+2. The built-in status reply shows internal details (inputs, outputs, history options). These are not part of a public contract.
+3. Buyers need a **permission check for each job**. Trisha's staff can see Trisha's price lists. Nobody else can.
 
-So buyers get a thin **facade**: three small functions that translate between the public contract (`202`, status, `303`, result) and the orchestration.
+So buyers get a thin **facade** (a simple front layer). It is three small functions that translate between the public contract (`202`, status, `303`, result) and the orchestration.
 
-> 🔗 **Deep dive:** Durable Functions orchestrations, activities and replay are covered in [Services · Ch 5 · Idempotency, retries and sagas — Step 7: the checkout saga with Durable Functions](#services-resilience/h-step-7-the-checkout-saga-with-durable-functions). Here we only use it as the engine behind an asynchronous request-reply API.
+> 🔗 **Deep dive:** Durable Functions orchestrations, activities and replay are explained in [Services · Ch 5 · Idempotency, retries and sagas — Step 7: the checkout saga with Durable Functions](#services-resilience/h-step-7-the-checkout-saga-with-durable-functions). Here we only use it as the engine behind an asynchronous request-reply API.
 
 ### Pattern boundaries
 
 | | Details |
 |---|---|
-| **When to use it** | Work that takes longer than a few seconds, or unpredictably long. Any path behind infrastructure with request timeouts (Front Door, API Management, ingress). Clients on unreliable networks. Results too large to return inline. Work you want to level through a queue. |
-| **When NOT to use it** | Fast operations: if p99 is under a second or two, a synchronous call is simpler and a better experience. Steps the caller needs immediately to continue a transaction, such as a credit check during checkout: keep them synchronous with a tight timeout, or make the whole flow a saga ([Chapter 3](#dp-saga)). Service-to-service work that's already on a broker: use a reply queue, not HTTP polling. Results that stream naturally: use streaming. |
-| **Hard boundaries** | Status endpoints attract **poll storms**. Job IDs are a security boundary (**IDOR**: insecure direct object reference). A retried `POST` creates duplicate jobs without an idempotency key. Status and results need retention and purging. Push is best-effort. Webhooks turn your server into an HTTP client of untrusted URLs. |
+| **When to use it** | Work that takes more than a few seconds, or an unknown long time. Any path through services with request timeouts (Front Door, API Management, ingress). Clients on poor networks. Results too large to return in the reply. Work you want to spread out through a queue. |
+| **When NOT to use it** | Fast work: if p99 (99 out of 100 requests) is under a second or two, a normal waiting call is simpler and nicer to use. Steps that the caller needs at once to continue, such as a credit check during checkout: keep them synchronous with a short timeout, or make the whole flow a saga ([Chapter 3](#dp-saga)). Service-to-service work already on a broker: use a reply queue, not HTTP polling. Results that can arrive bit by bit: use streaming. |
+| **Hard boundaries** | Status endpoints get **too many polls**. Job IDs are a security boundary (**IDOR**: insecure direct object reference, where changing an ID shows another person's data). A repeated `POST` creates duplicate jobs without an idempotency key. Status and results need keep-time rules and cleanup. Push is not guaranteed. Webhooks make your server call URLs that you do not trust. |
 
-**The boundaries that bite, in detail:**
+**The boundaries that cause real trouble, in detail:**
 
-- **Status endpoint abuse.** Two thousand buyers' browsers polling every second is 2,000 requests per second against an endpoint that answers "still running" 99% of the time. Defences: always send `Retry-After` and make the official clients honour it; rate-limit status calls per caller at the gateway; make the status read cheap (one point read, no joins, no computation); push a notification so clients don't need to poll quickly.
-- **IDOR.** If job IDs are sequential and the status endpoint doesn't check ownership, `GET /price-list-jobs/1042` shows someone else's job. Use unguessable IDs **and** check that the caller owns the job on every request. Answer `404` for "not yours", so you don't confirm that the job exists.
-- **Duplicates.** A double click or a retried `POST` must not start a second 4-minute job. Derive the job ID from the idempotency key, and if the job exists, return `202` for it.
-- **Jobs need their own deadlines.** An asynchronous job without a timeout can run forever. Durable orchestrations can race a durable timer against the work and fail the job cleanly.
-- **Webhook safety.** Validate callback URLs against an allow-list (no internal addresses, which would be server-side request forgery, SSRF), sign every callback (an HMAC over the body with a shared secret), retry with backoff, and expect receivers to see duplicates.
+- **Too many status calls.** Two thousand buyers' browsers that poll every second make 2,000 requests per second. 99% of the time the answer is "still running". To defend: always send `Retry-After` and make your own clients follow it. Limit status calls per caller at the gateway. Make the status read cheap (read one record, no joins, no calculation). Send a push notification so clients do not need to poll quickly.
+- **IDOR.** Suppose job IDs are numbers in order and the status endpoint does not check the owner. Then `GET /price-list-jobs/1042` shows someone else's job. Use IDs that cannot be guessed, **and** check on every request that the caller owns the job. Answer `404` for "not yours", so you do not confirm that the job exists.
+- **Duplicates.** A double click or a repeated `POST` must not start a second 4-minute job. Make the job ID from the idempotency key. If the job exists, return `202` for it.
+- **Jobs need their own deadlines.** A background job without a timeout can run forever. A Durable orchestration can run a timer against the work, and fail the job cleanly if the timer ends first.
+- **Webhook safety.** Check callback URLs against an allow-list (a list of permitted addresses). Do not allow internal addresses, because that would be server-side request forgery (SSRF). Sign every callback (an HMAC over the body with a shared secret). Retry with growing waits. Expect that receivers will get duplicates.
 
-> **Boundary check:** asynchronous request-reply changes **how long the caller waits**, not how long the work takes. If the work could be made fast, make it fast first; a 4-minute job that could be a 2-second query is a bug wearing a pattern.
+> **Boundary check:** asynchronous request-reply changes **how long the caller waits**, not how long the work takes. If you can make the work fast, do that first. A 4-minute job that could be a 2-second query is a bug. A pattern only hides it.
 
 ### Monolith vs distributed
 
 | | Inside one process | Across the network |
 |---|---|---|
 | **The queue** | A `Channel` and a `BackgroundService` | Service Bus, or Durable Functions' own task hub |
-| **Status store** | An in-memory dictionary | Durable orchestration state, or a jobs table |
-| **What breaks** | A restart loses every job and its status. With two replicas, the status request hits the instance that doesn't know the job, unless you add sticky sessions, which is the anti-pattern that hides the bug | Nothing structural: any replica can start, run or report any job |
+| **Status store** | A dictionary in memory | Durable orchestration state, or a jobs table |
+| **What breaks** | A restart loses every job and its status. With two replicas, the status request can reach the copy that does not know the job. Sticky sessions (always send a user to the same copy) would only hide the bug. | Nothing basic: any replica can start, run or report any job |
 | **Results** | A file on local disk | A blob, fetched with a valet key |
 
-The year-1 monolith had a "background export" feature built exactly the left-hand way. It worked on one server and failed mysteriously the day the second server was added: half the status checks returned "unknown job". The distributed version isn't more complex for its own sake; it's what "the job survives a restart and any server can answer" requires.
+The year-1 monolith had a "background export" feature built in exactly the left-hand way. It worked on one server. On the day the second server was added, it failed in a strange way: half the status checks returned "unknown job". The distributed version is not complex just for fun. It is what you need if the job must survive a restart and any server must be able to answer.
 
 ### Azure and C# implementation
 
-**The plan, in plain words:**
+**The plan, in simple words:**
 
-1. A **Durable Functions** app (.NET 10 isolated worker) hosts the price-list orchestration, backed by the **Durable Task Scheduler** as a managed state store.
-2. The orchestration plans pages of SKUs, prices them in parallel batches (each page's output written to Blob Storage, not returned through history), reports progress with a **custom status**, assembles the workbook, and notifies the buyer.
-3. A thin HTTP **facade** (three functions behind API Management) returns `202` with `Location` and `Retry-After`, answers status with ownership checks, and redirects to the result.
-4. The result endpoint returns a **valet key** for downloading the workbook directly from Blob Storage.
-5. **Web PubSub** pushes a "your price list is ready" nudge to the analyst's browser.
-6. API Management **rate-limits** the status endpoint per buyer, and a timer function **purges** old orchestration history.
+1. A **Durable Functions** app (.NET 10 isolated worker) runs the price-list orchestration. The **Durable Task Scheduler** stores its state as a managed service.
+2. The orchestration plans pages (groups) of SKUs and prices them in parallel batches. It writes each page's output to Blob Storage and does not return it through history. It reports progress with a **custom status**, builds the workbook, and tells the buyer.
+3. A thin HTTP **facade** (three functions behind API Management) returns `202` with `Location` and `Retry-After`. It answers status calls after checking the owner, and redirects to the result.
+4. The result endpoint returns a **valet key** so the workbook is downloaded directly from Blob Storage.
+5. **Web PubSub** sends a "your price list is ready" message to the analyst's browser.
+6. API Management **limits the rate** of status calls per buyer. A timer function **deletes** old orchestration history.
 
 The orchestration:
 
@@ -744,9 +781,13 @@ public static class PriceListOrchestration
 }
 ```
 
-> **Aha!** Look at what `PricePage` returns: a **blob path**, not 5,000 priced rows. Durable Functions serialises every activity's input and output into the orchestration's history, so returning big payloads bloats storage and slows every replay. The fix is a claim check **inside** the orchestration: write the data to Blob Storage, return the reference.
+> **Aha!** Look at what `PricePage` returns: a **blob path**, not 5,000 priced rows. Durable Functions saves every activity's input and output into the orchestration's history. Large payloads there make storage grow and slow every replay (re-running the history to rebuild state). The fix is a claim check **inside** the orchestration: write the data to Blob Storage and return the reference.
 
-The activities, briefly. `PricePage` runs the pricing engine for one page and writes a CSV part; `AssembleWorkbook` streams the parts into one XLSX in the `price-lists` container; `NotifyBuyer` sends the Web PubSub nudge:
+Here are the activities (single steps of the workflow), in short:
+
+- `PricePage` runs the pricing engine for one page and writes one CSV part.
+- `AssembleWorkbook` streams the parts into one XLSX file in the `price-lists` container.
+- `NotifyBuyer` sends the Web PubSub message.
 
 ```csharp
 // Pricing/PriceListActivities.cs
@@ -777,7 +818,7 @@ public sealed class PriceListActivities(PricingEngine pricing, BlobServiceClient
 }
 ```
 
-For **internal** callers, such as the account-management back office, the built-in HTTP API is enough and takes three lines:
+For **internal** callers, such as the account-management back office, the built-in HTTP API is enough. It takes three lines:
 
 ```csharp
 // Pricing/InternalStart.cs: operators and internal tools only, never exposed to buyers
@@ -793,7 +834,7 @@ public static async Task<HttpResponseData> StartInternal(
 }
 ```
 
-For **buyers**, the facade. API Management validates the buyer's token and forwards the buyer ID in a header the Function app trusts only from the gateway:
+For **buyers**, use the facade. API Management checks the buyer's token. It passes the buyer ID in a header. The Function app trusts this header only when it comes from the gateway:
 
 ```csharp
 // Pricing/PriceListApi.cs: the public contract
@@ -868,9 +909,9 @@ public static class PriceListApi
 }
 ```
 
-The third function, `GET /price-lists/{jobId}`, performs the same ownership check and returns a **10-minute download link** built by the valet-key issuer in the next pattern.
+The third function, `GET /price-lists/{jobId}`, does the same ownership check. It returns a **10-minute download link**, made by the valet-key issuer in the next pattern.
 
-The host configuration points Durable Functions at the Durable Task Scheduler, a managed backend for orchestration state (check the current provider type and connection settings in the docs):
+The host configuration connects Durable Functions to the Durable Task Scheduler, a managed service that stores orchestration state. (Check the current provider type and connection settings in the docs.)
 
 ```json
 {
@@ -887,7 +928,7 @@ The host configuration points Durable Functions at the Durable Task Scheduler, a
 }
 ```
 
-The gateway protects the status endpoint from poll storms. Each buyer may ask about job status 30 times a minute, which is three times what a client honouring `Retry-After` needs:
+The gateway protects the status endpoint from too many polls. Each buyer may ask about job status 30 times a minute. That is three times what a client that follows `Retry-After` needs:
 
 ```xml
 <!-- APIM policy on GET /price-list-jobs/{jobId} -->
@@ -898,9 +939,16 @@ The gateway protects the status endpoint from poll storms. Each buyer may ask ab
 </inbound>
 ```
 
-> 🔗 **Deep dive:** `429` responses, `Retry-After` and telling callers they've been limited are covered in [System Design · Ch 8 · Rate limiting and fault tolerance — Telling callers they've been limited](#sd-resilience/h-telling-callers-they-ve-been-limited), and a back-of-the-envelope for status-check load in [System Design · Case 2 · Flash-sale checkout — Status checks while waiting](#sd-case-flash-sale/h-status-checks-while-waiting).
+> 🔗 **Deep dive:** `429` responses, `Retry-After` and telling callers they have been limited are explained in [System Design · Ch 8 · Rate limiting and fault tolerance — Telling callers they've been limited](#sd-resilience/h-telling-callers-they-ve-been-limited). A rough estimate of status-check load is in [System Design · Case 2 · Flash-sale checkout — Status checks while waiting](#sd-case-flash-sale/h-status-checks-while-waiting).
 
-**The client side.** Here's a polling loop that honours `Retry-After`, has its own overall deadline, adds a little jitter so a crowd of clients doesn't synchronise, and treats `303` as "done". Note `AllowAutoRedirect = false`: by default `HttpClient` follows the `303` silently, and the loop would never see it.
+**The client side.** Here is a polling loop. It:
+
+- follows `Retry-After`;
+- has its own overall deadline;
+- adds a little jitter (a small random delay), so many clients do not all call at the same moment;
+- treats `303` as "done".
+
+Note `AllowAutoRedirect = false`. By default `HttpClient` follows the `303` without telling you, so the loop would never see it.
 
 ```csharp
 // Clients/PriceListClient.cs (used by the supplier portal BFF and by buyers' integration samples)
@@ -936,7 +984,7 @@ public sealed class PriceListClient(HttpClient http)   // its handler is configu
 }
 ```
 
-**The push nudge.** The analyst's browser connects to **Azure Web PubSub** after asking the API for a short-lived client URL. When the `NotifyBuyer` activity runs, the browser receives `{ "type": "price-list-ready", "jobId": "…" }` and immediately polls the status endpoint once, which returns the `303`.
+**The push message.** The analyst's browser first asks the API for a client URL that expires soon. Then it connects to **Azure Web PubSub**. When the `NotifyBuyer` activity runs, the browser receives `{ "type": "price-list-ready", "jobId": "…" }`. It then polls the status endpoint once, at once, and gets the `303`.
 
 ```csharp
 // Pricing API (minimal API): hand the browser a short-lived Web PubSub URL for this user only
@@ -948,11 +996,11 @@ app.MapGet("/realtime/negotiate", async (ClaimsPrincipal user, WebPubSubServiceC
 }).RequireAuthorization();
 ```
 
-The service client uses the API's managed identity (`new WebPubSubServiceClient(endpoint, "pricing", new DefaultAzureCredential())`), so there are no connection strings to leak.
+The service client uses the API's managed identity (`new WebPubSubServiceClient(endpoint, "pricing", new DefaultAzureCredential())`). So there are no connection strings that could leak.
 
-> 🔗 **Deep dive:** Managed versus self-hosted WebSockets, and when Web PubSub fits, are compared in [System Design · Case 4 · Chat and presence — Managed vs self-managed WebSockets](#sd-case-chat/h-managed-vs-self-managed-websockets). On the browser side, polling with a refetch interval is a natural fit for server-state libraries; see [React · Ch 8 · Server state with TanStack Query](#react-server-state).
+> 🔗 **Deep dive:** Managed and self-hosted WebSockets, and when Web PubSub fits, are compared in [System Design · Case 4 · Chat and presence — Managed vs self-managed WebSockets](#sd-case-chat/h-managed-vs-self-managed-websockets). In the browser, polling at a fixed refetch interval fits well with server-state libraries. See [React · Ch 8 · Server state with TanStack Query](#react-server-state).
 
-Finally, history doesn't clean itself up. A timer function purges completed, failed and terminated price-list jobs older than 30 days, matching the lifecycle rule that deletes their workbooks:
+Last, the history does not clean itself. A timer function deletes completed, failed and terminated price-list jobs older than 30 days. This matches the lifecycle rule that deletes their workbooks:
 
 ```csharp
 // Pricing/PurgeOldJobs.cs
@@ -966,7 +1014,7 @@ public static async Task Purge([TimerTrigger("0 30 2 * * *")] TimerInfo timer, [
 }
 ```
 
-Here's how the price-list orchestration fans out and back in:
+This is how the price-list orchestration fans out (splits into parallel work) and fans in (joins the results):
 
 ```mermaid
 flowchart LR
@@ -979,11 +1027,16 @@ flowchart LR
     NOTE --> DONE["Status endpoint<br/>returns 303"]
 ```
 
-> **Mini-challenge:** after launch, Charu notices the status endpoint receives about 40 requests per second during the Friday price-list rush, even though only 60 jobs are running. The official web client honours `Retry-After: 10`. Where are the extra requests coming from, and what would you do?
+> **Mini-challenge:** after launch, Charu sees that the status endpoint gets about 40 requests per second during the Friday price-list rush. Only 60 jobs are running. The official web client follows `Retry-After: 10`. Where do the extra requests come from, and what would you do?
 
 <details><summary>Answer</summary>
 
-Sixty jobs polled every 10 seconds is about 6 requests per second, so most of the traffic is from clients that **don't** honour `Retry-After`: buyers' own integration scripts polling in tight loops, or browser tabs left open on an old client version. Check the user agents and buyer IDs on status requests in Application Insights. Then: keep the APIM rate limit per buyer (it turns abusive loops into `429`s with `Retry-After` without hurting anyone else), publish a client sample that honours the header (like the one above), make sure the status read is a single cheap point read, and offer signed webhooks to buyers' systems so they don't need to poll at all.
+Sixty jobs polled every 10 seconds make about 6 requests per second. So most of the traffic comes from clients that do **not** follow `Retry-After`. These may be buyers' own scripts polling with no delay, or old client versions in browser tabs left open. Check the user agents and buyer IDs of status requests in Application Insights. Then:
+
+- Keep the APIM rate limit per buyer. It turns bad loops into `429`s with `Retry-After`, and others are not affected.
+- Publish a sample client that follows the header (like the one above).
+- Make sure the status read is one cheap point read.
+- Offer signed webhooks to buyers' systems, so they do not need to poll at all.
 
 </details>
 
@@ -991,24 +1044,24 @@ Sixty jobs polled every 10 seconds is about 6 requests per second, so most of th
 
 ### The core mechanics
 
-**In plain English:** instead of moving files through your servers, give the client a key that lets it talk to Storage **directly**, but only for one specific file, one specific action, and a few minutes. Your API still decides who may do what. Storage does the heavy lifting and enforces the key.
+**In plain English:** do not move files through your servers. Give the client a key that lets it talk to Storage **directly**. The key works only for one file, one action, and a few minutes. Your API still decides who may do what. Storage moves the data and enforces the key.
 
-**The everyday analogy:** many cars come with a **valet key**. It opens the driver's door and starts the engine, but it won't open the boot or the glovebox. You hand it to the parking attendant for the evening, not your whole key ring. If the attendant loses it, a stranger can drive your car around the block, but they can't take your luggage, and the key is useless once you change the locks.
+**The everyday analogy:** many cars come with a **valet key**. It opens the driver's door and starts the engine. It does not open the boot or the glovebox. You give it to the parking attendant for the evening, not all your keys. If the attendant loses it, a stranger can drive your car a short way. But they cannot take your luggage. And the key is useless after you change the locks.
 
-In Azure, the valet key is a **shared access signature (SAS)**, and the right kind for applications is a **user delegation SAS**: signed with a key that your API obtains from Storage using its Microsoft Entra ID managed identity, so no storage account keys exist anywhere in your code or configuration.
+In Azure, the valet key is a **shared access signature (SAS)**. Applications should use a **user delegation SAS**. Your API gets a signing key from Storage using its Microsoft Entra ID managed identity. So no storage account keys exist anywhere in your code or settings.
 
-**The algorithm, in plain words** (upload):
+**The algorithm, in simple words** (upload):
 
 1. The supplier's browser asks the Catalogue API: "I want to upload `catalogue.csv`, 200 MB."
-2. The API **authenticates** the user and **authorises** the action: this user manages this supplier, the size is under the quota, and the supplier hasn't got ten uploads already pending.
+2. The API **authenticates** the user (checks who they are) and **authorises** the action (checks they are allowed). This user manages this supplier. The size is within the limit. The supplier does not already have ten uploads waiting.
 3. The API creates an **upload record** (`Pending`) and chooses the blob name itself: `incoming/catalogues/{supplierId}/{uploadId}.csv`. Clients never choose paths.
-4. The API gets a **user delegation key** with its managed identity, caching it and reusing it until close to its expiry.
-5. The API signs a **SAS for exactly that blob**: create and write only (no read, list or delete), HTTPS only, expiring in 30 minutes, with the upload ID as a correlation ID for audit.
-6. The browser uploads **directly** to Blob Storage in blocks, so a dropped connection resumes instead of restarting.
-7. Storage checks the signature, scope and expiry on every request.
-8. When the upload commits, Event Grid tells the backend, which **verifies** size, scan result and upload record before announcing a claim-check ticket (the previous pattern).
+4. The API gets a **user delegation key** with its managed identity. It caches (keeps) the key and uses it again until it is close to expiry.
+5. The API signs a **SAS for exactly that blob**. It allows only create and write (no read, list or delete), only over HTTPS, and expires in 30 minutes. The upload ID is added as a correlation ID for audit.
+6. The browser uploads **directly** to Blob Storage in blocks. So if the connection drops, the upload continues and does not restart.
+7. Storage checks the signature, scope (what is allowed) and expiry on every request.
+8. When the upload is committed, Event Grid tells the backend. The backend **checks** the size, scan result and upload record before it sends a claim-check ticket (the earlier pattern).
 
-Downloads work the same way in reverse: a read-only SAS for one blob, ten minutes, with a `Content-Disposition` override so the browser saves it with a friendly file name.
+Downloads work the same way in reverse. The SAS allows only reading one blob, for ten minutes. A `Content-Disposition` setting makes the browser save it with a friendly file name.
 
 ```mermaid
 sequenceDiagram
@@ -1029,34 +1082,40 @@ sequenceDiagram
     Note over SP,BS: The Catalogue API never sees a single byte of the file
 ```
 
-> 🔗 **Deep dive:** The SAS types compared (user delegation, service and account), the basic issuing code and resumable block uploads are already covered in [System Design · Ch 10 · Blobs, search and data pipelines — Part A: big files belong in blob storage, not in your API](#sd-data-pipelines/h-part-a-big-files-belong-in-blob-storage-not-in-your-api), [Issuing a user delegation SAS in C#](#sd-data-pipelines/h-issuing-a-user-delegation-sas-in-c) and [A resumable block upload in C#](#sd-data-pipelines/h-a-resumable-block-upload-in-c). This chapter goes deeper on scope, expiry, leakage and revocation.
+> 🔗 **Deep dive:** A comparison of the SAS types (user delegation, service and account), the basic code to create one and resumable block uploads are already explained in [System Design · Ch 10 · Blobs, search and data pipelines — Part A: big files belong in blob storage, not in your API](#sd-data-pipelines/h-part-a-big-files-belong-in-blob-storage-not-in-your-api), [Issuing a user delegation SAS in C#](#sd-data-pipelines/h-issuing-a-user-delegation-sas-in-c) and [A resumable block upload in C#](#sd-data-pipelines/h-a-resumable-block-upload-in-c). This chapter goes deeper on scope, expiry, leaks and revoking (cancelling access).
 
 #### Designing the scope
 
-Every SAS answers five questions. Answer each one as narrowly as the job allows:
+Every SAS answers five questions. Make each answer as small as the job allows:
 
 | Question | Upload of a catalogue | Download of a price list |
 |---|---|---|
-| **Which resource?** | One blob, a name the API chose | One blob, the finished workbook |
+| **Which resource?** | One blob, with a name the API chose | One blob, the finished workbook |
 | **Which permissions?** | Create and write | Read |
-| **For how long?** | 30 minutes, renewable while the upload is pending | 10 minutes |
+| **For how long?** | 30 minutes. Can be renewed while the upload is pending. | 10 minutes |
 | **Over what protocol?** | HTTPS only | HTTPS only |
-| **From where?** | Optionally an IP range, for partners with fixed egress addresses | Usually unrestricted (buyers roam) |
+| **From where?** | If you want, an IP range, for partners with fixed outgoing addresses | Usually any address (buyers move around) |
 
-**How long is "short"?** Long enough to finish the job on a slow line, short enough that a leaked URL is useless soon. A 200 MB file over a 20 Mbps office uplink takes about 80 seconds; over a congested connection, maybe 10 minutes. Thirty minutes covers the realistic worst case. For anything longer, the client asks the API to **renew** the SAS for the **same** blob while the upload record is still `Pending`, and the uploaded blocks are kept (uncommitted blocks survive for about a week), so nothing is lost.
+**How long is "short"?** Long enough to finish the job on a slow line. Short enough that a leaked URL soon becomes useless.
 
-**The expiry chain:** a user delegation SAS can't outlive the user delegation key that signed it, and a user delegation key can live for at most 7 days. NexusCommerce caches a 2-hour key and refreshes it when less than 45 minutes remain, so every 30-minute SAS it signs always expires before its key does.
+- A 200 MB file over a 20 Mbps office upload line takes about 80 seconds.
+- On a busy connection it may take 10 minutes.
+- So 30 minutes covers the worst realistic case.
+
+For anything longer, the client asks the API to **renew** the SAS for the **same** blob while the upload record is still `Pending`. The blocks already uploaded are kept, so nothing is lost. (Uncommitted blocks survive for about a week.)
+
+**The expiry chain:** a user delegation SAS cannot live longer than the user delegation key that signed it. That key can live for at most 7 days. NexusCommerce caches a 2-hour key and gets a new one when less than 45 minutes are left. So every 30-minute SAS it signs expires before its key does.
 
 #### How a valet key leaks, and how you take it back
 
-A SAS is a **bearer token**: whoever holds the URL can use it. It leaks through:
+A SAS is a **bearer token**: anyone who holds the URL can use it. It can leak through:
 
-- **Logs and telemetry** that capture full URLs: gateway logs, Application Insights dependency calls, client-side error reporting.
-- **Browser history and the `Referer` header**, if a page containing the link navigates elsewhere.
-- **Humans**: a support ticket, a screenshot, a chat message ("here's the file").
-- **Long-lived messages**: a SAS placed in a claim-check ticket or an email.
+- **Logs and monitoring data** that save full URLs: gateway logs, Application Insights dependency calls, error reports from the client.
+- **Browser history and the `Referer` header**, if a page with the link moves to another site.
+- **People**: a support ticket, a screenshot, a chat message ("here is the file").
+- **Long-lived messages**: a SAS put in a claim-check ticket or an email.
 
-Revoking a SAS is **coarse**, which is why short expiry is the main defence:
+You cannot easily cancel just one SAS. Revoking is **broad**. So a short expiry is the main defence:
 
 ```mermaid
 flowchart TB
@@ -1069,50 +1128,50 @@ flowchart TB
     REV --> HURT["In-flight uploads fail too<br/>clients must ask for new links"]
 ```
 
-- **Move or delete the blob.** The surgical option: the URL now points at nothing.
-- **Remove the signing identity's role.** A user delegation SAS grants at most what the identity that requested the key could do. Remove its data role and its SAS stop working (allow for role-assignment propagation time). This is why NexusCommerce uses **separate signing identities** for uploads and downloads: one can be cut off without touching the other.
-- **Revoke all user delegation keys** on the storage account. Instant and total: every outstanding user delegation SAS on that account stops working, including every honest upload in progress.
-- **Stored access policies**, the classic way to revoke service SAS tokens individually, **don't apply** to user delegation SAS. Short expiry is the substitute.
+- **Move or delete the blob.** This affects only that file: the URL now points to nothing.
+- **Remove the signing identity's role.** A user delegation SAS can never allow more than the identity that asked for the key. Remove its data role, and its SAS stop working. (The role change takes some time to apply.) This is why NexusCommerce uses **separate signing identities** for uploads and downloads. You can stop one without touching the other.
+- **Revoke all user delegation keys** on the storage account. It is instant and total. Every user delegation SAS on that account stops working, including every honest upload in progress.
+- **Stored access policies** are the old way to revoke service SAS tokens one by one. They **do not apply** to user delegation SAS. Short expiry replaces them.
 
-> **Watch out!** A SAS can't limit the **size** of an upload, can't enforce a **content type**, and can't tell an honest client from a stolen URL. Everything after the upload must be verified by the backend: size against the declared size, content against the expected format, and the malware scan result before anything else touches the file.
+> **Watch out!** A SAS cannot limit the **size** of an upload or force a **content type**. It cannot tell an honest client from a stolen URL. The backend must check everything after the upload: the real size against the declared size, the content against the expected format, and the malware scan result before anything else touches the file.
 
 ### Pattern boundaries
 
 | | Details |
 |---|---|
-| **When to use it** | Large or numerous uploads and downloads. Clients that need direct access to one resource for a short time. Offloading bandwidth, memory and TLS work from application servers. Partner file drops. Serving private files (price lists, invoices) without proxying the bytes. |
-| **When NOT to use it** | When content must be inspected **before** it's stored anywhere, for strict data-loss-prevention rules: receive through a gateway that inspects, or accept into an isolated quarantine account. When Storage must only be reachable over private endpoints and clients are on the internet: a SAS doesn't open a network path; you'd need a proxy or an edge with Private Link to the storage origin (check what Front Door supports for your case). When permissions change per request and revocation must be instant: serve through the app. |
-| **Hard boundaries** | Bearer-token leakage. Coarse revocation. No size or content-type control. Clock skew on client devices (start times slightly in the past help). Browsers need **CORS** rules on the storage account. Downloads still cost egress, just not compute. |
+| **When to use it** | Large or many uploads and downloads. Clients that need direct access to one resource for a short time. Taking bandwidth, memory and TLS work off application servers. File drops by partners. Serving private files (price lists, invoices) without passing the data through your app. |
+| **When NOT to use it** | When content must be checked **before** it is stored anywhere (strict rules against data loss): receive it through a gateway that checks it, or into a separate quarantine account. When Storage may only be reached over private endpoints and clients are on the internet: a SAS does not open a network path. You would need a proxy, or an edge service with Private Link to the storage (check what Front Door supports for your case). When permissions change per request and access must be removed instantly: serve files through the app. |
+| **Hard boundaries** | Leaked bearer tokens. Broad revocation only. No control of size or content type. Wrong clocks on client devices (a start time slightly in the past helps). Browsers need **CORS** rules on the storage account. Downloads still cost egress (data going out), just not compute. |
 
-**Over-engineering traps:**
+**Over-engineering traps (building more than you need):**
 
-- **A SAS per block** of a multi-block upload. One SAS for the blob, renewed if needed, is enough.
-- **Building a file-proxy service** "for security" that streams every byte through your API. It adds cost and latency and rarely adds control a scoped, short SAS plus backend verification doesn't already give you.
-- **Account SAS** with broad permissions "because it's easier to generate". It's a master key with a timer.
+- **A SAS for each block** of a multi-block upload. One SAS for the blob, renewed if needed, is enough.
+- **Building a file proxy service** "for security" that passes every byte through your API. It adds cost and delay. It rarely adds control beyond what a small, short SAS plus backend checks already give.
+- **An account SAS** with wide permissions "because it is easier to create". It is a master key with a timer.
 
-> **Boundary check:** a valet key delegates **access**, never **trust**. Storage enforces who may write; your backend still decides whether what was written is acceptable.
+> **Boundary check:** a valet key gives **access**, never **trust**. Storage enforces who may write. Your backend still decides if what was written is acceptable.
 
 ### Monolith vs distributed
 
 | | Inside one process | Across the network |
 |---|---|---|
-| **How bytes travel** | Client to app server to disk or a database column | Client straight to Blob Storage |
-| **Who enforces access** | The app, on every request | Storage, on every request, using the SAS the app signed |
-| **What scales with traffic** | App servers: memory, CPU and bandwidth | Storage, which is built for it |
-| **Revocation** | Instant: the app stops serving | Coarse: expiry, roles, or revoking keys |
+| **How data travels** | Client to app server, then to disk or a database column | Client straight to Blob Storage |
+| **Who checks access** | The app, on every request | Storage, on every request, using the SAS the app signed |
+| **What grows with traffic** | App servers: memory, CPU and bandwidth | Storage, which is made for it |
+| **Revocation** | Instant: the app stops serving | Broad: expiry, roles, or revoking keys |
 
-The year-1 monolith stored supplier files in a database column, and it was fine at 40 suppliers. The valet key isn't "more secure" than that design by default; it's **more scalable**, and it stays secure only if the scope, expiry and verification are designed with the same care the app used to apply on every request.
+The year-1 monolith stored supplier files in a database column. That was fine with 40 suppliers. A valet key is not automatically "more secure" than that design. It is **more scalable** (it handles growth better). It stays secure only if you design scope, expiry and checks with the same care the app used on every request.
 
 ### Azure and C# implementation
 
-**The plan, in plain words:**
+**The plan, in simple words:**
 
-1. Use a dedicated **uploads storage account** with shared-key access **disabled**, public access off, versioning and soft delete on, and a CORS rule for the supplier portal.
-2. Give the Catalogue API a managed identity with **Storage Blob Delegator** on the account and a data role scoped **only** to the containers it signs for.
-3. Cache the **user delegation key**; issue upload and download SAS tokens through one small class.
-4. Expose endpoints to **start**, **renew** and **complete** uploads, and to fetch a **download link** for a finished price list.
-5. Turn on **Defender for Storage** malware scanning, and only announce files whose scan came back clean ([Chapter 12](#dp-ops-security) builds the full quarantine).
-6. Keep SAS URLs **out of logs**, and write a revocation runbook before you need it.
+1. Use a separate **uploads storage account**. Turn shared-key access **off** and public access off. Turn versioning and soft delete on. Add a CORS rule for the supplier portal.
+2. Give the Catalogue API a managed identity. It gets **Storage Blob Delegator** on the account, and a data role limited **only** to the containers it signs for.
+3. Cache the **user delegation key**. Create upload and download SAS tokens in one small class.
+4. Offer endpoints to **start**, **renew** and **complete** uploads, and to get a **download link** for a finished price list.
+5. Turn on **Defender for Storage** malware scanning. Announce only files whose scan came back clean. ([Chapter 12](#dp-ops-security) builds the full quarantine.)
+6. Keep SAS URLs **out of logs**. Write a runbook (step-by-step guide) for revoking before you need it.
 
 The storage account, as Bicep:
 
@@ -1152,17 +1211,17 @@ resource blobService 'Microsoft.Storage/storageAccounts/blobServices@2023-05-01'
 }
 ```
 
-The roles, scoped so that even a bug can't sign a SAS for the wrong container:
+The roles are limited, so even a bug cannot sign a SAS for the wrong container:
 
 | Identity | Role | Scope | Why |
 |---|---|---|---|
-| Catalogue API (upload signer) | Storage Blob Delegator | Storage account | Request user delegation keys |
-| Catalogue API (upload signer) | Storage Blob Data Contributor | `incoming` container only | A SAS can't grant more than its signer has |
-| Pricing API (download signer) | Storage Blob Delegator, plus Storage Blob Data Reader | Account, and `price-lists` container only | Separate identity: revocable on its own |
-| Claim-check Function | A role with blob tag read and write (check which built-in role) | `incoming` container | Tag and announce |
+| Catalogue API (upload signer) | Storage Blob Delegator | Storage account | Ask for user delegation keys |
+| Catalogue API (upload signer) | Storage Blob Data Contributor | `incoming` container only | A SAS cannot give more than its signer has |
+| Pricing API (download signer) | Storage Blob Delegator, plus Storage Blob Data Reader | Account, and `price-lists` container only | A separate identity: you can revoke it alone |
+| Claim-check Function | A role that can read and write blob tags (check which built-in role) | `incoming` container | Tag and announce |
 | Import worker | Storage Blob Data Reader, plus tag write | `incoming` container | Read by reference, mark as imported |
 
-The user delegation key cache and the SAS issuer:
+The cache for the user delegation key, and the class that creates SAS tokens:
 
 ```csharp
 // Storage/UserDelegationKeyCache.cs
@@ -1239,9 +1298,9 @@ public sealed class ValetKeys(BlobServiceClient blobs, UserDelegationKeyCache ke
 }
 ```
 
-> **Watch out!** The `GetUserDelegationKeyAsync` overloads and some `BlobSasBuilder` properties have changed across `Azure.Storage.Blobs` versions. Check the signatures in the version you install. The rules don't change: one blob, minimum permissions, short expiry, HTTPS, and a key that outlives every SAS it signs.
+> **Watch out!** The `GetUserDelegationKeyAsync` overloads and some `BlobSasBuilder` properties have changed between `Azure.Storage.Blobs` versions. Check the signatures in the version you install. The rules stay the same: one blob, the fewest permissions, short expiry, HTTPS, and a key that lives longer than every SAS it signs.
 
-The upload endpoints. The supplier portal starts an upload, renews the link if a big upload outlasts it, and never sends the file to this API:
+These are the upload endpoints. The supplier portal starts an upload. It renews the link if a big upload takes longer than the link lasts. It never sends the file to this API:
 
 ```csharp
 // Catalogue API (minimal API): start and renew an upload
@@ -1276,14 +1335,14 @@ app.MapPost("/suppliers/{supplierId:guid}/catalogue-uploads/{uploadId:guid}/rene
     .RequireAuthorization("supplier");
 ```
 
-Notice what's gone: no `IFormFile`, no `MaxRequestBodySize` raised to 512 MB, no memory spikes. The Catalogue API's request bodies are now a few hundred bytes, and its replica count went from 14 back to 4.
+See what is gone: no `IFormFile`, no `MaxRequestBodySize` raised to 512 MB, no sudden memory jumps. The Catalogue API's request bodies are now a few hundred bytes. Its replica count went from 14 back to 4.
 
 **Keeping SAS URLs out of logs:**
 
-- In **API Management**, turn off response-body logging for the operations that return links.
-- In the browser, set `Referrer-Policy: no-referrer` on pages that show download links, and don't send link URLs to analytics.
-- In client-side error reporting, strip query strings from Storage URLs before sending.
-- In the **runbook**, the account-wide emergency revocation is one command, kept for the day it's needed:
+- In **API Management**, turn off logging of response bodies for the operations that return links.
+- In the browser, set `Referrer-Policy: no-referrer` on pages that show download links. Do not send link URLs to analytics.
+- In client error reporting, remove query strings from Storage URLs before sending.
+- In the **runbook**, keep the emergency command that revokes everything on the account. It is one command, for the day you need it:
 
 ```bash
 # Emergency only: invalidates EVERY outstanding user delegation SAS on the account,
@@ -1291,11 +1350,17 @@ Notice what's gone: no `IFormFile`, no `MaxRequestBodySize` raised to 512 MB, no
 az storage account revoke-delegation-keys --name stnexusuploads --resource-group rg-catalogue
 ```
 
-**Malware scanning before anything trusts the file.** Defender for Storage can scan blobs on upload and record the verdict on the blob (as an index tag) and as an event (check the current feature names and event options). In year 3, the claim-check Function only checks size and the upload record. After the security audit in [Chapter 12](#dp-ops-security), the trigger moves from `BlobCreated` to the **scan-result** event, so nothing unscanned is ever announced, and the import worker double-checks the scan tag before it opens the stream.
+**Scan for malware before anything trusts the file.** Defender for Storage can scan blobs when they are uploaded. It records the result on the blob (as an index tag) and as an event (check the current feature names and event options).
+
+In year 3, the claim-check Function only checks the size and the upload record. After the security audit in [Chapter 12](#dp-ops-security), the trigger moves from `BlobCreated` to the **scan-result** event. So nothing unscanned is ever announced. The import worker also checks the scan tag again before it opens the file.
 
 ## How these patterns combine
 
-The three patterns form one pipeline: the valet key gets the big file into Storage, the claim check carries a reference to it through the broker, and asynchronous request-reply lets a slow job report back without anyone holding a connection open.
+The three patterns make one pipeline (a chain of steps):
+
+- The valet key gets the big file into Storage.
+- The claim check carries a reference to it through the broker.
+- Asynchronous request-reply lets a slow job report back, while nobody holds a connection open.
 
 ```mermaid
 flowchart LR
@@ -1314,21 +1379,21 @@ flowchart LR
     BUY -->|"8 download with a valet key"| PL
 ```
 
-**Pattern pairs, and what each pair gives you:**
+**Pairs of patterns, and what each pair gives you:**
 
 | Combination | What it achieves |
 |---|---|
-| **Valet key + claim check** | Large inputs enter without touching app servers, then travel through the broker as a reference |
-| **Asynchronous request-reply + valet key** | Large outputs leave without touching app servers: the result endpoint hands out a short download link |
-| **Asynchronous request-reply + claim check** | Inside a Durable orchestration, activities return blob paths, keeping history small |
-| **Claim check + transactional outbox** | When the ticket must be atomic with a database change ([Messaging · Ch 3 · The dual-write trap and the outbox — The insight: make it one write](#messaging-outbox/h-the-insight-make-it-one-write)) |
-| **All three + Chapter 9's resilience** | The worker's Storage and SQL calls, and the facade's calls to the orchestration client, sit behind timeouts and budgeted retries. Durable activity retries and Polly retries must not both wrap the same call |
-| **Valet key + gatekeeper and quarantine** ([Chapter 12](#dp-ops-security)) | Untrusted bytes land in an isolated account, are scanned, and only clean files are announced |
-| **Valet key + static content hosting** ([Chapter 5](#dp-sharding-index-static)) | **Public** product images go through Front Door's cache; **private** price lists never do, they get per-user SAS links instead |
-| **Asynchronous request-reply + gateway** ([Chapter 7](#dp-gateway-bff)) | API Management validates tokens, rate-limits status polling and hides the Function app |
-| **Durable orchestration + saga** ([Chapter 3](#dp-saga)) | The same engine can coordinate compensations when a long job's steps have side effects |
+| **Valet key + claim check** | Large inputs come in without touching app servers. Then they travel through the broker as a reference. |
+| **Asynchronous request-reply + valet key** | Large outputs go out without touching app servers: the result endpoint gives a short download link |
+| **Asynchronous request-reply + claim check** | Inside a Durable orchestration, activities return blob paths, so history stays small |
+| **Claim check + transactional outbox** | For when the ticket must be saved together with a database change ([Messaging · Ch 3 · The dual-write trap and the outbox — The insight: make it one write](#messaging-outbox/h-the-insight-make-it-one-write)) |
+| **All three + Chapter 9's resilience** | The worker's Storage and SQL calls, and the facade's calls to the orchestration client, have timeouts and limited retries. Durable activity retries and Polly retries must not both wrap the same call. |
+| **Valet key + gatekeeper and quarantine** ([Chapter 12](#dp-ops-security)) | Untrusted files arrive in a separate account and are scanned. Only clean files are announced. |
+| **Valet key + static content hosting** ([Chapter 5](#dp-sharding-index-static)) | **Public** product images go through Front Door's cache. **Private** price lists never do. Each user gets their own SAS link. |
+| **Asynchronous request-reply + gateway** ([Chapter 7](#dp-gateway-bff)) | API Management checks tokens, limits how often status is polled and hides the Function app |
+| **Durable orchestration + saga** ([Chapter 3](#dp-saga)) | The same engine can run compensations (undo steps) when a long job's steps change things |
 
-The data the three patterns share is small and worth modelling explicitly:
+The three patterns share a small set of data. It is worth drawing clearly:
 
 ```mermaid
 erDiagram
@@ -1367,7 +1432,7 @@ erDiagram
     }
 ```
 
-And here's Trisha's analyst's Friday, before and after:
+Here is the Friday of Trisha's analyst, before and after:
 
 ```mermaid
 journey
@@ -1384,52 +1449,64 @@ journey
       Download the workbook directly: 5: Analyst
 ```
 
-The next Friday, the price list took the same 4 minutes to build. Nobody noticed, because nobody was waiting on a connection for it.
+The next Friday, the price list took the same 4 minutes to build. Nobody noticed, because nobody was waiting on an open connection for it.
 
 ## Production guardrails
 
-- [ ] No endpoint accepts large request bodies: uploads go direct to Blob Storage with a valet key, and `MaxRequestBodySize` stays at its default or lower.
-- [ ] Every SAS is a **user delegation SAS** for **one blob**, with minimum permissions, **HTTPS only**, a short expiry, and a key that outlives it. Shared-key access is **disabled** on the account.
-- [ ] Signing identities have data roles scoped to the **containers they sign for**, and uploads and downloads use **separate** identities.
-- [ ] SAS URLs never appear in logs, analytics, claim-check tickets or emails. A revocation runbook exists and has been rehearsed.
-- [ ] The backend verifies every upload: size against the declared size, format, upload record, and **malware scan verdict** before any processing.
-- [ ] Claim-check tickets carry a validated **reference** (container, name, version), never a secret, and consumers refuse references outside their expected prefix.
-- [ ] Blobs are written **before** tickets are sent; tickets use deterministic message IDs with **duplicate detection** on.
-- [ ] Unprocessed payloads are retained **longer** than ticket TTL + dead-letter triage + replay window. Lifecycle rules are tag-driven and mutually exclusive, and a reconciliation job finds untagged orphans.
-- [ ] Long-running consumers stream payloads, checkpoint progress, and renew locks for longer than their slowest job.
-- [ ] Every asynchronous job has a deterministic ID from an **idempotency key**, its own deadline, and a retention period with purging.
+- [ ] No endpoint accepts large request bodies. Uploads go straight to Blob Storage with a valet key, and `MaxRequestBodySize` stays at its default or lower.
+- [ ] Every SAS is a **user delegation SAS** for **one blob**, with the fewest permissions, **HTTPS only**, a short expiry, and a key that lives longer than it. Shared-key access is **disabled** on the account.
+- [ ] Signing identities have data roles only for the **containers they sign for**. Uploads and downloads use **separate** identities.
+- [ ] SAS URLs never appear in logs, analytics, claim-check tickets or emails. A revocation runbook exists and the team has practised it.
+- [ ] The backend checks every upload before any processing: size against the declared size, format, upload record, and **malware scan result**.
+- [ ] Claim-check tickets carry a checked **reference** (container, name, version), never a secret. Consumers refuse references outside their expected path.
+- [ ] Blobs are written **before** tickets are sent. Tickets use message IDs that are always the same for the same upload, with **duplicate detection** on.
+- [ ] Unprocessed payloads are kept **longer** than ticket TTL + dead-letter review time + replay window. Lifecycle rules use tags and never overlap. A reconciliation job finds orphans with no tag.
+- [ ] Long-running consumers stream payloads, save checkpoints, and keep renewing locks for longer than their slowest job.
+- [ ] Every asynchronous job has an ID made from an **idempotency key**, its own deadline, and a keep-time with cleanup.
 - [ ] Status endpoints check **ownership** on every request, are cheap point reads, send `Retry-After`, and are rate-limited per caller at the gateway.
-- [ ] Polling is always available; push notifications and webhooks are nudges, never the only path to a result. Webhooks are signed, retried, and sent only to allow-listed URLs.
-- [ ] Durable activities exchange **references**, not large payloads, and orchestration history is purged on a schedule.
+- [ ] Polling is always available. Push messages and webhooks are only hints, never the only way to get a result. Webhooks are signed, retried, and sent only to allow-listed URLs.
+- [ ] Durable activities pass **references**, not large payloads. Orchestration history is deleted on a schedule.
 
 ## War stories
 
-> **Production war story: the orphan farm.** For the first year of claim checks, nobody wrote lifecycle rules: "we'll clean up later". Every catalogue import, every re-upload after a validation error, and every test upload from staging pointed at production storage stayed forever. Himani found it in a cost review: **38 TB** of CSV files, 90% of them never read again after the import finished, including supplier price files nobody had a reason to keep. **Fix:** tag-driven lifecycle rules (imported, pending, rejected), a nightly reconciliation for untagged blobs, retention agreed with Himani (13 months for imported originals, because of price disputes), and separate storage accounts per environment.
+> **Production war story: the orphan farm (a pile of forgotten files).** In the first year of claim checks, nobody wrote lifecycle rules: "we will clean up later". Every catalogue import stayed forever. So did every new upload after a validation error, and every test upload from staging that pointed at production storage.
+>
+> Himani found it in a cost review: **38 TB** of CSV files. 90% of them were never read again after the import finished. Some were supplier price files that nobody had a reason to keep.
+>
+> **Fix:** lifecycle rules based on tags (imported, pending, rejected), a nightly reconciliation for blobs with no tag, and a keep-time agreed with Himani (13 months for imported originals, because of price disputes). Each environment also got its own storage account.
 
-> **Production war story: the link in the support ticket.** Before the valet keys were tightened, price-list download links lasted **7 days** "so buyers could come back to them". A buyer's analyst pasted one into a ticket on a public support forum, asking why the file wouldn't open in their spreadsheet tool. The link exposed that buyer's contract prices to anyone who read the thread for the rest of the week. The only fast fix was revoking every user delegation key on the account, which also broke every supplier upload in progress that afternoon. **Fix:** 10-minute download links issued on each click, a separate account and signing identity for downloads, the correlation ID on every SAS so storage logs show exactly which issued link was used, and a support process that never asks for links.
+> **Production war story: the link in the support ticket.** Before the valet keys were made stricter, price-list download links lasted **7 days** "so buyers could come back to them". A buyer's analyst pasted one into a ticket on a public support forum. They asked why the file would not open in their spreadsheet tool. For the rest of the week, anyone reading the thread could see that buyer's contract prices.
+>
+> The only fast fix was to revoke every user delegation key on the account. That also broke every supplier upload in progress that afternoon.
+>
+> **Fix:** 10-minute download links, created on each click. A separate account and signing identity for downloads. The correlation ID on every SAS, so storage logs show exactly which link was used. A support process that never asks for links.
 
-> **Production war story: the poll storm.** A buyer's integration team wrote a script that requested a price list and then polled the status URL **in a tight loop** with no delay, ignoring `Retry-After`. Forty of their scheduled jobs started at 06:00 on the same Monday. The status endpoint saw about 3,000 requests per second for six minutes, all answering "Running". It survived only because each status call was a single point read. **Fix:** the per-buyer `rate-limit-by-key` policy in API Management (abusive loops now get `429` with `Retry-After`, while every other buyer is unaffected), a published client sample that honours the header, and signed webhooks for buyers' systems so they don't need to poll at all.
+> **Production war story: the poll storm (a flood of status calls).** A buyer's integration team wrote a script. It asked for a price list and then polled the status URL **in a tight loop** with no delay, ignoring `Retry-After`. Forty of their scheduled jobs started at 06:00 on the same Monday.
+>
+> The status endpoint got about 3,000 requests per second for six minutes, all answering "Running". It survived only because each status call was one point read.
+>
+> **Fix:** the per-buyer `rate-limit-by-key` policy in API Management. Bad loops now get `429` with `Retry-After`, and other buyers are not affected. The team also published a sample client that follows the header. Buyers' systems got signed webhooks, so they do not need to poll at all.
 
 ## Interview corner
 
-1. **What problem does the claim-check pattern solve, and what new problems does it create?** It moves payloads that are too large (or too sensitive) for the broker into Blob Storage and sends a small reference instead. It creates two-system consistency (orphans and dangling references), retention that must outlive every copy of the message, reference validation (the confused deputy), and cleanup that no single consumer owns. More in the [junior and mid-level bank](#dp-interview-junior).
-2. **Design an API for a job that takes 4 minutes.** `POST` returns `202 Accepted` with `Location` and `Retry-After`; the job ID comes from an idempotency key; the status endpoint is a cheap, owner-checked read returning progress, then `303 See Other` to the result; failures are `200` with a failed state; push or webhooks are optional nudges; results expire. Durable Functions can be the engine, behind a facade. See the [senior bank](#dp-interview-senior).
-3. **How do you let users upload 200 MB files without them passing through your API?** A valet key: the API authorises the user, chooses the blob name and signs a user delegation SAS for that one blob (create and write, HTTPS, 30 minutes). The client uploads blocks directly. Event Grid tells the backend on commit, and the backend verifies size, format and malware scan before processing.
-4. **A SAS URL leaked. What are your options?** Let it expire if it's short (the main defence). Move or delete the blob. Remove the signing identity's data role. As a last resort, revoke all user delegation keys on the account, accepting that every outstanding user delegation SAS breaks. Stored access policies don't help with user delegation SAS. The trade-offs are in the [principal bank](#dp-interview-principal).
-5. **When would you not use a claim check?** When the payload is small; when Premium's large-message support comfortably covers occasional few-megabyte messages (check the limits); when the data already lives in a system of record and an ID is enough; or on latency-critical paths where the extra round trip matters.
+1. **What problem does the claim-check pattern solve, and what new problems does it create?** It moves payloads that are too large (or too sensitive) for the broker into Blob Storage and sends a small reference instead. The new problems are these. Two systems must stay consistent (orphans and dangling references). The payload must be kept longer than every copy of the message. The reference must be checked (the confused deputy). No single consumer owns the cleanup. More in the [junior and mid-level bank](#dp-interview-junior).
+2. **Design an API for a job that takes 4 minutes.** `POST` returns `202 Accepted` with `Location` and `Retry-After`. The job ID comes from an idempotency key. The status endpoint is a cheap read that checks the owner and returns progress, then `303 See Other` to the result. Failures are `200` with a failed state. Push or webhooks are optional hints. Results expire. Durable Functions can be the engine, behind a facade. See the [senior bank](#dp-interview-senior).
+3. **How do you let users upload 200 MB files without them passing through your API?** Use a valet key. The API checks the user is allowed, chooses the blob name and signs a user delegation SAS for that one blob (create and write, HTTPS, 30 minutes). The client uploads blocks directly. Event Grid tells the backend on commit. The backend checks size, format and malware scan before processing.
+4. **A SAS URL leaked. What can you do?** If it is short, let it expire (the main defence). Move or delete the blob. Remove the signing identity's data role. As a last resort, revoke all user delegation keys on the account, and accept that every current user delegation SAS stops working. Stored access policies do not help with user delegation SAS. The trade-offs are in the [principal bank](#dp-interview-principal).
+5. **When would you not use a claim check?** When the payload is small. When you only sometimes have messages of a few megabytes, and Premium's large-message support easily covers them (check the limits). When the data is already in a system of record and an ID is enough. On paths where speed is critical and one more network trip matters.
 
 ## Key takeaways
 
-- **Keep the fast lanes small.** Messages carry references, HTTP requests carry intentions, and Storage carries bytes.
-- **A claim check moves responsibility along with the payload:** the blob needs an owner, a lifetime longer than every copy of the ticket, and cleanup by tag and age.
-- **Write the blob first, then the ticket** (or let the blob commit be the event), and use deterministic message IDs with duplicate detection.
-- **References are instructions:** no secrets inside, validate them against the expected prefix, and pin the version.
-- **Asynchronous request-reply is a contract:** `202` with `Location` and `Retry-After`, a cheap owner-checked status endpoint, `303` to the result, failures as states, idempotent job creation and expiry.
-- **Polling is the source of truth;** push and webhooks are nudges on top.
-- **Wrap Durable Functions' built-in HTTP API in a facade** for external callers, and keep activity outputs small with claim checks.
-- **A valet key is one blob, minimum permissions, minutes, HTTPS,** signed by a managed identity whose own roles cap what the SAS can do.
-- **Short expiry is the real revocation.** Account-wide key revocation is a last resort that breaks honest clients too.
-- **Storage enforces access; your backend still enforces trust:** size, format and malware scanning happen after every upload.
+- **Keep the fast paths small.** Messages carry references, HTTP requests carry what you want done, and Storage carries the data.
+- **With a claim check, the responsibility moves with the payload:** the blob needs an owner, a lifetime longer than every copy of the ticket, and cleanup by tag and age.
+- **Write the blob first, then the ticket** (or let the finished blob be the event). Use message IDs that are always the same for the same item, with duplicate detection.
+- **References are instructions:** put no secrets inside, check them against the expected path, and fix the version.
+- **Asynchronous request-reply is a contract:** `202` with `Location` and `Retry-After`, a cheap status endpoint that checks the owner, `303` to the result, failures as states, job creation that is safe to repeat, and expiry.
+- **Polling is the source of truth.** Push and webhooks are extra hints.
+- **Put a facade in front of Durable Functions' built-in HTTP API** for external callers, and keep activity outputs small with claim checks.
+- **A valet key is one blob, the fewest permissions, a few minutes, HTTPS.** It is signed by a managed identity, and that identity's own roles limit what the SAS can do.
+- **Short expiry is the real way to revoke.** Revoking keys for the whole account is a last resort, and it breaks honest clients too.
+- **Storage enforces access. Your backend still has to check trust:** size, format and malware scanning happen after every upload.
 
 ## Sources
 

@@ -2,50 +2,77 @@
 title: Chapter 12 · Gatekeeper, federated identity, health endpoints and external configuration
 track: Design Patterns
 date: 2026-12-02
-summary: How NexusCommerce passes a large retailer's security audit in six weeks with six operational patterns, gatekeeper, federated identity, health endpoint monitoring, external configuration store, throttling and quarantine, each with its boundaries and its Azure and C# implementation.
+summary: How NexusCommerce passes a large retailer's security audit in six weeks with six operational patterns. They are gatekeeper, federated identity, health endpoint monitoring, external configuration store, throttling and quarantine. Each has its limits and its Azure and C# implementation.
 ---
 
 ## In short
 
-Some patterns don't change what your system *does*. They change whether it can be **trusted** and **operated**. This chapter covers six of them from Microsoft's cloud design patterns catalogue, all forced on NexusCommerce by one security audit: a **Gatekeeper** so nothing untrusted touches a trusted service directly; **Federated Identity** so buyers' staff sign in with their own company accounts; **Health Endpoint Monitoring** so load balancers and routers know what's really working; an **External Configuration Store** so settings and secrets live in one governed place; **Throttling** so one client can't starve the rest; and **Quarantine** so no uploaded file is used before it's been checked. Each one is simple to describe and easy to get subtly wrong, so the boundaries matter as much as the mechanics.
+Some patterns do not change what your system *does*. They change whether people can **trust** it and **run** it. This chapter covers six of them from Microsoft's cloud design patterns catalogue. One security audit forces NexusCommerce to use all six:
+
+- **Gatekeeper:** nothing untrusted touches a trusted service directly.
+- **Federated Identity:** buyers' staff sign in with their own company accounts.
+- **Health Endpoint Monitoring:** load balancers and routers know what really works.
+- **External Configuration Store:** settings and secrets live in one controlled place.
+- **Throttling:** one client cannot take everything from the others.
+- **Quarantine:** no uploaded file is used before it has been checked.
+
+Each one is easy to describe and easy to get slightly wrong. So the limits matter as much as the way it works.
 
 > **Related tracks:** [Observability and SRE: Ch 4 · SLIs, SLOs, SLAs and error budgets](#sre-slos); [Azure Services Field Guide: Ch 6 · Identity, secrets, security posture and governance](#azs-security).
 
-> **Note on the timeline:** this chapter steps back to **year 3**, before the stamps of [Chapter 11](#dp-geode-stamps). Everything built here becomes one of the "shared global services" that Chapter 11 has to protect.
+> **Note on the timeline:** this chapter goes back to **year 3**, before the stamps of [Chapter 11](#dp-geode-stamps). Everything built here becomes one of the "shared global services" that Chapter 11 has to protect.
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Penetration test | Hired testers try to break into the system |
+| WAF | Web application firewall, which blocks attacks |
+| TLS | The encryption used by HTTPS |
+| Token | A signed piece of text that proves who someone is |
+| Claim | One fact inside a token, such as a user ID |
+| Identity provider (IdP) | A service whose job is to sign users in |
+| MFA | Sign-in with a second proof, such as a phone code |
+| Probe | A test call that checks if a service is healthy |
+| Replica | One running copy of a service |
+| Throttling | Limiting how many requests a client may send |
+| Quarantine | Keeping a file apart until it is checked |
+| Least privilege | Give only the access that is needed, no more |
+| Fail closed | If a check cannot run, refuse the request |
 
 ## The architectural crisis
 
 **Year 3, month 7. Monday, 08:30.**
 
-Lavanya Kamath forwards an email with one line on top: *"This is the big one."* A national home-and-garden retailer with **640 stores** wants to move all of its supplier purchasing onto NexusCommerce. It would be the largest contract in the company's history. It comes with a **212-question security questionnaire** and a sentence that makes Vaibhav Kulshreshtha put his coffee down: *"Our appointed testers will begin a penetration test of your production platform on Wednesday."*
+Lavanya Kamath forwards an email with one line on top: *"This is the big one."* A national home-and-garden retailer with **640 stores** wants to move all of its buying from suppliers onto NexusCommerce. It would be the largest contract in the company's history. It comes with a **212-question security questionnaire**. It also has a sentence that makes Vaibhav Kulshreshtha put his coffee down: *"Our appointed testers will begin a penetration test of your production platform on Wednesday."*
 
-**The following Monday, 17:05.** The findings report arrives. Six findings, two of them serious:
+**The following Monday, 17:05.** The report arrives. There are six findings, and two of them are serious:
 
 | # | Severity | Finding | Evidence the testers attached |
 |---|---|---|---|
-| F1 | **Critical** | The Orders API is reachable on its public Container Apps hostname, **bypassing Front Door and its WAF**. A crafted search parameter returned a stack trace naming SQL tables | A screenshot of the stack trace, and the raw hostname |
-| F2 | **High** | Buyers' staff sign in with NexusCommerce **usernames and passwords**. 37 accounts belong to people who have **left** their companies | A sign-in with a leaver's credentials, which worked |
-| F3 | **High** | Uploaded files are **not scanned**. A standard antivirus test file uploaded as a "price list PDF" was processed and offered for download to other buyers | The download link, served to a second test account |
-| F4 | Medium | **Secrets in source control and pipeline variables**. Configuration differs between replicas of the same service | The LedgerPro password in an old commit; three different TaxCalc URLs across three replicas |
-| F5 | Medium | **No health endpoint**. The load balancer probes `/`, which serves the web app's static shell even when the database is unreachable | A probe returning 200 while the API returned 500 |
-| F6 | Medium | **No per-client limits**. A scripted client at 2,000 requests per second degraded the service for every other user | Latency graphs during the test |
+| F1 | **Critical** | The Orders API can be reached on its public Container Apps address, **going around Front Door and its WAF**. A specially made search value returned a stack trace (error details) that named SQL tables. | A screenshot of the stack trace, and the raw host name |
+| F2 | **High** | Buyers' staff sign in with NexusCommerce **user names and passwords**. 37 accounts belong to people who have **left** their companies. | A sign-in with a former employee's password, which worked |
+| F3 | **High** | Uploaded files are **not scanned** for viruses. A standard antivirus test file uploaded as a "price list PDF" was processed and offered to other buyers for download. | The download link, served to a second test account |
+| F4 | Medium | **Secrets in source control and pipeline variables**. Settings are different between replicas of the same service. | The LedgerPro password in an old commit. Three different TaxCalc URLs on three replicas. |
+| F5 | Medium | **No health endpoint**. The load balancer probes `/`, which serves the web app's fixed page even when the database cannot be reached. | A probe returned 200 while the API returned 500 |
+| F6 | Medium | **No limits per client**. A script sending 2,000 requests per second made the service slow for every other user. | Latency graphs during the test |
 
-The retailer's head of security is polite and immovable: *"We sign when the critical and high findings are closed, with evidence. The mediums need a dated plan."*
+The retailer's head of security is polite but will not move: *"We sign when the critical and high findings are closed, with evidence. The mediums need a dated plan."*
 
-Two of the findings weren't news to the team. They'd already hurt:
+Two of the findings were not new to the team. They had already caused trouble:
 
-- **Three weeks earlier, 10:14.** Trisha's chain had a bug in its ERP integration. It retried a failing batch in a tight loop: **1,800 requests per second for 25 minutes**. Checkout p95 for *every* buyer went from 300 ms to 4.2 s. The edge had a per-IP limit, but the ERP spread its calls across 40 outbound IP addresses, so nothing tripped.
-- **Last month, Tuesday 02:10 to 02:50.** One Orders replica exhausted its database connection pool after a deadlock. The load balancer kept sending a third of all requests to it for **40 minutes**, because its probe asked `/` and the static shell always answered 200.
+- **Three weeks earlier, 10:14.** Trisha's chain had a bug in its ERP connection. It tried a failing batch again and again with no pause: **1,800 requests per second for 25 minutes**. Checkout p95 for *every* buyer went from 300 ms to 4.2 s. The edge had a limit per IP address. But the ERP used 40 outgoing IP addresses, so no limit was reached.
+- **Last month, Tuesday 02:10 to 02:50.** One Orders replica used up all its database connections after a deadlock (two operations waiting on each other). The load balancer kept sending it a third of all requests for **40 minutes**. The probe asked for `/`, and the fixed page always answered 200.
 
-In the review, Kailash Gupta goes quiet when F4 comes up. "The LedgerPro password has been in the repo history since year 1. I rotated it once. It's in the history twice now."
+In the review, Kailash Gupta goes quiet when F4 comes up. "The LedgerPro password has been in the repo history since year 1. I changed it once. So now it's in the history twice."
 
-Ritesh Dutta, eighteen months into the job, raises his hand. "The three TaxCalc URLs are partly me. During the incident last month I set an environment variable on one replica to point at TaxCalc's backup endpoint. It fixed the incident. I forgot to undo it."
+Ritesh Dutta, eighteen months into the job, raises his hand. "The three TaxCalc URLs are partly my fault. During the incident last month I set an environment variable on one replica to point to TaxCalc's backup address. It fixed the incident. I forgot to undo it."
 
-Darshan Rane answers before anyone else can. "You fixed a live incident at 2 a.m. The platform let a fix live on one replica forever with no record. That's the platform's bug, not yours."
+Darshan Rane answers first. "You fixed a live incident at 2 a.m. The platform let that fix stay on one replica for ever with no record. That's the platform's bug, not yours."
 
-Vaibhav sets the rules. "Six weeks. No rewrite. Every finding gets a pattern, an owner and evidence." Himani Ranade adds one: "And the evidence goes in one folder. Our own auditors will ask for the same things next year."
+Vaibhav sets the rules. "Six weeks. No rewrite. Every finding gets a pattern, an owner and evidence." Himani Ranade adds one more: "And all the evidence goes in one folder. Our own auditors will ask for the same things next year."
 
-The findings, grouped the way you present them to the board:
+This is how you group the findings when you show them to the board:
 
 ```mermaid
 mindmap
@@ -66,7 +93,7 @@ mindmap
       Uploads never scanned
 ```
 
-You map each finding to a pattern:
+You match each finding with a pattern:
 
 | Finding | Pattern | Owner |
 |---|---|---|
@@ -77,28 +104,35 @@ You map each finding to a pattern:
 | F6 | **Throttling** | Darshan |
 | F3 | **Quarantine** | Nakul Sood (he owns the catalogue import pipeline) |
 
-> **Aha!** Notice that Ritesh owns the health endpoint. Giving the person who was burned by a gap the job of closing it is the fastest way to turn an embarrassment into expertise, as long as someone senior reviews the work.
+> **Aha!** Ritesh owns the health endpoint. He was hurt by this gap, so he gets the job of closing it. This is the fastest way to turn an embarrassing moment into real skill, as long as a senior person reviews the work.
 
 ## Pattern: Gatekeeper
 
 ### The core mechanics
 
-**In plain English:** a **gatekeeper** is a dedicated, hardened host that sits between untrusted clients and your trusted services. It **validates and sanitises every request** before passing it on. Crucially, the gatekeeper itself has **no access to your data or secrets** beyond what it needs to forward requests, and your trusted services **accept traffic only from the gatekeeper**. If an attacker fully compromises the gatekeeper, they get a box that can forward requests, not a box with the database password.
+**In plain English:** a **gatekeeper** is a separate, strongly protected server. It sits between clients you do not trust and services you do trust. It **checks and cleans every request** before passing it on.
 
-**The everyday analogy: a bank teller behind glass.** You never walk into the vault. You speak through a window. The teller checks your ID and your slip, refuses anything malformed, and passes approved requests to the back office. The teller doesn't hold the vault key, and the back office never serves customers directly.
+Two points matter most:
 
-The algorithm, step by step:
+- The gatekeeper **cannot reach your data or secrets**, beyond what it needs to forward requests.
+- Your trusted services **accept traffic only from the gatekeeper**.
 
-1. **Split the network into zones.** The gatekeeper lives in a zone reachable from the internet. Trusted services live in a private zone with **no public endpoint at all**.
-2. **Terminate TLS and inspect at the edge.** Apply web application firewall (WAF) rules for common attacks (injection, protocol abuse), bot rules and IP reputation.
-3. **Authenticate.** Validate the token's signature, issuer, audience and expiry. Reject anonymous calls to anything that isn't public.
-4. **Validate the shape.** Allow only known methods and paths, cap header and body sizes, check content types and JSON schemas.
-5. **Sanitise.** Strip headers a client could spoof (like an internal tenant header), and re-add them from the validated token. Strip server banners from responses. Replace error details with a generic problem response.
+So if an attacker takes over the gatekeeper, they get a box that can forward requests. They do not get a box with the database password.
+
+**The everyday analogy: a bank clerk behind glass.** You never walk into the vault (the safe room). You speak through a window. The clerk checks your ID and your form, refuses a badly filled form, and passes approved requests to the back office. The clerk does not have the vault key. The back office never serves customers directly.
+
+The algorithm (the steps), one by one:
+
+1. **Split the network into zones.** The gatekeeper lives in a zone that the internet can reach. Trusted services live in a private zone with **no public address at all**.
+2. **End TLS and check at the edge.** Apply web application firewall (WAF) rules for common attacks (injection, protocol abuse), bot rules and IP reputation.
+3. **Authenticate.** Check the token's signature, issuer, audience and expiry. Refuse calls with no identity to anything that is not public.
+4. **Check the shape.** Allow only known methods and paths. Limit header and body sizes. Check content types and JSON schemas.
+5. **Clean.** Remove headers that a client could fake (like an internal tenant header), and add them again from the checked token. Remove server names from responses. Replace error details with a general error message.
 6. **Apply limits** (see the Throttling pattern below).
-7. **Forward with the gatekeeper's own identity**, never with secrets the client supplied.
-8. **Log every decision**, and **fail closed**: if a check can't run, the request doesn't pass.
+7. **Forward with the gatekeeper's own identity**, never with secrets that the client sent.
+8. **Log every decision**, and **fail closed**: if a check cannot run, the request does not pass.
 
-On Azure, NexusCommerce's gatekeeper is two layers: **Front Door with WAF** at the edge (coarse, protocol-level checks) and **API Management** (application-aware checks), in front of Container Apps that are only reachable privately.
+On Azure, NexusCommerce's gatekeeper has two layers. **Front Door with WAF** is at the edge (simple checks on the protocol level). **API Management** does checks that understand the application. Both sit in front of Container Apps that can only be reached privately.
 
 ```mermaid
 flowchart TB
@@ -118,7 +152,7 @@ flowchart TB
   X["Tester using the old public hostname"] -.->|"no public ingress, connection refused"| ORD
 ```
 
-Three requests arrive at the gatekeeper on the day the fix ships. Here's what happens to each:
+On the day the fix goes live, three requests arrive at the gatekeeper. This is what happens to each:
 
 ```mermaid
 sequenceDiagram
@@ -141,65 +175,65 @@ sequenceDiagram
   API-->>B: 201 Created
 ```
 
-> **Aha!** The gatekeeper's most important property is **what it can't do**. It can't read the database. It can't decrypt secrets. A remote-code-execution bug in a parser on the gatekeeper is bad; the same bug inside the Orders API, which holds the database connection, is a breach.
+> **Aha!** The most important property of the gatekeeper is **what it cannot do**. It cannot read the database. It cannot decrypt secrets. A bug that lets an attacker run code on the gatekeeper is bad. The same bug inside the Orders API, which holds the database connection, is a data breach.
 
-> 🔗 **Deep dive:** Zones, layers and "never trust the network" are covered in [Services · Ch 10 · Security, secrets and governance — Defence in depth: layers, not a single wall](#services-security/h-defence-in-depth-layers-not-a-single-wall), and getting data stores off the internet in [Step 4: get the data stores off the internet](#services-security/h-step-4-get-the-data-stores-off-the-internet).
+> 🔗 **Deep dive:** Zones, layers and "never trust the network" are explained in [Services · Ch 10 · Security, secrets and governance — Defence in depth: layers, not a single wall](#services-security/h-defence-in-depth-layers-not-a-single-wall). Taking data stores off the internet is in [Step 4: get the data stores off the internet](#services-security/h-step-4-get-the-data-stores-off-the-internet).
 
 ### Pattern boundaries
 
-**When to use it**: the exact architectural triggers:
+**When to use it**: the exact signs in your architecture:
 
-- Public endpoints sit in front of services that hold **sensitive data** or **credentials** (orders, credit, payments).
-- A compliance regime or a customer's security team requires a **separate trust zone** at the boundary.
-- Many backends need **consistent** validation, and you don't trust every team to implement it identically.
-- A backend **can't defend itself**: LedgerPro's 15-year-old SOAP endpoint has no input validation worth the name.
+- Public addresses sit in front of services that hold **sensitive data** or **credentials** (orders, credit, payments).
+- A law, a standard or a customer's security team requires a **separate trust zone** at the boundary.
+- Many backends need the **same** checks, and you do not trust every team to build them the same way.
+- A backend **cannot protect itself**: LedgerPro's 15-year-old SOAP endpoint has almost no input checking.
 
-**When NOT to use it**: over-engineering traps:
+**When NOT to use it**: over-engineering traps (building more than you need):
 
-- **Internal service-to-service calls.** Adding another hop inside your private network doesn't add a trust boundary. Use tokens with app roles, and mTLS where the platform gives it cheaply.
-- **As the only defence.** Services still validate tokens and authorise every action. A gatekeeper that "makes backend checks unnecessary" is a single bug away from a breach.
-- **As a home for business rules.** "Can this buyer order this product at this price?" belongs in the domain, not in gateway policy XML.
-- **For latency-critical internal paths** where the extra hop and inspection cost buys nothing.
+- **Calls between your own services.** One more network step inside your private network does not add a trust boundary. Use tokens with app roles, and mTLS (both sides prove identity) where the platform gives it cheaply.
+- **As the only defence.** Services still check tokens and permission for every action. If a gatekeeper "makes backend checks unnecessary", one bug is enough for a breach.
+- **As a home for business rules.** "Can this buyer order this product at this price?" belongs in the business code (domain), not in gateway policy XML.
+- **For internal paths where speed is critical**, where the extra step and its cost give nothing.
 
-**Hard boundaries and trade-offs:**
+**Hard limits and trade-offs:**
 
 | Boundary | What breaks | Mitigation |
 |---|---|---|
-| **Single point of failure** | If the gatekeeper is down, everything behind it is down | Front Door is global; APIM deployed with redundancy (zones, and multiple regions where your tier supports it) |
-| **Latency** | Every inspection layer adds milliseconds | Measure it; keep heavy checks (schema validation) to write endpoints |
-| **False positives** | A supplier's product description, "Select grade timber, drop 1 or 2 per pack", trips an SQL-injection rule | Run new WAF rules in **detection** mode first; add narrow, per-field exclusions, never "disable the rule set" |
-| **Inspection limits** | WAFs inspect bodies only up to a size limit; very large uploads can't be inspected | Uploads don't go through the gatekeeper at all: they go to Blob Storage with a valet key, then to **quarantine** |
-| **Bypass** | If a backend still has a public endpoint, the gatekeeper is decoration | No public ingress on backends; if any path must stay public, check the Front Door ID header |
-| **Privilege creep** | Someone gives APIM a managed identity with database access "to cache lookups" | Review the gatekeeper's role assignments as part of the security checklist |
+| **Single point of failure** | If the gatekeeper is down, everything behind it is down | Front Door is global. Deploy APIM with spare copies (zones, and several regions where your tier supports it). |
+| **Latency** | Every checking layer adds milliseconds | Measure it. Keep heavy checks (schema checks) for write endpoints. |
+| **False alarms** | A supplier's product text, "Select grade timber, drop 1 or 2 per pack", triggers an SQL injection rule | Run new WAF rules in **detection** mode first. Add small exceptions for one field. Never "disable the rule set". |
+| **Inspection limits** | A WAF only reads bodies up to a size limit. Very large uploads cannot be checked. | Uploads do not go through the gatekeeper at all. They go to Blob Storage with a valet key, then to **quarantine**. |
+| **Going around it** | If a backend still has a public address, the gatekeeper is just decoration | No public ingress (entry) on backends. If a path must stay public, check the Front Door ID header. |
+| **Growing access rights** | Someone gives APIM a managed identity with database access "to cache lookups" | Review the gatekeeper's role assignments as part of the security checklist |
 
-> **Boundary check:** a gatekeeper decides whether a request is **well-formed and from someone authenticated**. It can't decide whether the request is **allowed by the business**. That's the service's job, every time.
+> **Boundary check:** a gatekeeper decides if a request is **well formed and comes from someone whose identity is checked**. It cannot decide if the **business allows** the request. That is always the service's job.
 
 ### Monolith vs distributed
 
 | | Validation inside the monolith | A real gatekeeper |
 |---|---|---|
-| **Where checks run** | Middleware at the start of the same process | A separate host in a separate network zone |
-| **Identity of the checker** | The same identity that holds the database connection string | Its own identity, with no data access |
-| **If a parser bug is exploited** | The attacker is inside the process that holds every secret | The attacker holds a forwarding box |
-| **Consistency across services** | Each app implements its own | One policy for every backend |
-| **Cost** | Free | An extra hop, a service to run, policies to test |
-| **Verdict** | Still worth doing as **defence in depth** | The boundary the audit is actually asking for |
+| **Where checks run** | Middleware at the start of the same process | A separate server in a separate network zone |
+| **Identity of the checker** | The same identity that holds the database connection string | Its own identity, with no access to data |
+| **If a parsing bug is attacked** | The attacker is inside the process that holds every secret | The attacker holds a forwarding box |
+| **Same checks in all services** | Each app does its own | One policy for every backend |
+| **Cost** | Free | An extra network step, a service to run, policies to test |
+| **Verdict** | Still worth doing as **defence in depth** (several layers) | The boundary that the audit really asks for |
 
-> **Aha!** Middleware validation is necessary but it is **not** a gatekeeper, because it runs in the same trust zone as the thing it's protecting. The pattern is about *separation*, not about *checking*.
+> **Aha!** Checking in middleware is needed, but it is **not** a gatekeeper, because it runs in the same trust zone as the thing it protects. The pattern is about *separation*, not only *checking*.
 
 ### Azure and C# implementation
 
-**The algorithm in plain English:**
+**The algorithm in simple words:**
 
-1. Move every Container Apps environment to **internal** ingress inside a VNet. Remove public hostnames.
-2. Put API Management in the VNet, reachable from Front Door privately.
-3. Put the Front Door **WAF** in Prevention mode with the managed default rule set and bot rules. Start new rules in Detection mode.
-4. In APIM, check the **Front Door ID header** (belt and braces), validate tokens, validate content, strip spoofable headers, apply limits and mask errors.
-5. In every service, keep validating tokens, cap request sizes and never return stack traces.
+1. Change every Container Apps environment to **internal** ingress inside a VNet (private network). Remove public host names.
+2. Put API Management in the VNet, so Front Door can reach it privately.
+3. Set the Front Door **WAF** to Prevention mode, with the managed default rule set and bot rules. Start new rules in Detection mode.
+4. In APIM, check the **Front Door ID header** (a second safety check). Check tokens and content. Remove headers that can be faked. Apply limits and hide error details.
+5. In every service, keep checking tokens, limit request sizes and never return stack traces.
 
-> 🔗 **Deep dive:** Front Door, Application Gateway and their cousins are compared in [Services · Ch 7 · Gateways, APIs and discovery — Azure Front Door and its cousins](#services-gateways/h-azure-front-door-and-its-cousins), and APIM's basics in [Azure API Management: the reception desk](#services-gateways/h-azure-api-management-the-reception-desk). In this track, the gateway's *routing and offloading* roles are [Chapter 7](#dp-gateway-bff); this chapter is only about its role as a **security boundary**.
+> 🔗 **Deep dive:** Front Door, Application Gateway and similar products are compared in [Services · Ch 7 · Gateways, APIs and discovery — Azure Front Door and its cousins](#services-gateways/h-azure-front-door-and-its-cousins). APIM's basics are in [Azure API Management: the reception desk](#services-gateways/h-azure-api-management-the-reception-desk). In this track, the gateway's *routing and offloading* jobs are in [Chapter 7](#dp-gateway-bff). This chapter is only about its job as a **security boundary**.
 
-**Backends with no public ingress.** *Shape only: check the networking properties for your environment type; an internal environment needs a VNet and private DNS.*
+**Backends with no public ingress.** *This shows only the outline: check the networking properties for your environment type. An internal environment needs a VNet and private DNS.*
 
 `infra/apps-internal.bicep`
 
@@ -233,7 +267,7 @@ resource ordersApi 'Microsoft.App/containerApps@2024-03-01' = {
 }
 ```
 
-**The edge WAF.** *Shape only: check rule-set versions and exclusion syntax against the current Front Door WAF reference.*
+**The WAF at the edge.** *This shows only the outline: check rule-set versions and the syntax for exclusions against the current Front Door WAF reference.*
 
 `infra/edge-waf.bicep`
 
@@ -283,9 +317,9 @@ resource waf 'Microsoft.Network/FrontDoorWebApplicationFirewallPolicies@2024-02-
 }
 ```
 
-> **Watch out!** Exclusions are scalpels, not hammers. Excluding one JSON field from one rule set keeps the rest of the request inspected. Switching the whole policy to Detection mode "until we sort out the false positives" is how gatekeepers quietly stop guarding anything.
+> **Watch out!** Make exclusions (exceptions) very small and exact. If you exclude one JSON field from one rule set, the rest of the request is still checked. Some teams switch the whole policy to Detection mode "until we sort out the false positives". That is how gatekeepers silently stop guarding anything.
 
-**The application-aware gatekeeper in APIM.** *Shape only: check attribute names in the current APIM policy reference.*
+**The gatekeeper in APIM that understands the application.** *This shows only the outline: check attribute names in the current APIM policy reference.*
 
 `apim/policies/orders-api.xml`
 
@@ -340,11 +374,19 @@ resource waf 'Microsoft.Network/FrontDoorWebApplicationFirewallPolicies@2024-02-
 </policies>
 ```
 
-> **Try this yourself:** Turn the gatekeeper's rules into a test suite that runs after every policy deploy: a request without a token (expect `401`), with a token for the wrong audience (`401`), with a 5 MB body (`413` or `400`), with a forged `x-nc-tenant` header (the backend must log the token's tenant, not the forged one), and a direct call to a backend hostname (connection refused). A gatekeeper nobody tests is a gatekeeper that quietly allows.
+> **Try this yourself:** Turn the gatekeeper's rules into a set of tests that runs after every policy release:
+>
+> - a request with no token (expect `401`);
+> - a token for the wrong audience (`401`);
+> - a 5 MB body (`413` or `400`);
+> - a fake `x-nc-tenant` header (the backend must log the tenant from the token, not the fake one);
+> - a direct call to a backend host name (connection refused).
+>
+> A gatekeeper that nobody tests may be silently letting things through.
 
-> 🔗 **Deep dive:** A production-grade APIM inbound policy with identity, limits and metering is walked through in [Agentic SDLC · Ch 9 · The enterprise playbook — APIM policy: identity, limits, metering and no passthrough](#agentic-enterprise/h-2-apim-policy-identity-limits-metering-and-no-passthrough).
+> 🔗 **Deep dive:** A production-quality APIM inbound policy with identity, limits and usage counting is explained step by step in [Agentic SDLC · Ch 9 · The enterprise playbook — APIM policy: identity, limits, metering and no passthrough](#agentic-enterprise/h-2-apim-policy-identity-limits-metering-and-no-passthrough).
 
-**Defence in depth in the service.** The gatekeeper doesn't excuse the backend from its own hygiene:
+**Defence in depth in the service.** Even with a gatekeeper, the backend must still protect itself:
 
 `Orders.Api/Program.cs`
 
@@ -376,29 +418,39 @@ app.Run();
 
 ### The core mechanics
 
-**In plain English:** **federated identity** means your application **doesn't check passwords**. It trusts one or more **identity providers** (IdPs): services whose job is to authenticate people. A user signs in with an account they already have, such as their employer's corporate account. The identity provider sends your application a signed **token** containing **claims**: facts about the user, like their ID, their organisation and their roles. Your application checks the token's signature and contents, then maps the claims onto its own permissions.
+**In plain English:** **federated identity** means your application **does not check passwords**. It trusts one or more **identity providers** (IdPs): services whose job is to sign people in.
 
-A few terms, defined once:
+- A user signs in with an account they already have, such as their company account.
+- The identity provider sends your application a signed **token** with **claims**: facts about the user, like their ID, organisation and roles.
+- Your application checks the token's signature and content.
+- Then it maps (translates) the claims to its own permissions.
 
-- **Identity provider (IdP)** or **security token service (STS):** the service that authenticates users and issues tokens. Here: **Microsoft Entra ID** for organisations, and **Microsoft Entra External ID** for external and partner identities.
-- **Claim:** one fact in a token. `tid` is the user's Entra tenant (their organisation), `oid` is the user's unique ID, `roles` are app roles.
-- **Multi-tenant app:** an app registration that users from **any** Entra tenant can sign in to, once that tenant's admin consents.
-- **Home realm discovery:** working out which identity provider a user belongs to, usually from their email domain.
-- **Issuer:** who issued the token. Checking it, and checking that you trust that issuer's organisation, is where most multi-tenant bugs live.
+Some terms, explained once:
 
-**The everyday analogy: passports at border control.** The country you're visiting doesn't issue you an ID card. It trusts **passports** issued by other governments it has agreements with. The border officer checks the passport's seal (signature), its expiry, the issuing country (issuer) and that the country is on the accepted list (tenant allowlist). A **visa** (app role) says what you may do while you're there. If your home country cancels your passport, it stops working everywhere.
+- **Identity provider (IdP)** or **security token service (STS):** the service that signs users in and creates tokens. Here: **Microsoft Entra ID** for organisations, and **Microsoft Entra External ID** for external and partner users.
+- **Claim:** one fact in a token. `tid` is the user's Entra tenant (their organisation). `oid` is the user's unique ID. `roles` are app roles.
+- **Multi-tenant app:** an app registration that users from **any** Entra tenant can sign in to, after that tenant's admin agrees.
+- **Home realm discovery:** finding which identity provider a user belongs to, usually from the domain of their email.
+- **Issuer:** who created the token. You must check it, and check that you trust that organisation. Most multi-tenant bugs are here.
+
+**The everyday analogy: passports at a border.** The country you visit does not give you an ID card. It trusts **passports** from other governments it has agreements with.
+
+- The border officer checks the passport's seal (signature) and expiry date.
+- The officer checks the issuing country (issuer), and that it is on the accepted list (tenant allowlist).
+- A **visa** (app role) says what you may do while you are there.
+- If your home country cancels your passport, it stops working everywhere.
 
 The algorithm, step by step:
 
 1. **Register NexusCommerce as a multi-tenant app** in Entra ID, with **app roles** such as `Buyer.Purchaser` and `Buyer.Approver`.
-2. **Onboard a buyer organisation.** Their admin consents to the app, which creates an enterprise application in *their* tenant. They assign NexusCommerce's app roles to their own staff or groups. NexusCommerce records the buyer's **tenant ID** against the buyer account: this is the **allowlist**.
-3. **Sign in.** The user enters their work email. Entra sends them to their organisation's sign-in page, where *their* password rules, MFA and device policies apply.
+2. **Add a buyer organisation.** Their admin agrees to (consents to) the app. This creates an enterprise application in *their* tenant. They give NexusCommerce's app roles to their own staff or groups. NexusCommerce saves the buyer's **tenant ID** with the buyer account. This list of accepted tenants is the **allowlist**.
+3. **Sign in.** The user types their work email. Entra sends them to their organisation's sign-in page. *Their* password rules, MFA and device rules apply there.
 4. **Receive a token** with `tid`, `oid` and `roles`.
-5. **Validate** the signature, issuer format, audience and expiry, **and that `tid` is an onboarded buyer.**
-6. **Map claims** to NexusCommerce concepts: `tid` → buyer account, `roles` → permissions, `oid` → a user record created on first sign-in (just-in-time provisioning).
-7. **Authorise** every request from those mapped claims.
-8. **Let offboarding happen at the source.** When the buyer disables a leaver, new sign-ins fail.
-9. **Offer a path for organisations without an IdP**, like Prerna's small paint company, through Entra External ID.
+5. **Check** the signature, issuer format, audience and expiry, **and that `tid` is a buyer we have added.**
+6. **Map claims** to NexusCommerce ideas: `tid` → buyer account, `roles` → permissions, `oid` → a user record created at first sign-in (just-in-time provisioning).
+7. **Check permission** for every request from those mapped claims.
+8. **Let leaving staff be removed at the source.** When the buyer disables a former employee, new sign-ins fail.
+9. **Offer a way for organisations with no IdP**, like Prerna's small paint company, through Entra External ID.
 
 ```mermaid
 sequenceDiagram
@@ -421,7 +473,7 @@ sequenceDiagram
   API-->>WEB: 200 with the retailer's contract prices
 ```
 
-Not every buyer uses Entra ID, and some have no corporate IdP at all. NexusCommerce supports three paths into the same claims mapping:
+Not every buyer uses Entra ID, and some have no company IdP at all. NexusCommerce supports three paths into the same claims mapping:
 
 ```mermaid
 flowchart TB
@@ -435,40 +487,40 @@ flowchart TB
   MAP --> API["NexusCommerce APIs<br/>authorise by buyer and role"]
 ```
 
-*(Federation protocols and features differ between workforce tenants and External ID tenants, and change over time. Check the current Entra External ID docs for which IdPs and protocols your tenant type supports before promising a buyer anything.)*
+*(Sign-in protocols and features are different between workforce (staff) tenants and External ID tenants, and they change over time. Before you promise a buyer anything, check the current Entra External ID docs for which IdPs and protocols your tenant type supports.)*
 
-> **Aha!** The 37 leavers weren't a password problem. They were an **ownership** problem: NexusCommerce held identities it had no way of knowing were stale. With federation, the retailer's HR process disables the account in the retailer's directory, and NexusCommerce stops accepting new sign-ins without being told.
+> **Aha!** The 37 former employees were not a password problem. They were an **ownership** problem: NexusCommerce held accounts and had no way to know they were out of date. With federation, the retailer's HR process disables the account in the retailer's own directory. NexusCommerce then refuses new sign-ins without being told.
 
-> 🔗 **Deep dive:** Tokens, audiences, scopes, app roles, on-behalf-of and the trusted-subsystem model between services are covered in [Services · Ch 7 · Gateways, APIs and discovery — Who are you, and what may you do? Security across services](#services-gateways/h-who-are-you-and-what-may-you-do-security-across-services). This section covers only what's new: **many organisations' identities, one app**.
+> 🔗 **Deep dive:** Tokens, audiences, scopes, app roles, on-behalf-of and the trusted subsystem model between services are explained in [Services · Ch 7 · Gateways, APIs and discovery — Who are you, and what may you do? Security across services](#services-gateways/h-who-are-you-and-what-may-you-do-security-across-services). This section only covers what is new: **the identities of many organisations, one app**.
 
 ### Pattern boundaries
 
-**When to use it**: the exact architectural triggers:
+**When to use it**: the exact signs in your architecture:
 
-- **B2B customers have their own directories** and expect their staff to use them (almost every enterprise buyer).
-- Customers demand that **their** MFA, password and device policies apply to your app.
-- **Offboarding must follow the customer's HR process**, not yours.
+- **Business customers have their own directories** and expect their staff to use them (almost every large buyer).
+- Customers demand that **their** MFA, password and device rules apply to your app.
+- **Removing access must follow the customer's HR process**, not yours.
 - You run **several applications** that should share one sign-in.
 - An auditor asks, "who can access what, and how do you know they still work there?"
 
 **When NOT to use it**: over-engineering traps:
 
-- **A handful of internal users.** Put them in your own workforce tenant; no federation needed.
-- **Machine-to-machine integrations.** Trisha's ERP isn't a person. Use the client-credentials flow with a certificate, or workload identity federation where both sides support it. Don't give an ERP a "service user" with a password.
-- **Building your own token service.** Issuing and validating tokens securely is a full-time job. Use an IdP.
-- **Treating federation as authorisation.** A valid token proves *who* someone is, not *what* they may do in NexusCommerce.
+- **A few internal users.** Put them in your own staff tenant. No federation is needed.
+- **Machine-to-machine links.** Trisha's ERP is not a person. Use the client credentials flow with a certificate, or workload identity federation where both sides support it. Do not give an ERP a "service user" with a password.
+- **Building your own token service.** Creating and checking tokens safely is a full-time job. Use an IdP.
+- **Thinking federation also decides permission.** A valid token proves *who* someone is, not *what* they may do in NexusCommerce.
 
-**Hard boundaries and trade-offs:**
+**Hard limits and trade-offs:**
 
 | Boundary | What breaks | Mitigation |
 |---|---|---|
-| **Accepting any tenant** | A multi-tenant API that validates the signature but not *which* organisation lets **anyone with any Entra tenant** call it | An explicit allowlist of onboarded `tid` values, checked in the service |
-| **Revocation delay** | Disabling a user stops new sign-ins, but an access token already issued stays valid until it expires (typically around an hour; check your configuration) | Short token lifetimes for sensitive operations; Continuous Access Evaluation where the resource supports it; step-up checks for high-value actions |
-| **IdP availability** | If Entra is unavailable, nobody signs in. It's a **shared global dependency** | Accept it consciously; keep sessions alive across short blips; document it in the [Chapter 11](#dp-geode-stamps) "arrows leaving a stamp" list |
-| **Claims mapping is a security boundary** | A buggy mapping from `tid` to buyer account lets one company see another's prices | Mapping in one tested component; tests for every cross-tenant combination |
-| **Mergers and multiple tenants** | A retailer acquires a chain that has its own tenant: one buyer account, two `tid` values | The allowlist maps *many* tenant IDs to one buyer |
-| **Support burden shifts** | "I can't sign in" now depends on the customer's IT department | A clear runbook for buyers' admins; diagnostics that show which step failed |
-| **Role sprawl** | Buyers invent their own group structures | A small, stable set of app roles; let buyers map their groups to them |
+| **Accepting any tenant** | A multi-tenant API that checks the signature but not *which* organisation lets **anyone with any Entra tenant** call it | A clear allowlist of added `tid` values, checked in the service |
+| **Delay in removing access** | Disabling a user stops new sign-ins. But an access token already given stays valid until it expires (often around an hour; check your settings). | Short token lifetimes for sensitive actions. Continuous Access Evaluation where the resource supports it. Extra checks (step-up) for high-value actions. |
+| **IdP availability** | If Entra is down, nobody can sign in. It is a **shared global dependency**. | Accept this knowingly. Keep sessions alive through short problems. Write it in the [Chapter 11](#dp-geode-stamps) "arrows leaving a stamp" list. |
+| **Claims mapping is a security boundary** | A bug in mapping `tid` to buyer account lets one company see another's prices | Do the mapping in one tested component. Test every mix of tenants. |
+| **Mergers and several tenants** | A retailer buys a chain that has its own tenant: one buyer account, two `tid` values | The allowlist can map *many* tenant IDs to one buyer |
+| **Support work moves** | "I can't sign in" now depends on the customer's IT department | A clear runbook for buyers' admins. Diagnostics that show which step failed. |
+| **Too many roles** | Buyers invent their own group structures | A small, stable set of app roles. Let buyers map their groups to them. |
 
 > **Boundary check:** federated identity answers **"who is this, and which organisation vouches for them?"** It stops there. "May this person approve an order above 50,000 for this buyer?" is still NexusCommerce's decision.
 
@@ -477,20 +529,20 @@ flowchart TB
 | | A monolith with federated sign-in | Distributed services with federated tokens |
 |---|---|---|
 | **Sign-in** | OpenID Connect to Entra, then a **session cookie** | The client gets an **access token** for the API |
-| **Where tokens are validated** | Once, at sign-in | At the gatekeeper **and** in every service |
-| **Claims mapping** | In one place, in-process | In a shared library or at the edge; every service must agree |
-| **Calls between components** | Method calls; no tokens needed | Trusted subsystem (service identity plus the buyer ID as data) or on-behalf-of |
-| **NexusCommerce today** | The supplier back-office tool | The buyer APIs |
+| **Where tokens are checked** | Once, at sign-in | At the gatekeeper **and** in every service |
+| **Claims mapping** | In one place, inside the process | In a shared library or at the edge. Every service must agree. |
+| **Calls between parts** | Method calls, so no tokens needed | Trusted subsystem (service identity plus the buyer ID as data) or on-behalf-of |
+| **NexusCommerce today** | The back-office tool for suppliers | The buyer APIs |
 
 ### Azure and C# implementation
 
-**The algorithm in plain English:**
+**The algorithm in simple words:**
 
-1. Configure the API with **Microsoft.Identity.Web**, accepting tokens from organisational tenants.
-2. Add an **allowlist check** after token validation: reject any `tid` that isn't an onboarded buyer.
-3. Add a **claims transformation** that turns `tid` into `nc_buyer` and `nc_tenant` claims, so the rest of the code (including the stamp guard in [Chapter 11](#dp-geode-stamps)) never touches raw Entra claims.
+1. Set up the API with **Microsoft.Identity.Web**, so it accepts tokens from organisation tenants.
+2. Add an **allowlist check** after the token check: refuse any `tid` that is not an added buyer.
+3. Add a **claims transformation** that turns `tid` into `nc_buyer` and `nc_tenant` claims. Then the rest of the code (including the stamp guard in [Chapter 11](#dp-geode-stamps)) never touches raw Entra claims.
 4. Define **app roles** in the app registration, and authorisation **policies** that require them.
-5. Create the user record on first sign-in (just-in-time provisioning), keyed by `tid` + `oid`.
+5. Create the user record at first sign-in (just-in-time provisioning), using `tid` + `oid` as the key.
 
 `Orders.Api/appsettings.json`
 
@@ -581,9 +633,9 @@ public sealed class BuyerClaimsTransformation(IBuyerDirectory directory) : IClai
 }
 ```
 
-*(Shape only: check Microsoft.Identity.Web's docs for your version on multi-tenant issuer validation and event chaining. Cache `FindByEntraTenantAsync`: it runs on every request.)*
+*(This shows only the outline: check the Microsoft.Identity.Web docs for your version on multi-tenant issuer checks and chaining events. Cache `FindByEntraTenantAsync`, because it runs on every request.)*
 
-**App roles in the app registration.** Each buyer's admin assigns these to their own staff in their own tenant:
+**App roles in the app registration.** Each buyer's admin gives these to their own staff in their own tenant:
 
 `identity/orders-api-app-roles.json`
 
@@ -618,49 +670,59 @@ public sealed class BuyerClaimsTransformation(IBuyerDirectory directory) : IClai
 }
 ```
 
-> **Watch out!** The single most common multi-tenant mistake is accepting a token because the signature is valid and the issuer *looks like* Entra. Security researchers have publicly reported real multi-tenant apps that let users from *any* organisation in. Write the test: a token from a tenant that isn't onboarded must get `401`.
+> **Watch out!** The most common multi-tenant mistake is to accept a token because the signature is valid and the issuer *looks like* Entra. Security researchers have reported in public real multi-tenant apps that let users from *any* organisation in. Write the test: a token from a tenant that has not been added must get `401`.
 
-> **Mini-challenge:** The retailer's IT team disables a store manager at 09:00 after she resigns. At 09:20 she's still placing an order in NexusCommerce. Is federation broken? What would you change?
+> **Mini-challenge:** A store manager resigns, and the retailer's IT team disables her account at 09:00. At 09:20 she is still placing an order in NexusCommerce. Is federation broken? What would you change?
 
 <details><summary>Answer</summary>
 
-Federation isn't broken. Disabling the account stopped any **new** sign-in at 09:00, but she already held an access token issued before 09:00, and it stays valid until it expires. To shrink that window: use short access-token lifetimes and refresh them often (the refresh fails once the account is disabled); enable Continuous Access Evaluation where your resources support it; and require a fresh sign-in (step-up) for high-value actions like approving large orders. Then tell the retailer the exact window in writing, so it's a documented property, not a surprise.
+Federation is not broken. Disabling the account stopped any **new** sign-in at 09:00. But she already had an access token given before 09:00, and it stays valid until it expires. To make that window shorter:
+
+- use short access token lifetimes and refresh often (the refresh fails once the account is disabled);
+- turn on Continuous Access Evaluation where your resources support it;
+- require a new sign-in (step-up) for high-value actions, like approving large orders.
+
+Then tell the retailer the exact window in writing. Then it is a documented fact, not a surprise.
 
 </details>
 
-> 🔗 **Deep dive:** Every service validating tokens with Microsoft.Identity.Web, and calling other services with a managed identity, is shown in [Services · Ch 7 — Tokens in every service](#services-gateways/h-tokens-in-every-service). Managed identities themselves are covered in [Services · Ch 10 — Step 1: a managed identity for every service](#services-security/h-step-1-a-managed-identity-for-every-service).
+> 🔗 **Deep dive:** How every service checks tokens with Microsoft.Identity.Web, and calls other services with a managed identity, is shown in [Services · Ch 7 — Tokens in every service](#services-gateways/h-tokens-in-every-service). Managed identities are explained in [Services · Ch 10 — Step 1: a managed identity for every service](#services-security/h-step-1-a-managed-identity-for-every-service).
 
 ## Pattern: Health Endpoint Monitoring
 
 ### The core mechanics
 
-**In plain English:** **health endpoint monitoring** means each service exposes HTTP endpoints that answer one question quickly: *"should you send me traffic, and if not, why?"* Platforms (Container Apps), load balancers, global routers (Front Door) and external monitors call these endpoints on a schedule and act on the answers: restart an instance, take it out of rotation, or move traffic to another region.
+**In plain English:** **health endpoint monitoring** means each service has HTTP addresses that quickly answer one question: *"should you send me traffic, and if not, why?"* Several things call these addresses on a schedule: platforms (Container Apps), load balancers, global routers (Front Door) and outside monitors. They act on the answers. They restart an instance, stop sending it traffic, or move traffic to another region.
 
-The liveness-versus-readiness basics are already taught elsewhere on this site. This section goes one level deeper, into the question that actually caused NexusCommerce's 40-minute incident and that most teams get wrong: **what should each endpoint check, and who should act on it?**
+The basics of liveness and readiness are already taught elsewhere on this site. (Liveness: is the process stuck? Readiness: can it serve requests now?) This section goes one level deeper. It covers the question that really caused NexusCommerce's 40-minute incident, and that most teams get wrong: **what should each endpoint check, and who should act on it?**
 
-> 🔗 **Deep dive:** Liveness, readiness and startup probes, with the classic "database check in liveness" outage, are covered in [Services · Ch 4 · Observability — Step 9: health checks, liveness vs readiness](#services-observability/h-step-9-health-checks-liveness-vs-readiness). Draining and slow start are in [System Design · Ch 2 · Load balancers — Health checks, draining and slow start](#sd-load-balancing/h-health-checks-draining-and-slow-start), and a readiness check that avoids ejecting every instance at once is in [Code: readiness that doesn't take everyone down](#sd-load-balancing/h-code-readiness-that-doesn-t-take-everyone-down).
+> 🔗 **Deep dive:** Liveness, readiness and startup probes, with the classic "database check in liveness" outage, are explained in [Services · Ch 4 · Observability — Step 9: health checks, liveness vs readiness](#services-observability/h-step-9-health-checks-liveness-vs-readiness). Draining and slow start are in [System Design · Ch 2 · Load balancers — Health checks, draining and slow start](#sd-load-balancing/h-health-checks-draining-and-slow-start). A readiness check that does not remove every instance at once is in [Code: readiness that doesn't take everyone down](#sd-load-balancing/h-code-readiness-that-doesn-t-take-everyone-down).
 
-**The everyday analogy: a hospital's three levels of check.** A nurse takes your **pulse** every few minutes: are you alive? That's liveness. Before you're discharged, someone checks you can **walk unaided**: are you ready to go back to work? That's readiness. A **full blood panel** tells a doctor everything, but nobody runs one every ten seconds, and it isn't shown to the visitors in the waiting room. That's a deep diagnostic check.
+**The everyday analogy: three levels of check in a hospital.**
 
-**The rule that resolves the shared-dependency dilemma.** If the readiness check of every Orders replica includes "can I reach the database?", then a 20-second database blip makes **every** replica unready at once. The load balancer has nowhere to send traffic, so a blip becomes an outage. If readiness *doesn't* check the database, a replica with a broken connection pool keeps getting traffic, which is exactly NexusCommerce's 02:10 incident.
+- A nurse takes your **pulse** every few minutes: are you alive? That is liveness.
+- Before you leave, someone checks you can **walk without help**: are you ready to go back to work? That is readiness.
+- A **full blood test** tells a doctor everything. But nobody runs one every ten seconds, and visitors in the waiting room do not see it. That is a deep diagnostic check.
+
+**The rule that solves the shared dependency problem.** Suppose every Orders replica's readiness check includes "can I reach the database?". Then a 20-second database problem makes **every** replica "not ready" at once. The load balancer has nowhere to send traffic. So a short problem becomes an outage. But if readiness does *not* check the database, a replica with a broken connection pool keeps getting traffic. That is exactly NexusCommerce's 02:10 incident.
 
 The way out is one sentence:
 
 > **A health check should fail only if the caller has somewhere better to send the traffic.**
 
-- The **Container Apps platform** chooses between *replicas of the same service in the same region*. Every replica shares the database, so a database failure gives it no better choice. Readiness therefore checks what's **local to the replica**: its connection pool, its thread pool, its configuration, its warm-up.
-- **Front Door** chooses between *regions* (and later, stamps). Another region has its own database. So the regional health endpoint **does** check the database, with a real canary read and write.
-- **Humans and dashboards** want everything, including dependencies nothing can route around (LedgerPro, PayRail, TaxCalc). That's the **deep** endpoint, behind authentication.
+- The **Container Apps platform** chooses between *replicas of the same service in the same region*. All replicas share the database. So a database failure gives it no better choice. Readiness therefore checks only what is **local to the replica**: its connection pool, thread pool, settings and warm-up.
+- **Front Door** chooses between *regions* (and later, stamps). Another region has its own database. So the regional health endpoint **does** check the database, with a real canary (small test) read and write.
+- **People and dashboards** want everything, including things that nothing can route around (LedgerPro, PayRail, TaxCalc). That is the **deep** endpoint, behind authentication.
 
 The algorithm, step by step:
 
 1. **Liveness** (`/health/live`): the process can answer at all. No dependencies, ever.
-2. **Startup** (`/health/startup`): configuration loaded, caches warmed, migrations checked. Probes wait until it passes.
-3. **Readiness** (`/health/ready`): this replica can serve right now. Local checks only: connection pool not exhausted, thread pool not starved, configuration present.
-4. **Regional health** (`/health/region`): this *region* can serve a real transaction. A canary read and write against the real database and queue, **cached for about 10 seconds**, answered quickly to Front Door.
-5. **Deep diagnostic** (`/health/deep`): every dependency with its latency, including optional ones, reported as `Healthy`, `Degraded` or `Unhealthy`. Authenticated, internal only.
-6. **External synthetic monitoring:** a test from outside Azure regions that walks a real user path, so you see what users see.
-7. **Alert on trends**, not single failures, and on the *difference* between what probes say and what users experience.
+2. **Startup** (`/health/startup`): settings loaded, caches warmed, migrations checked. Other probes wait until this passes.
+3. **Readiness** (`/health/ready`): this replica can serve right now. Local checks only: the connection pool is not used up, the thread pool is not starved (out of free threads), settings are present.
+4. **Regional health** (`/health/region`): this *region* can do a real transaction. It does a test read and write on the real database and queue. The result is **cached for about 10 seconds**, so Front Door gets a quick answer.
+5. **Deep diagnostic** (`/health/deep`): every dependency with its latency, including optional ones, reported as `Healthy`, `Degraded` or `Unhealthy`. Signed-in, internal only.
+6. **Outside test monitoring:** a test from outside Azure regions that walks through a real user path, so you see what users see.
+7. **Alert on trends**, not single failures. Also alert on the *difference* between what probes say and what users experience.
 
 Who calls what:
 
@@ -683,7 +745,7 @@ flowchart TB
   AI -->|"page a human"| DEEP
 ```
 
-Here's the database blip that used to be an outage, replayed with the new design:
+Here is the database problem that used to be an outage, shown again with the new design:
 
 ```mermaid
 sequenceDiagram
@@ -705,9 +767,9 @@ sequenceDiagram
   RE-->>FD: 200, region back in rotation
 ```
 
-> **Aha!** Ejecting all replicas helps nobody. Ejecting a **region** helps, *if* you have another one. That's why the same database check is wrong in readiness and right in the regional endpoint.
+> **Aha!** Removing all replicas helps nobody. Removing a **region** helps, *if* you have another one. That is why the same database check is wrong in readiness and right in the regional endpoint.
 
-Health isn't a yes/no, so NexusCommerce tracks a regional state with **hysteresis** (it takes several results in a row to change state), which stops flapping:
+Health is not just yes or no. So NexusCommerce tracks a state for each region with **hysteresis**: it needs several results in a row to change state. This stops flapping (quick switching back and forth):
 
 ```mermaid
 stateDiagram-v2
@@ -721,56 +783,56 @@ stateDiagram-v2
   Recovering --> Healthy: 5 successful canaries in a row
 ```
 
-`Degraded` answers **200** to Front Door: invoicing queues its LedgerPro calls and catches up later ([Chapter 6](#dp-strangler-acl) covers the anti-corruption layer that makes that possible). Only `Unhealthy` answers **503**.
+`Degraded` answers **200** to Front Door. Invoicing puts its LedgerPro calls in a queue and catches up later. ([Chapter 6](#dp-strangler-acl) covers the anti-corruption layer that makes this possible.) Only `Unhealthy` answers **503**.
 
 ### Pattern boundaries
 
-**When to use it**: the exact architectural triggers:
+**When to use it**: the exact signs in your architecture:
 
 - Anything behind a **load balancer, orchestrator or global router** that decides where traffic goes.
-- **Multi-region or multi-stamp** routing, where a whole region or stamp should step aside.
-- **SLA reporting** that must show availability from the user's side, not just "the process was running".
-- Services with **slow start-up** (warming caches, loading pricing rules) that shouldn't receive traffic too early.
+- Routing across **several regions or stamps**, where a whole region or stamp should step aside.
+- **SLA reports** that must show availability as users see it, not just "the process was running".
+- Services that **start slowly** (filling caches, loading pricing rules) and should not get traffic too early.
 
 **When NOT to use it**: over-engineering traps:
 
-- **Deep checks in liveness.** Restarting a healthy process because a dependency is slow turns a blip into an outage.
-- **Checking dependencies nobody can route around** in an endpoint a router acts on. LedgerPro being down should not eject the region.
-- **Calling paid third-party APIs on every probe.** PayRail charges per call and rate-limits you; a probe every 30 seconds from dozens of edge locations adds up.
-- **Using health checks instead of telemetry.** Real user error rates and latencies (SLOs) are the truth. Probes are a routing signal.
+- **Deep checks in liveness.** Restarting a healthy process because a dependency is slow turns a small problem into an outage.
+- **Checking dependencies that nobody can route around** in an endpoint that a router acts on. LedgerPro being down should not remove the region.
+- **Calling paid outside APIs on every probe.** PayRail charges per call and limits your rate. A probe every 30 seconds from dozens of edge locations adds up.
+- **Using health checks in place of monitoring data.** Real user error rates and response times (SLOs) are the truth. Probes are only a routing signal.
 
-**Hard boundaries and trade-offs:**
+**Hard limits and trade-offs:**
 
 | Boundary | What breaks | Mitigation |
 |---|---|---|
-| **Probe storms** | Front Door probes from many edge locations; a canary write per probe hammers the database | Cache the regional result for \~10 seconds; use `HEAD` where the router allows it; keep the endpoint cheap |
-| **Information leaks** | A public deep endpoint tells attackers your dependency map and versions | Public endpoints return only a status code; deep detail behind authentication on an internal path |
-| **Cascading health** | Service A's readiness checks B, B's checks C, C's checks A: one failure marks everything unhealthy | Readiness never calls another service's health endpoint |
-| **When everything is unhealthy** | Routers differ: some fail open (send traffic anyway), some return errors | Know your router's behaviour; check the current docs for Front Door and Application Gateway |
-| **Flapping** | A borderline dependency toggles the region in and out of rotation | Hysteresis, as in the state diagram above |
-| **Health that lies** | `/` returning 200 from a static shell, as in the 02:10 incident | Health endpoints exercise the real code path: real pools, real canary transactions |
+| **Probe storms** | Front Door probes from many edge locations. A test write on each probe overloads the database. | Cache the regional result for \~10 seconds. Use `HEAD` where the router allows it. Keep the endpoint cheap. |
+| **Information leaks** | A public deep endpoint tells attackers your dependencies and versions | Public endpoints return only a status code. Put deep detail behind sign-in on an internal path. |
+| **Chain of health checks** | Service A's readiness checks B, B checks C, C checks A: one failure marks everything unhealthy | Readiness never calls another service's health endpoint |
+| **When everything is unhealthy** | Routers behave differently: some fail open (send traffic anyway), some return errors | Know what your router does. Check the current docs for Front Door and Application Gateway. |
+| **Flapping** | A dependency near the limit moves the region in and out of use again and again | Hysteresis, as in the state diagram above |
+| **Health that lies** | `/` returned 200 from a fixed page, as in the 02:10 incident | Health endpoints use the real code path: real pools, real test transactions |
 
-> **Boundary check:** a health endpoint tells a router **where not to send traffic**. It can't fix anything, and it can't replace measuring what real users experienced.
+> **Boundary check:** a health endpoint tells a router **where not to send traffic**. It cannot fix anything. It cannot replace measuring what real users experienced.
 
 ### Monolith vs distributed
 
 | | A monolith | Distributed services across regions |
 |---|---|---|
-| **Endpoints** | One `/health` checking the process and the database | Live, ready and startup per service; regional and deep endpoints per region |
-| **Who acts on it** | One load balancer | The platform per replica, Front Door per region, humans on deep |
+| **Endpoints** | One `/health` that checks the process and the database | Live, ready and startup for each service. Regional and deep endpoints for each region. |
+| **Who acts on it** | One load balancer | The platform for each replica, Front Door for each region, people for deep |
 | **Dependency checks** | Fine: one database, one app | Must follow "fail only if the caller has somewhere better" |
-| **Main risk** | Restart loops if the database is in liveness | Cascading health, probe storms, regions flapping |
+| **Main risk** | Restart loops if the database is in liveness | Chains of health checks, probe storms, regions flapping |
 
 ### Azure and C# implementation
 
-**The algorithm in plain English:**
+**The algorithm in simple words:**
 
 1. Register health checks with **tags**: `live`, `ready`, `region`, `deep`.
-2. Map one endpoint per tag, each with its own predicate.
-3. Wrap the expensive canary check in a **cache** so probe volume doesn't become database load.
-4. Put the deep endpoint behind an **authorisation policy** and keep it off the public route in APIM.
-5. Configure **Container Apps probes** for live, ready and startup, and point **Front Door's** probe at the regional endpoint.
-6. Add an **Application Insights standard test** for an external view.
+2. Map one endpoint for each tag, each with its own filter (predicate).
+3. Wrap the expensive test check in a **cache**, so many probes do not become database load.
+4. Put the deep endpoint behind an **authorisation policy**, and keep it off the public route in APIM.
+5. Set up **Container Apps probes** for live, ready and startup. Point **Front Door's** probe at the regional endpoint.
+6. Add an **Application Insights standard test** for a view from outside.
 
 `Orders.Api/Health/HealthSetup.cs`
 
@@ -847,9 +909,9 @@ public static class HealthSetup
 }
 ```
 
-*(Shape only: `DisableHttpMetrics()` keeps probe traffic out of your request metrics in recent ASP.NET Core versions; check it exists in yours.)*
+*(This shows only the outline: `DisableHttpMetrics()` keeps probe traffic out of your request metrics in recent ASP.NET Core versions. Check that it exists in yours.)*
 
-**Caching the expensive check, with hysteresis.** This wrapper runs the real canary at most once every 10 seconds, however many edge locations are probing, and only reports `Unhealthy` after three failures in a row:
+**Caching the expensive check, with hysteresis.** This wrapper runs the real test at most once every 10 seconds, however many edge locations are probing. It reports `Unhealthy` only after three failures in a row:
 
 `Orders.Api/Health/CachedHealthCheck.cs`
 
@@ -898,9 +960,9 @@ public sealed class CachedHealthCheck<TInner>(TInner inner, TimeProvider clock) 
 }
 ```
 
-> **Watch out!** Give each health check its own **timeout** shorter than the probe's timeout. A canary that hangs for 30 seconds makes the probe itself time out, and the router treats a timeout as a failure: you've turned a slow database into an ejected region.
+> **Watch out!** Give each health check its own **timeout**, shorter than the probe's timeout. If a test hangs for 30 seconds, the probe itself times out. The router treats a timeout as a failure. Then a slow database has removed a whole region.
 
-**Container Apps probes.** *Shape only.*
+**Container Apps probes.** *This shows only the outline.*
 
 `infra/orders-probes.bicep`
 
@@ -935,30 +997,39 @@ template: {
 }
 ```
 
-**Front Door's probe** points at `/health/region`, through APIM's private route for health only, with `probeRequestType: 'HEAD'` if your endpoint answers `HEAD` (Front Door's docs recommend it to reduce load). The origin group settings themselves are the same as in [System Design · Ch 11 — Front Door: origin group with health probes](#sd-multi-region/h-front-door-origin-group-with-health-probes).
+**Front Door's probe** points at `/health/region`, through a private APIM route used only for health. Use `probeRequestType: 'HEAD'` if your endpoint answers `HEAD` (Front Door's docs suggest it to reduce load). The origin group settings are the same as in [System Design · Ch 11 — Front Door: origin group with health probes](#sd-multi-region/h-front-door-origin-group-with-health-probes).
 
-> **Production war story:** The first version of NexusCommerce's regional endpoint called LedgerPro "to be thorough". Front Door probed it from many edge locations, LedgerPro's licence allowed a small number of concurrent sessions, and within an hour LedgerPro was refusing invoice submissions because the health probes had used up its sessions. Kailash found it from LedgerPro's own log. The fix was the rule above: LedgerPro moved to the deep endpoint, reported as `Degraded`, and the regional endpoint lost every dependency that Front Door can't route around.
+> **Production war story:** The first version of NexusCommerce's regional endpoint called LedgerPro "to be thorough". Front Door probed it from many edge locations. LedgerPro's licence allowed only a few sessions at the same time. Within an hour, LedgerPro was refusing invoices because the health probes had used up its sessions.
+>
+> Kailash found this in LedgerPro's own log. The fix was the rule above. LedgerPro moved to the deep endpoint and is reported as `Degraded`. The regional endpoint lost every dependency that Front Door cannot route around.
 
 ## Pattern: External Configuration Store
 
 ### The core mechanics
 
-**In plain English:** an **external configuration store** moves settings out of each application's deployment package into one **central, governed store**. Applications read their configuration from it at start-up and **refresh** it while running. **Secrets** stay in a vault; the configuration store only holds **references** to them. Every change is versioned and audited, and settings can be **labelled** per environment, per region or per stamp.
+**In plain English:** an **external configuration store** moves settings out of each application's deployment package into one **central, controlled store**.
 
-On Azure this is **Azure App Configuration** for settings and feature flags, with **Key Vault references** for secrets, both accessed with **managed identity**.
+- Applications read their settings from it at start-up, and **refresh** them while running.
+- **Secrets** stay in a vault. The store only holds **references** (pointers) to them.
+- Every change has a version and an audit record.
+- Settings can be **labelled** by environment, region or stamp.
 
-**The everyday analogy: the specials board and the safe.** A restaurant could print the day's prices on every menu, but then every price change means reprinting every menu (redeploying every replica). Instead, there's one **specials board**: change it once, and every waiter reads the same thing. The board never shows the combination to the safe. It says "till float: see the safe, drawer 3", and only the manager (the managed identity) can open the safe (Key Vault).
+On Azure this is **Azure App Configuration** for settings and feature flags (on/off switches for features), with **Key Vault references** for secrets. Both are accessed with **managed identity**.
+
+**The everyday analogy: the specials board and the safe.** A restaurant could print today's prices on every menu. But then every price change means printing every menu again (deploying every replica again). Instead there is one **specials board**. Change it once, and every waiter reads the same thing.
+
+The board never shows the code to the safe. It says "till money: see the safe, drawer 3". Only the manager (the managed identity) can open the safe (Key Vault).
 
 The algorithm, step by step:
 
-1. **Inventory and classify** every setting: build-time constant, per environment, per region or stamp, runtime-tunable, feature flag or **secret**.
-2. **Name keys hierarchically** (`NexusCommerce:Pricing:MaxVolumeTiers`) and use **labels** for environment and stamp.
-3. **Move secrets into Key Vault**; store a Key Vault reference in App Configuration.
-4. **Authenticate with managed identity**. No connection strings, no access keys.
-5. **Load at start-up and validate**: required settings present and sensible, or the app refuses to start.
-6. **Refresh at runtime** through a **sentinel key** (or, in newer provider versions, by watching all selected keys), and read settings through `IOptionsMonitor` so code sees new values.
-7. **Change through a pipeline:** configuration as code, reviewed in a pull request, imported by the pipeline, frozen into a **snapshot** for each release, rolled out stamp by stamp.
-8. **Plan for the store being unavailable:** replicas in other regions, a start-up timeout, and a last-known-good fallback.
+1. **List and group** every setting: fixed at build time, per environment, per region or stamp, changeable while running, feature flag or **secret**.
+2. **Name keys in levels** (`NexusCommerce:Pricing:MaxVolumeTiers`) and use **labels** for environment and stamp.
+3. **Move secrets into Key Vault**. Store a Key Vault reference in App Configuration.
+4. **Sign in with managed identity**. No connection strings, no access keys.
+5. **Load at start-up and check**: required settings are there and make sense, or the app refuses to start.
+6. **Refresh while running** with a **sentinel key** (one special key: when it changes, reload). Newer versions of the provider can watch all selected keys. Read settings through `IOptionsMonitor`, so the code sees new values.
+7. **Change through a pipeline:** settings as code, reviewed in a pull request, imported by the pipeline, frozen into a **snapshot** for each release, and rolled out stamp by stamp.
+8. **Plan for the store being down:** copies in other regions, a start-up timeout, and a saved last good value.
 
 ```mermaid
 flowchart LR
@@ -976,7 +1047,7 @@ flowchart LR
   INV["Container Apps<br/>invoicing replicas"] --> AC
 ```
 
-A runtime change, such as Charu lowering a tenant's throttling limit during an incident, flows like this:
+A change while running, such as Charu lowering a tenant's throttling limit during an incident, moves like this:
 
 ```mermaid
 sequenceDiagram
@@ -994,60 +1065,60 @@ sequenceDiagram
   Note over R1,R2: For up to one refresh interval the replicas disagree
 ```
 
-> **Aha!** Ritesh's 2 a.m. environment variable would have been a **sentinel bump** in App Configuration: visible to everyone, applied to every replica, recorded in the store's history with his name, and easy to revert in the morning. The incident fix was right; the *place* it lived was wrong.
+> **Aha!** Ritesh's 2 a.m. environment variable would have been a **sentinel change** in App Configuration. Everyone would see it. Every replica would get it. The store's history would record it with his name. It would be easy to undo in the morning. The fix for the incident was right. The *place* where it lived was wrong.
 
-> 🔗 **Deep dive:** Key Vault itself (RBAC, soft delete, purge protection, rotation with two active credentials) is covered in [Services · Ch 10 — Step 3: Key Vault for the secrets that still must exist](#services-security/h-step-3-key-vault-for-the-secrets-that-still-must-exist). Feature flags with App Configuration and Microsoft.FeatureManagement, including targeting and flag debt, are in [Services · Ch 9 — Strategy 5: Feature flags, the remote control for your code](#services-deployments/h-strategy-5-feature-flags-the-remote-control-for-your-code).
+> 🔗 **Deep dive:** Key Vault itself (RBAC, soft delete, purge protection, rotation with two active passwords) is explained in [Services · Ch 10 — Step 3: Key Vault for the secrets that still must exist](#services-security/h-step-3-key-vault-for-the-secrets-that-still-must-exist). Feature flags with App Configuration and Microsoft.FeatureManagement, including targeting and flag debt (old flags left behind), are in [Services · Ch 9 — Strategy 5: Feature flags, the remote control for your code](#services-deployments/h-strategy-5-feature-flags-the-remote-control-for-your-code).
 
 ### Pattern boundaries
 
-**When to use it**: the exact architectural triggers:
+**When to use it**: the exact signs in your architecture:
 
 - **Many instances or services share settings**, and they must agree.
-- Settings must **change without a redeploy**: limits, timeouts, kill switches, endpoints.
-- Settings differ **per environment, region, stamp or tenant tier**.
-- Auditors want to know **who changed what, when**, and to see that secrets aren't in code or pipelines.
-- You need **feature flags** for gradual rollout.
+- Settings must **change without a new deployment**: limits, timeouts, kill switches (instant off switches), endpoints.
+- Settings are different **per environment, region, stamp or tenant tier**.
+- Auditors want to know **who changed what, and when**, and to see that secrets are not in code or pipelines.
+- You need **feature flags** for gradual release.
 
 **When NOT to use it**: over-engineering traps:
 
-- **Build-time constants** that never change between environments. Keep them in code.
-- **A single small app** where environment variables set by infrastructure as code are perfectly governed already.
-- **Data pretending to be configuration**: tenant catalogues, price lists or per-request lookups. A configuration store is not a database; it has request limits and isn't designed for that load.
+- **Fixed values** that never change between environments. Keep them in code.
+- **One small app** where environment variables set by infrastructure as code are already well controlled.
+- **Data that pretends to be settings**: tenant catalogues, price lists or lookups on each request. A configuration store is not a database. It has request limits and is not designed for that load.
 - **Secret values.** Store references, not secrets.
 
-**Hard boundaries and trade-offs:**
+**Hard limits and trade-offs:**
 
 | Boundary | What breaks | Mitigation |
 |---|---|---|
-| **A new shared dependency** | If the store is unreachable at start-up, new replicas can't start; during scale-out at peak, that hurts | Replicas in other regions (check current App Configuration geo-replication support); a start-up timeout; a baked-in last-known-good for critical keys |
-| **Mixed fleet during refresh** | For up to one refresh interval, replicas run different values | Make settings safe to apply gradually; never change two interdependent keys without a sentinel |
-| **Config changes are deployments** | A bad value pushed everywhere at once is an outage, with none of the tests a code change gets | Validation in the pipeline and on start; snapshots; roll out to a canary label first, and stamp by stamp from year 4 |
-| **Request limits** | Hundreds of replicas refreshing every second can hit the store's limits (check current quotas for your tier) | Refresh intervals of 30 seconds or more; sentinel-based refresh; one provider instance per process |
-| **Code must be written for change** | `IOptions<T>` reads once; a refreshed value never reaches it | `IOptionsMonitor<T>` or `IOptionsSnapshot<T>` for anything dynamic |
-| **Secret rotation still needs a reload** | A Key Vault reference resolves at load time | Set a secret refresh interval; rotate with two valid credentials |
+| **A new shared dependency** | If the store cannot be reached at start-up, new replicas cannot start. During scale-out at peak time, that hurts. | Copies in other regions (check current App Configuration geo-replication support), a start-up timeout, and saved last good values for important keys |
+| **Mixed versions during refresh** | For up to one refresh period, replicas use different values | Make settings safe to apply bit by bit. Never change two linked keys without a sentinel. |
+| **Setting changes are deployments** | A bad value sent everywhere at once causes an outage, with none of the tests that code changes get | Checks in the pipeline and at start-up. Snapshots. Roll out to a canary label first, and stamp by stamp from year 4. |
+| **Request limits** | Hundreds of replicas refreshing every second can reach the store's limits (check current quotas for your tier) | Refresh every 30 seconds or more. Use sentinel-based refresh. One provider instance per process. |
+| **Code must be written for change** | `IOptions<T>` reads once, so a new value never reaches it | `IOptionsMonitor<T>` or `IOptionsSnapshot<T>` for anything that changes |
+| **Secret rotation still needs a reload** | A Key Vault reference is read at load time | Set a secret refresh interval. Rotate with two valid passwords. |
 
-> **Boundary check:** an external configuration store holds **how the software should behave**. It doesn't hold **business data**, and it doesn't hold **secrets**: only pointers to them.
+> **Boundary check:** an external configuration store holds **how the software should behave**. It does not hold **business data**. It does not hold **secrets**, only pointers to them.
 
 ### Monolith vs distributed
 
 | | A monolith | Many services, replicas and stamps |
 |---|---|---|
 | **Where settings live** | `appsettings.json` plus environment variables | One store, read by everything |
-| **Changing a value** | Edit, redeploy, restart | Edit in a pull request, import, refresh in seconds |
-| **Consistency** | One process, one value | Replicas may disagree for one refresh interval |
-| **Secrets** | Often in the same file (that's finding F4) | In Key Vault, referenced from the store |
-| **Audit** | Git history of a file, if you're lucky | The store's revision history plus the pipeline's |
+| **Changing a value** | Edit, deploy again, restart | Edit in a pull request, import, refresh in seconds |
+| **Consistency** | One process, one value | Replicas may disagree for one refresh period |
+| **Secrets** | Often in the same file (that is finding F4) | In Key Vault, referenced from the store |
+| **Audit** | Git history of a file, if you are lucky | The store's change history plus the pipeline's |
 
 ### Azure and C# implementation
 
-**The algorithm in plain English:**
+**The algorithm in simple words:**
 
-1. Create an App Configuration store with **local authentication disabled**, and grant each service's managed identity the **App Configuration Data Reader** role.
-2. Load keys **with no label** (shared defaults), then keys labelled with the **environment**, then with the **stamp**. Later selections override earlier ones.
+1. Create an App Configuration store with **local authentication disabled**. Give each service's managed identity the **App Configuration Data Reader** role.
+2. Load keys **with no label** (shared defaults), then keys labelled with the **environment**, then with the **stamp**. Later ones replace earlier ones.
 3. Resolve **Key Vault references** with the same managed identity.
 4. Register a **sentinel** for refresh, and load **feature flags**.
-5. Bind settings to **options classes**, validate them on start, and read them through `IOptionsMonitor`.
-6. In the pipeline, **import** configuration from the repo and create a **snapshot** per release.
+5. Connect settings to **options classes**, check them at start-up, and read them through `IOptionsMonitor`.
+6. In the pipeline, **import** settings from the repo and create a **snapshot** for each release.
 
 `Orders.Api/Program.cs` (configuration part)
 
@@ -1100,7 +1171,7 @@ var app = builder.Build();
 app.UseAzureAppConfiguration();                                // triggers refresh checks on requests
 ```
 
-*(Shape only: method names such as `SetRefreshInterval` and `SetSecretRefreshInterval` vary between provider versions, and newer versions can watch all selected keys without a sentinel and can load a named snapshot with `SelectSnapshot`. Check the docs for the version you install.)*
+*(This shows only the outline: method names such as `SetRefreshInterval` and `SetSecretRefreshInterval` are different between provider versions. Newer versions can watch all selected keys without a sentinel, and can load a named snapshot with `SelectSnapshot`. Check the docs for the version you install.)*
 
 `Orders.Api/Pricing/PricingOptions.cs`
 
@@ -1137,7 +1208,7 @@ public sealed class TaxCalcClientFactory(IOptionsMonitor<PricingOptions> pricing
 }
 ```
 
-**The store, locked down.** *Shape only: check the replica resource and its availability in your regions.*
+**The store, locked down.** *This shows only the outline: check the replica resource and whether it is available in your regions.*
 
 `infra/appconfig.bicep`
 
@@ -1160,7 +1231,7 @@ resource replica 'Microsoft.AppConfiguration/configurationStores/replicas@2024-0
 }
 ```
 
-**Configuration as code in the pipeline.** Settings live in the repo next to the code that reads them; the pipeline imports them and records a snapshot per release:
+**Settings as code in the pipeline.** Settings live in the repo next to the code that reads them. The pipeline imports them and records a snapshot for each release:
 
 `pipelines/config-release.sh`
 
@@ -1192,56 +1263,63 @@ az appconfig kv set --name "$STORE" --auth-mode login \
   --key "NexusCommerce:Sentinel" --value "${BUILD_NUMBER}" --label "$LABEL" --yes
 ```
 
-> **Watch out!** Rotating the leaked LedgerPro password fixed today's exposure, but **the old value is still in the repo history forever**. Treat any secret that ever touched source control as compromised: rotate it, move it to Key Vault, and turn on secret scanning so the next one is caught before it's pushed. Rewriting history is optional; rotating is not.
+> **Watch out!** Changing the leaked LedgerPro password fixed today's risk. But **the old value stays in the repo history for ever**. Treat any secret that was ever in source control as stolen. Rotate it, move it to Key Vault, and turn on secret scanning, so the next one is caught before it is pushed. Rewriting history is optional. Rotating is not.
 
-> **Mini-challenge:** A pull request changes `NexusCommerce:Pricing:MaxVolumeTiers` from 6 to 60 by mistake. `ValidateOnStart` would reject 60. Does the running fleet crash when the sentinel is bumped?
+> **Mini-challenge:** By mistake, a pull request changes `NexusCommerce:Pricing:MaxVolumeTiers` from 6 to 60. `ValidateOnStart` would refuse 60. When the sentinel changes, do the running copies crash?
 
 <details><summary>Answer</summary>
 
-Not necessarily, and that's the trap. `ValidateOnStart` runs when the app **starts**. When an already-running replica refreshes, the options system rebuilds `PricingOptions` from the new value and validates it then, so the invalid value surfaces as an `OptionsValidationException` at runtime: in change callbacks or wherever code reads `CurrentValue` (exactly where depends on your versions, so test it). Meanwhile any **new** replica refuses to start. Either way, a bad value has reached production. That's why NexusCommerce also validates configuration **in the pipeline** before importing it, rolls configuration out to a **canary** label first (and, from year 4, stamp by stamp), and keeps the previous **snapshot** ready to restore. Validation in the app is the last line of defence, not the first.
+Not always, and that is the trap. `ValidateOnStart` runs when the app **starts**. When a running replica refreshes, the options system builds `PricingOptions` again from the new value and checks it then. So the bad value shows up as an `OptionsValidationException` while the app runs. It appears in change callbacks or wherever code reads `CurrentValue`. (Exactly where depends on your versions, so test it.) Meanwhile any **new** replica refuses to start. In both cases, a bad value has reached production.
+
+That is why NexusCommerce also checks settings **in the pipeline** before importing them. It releases settings to a **canary** label first (and, from year 4, stamp by stamp). It keeps the previous **snapshot** ready to restore. Checking inside the app is the last line of defence, not the first.
 
 </details>
 
-> 🔗 **Deep dive:** Rate-limiter rules stored in App Configuration with a sentinel key are worked through in [System Design · Case 1 · URL shortener and rate limiter — Rate limiter rules (Azure App Configuration)](#sd-case-url-shortener/h-rate-limiter-rules-azure-app-configuration). The Throttling pattern below reads its tenant limits the same way.
+> 🔗 **Deep dive:** Rate limiter rules stored in App Configuration with a sentinel key are worked through in [System Design · Case 1 · URL shortener and rate limiter — Rate limiter rules (Azure App Configuration)](#sd-case-url-shortener/h-rate-limiter-rules-azure-app-configuration). The Throttling pattern below reads its tenant limits in the same way.
 
 ## Pattern: Throttling
 
 ### The core mechanics
 
-**In plain English:** **throttling** means the service controls **how much of its resources each consumer may use**, and decides **what happens when a consumer goes over**: reject the request, delay it, serve a cheaper version, or push it to the back of the queue. A *consumer* might be a tenant, a client application, a user or an integration. The limits usually come from a plan or a contract.
+**In plain English:** with **throttling**, the service controls **how much of its resources each consumer may use**. It also decides **what happens when a consumer goes over**: refuse the request, delay it, give a cheaper version, or move it to the back of the queue. A *consumer* can be a tenant, a client app, a user or an integration. The limits usually come from a plan or a contract.
 
-Four words get mixed up constantly. They're related, but they are not the same thing:
+People often mix up four terms. They are related, but they are not the same:
 
 | Term | Whose protection | Scope | Typical action | NexusCommerce example |
 |---|---|---|---|---|
-| **Rate limiting** (the mechanism) | Yours | Requests per key per time window | `429` with `Retry-After` | 400 requests per second per tenant at APIM |
-| **Throttling** (the pattern) | Yours | A consumer's **share of resources**: rate, concurrency, cost | Reject, defer, degrade or deprioritise | Trisha's ERP gets 60 concurrent price calculations, no more |
-| **Load shedding** | Yours | The **whole system** is overloaded, even if every consumer is within quota | Drop the lowest-priority work for everyone | Supplier analytics exports pause during a peak |
-| **Rate Limiting pattern** (client side) | **Theirs** | You pace **your own** calls to stay under someone else's throttle | Queue and smooth your outgoing calls | NexusCommerce never sends LedgerPro more than 20 calls per second |
+| **Rate limiting** (the tool) | Yours | Requests per key in a time window | `429` with `Retry-After` | 400 requests per second per tenant at APIM |
+| **Throttling** (the pattern) | Yours | A consumer's **share of resources**: rate, how many at once, cost | Refuse, delay, give less or give lower priority | Trisha's ERP gets 60 price calculations at once, no more |
+| **Load shedding** (dropping work) | Yours | The **whole system** is overloaded, even if each consumer is within its limit | Drop the least important work for everyone | Supplier analytics exports pause during a peak |
+| **Rate Limiting pattern** (client side) | **Theirs** | You slow **your own** calls to stay under someone else's limit | Queue and smooth your outgoing calls | NexusCommerce never sends LedgerPro more than 20 calls per second |
 
-> 🔗 **Deep dive:** The rate-limiting algorithms (token bucket, leaky bucket, fixed and sliding windows), distributed limits in Redis and the right response headers are covered in depth in [System Design · Ch 8 · Rate limiting and fault tolerance — Part A: Rate limiting](#sd-resilience/h-part-a-rate-limiting), and load shedding in [Load shedding and admission control](#sd-resilience/h-load-shedding-and-admission-control). This section doesn't re-teach them. It covers what's left: **tenant quotas**, **cost-based limits** and **which action to take**.
+> 🔗 **Deep dive:** The rate limiting algorithms (token bucket, leaky bucket, fixed and sliding windows), shared limits in Redis and the right response headers are explained in detail in [System Design · Ch 8 · Rate limiting and fault tolerance — Part A: Rate limiting](#sd-resilience/h-part-a-rate-limiting). Load shedding is in [Load shedding and admission control](#sd-resilience/h-load-shedding-and-admission-control). This section does not teach them again. It covers what is left: **tenant quotas** (allowed amounts), **limits based on cost** and **which action to take**.
 
-**The everyday analogy: a water company.** Every house has a meter and a contracted supply. If one house runs every tap at once, *its* pressure drops, not the whole street's (throttling). A factory with a huge but predictable need gets a **tanker delivery overnight** instead of drawing from the mains at noon (deferral). In a drought, there's a **hosepipe ban** for everyone, whatever their contract (load shedding). And the water company itself is careful not to pull more from the reservoir than the reservoir's operator allows (the client-side Rate Limiting pattern).
+**The everyday analogy: a water company.** Every house has a meter and an agreed supply.
 
-**Requests aren't equal, so count cost, not calls.** Trisha's ERP loop made 1,800 requests per second, but the real damage came from what those requests *were*: contract-price calculations, each one pricing hundreds of SKUs. A product lookup and a 46,000-SKU price calculation are both "one request". NexusCommerce therefore throttles on three dimensions:
+- If one house opens every tap at once, *its* water pressure drops, not the whole street's (throttling).
+- A factory with a huge but known need gets water **by tanker at night**, not from the pipes at noon (delaying).
+- In a dry season, **everyone** is banned from using garden hoses, whatever their contract (load shedding).
+- The water company is also careful not to take more from the reservoir (water store) than its operator allows (the client-side Rate Limiting pattern).
+
+**Requests are not equal, so count cost, not calls.** Trisha's ERP loop made 1,800 requests per second. The real damage came from what those requests *were*: contract-price calculations, each pricing hundreds of SKUs. A product lookup and a price calculation for 46,000 SKUs are both "one request". So NexusCommerce limits three things:
 
 1. **Rate**: requests per second per tenant (cheap to check, catches loops).
-2. **Concurrency**: requests in flight per tenant (catches slow, heavy calls that a rate limit lets through).
-3. **Cost budget**: "price-calculation units" per minute per tenant, where one unit is roughly 1,000 SKUs priced.
+2. **Concurrency**: requests running at the same time per tenant (catches slow, heavy calls that a rate limit lets through).
+3. **Cost budget**: "price calculation units" per minute per tenant, where one unit is about 1,000 SKUs priced.
 
 The algorithm, step by step:
 
-1. **Identify the consumer** from the validated token: the tenant (from the claims mapping in Federated Identity), the client app, and for humans, the user.
-2. **Look up the consumer's quota** for their plan: rate, concurrency and cost budget. Quotas live in the external configuration store, so they change without a deploy.
-3. **Check the cheap limits early** (rate at the gateway), the precise ones late (concurrency and cost in the service).
+1. **Find the consumer** from the checked token: the tenant (from the claims mapping in Federated Identity), the client app, and for people, the user.
+2. **Look up the consumer's limits** for their plan: rate, concurrency and cost budget. The limits live in the external configuration store, so they change without a deployment.
+3. **Check cheap limits early** (rate at the gateway), and exact limits later (concurrency and cost in the service).
 4. **Choose the action** for the kind of work:
-   - **Interactive and cheap:** reject with `429` and an honest `Retry-After`.
-   - **Bulk and deferrable:** accept with `202 Accepted`, queue it, and let the caller poll ([Chapter 10](#dp-claim-check-async)).
-   - **Read-heavy:** serve a slightly older cached answer instead of computing a fresh one (degrade).
-   - **Background:** lower its priority so interactive work goes first.
+   - **Interactive and cheap:** refuse with `429` and an honest `Retry-After`.
+   - **Bulk and can wait:** accept with `202 Accepted`, put it in a queue, and let the caller poll ([Chapter 10](#dp-claim-check-async)).
+   - **Mostly reading:** give a slightly older cached answer and do not compute a new one (degrade).
+   - **Background:** lower its priority, so interactive work goes first.
 5. **Tell the consumer**: headers on every response, a dashboard for the tenant's admins, an email at 80% of the budget.
-6. **Let autoscale catch up.** Throttling buys time while capacity grows; it doesn't replace capacity.
-7. **Keep load shedding as the last line** for when everyone is within quota but the total is still too much.
+6. **Let autoscale catch up.** Throttling buys time while capacity grows. It does not replace capacity.
+7. **Keep load shedding as the last resort**, for when everyone is within their limit but the total is still too much.
 
 ```mermaid
 flowchart TB
@@ -1257,7 +1335,7 @@ flowchart TB
   COST -->|"yes"| OK["Serve normally"]
 ```
 
-A tenant's quota has states, and each state has a human consequence, not just a status code:
+A tenant's limit has states. Each state means something for a person, not just a status code:
 
 ```mermaid
 stateDiagram-v2
@@ -1271,66 +1349,66 @@ stateDiagram-v2
   UnderReview --> Throttled: no response yet, limits stay
 ```
 
-`UnderReview` isn't a punishment. It pages NexusCommerce's support team to call the tenant: a client throttled for 15 minutes straight is almost always a bug on their side, exactly like Trisha's retry loop.
+`UnderReview` is not a punishment. It alerts NexusCommerce's support team to call the tenant. A client that is throttled for 15 minutes without stopping almost always has a bug, just like Trisha's retry loop.
 
-**Trisha's loop, replayed with throttling in place.** At 10:14 the ERP starts looping. APIM caps the chain at 400 requests per second, the service caps it at 60 concurrent price calculations, and the cost budget is exhausted within two minutes. The ERP gets `429`s; every other buyer's p95 stays at 300 ms. At 10:29 the tenant enters `UnderReview`, support calls Trisha's integration team, and they find the missing `Retry-After` handling in their retry code.
+**Trisha's loop again, with throttling in place.** At 10:14 the ERP starts looping. APIM limits the chain to 400 requests per second. The service limits it to 60 price calculations at once. The cost budget is used up within two minutes. The ERP gets `429`s. Every other buyer's p95 stays at 300 ms. At 10:29 the tenant moves to `UnderReview`. Support calls Trisha's integration team, and they find that their retry code ignores `Retry-After`.
 
-> **Aha!** The throttle didn't fix Trisha's bug. It **contained** it to Trisha. That's the whole job: make one consumer's problem stay that consumer's problem.
+> **Aha!** The throttle did not fix Trisha's bug. It **kept it inside** Trisha. That is the whole job: one consumer's problem stays that consumer's problem.
 
 ### Pattern boundaries
 
-**When to use it**: the exact architectural triggers:
+**When to use it**: the exact signs in your architecture:
 
-- **Multi-tenant** systems where one tenant's load can affect others.
-- **Plans and contracts** that promise different capacities to different customers.
-- **Expensive operations** whose cost varies hugely per request.
-- **Autoscaling that lags** a sudden burst: throttling holds the line while new replicas start.
-- **Integrations** (ERPs, scripts) that can misbehave much faster than humans.
+- **Many tenants** share a system, and one tenant's load can affect others.
+- **Plans and contracts** promise different capacity to different customers.
+- **Expensive operations** have a cost that differs a lot between requests.
+- **Autoscaling is slower** than a sudden burst: throttling holds things while new replicas start.
+- **Integrations** (ERPs, scripts) can go wrong much faster than people.
 
 **When NOT to use it**: over-engineering traps:
 
-- **As a substitute for capacity.** If legitimate, contracted demand is regularly throttled, you're under-provisioned or need isolation ([Chapter 11](#dp-geode-stamps)).
-- **Per-IP limits as tenant limits.** Trisha's ERP used 40 IP addresses; a whole retailer's head office may share one. Limit by the identity in the token.
-- **Identical limits for every endpoint.** A lookup and a price calculation need different budgets.
-- **Throttling internal calls between your own services** to "protect" them: that's what bulkheads and circuit breakers are for ([Chapter 9](#dp-resilience)).
+- **In place of capacity.** If real demand that the contract allows is often throttled, you have too little capacity or need isolation ([Chapter 11](#dp-geode-stamps)).
+- **Limits per IP address used as tenant limits.** Trisha's ERP used 40 IP addresses. A whole retailer's head office may share one. Limit by the identity in the token.
+- **The same limit for every endpoint.** A lookup and a price calculation need different budgets.
+- **Throttling calls between your own services** to "protect" them. Bulkheads and circuit breakers do that job ([Chapter 9](#dp-resilience)).
 
-**Hard boundaries and trade-offs:**
+**Hard limits and trade-offs:**
 
 | Boundary | What breaks | Mitigation |
 |---|---|---|
-| **Legitimate peaks** | A tenant within contract still consumes a large share of shared capacity (Chapter 11's 09:00 Monday) | Isolation: partitioned throughput or a dedicated stamp |
-| **Distributed counters** | Limits enforced per replica or per region drift apart; counters across regions are approximate | Gateway limits are approximate by design; exact limits ("one approval per order") live in the domain |
-| **Retry storms** | Clients that ignore `Retry-After` hammer the gateway with rejected calls | Edge limits as a backstop; rejected calls cost almost nothing; tell the tenant |
-| **Quota changes at runtime** | Partitioned limiters are created once per key, so a new quota may not apply to existing partitions | Include the quota version in the partition key, as in the code below |
-| **Fairness vs utilisation** | Strict quotas leave capacity idle at quiet times | Burst allowances (token buckets) and a shared "spare" pool for off-peak |
-| **Customer experience** | A `429` in the middle of a buyer's checkout feels like an outage | Exempt or prioritise checkout; throttle bulk and background work first |
+| **Real peaks** | A tenant within contract still uses a large part of shared capacity (Chapter 11's Monday 09:00) | Isolation: split throughput or a dedicated stamp |
+| **Counters in many places** | Limits counted per replica or per region drift apart. Counts across regions are approximate. | Gateway limits are approximate by design. Exact limits ("one approval per order") live in the business code. |
+| **Retry storms** | Clients that ignore `Retry-After` keep hitting the gateway with refused calls | Limits at the edge as a safety net. Refused calls cost almost nothing. Tell the tenant. |
+| **Changing limits while running** | A partitioned limiter is created once per key, so a new limit may not reach existing ones | Put the limit's version in the partition key, as in the code below |
+| **Fairness against use** | Strict limits leave capacity unused at quiet times | Allow short bursts (token buckets) and a shared "spare" pool for quiet times |
+| **Customer experience** | A `429` in the middle of a buyer's checkout feels like an outage | Give checkout an exception or higher priority. Throttle bulk and background work first. |
 
-> **Boundary check:** throttling **protects the system from a consumer**. It cannot protect a consumer from **the system being too small**, and it can't make a legitimate peak smaller.
+> **Boundary check:** throttling **protects the system from a consumer**. It cannot protect a consumer from **a system that is too small**. It also cannot make a real peak smaller.
 
 ### Monolith vs distributed
 
 | | Inside one process | Across replicas, regions and a gateway |
 |---|---|---|
-| **Counter location** | In memory, exact | Per replica (approximate), in Redis (shared), or at the gateway |
-| **Concurrency limits** | One semaphore per tenant, exact | Per replica: total = per-replica limit × replicas, so it moves as you scale |
-| **Where the limit is defined** | In code or config | In the configuration store, read by both APIM and services |
+| **Where the count is kept** | In memory, exact | Per replica (approximate), in Redis (shared), or at the gateway |
+| **Concurrency limits** | One semaphore per tenant, exact | Per replica: total = limit per replica × replicas, so it changes as you scale |
+| **Where the limit is defined** | In code or settings file | In the configuration store, read by both APIM and services |
 | **Typical failure** | None worth mentioning | A limit that silently doubles when replicas double |
 
-> **Watch out!** A per-replica concurrency limit of 60 means **60 × replicas** across the fleet. When autoscale goes from 4 to 12 replicas, Trisha's effective limit triples from 240 to 720. Either divide the tenant's quota by the replica count when you read it, or enforce it in a shared store.
+> **Watch out!** A concurrency limit of 60 per replica means **60 × replicas** in total. When autoscale goes from 4 to 12 replicas, Trisha's real limit triples from 240 to 720. Either divide the tenant's limit by the replica count when you read it, or enforce it in a shared store.
 
 ### Azure and C# implementation
 
-**The algorithm in plain English:**
+**The algorithm in simple words:**
 
-1. At **APIM**, limit **rate** per tenant (from the token) and **quota** per subscription. Different APIM products carry different limits for standard and enterprise plans.
-2. In the **service**, limit **concurrency** per tenant with a partitioned limiter whose limits come from App Configuration.
-3. For **price calculations**, acquire **cost-based permits** (one per 1,000 SKUs) from a per-tenant token bucket.
+1. At **APIM**, limit the **rate** per tenant (from the token) and the **quota** per subscription. Different APIM products have different limits for standard and enterprise plans.
+2. In the **service**, limit **concurrency** per tenant with a partitioned limiter. Its limits come from App Configuration.
+3. For **price calculations**, take **permits based on cost** (one per 1,000 SKUs) from a token bucket for each tenant.
 4. Send **bulk imports** over 500 lines to a Service Bus queue with one session per tenant, and answer `202`.
-5. Emit a metric for every throttling decision, tagged by tenant and dimension.
+5. Record a metric for every throttling decision, tagged with tenant and type of limit.
 
-> 🔗 **Deep dive:** The four built-in ASP.NET Core limiters are walked through in [System Design · Ch 8 — Service: ASP.NET Core's four built-in limiters](#sd-resilience/h-service-asp-net-core-s-four-built-in-limiters), APIM rate and quota policies in [Gateway: API Management policies](#sd-resilience/h-gateway-api-management-policies), and Redis-backed limits shared across replicas in [Distributed rate limiting with Redis](#sd-resilience/h-distributed-rate-limiting-with-redis).
+> 🔗 **Deep dive:** The four built-in ASP.NET Core limiters are walked through in [System Design · Ch 8 — Service: ASP.NET Core's four built-in limiters](#sd-resilience/h-service-asp-net-core-s-four-built-in-limiters). APIM rate and quota policies are in [Gateway: API Management policies](#sd-resilience/h-gateway-api-management-policies). Limits shared across replicas with Redis are in [Distributed rate limiting with Redis](#sd-resilience/h-distributed-rate-limiting-with-redis).
 
-**The APIM fragment** included by the gatekeeper policy earlier. *Shape only.*
+**The APIM fragment** that the gatekeeper policy above includes. *This shows only the outline.*
 
 `apim/fragments/tenant-throttling.xml`
 
@@ -1353,7 +1431,7 @@ stateDiagram-v2
 </fragment>
 ```
 
-**Per-tenant concurrency and cost budgets in the service**, with limits read from App Configuration. The quota **version** is part of the partition key, so a changed limit creates a fresh limiter instead of being ignored:
+**Limits per tenant on concurrency and cost in the service**, read from App Configuration. The limit's **version** is part of the partition key. So a changed limit creates a new limiter and is not ignored:
 
 `Orders.Api/Throttling/TenantThrottling.cs`
 
@@ -1463,32 +1541,37 @@ app.MapPost("/api/prices/calculate", async (
     .RequireAuthorization("buyer-purchaser");
 ```
 
-*(Shape only: the `System.Threading.RateLimiting` APIs are as in .NET 10; check `PartitionedRateLimiter.Create` overloads for your version. Old partitions from previous quota versions should be cleaned up; idle limiters are cheap, but don't let them grow forever.)*
+*(This shows only the outline: the `System.Threading.RateLimiting` APIs are as in .NET 10. Check the `PartitionedRateLimiter.Create` overloads for your version. Clean up old partitions from earlier limit versions. Idle limiters are cheap, but do not let them grow for ever.)*
 
-> **Watch out!** The degrade path above serves a **cached price for browsing only**. Charging a buyer a stale contract price because the pricing engine was busy would turn a throttling decision into a billing dispute. Lavanya signed off on exactly which screens may show cached prices.
+> **Watch out!** The degrade path above shows a **cached price for browsing only**. If you charge a buyer an old contract price because the pricing engine was busy, a throttling decision becomes a billing argument. Lavanya approved exactly which screens may show cached prices.
 
-> 🔗 **Deep dive:** Throttling as seen from the other side, when Service Bus throttles *you*, is covered in [Messaging · Ch 4 · Azure Service Bus — Throughput, throttling and the bill](#messaging-service-bus/h-10-throughput-throttling-and-the-bill). A KQL query that shows who is being throttled is in [Agentic SDLC · Ch 9 — KQL: showback, throttling and an audit detection](#agentic-enterprise/h-7-kql-showback-throttling-and-an-audit-detection).
+> 🔗 **Deep dive:** Throttling seen from the other side, when Service Bus throttles *you*, is explained in [Messaging · Ch 4 · Azure Service Bus — Throughput, throttling and the bill](#messaging-service-bus/h-10-throughput-throttling-and-the-bill). A KQL query that shows who is being throttled is in [Agentic SDLC · Ch 9 — KQL: showback, throttling and an audit detection](#agentic-enterprise/h-7-kql-showback-throttling-and-an-audit-detection).
 
 ## Pattern: Quarantine
 
 ### The core mechanics
 
-**In plain English:** **quarantine** means anything that comes from outside your trust boundary (an uploaded file, a third-party package, a container image, a data feed) first lands in an **isolated area that nothing trusted can read**. There it's **checked**: for malware, for the right file type, size and structure. Only if it passes is it **released** into the trusted area where your services and other users can use it. If it fails, it stays isolated for review or deletion. Every step is recorded.
+**In plain English:** anything from outside your trust boundary (an uploaded file, a third-party package, a container image, a data feed) first goes into a **separate area that nothing trusted can read**. This is **quarantine**.
 
-Microsoft's catalogue describes Quarantine for external **assets** your workload consumes, such as packages and images. NexusCommerce's uploads are the same idea: suppliers' catalogue CSVs, product images and price-list PDFs, and buyers' purchase-order PDFs, all of which other people or other services will open.
+- There it is **checked**: for malware, and for the right file type, size and structure.
+- Only if it passes is it **released** into the trusted area, where your services and other users can use it.
+- If it fails, it stays separate for review or deletion.
+- Every step is recorded.
 
-**The everyday analogy: a quarantine tank for new fish.** An aquarium keeper never puts a new fish straight into the main tank. It goes into a separate quarantine tank for a couple of weeks. If it's healthy, it's moved across. If it's sick, it never touches the main tank, and the main tank's fish never know it existed. The quarantine tank has its own net, too: you don't dip the main tank's net into it.
+Microsoft's catalogue describes Quarantine for outside **assets** that your system uses, such as packages and images. NexusCommerce's uploads follow the same idea. They are suppliers' catalogue CSVs, product images, price-list PDFs, and buyers' purchase order PDFs. Other people or other services will open all of them.
+
+**The everyday analogy: a separate tank for new fish.** A fish keeper never puts a new fish straight into the main tank. It goes into a quarantine tank for a couple of weeks. If it is healthy, it is moved across. If it is sick, it never touches the main tank, and the other fish never meet it. The quarantine tank has its own net too: you never put the main tank's net into it.
 
 The algorithm, step by step:
 
-1. **Upload only to an ingest area.** The client gets a short-lived, **write-only** valet key for one blob path in an `incoming` container. Nothing else, including your own services, reads from `incoming`.
-2. **Scan on arrival.** Malware scanning runs automatically when the blob is written.
-3. **On "malicious":** move the file to a locked **vault** that only the security team can read, record it, alert, and tell the uploader that the file was rejected (without echoing details back to a possible attacker).
-4. **On "no threats found": validate content.** The declared type matches the file's real signature (its magic bytes), the size matches, the CSV header matches the schema, images decode, PDFs aren't encrypted.
-5. **On "invalid but not malicious":** reject with a helpful reason so a supplier can fix their file.
-6. **On "valid": release.** Copy the file to the **trusted** account, delete it from `incoming`, mark the upload `Released`, and publish an event with a claim check pointing at the trusted copy.
-7. **On "no result in time":** fail closed. Rescan or send for manual review; **never** release by default.
-8. **Consumers read only from the trusted area**, enforced by role assignments, not by convention.
+1. **Upload only to an incoming area.** The client gets a short-lived, **write-only** valet key for one blob path in an `incoming` container. Nothing else reads from `incoming`, not even your own services.
+2. **Scan on arrival.** Malware scanning runs by itself when the blob is written.
+3. **If "malicious" (harmful):** move the file to a locked **vault** that only the security team can read. Record it and raise an alert. Tell the uploader the file was rejected (without giving details that could help an attacker).
+4. **If "no threats found": check the content.** The stated type matches the file's real signature (its first bytes, the magic bytes). The size matches. The CSV header matches the schema. Images open. PDFs are not encrypted.
+5. **If "invalid but not harmful":** reject it with a helpful reason, so a supplier can fix the file.
+6. **If "valid": release.** Copy the file to the **trusted** account and delete it from `incoming`. Mark the upload `Released`. Publish an event with a claim check that points to the trusted copy.
+7. **If "no result in time":** fail closed. Scan again or send it for manual review. **Never** release by default.
+8. **Consumers read only from the trusted area.** Role assignments enforce this, not just habit.
 
 ```mermaid
 stateDiagram-v2
@@ -1509,7 +1592,7 @@ stateDiagram-v2
   Deleted --> [*]
 ```
 
-The Azure flow, end to end:
+The Azure flow, from start to end:
 
 ```mermaid
 flowchart LR
@@ -1524,60 +1607,60 @@ flowchart LR
   IMP -->|"reads only here"| CLEAN
 ```
 
-> **Aha!** The tester's antivirus test file reached other buyers because **"uploaded" and "usable" were the same place**. Quarantine is mostly about making them two places, with a one-way door between them that only the release function can open.
+> **Aha!** The tester's antivirus test file reached other buyers because **"uploaded" and "usable" were the same place**. Quarantine mostly means making them two places. Between them is a one-way door that only the release function can open.
 
-> 🔗 **Deep dive:** The valet key (a user delegation SAS that lets a client upload straight to Blob Storage) and the claim check are this track's [Chapter 10](#dp-claim-check-async). Issuing the SAS in C# is shown in [System Design · Ch 10 · Blobs, search and data pipelines — Issuing a user delegation SAS in C#](#sd-data-pipelines/h-issuing-a-user-delegation-sas-in-c), and upload design trade-offs in [Uploads](#sd-data-pipelines/h-uploads).
+> 🔗 **Deep dive:** The valet key (a user delegation SAS that lets a client upload straight to Blob Storage) and the claim check are in this track's [Chapter 10](#dp-claim-check-async). Creating the SAS in C# is shown in [System Design · Ch 10 · Blobs, search and data pipelines — Issuing a user delegation SAS in C#](#sd-data-pipelines/h-issuing-a-user-delegation-sas-in-c). Upload design trade-offs are in [Uploads](#sd-data-pipelines/h-uploads).
 
 ### Pattern boundaries
 
-**When to use it**: the exact architectural triggers:
+**When to use it**: the exact signs in your architecture:
 
-- Untrusted files will be **opened by other people** (buyers downloading suppliers' PDFs) or **parsed by your services** (catalogue CSV import).
+- Files you do not trust will be **opened by other people** (buyers downloading suppliers' PDFs) or **read by your services** (catalogue CSV import).
 - A customer's security team or a regulator asks how uploads are **checked before use**.
-- You consume **third-party artefacts**: container images, NuGet packages, data feeds. The same pattern applies: pull into a quarantine registry or feed, scan, then promote.
-- Files are large enough that scanning **inline** in an API request would block threads.
+- You use **items from third parties**: container images, NuGet packages, data feeds. The same pattern applies: pull them into a quarantine registry or feed, scan, then promote them.
+- Files are so large that scanning **inside** an API request would block threads.
 
 **When NOT to use it**: over-engineering traps:
 
-- **Small structured payloads** (a JSON order) that are validated by schema at the gatekeeper and never stored as files. Validation inline is enough.
-- **Files that only the uploader ever reads back**, never parsed, and never served to anyone else. Scanning is still sensible, but a full release workflow may be more than you need. (Be honest about "never": NexusCommerce's PO PDFs turned out to be read by Kailash's LedgerPro integration.)
-- **As your only malware defence.** Endpoint protection on users' devices and safe rendering in the browser still matter.
+- **Small structured data** (a JSON order) that the gatekeeper checks by schema and that is never saved as a file. Checking it in the request is enough.
+- **Files that only the uploader ever reads back**, never parsed (read by code) and never shown to anyone else. Scanning still makes sense, but a full release process may be more than you need. (Be honest about "never": NexusCommerce's PO PDFs turned out to be read by Kailash's LedgerPro integration.)
+- **As your only defence against malware.** Protection on users' devices and safe display in the browser still matter.
 
-**Hard boundaries and trade-offs:**
+**Hard limits and trade-offs:**
 
 | Boundary | What breaks | Mitigation |
 |---|---|---|
-| **Latency** | Scanning takes seconds to minutes; users expect an instant "done" | The UI shows "Checking your file…" with status polling; a catalogue import was never instant anyway |
-| **Scanners miss things** | Signature-based scanning can't catch everything new | Defence in depth: content validation, re-encoding images, never executing or rendering uploads server-side without sandboxing |
-| **Scanner limits** | File-size limits, archive depth limits, password-protected archives that can't be opened (check Defender for Storage's current limits) | Reject encrypted archives by policy; cap upload sizes below the scanner limit |
-| **Cost** | Scanning is usually billed by volume scanned (check current pricing) | Cap uploads; deduplicate by hash; don't rescan files you've already released |
-| **False positives** | A supplier's legitimate macro-enabled spreadsheet is flagged | A documented release path that needs two people, with an audit record |
-| **Race conditions** | A consumer reads `incoming` before the scan finishes | Consumers have **no role** on the ingest account; the only path to them is the release event |
-| **Fail-open drift** | "Scan results are slow today, let's release anyway" | No result means `NeedsReview`, never `Released`, in code |
+| **Latency** | Scanning takes seconds to minutes, but users expect an instant "done" | The screen shows "Checking your file…" and polls for status. A catalogue import was never instant anyway. |
+| **Scanners miss things** | Scanning for known signatures cannot catch everything new | Several layers of defence: check content, re-encode images, and never run or show uploads on the server without a sandbox (safe closed area) |
+| **Scanner limits** | Limits on file size and archive depth, and password-protected archives that cannot be opened (check Defender for Storage's current limits) | Reject encrypted archives by rule. Keep the upload size limit below the scanner's limit. |
+| **Cost** | Scanning is usually billed by the amount of data scanned (check current pricing) | Limit uploads. Remove duplicates by hash. Do not scan released files again. |
+| **False alarms** | A supplier's real spreadsheet with macros is flagged | A written release process that needs two people, with an audit record |
+| **Race conditions** | A consumer reads `incoming` before the scan ends | Consumers have **no role** on the incoming account. The only way to them is the release event. |
+| **Slowly starting to allow** | "Scan results are slow today, let's release anyway" | In code, no result means `NeedsReview`, never `Released` |
 
-> **Boundary check:** quarantine guarantees that **nothing unchecked is used**. It can't guarantee that **everything checked is safe**. Treat released files as *less* risky, not *risk-free*.
+> **Boundary check:** quarantine guarantees that **nothing unchecked is used**. It cannot guarantee that **everything checked is safe**. Treat released files as *less* risky, not *without risk*.
 
 ### Monolith vs distributed
 
 | | Inline in the monolith | A quarantine pipeline |
 |---|---|---|
-| **Where scanning happens** | Inside the upload request, with a scanning library in your process | In a separate service, triggered by an event |
-| **Effect on the API** | Threads blocked for the whole scan; big files time out | The API only issues a valet key; uploads never touch it |
-| **Attack surface** | A parser or scanner bug runs **inside** the process holding your secrets | Bugs run in an isolated function with access only to the ingest and trusted containers |
+| **Where scanning happens** | Inside the upload request, with a scanning library in your process | In a separate service, started by an event |
+| **Effect on the API** | Threads are blocked for the whole scan. Big files time out. | The API only creates a valet key. Uploads never touch it. |
+| **What attackers can reach** | A parser or scanner bug runs **inside** the process that holds your secrets | Bugs run in a separate function that can only reach the incoming and trusted containers |
 | **Untrusted and trusted data** | Often the same folder or container | Separate accounts with separate role assignments |
-| **Audit** | Log lines, if any | A state machine per upload, with timestamps for every transition |
+| **Audit** | Some log lines, if any | A state machine (list of states) for each upload, with a time for every change |
 
 ### Azure and C# implementation
 
-**The algorithm in plain English:**
+**The algorithm in simple words:**
 
-1. Create three storage accounts: **ingest** (`incoming`), **trusted** (`clean`) and **vault** (`quarantine`). Give each identity the narrowest role on each.
-2. Enable **Defender for Storage malware scanning on upload** for the ingest account, and send scan results to an **Event Grid** topic. *(Feature names, result formats and limits change; check the current Defender for Storage docs.)*
+1. Create three storage accounts: **ingest** (`incoming`), **trusted** (`clean`) and **vault** (`quarantine`). Give each identity the smallest possible role on each.
+2. Turn on **Defender for Storage malware scanning on upload** for the ingest account. Send scan results to an **Event Grid** topic. *(Feature names, result formats and limits change. Check the current Defender for Storage docs.)*
 3. Subscribe an **Azure Functions** (isolated worker) function to the scan results.
-4. The function moves malicious files to the vault, validates clean files, copies valid files to the trusted account, deletes the ingest copy, updates the upload record and publishes `UploadReleased` to Service Bus.
+4. The function moves harmful files to the vault and checks clean files. It copies valid files to the trusted account, deletes the incoming copy, updates the upload record and publishes `UploadReleased` to Service Bus.
 5. A **timer function** sends uploads stuck in `Scanning` for more than 30 minutes to `NeedsReview`.
 
-**Turning on scanning for the ingest account.** *Shape only: the resource type, API version and property names here follow the published template but change between versions; check the current docs.*
+**Turning on scanning for the incoming account.** *This shows only the outline: the resource type, API version and property names here follow the published template, but they change between versions. Check the current docs.*
 
 `infra/quarantine.bicep`
 
@@ -1606,9 +1689,9 @@ resource defender 'Microsoft.Security/defenderForStorageSettings@2022-12-01-prev
 }
 ```
 
-> **Watch out!** A monthly scanning **cap** protects your bill, but when it's reached, new uploads stop being scanned. Your release function must treat "no scan result" as **not clean**, or the cap silently turns into a hole. Alert well before the cap.
+> **Watch out!** A monthly scanning **cap** (maximum) protects your bill. But when it is reached, new uploads are no longer scanned. Your release function must treat "no scan result" as **not clean**. If not, the cap silently becomes a hole. Set an alert well before the cap.
 
-**The release-or-quarantine function.** *Shape only: check the scan-result event schema in the current docs; the field names below are illustrative.*
+**The function that releases or quarantines.** *This shows only the outline: check the format of the scan result event in the current docs. The field names below are only examples.*
 
 `Uploads.Functions/ScanResultHandler.cs`
 
@@ -1682,7 +1765,7 @@ public sealed class ScanResultHandler(
 }
 ```
 
-**Content validation: trust bytes, not names.** A file called `prices.pdf` is whatever its first bytes say it is:
+**Checking content: trust the bytes, not the name.** A file called `prices.pdf` is whatever its first bytes say it is:
 
 `Uploads.Functions/ContentValidator.cs`
 
@@ -1721,23 +1804,33 @@ public sealed class ContentValidator : IContentValidator
 }
 ```
 
-**Locking the doors with roles, not conventions:**
+**Lock the doors with roles, not just with agreed habits:**
 
 | Identity | Ingest account | Trusted account | Vault account |
 |---|---|---|---|
-| Supplier and buyer clients | Write-only SAS for one blob path, minutes long | None | None |
-| Upload API (issues SAS) | Permission to create user delegation SAS | None | None |
+| Supplier and buyer clients | Write-only SAS for one blob path, valid for minutes | None | None |
+| Upload API (creates SAS) | Permission to create a user delegation SAS | None | None |
 | Release function | Read and delete | Write | Write |
 | Catalogue importer, download API | **None** | Read | **None** |
 | Security team | Read (investigations) | Read | Read |
 
-> **Try this yourself:** Upload the standard antivirus test file (the EICAR test string, which is harmless by design) through the supplier portal in a test environment. Then check: the upload record ends in `Quarantined`, the file is in the vault and *not* in `incoming` or `clean`, no `UploadReleased` message was published, an alert fired, and the catalogue importer's identity gets `403` if it tries to read the vault. That's the evidence pack for finding F3.
+> **Try this yourself:** In a test environment, upload the standard antivirus test file (the EICAR test string, which is harmless by design) through the supplier portal. Then check these:
+>
+> - the upload record ends in `Quarantined`;
+> - the file is in the vault and *not* in `incoming` or `clean`;
+> - no `UploadReleased` message was published;
+> - an alert was raised;
+> - the catalogue importer's identity gets `403` if it tries to read the vault.
+>
+> That is the evidence pack for finding F3.
 
-> **Production war story:** The first week after go-live, a large supplier's catalogue images sat in `Scanning` for 40 minutes. Nobody had noticed that the scan-results Event Grid subscription had **no dead-letter destination and a short retry policy**: the function had been down during a deploy, Event Grid gave up, and the uploads waited forever. The 30-minute timer function sent them to `NeedsReview`, so nothing unsafe was released, which is exactly what fail-closed is for. Nakul added a dead-letter container to the subscription and a replay job, and the timer function's alert became a dashboard tile.
+> **Production war story:** In the first week after go-live, a large supplier's catalogue images stayed in `Scanning` for 40 minutes. The Event Grid subscription for scan results had **no dead-letter destination** (a place for undelivered events) **and a short retry policy**. Nobody had noticed. The function was down during a deployment, Event Grid gave up, and the uploads waited for ever.
+>
+> The 30-minute timer function sent them to `NeedsReview`, so nothing unsafe was released. That is exactly what fail-closed is for. Nakul added a dead-letter container to the subscription and a replay job. The timer function's alert became a tile on the dashboard.
 
 ## How these patterns combine
 
-Each pattern closed one finding. Together they form one path that every request and every file follows. Here's a buyer's API call and a supplier's upload, side by side:
+Each pattern closed one finding. Together they make one path that every request and every file follows. Here are a buyer's API call and a supplier's upload, side by side:
 
 ```mermaid
 flowchart TB
@@ -1753,26 +1846,35 @@ flowchart TB
   PROBE["Front Door and Container Apps probes"] -.->|"region, ready, live"| API
 ```
 
-How the six patterns lean on each other:
+How the six patterns depend on each other:
 
 | Combination | How it works at NexusCommerce | The seam to watch |
 |---|---|---|
-| **Gatekeeper + Federated Identity** | APIM validates the token's signature, audience and expiry; the service checks the tenant allowlist and maps claims | Two places validate tokens; both must reject the same bad tokens, so they share a test suite |
-| **Gatekeeper + Throttling** | Rate limits per tenant live in the gatekeeper; concurrency and cost budgets live in the service | Gateway limits are approximate across regions; exact rules live in the domain |
-| **Federated Identity + Throttling** | Throttling keys on the **tenant from the token**, never an IP address or a client header | If the claims mapping is wrong, throttling punishes the wrong tenant |
-| **External Configuration + Throttling** | Tenant quotas live in App Configuration and refresh in 30 seconds | A typo in a quota is a production change: validate in the pipeline |
-| **External Configuration + Health** | `ConfigurationLoadedCheck` keeps a replica out of rotation until its settings and secrets are loaded | If App Configuration is down at start-up, new replicas stay unready: that's correct, but plan for it during scale-out |
-| **Health + Gatekeeper** | Front Door probes reach the regional endpoint through a health-only route; the deep endpoint is never public | A probe route that skips the gatekeeper's checks must expose nothing but a status code |
-| **Quarantine + Gatekeeper** | Large files bypass the gatekeeper on purpose (valet key) and go to quarantine instead | Never let "uploads skip the gatekeeper" become "uploads skip checking" |
-| **Quarantine + Claim check** ([Chapter 10](#dp-claim-check-async)) | The `UploadReleased` message *is* a claim check, and it only ever points at the trusted copy | A claim check pointing at `incoming` would bypass the whole pattern |
-| **Gatekeeper + API gateway** ([Chapter 7](#dp-gateway-bff)) | The same APIM instance does routing, aggregation and offloading *and* acts as the security boundary | Keep the roles separate in policy files and reviews; a routing change must not weaken a security check |
-| **Health + Circuit breaker** ([Chapter 9](#dp-resilience)) | An open circuit to an *optional* dependency makes the deep endpoint `Degraded`, never readiness `Unhealthy` | Wiring breakers into readiness ejects replicas for a problem they can't fix |
-| **External Configuration + Sidecar** ([Chapter 8](#dp-sidecar-ambassador)) | Services in other languages read configuration and secrets through Dapr's configuration and secrets building blocks instead of the .NET provider | Two access paths to one store must use the same labels and identities |
-| **All six + Stamps** ([Chapter 11](#dp-geode-stamps)) | In year 4, each stamp reads its own configuration label and has its own health endpoint; the gatekeeper and identity provider stay global | These become the shared global services Chapter 11 must protect |
+| **Gatekeeper + Federated Identity** | APIM checks the token's signature, audience and expiry. The service checks the tenant allowlist and maps claims. | Two places check tokens. Both must reject the same bad tokens, so they share a set of tests. |
+| **Gatekeeper + Throttling** | Rate limits per tenant live in the gatekeeper. Concurrency and cost budgets live in the service. | Gateway limits are approximate across regions. Exact rules live in the business code. |
+| **Federated Identity + Throttling** | Throttling uses the **tenant from the token** as its key, never an IP address or a client header | If the claims mapping is wrong, throttling punishes the wrong tenant |
+| **External Configuration + Throttling** | Tenant limits live in App Configuration and refresh in 30 seconds | A typing mistake in a limit is a change to production: check it in the pipeline |
+| **External Configuration + Health** | `ConfigurationLoadedCheck` keeps a replica out of use until its settings and secrets are loaded | If App Configuration is down at start-up, new replicas stay "not ready". That is correct, but plan for it during scale-out. |
+| **Health + Gatekeeper** | Front Door probes reach the regional endpoint through a route used only for health. The deep endpoint is never public. | A probe route that skips the gatekeeper's checks must show only a status code |
+| **Quarantine + Gatekeeper** | Large files go around the gatekeeper on purpose (valet key) and go to quarantine | Never let "uploads skip the gatekeeper" become "uploads skip checking" |
+| **Quarantine + Claim check** ([Chapter 10](#dp-claim-check-async)) | The `UploadReleased` message *is* a claim check, and it only points to the trusted copy | A claim check that points to `incoming` would go around the whole pattern |
+| **Gatekeeper + API gateway** ([Chapter 7](#dp-gateway-bff)) | The same APIM instance does routing, aggregation and offloading, *and* is the security boundary | Keep the two jobs separate in policy files and reviews. A routing change must not weaken a security check. |
+| **Health + Circuit breaker** ([Chapter 9](#dp-resilience)) | An open circuit to an *optional* dependency makes the deep endpoint `Degraded`, never readiness `Unhealthy` | If breakers feed readiness, replicas are removed for a problem they cannot fix |
+| **External Configuration + Sidecar** ([Chapter 8](#dp-sidecar-ambassador)) | Services in other languages read settings and secrets through Dapr's configuration and secrets building blocks, not the .NET provider | Two ways into one store must use the same labels and identities |
+| **All six + Stamps** ([Chapter 11](#dp-geode-stamps)) | In year 4, each stamp reads its own settings label and has its own health endpoint. The gatekeeper and identity provider stay global. | These become the shared global services that Chapter 11 must protect |
 
-> **Aha!** Notice the direction of trust. The **gatekeeper** decides who gets in, **federated identity** tells it who they are, **throttling** decides how much they get, **quarantine** decides which of their files are safe, **configuration** tells everything how to behave, and **health** tells the routers what's actually working. Remove any one and the others have a blind spot.
+> **Aha!** See how trust moves through the six:
+>
+> - the **gatekeeper** decides who gets in;
+> - **federated identity** tells it who they are;
+> - **throttling** decides how much they get;
+> - **quarantine** decides which of their files are safe;
+> - **configuration** tells everything how to behave;
+> - **health** tells the routers what really works.
+>
+> Remove any one, and the others have a blind spot (something they cannot see).
 
-Where the six sit on effort against audit-risk reduction, as NexusCommerce judged them during the six weeks:
+This chart shows effort against lower audit risk for the six patterns, as NexusCommerce judged them during the six weeks:
 
 ```mermaid
 quadrantChart
@@ -1809,93 +1911,99 @@ timeline
 
 **Gatekeeper**
 
-- [ ] No backend has public ingress. An Azure Policy denies new public endpoints on Container Apps environments and data stores.
-- [ ] APIM rejects traffic without your Front Door's ID header, even with private origins.
-- [ ] The gatekeeper has **no** role assignments on data stores or secret stores beyond what forwarding needs.
-- [ ] New WAF rules start in Detection mode; exclusions are per field, documented and reviewed.
-- [ ] A gatekeeper test suite (no token, wrong audience, oversized body, forged headers, direct backend call) runs after every policy deploy.
-- [ ] Error responses never contain stack traces, SQL or internal hostnames.
+- [ ] No backend has public ingress. An Azure Policy blocks new public addresses on Container Apps environments and data stores.
+- [ ] APIM refuses traffic without your Front Door's ID header, even when origins are private.
+- [ ] The gatekeeper has **no** role on data stores or secret stores beyond what forwarding needs.
+- [ ] New WAF rules start in Detection mode. Exclusions are per field, written down and reviewed.
+- [ ] A set of gatekeeper tests (no token, wrong audience, too large body, fake headers, direct backend call) runs after every policy release.
+- [ ] Error responses never contain stack traces, SQL or internal host names.
 
 **Federated Identity**
 
-- [ ] The tenant allowlist is enforced in every service, and a test proves a non-onboarded tenant gets `401`.
+- [ ] The tenant allowlist is enforced in every service, and a test proves that a tenant not added gets `401`.
 - [ ] Claims mapping lives in one shared, tested component.
-- [ ] App roles are few and stable; buyers map their own groups to them.
+- [ ] App roles are few and stable. Buyers map their own groups to them.
 - [ ] Integrations use client credentials with certificates or workload identity federation, never user accounts.
-- [ ] The revocation window (token lifetime) is documented and agreed with enterprise customers.
+- [ ] The time it takes to remove access (token lifetime) is written down and agreed with large customers.
 
 **Health Endpoint Monitoring**
 
-- [ ] Liveness checks only the process. Readiness checks only what's local to the replica.
-- [ ] The regional endpoint checks dependencies with a cached canary transaction and hysteresis.
+- [ ] Liveness checks only the process. Readiness checks only what is local to the replica.
+- [ ] The regional endpoint checks dependencies with a cached test transaction and hysteresis.
 - [ ] Optional dependencies report `Degraded`, never `Unhealthy`, to routers.
-- [ ] The deep endpoint requires authentication and is never routed publicly.
+- [ ] The deep endpoint needs sign-in and is never routed publicly.
 - [ ] Every health check has a timeout shorter than its probe's timeout.
 
 **External Configuration Store**
 
 - [ ] No secrets in source control, pipeline variables or App Configuration values. Secret scanning is on.
-- [ ] App Configuration has local authentication disabled; services use managed identity with read-only roles.
-- [ ] Settings are validated in the pipeline and on start; dynamic settings are read through `IOptionsMonitor`.
-- [ ] Every release has a configuration snapshot; rollback means restoring a snapshot.
-- [ ] Configuration changes roll out to a canary label first.
+- [ ] App Configuration has local authentication disabled. Services use managed identity with read-only roles.
+- [ ] Settings are checked in the pipeline and at start-up. Changing settings are read through `IOptionsMonitor`.
+- [ ] Every release has a settings snapshot. Rollback means restoring a snapshot.
+- [ ] Setting changes go to a canary label first.
 
 **Throttling**
 
-- [ ] Limits key on the tenant from the token, not on IP addresses.
+- [ ] Limits use the tenant from the token as the key, not IP addresses.
 - [ ] Rate, concurrency and cost are limited separately for expensive operations.
-- [ ] Every `429` carries `Retry-After`, and every throttling decision emits a metric tagged by tenant.
-- [ ] Checkout and payment callbacks are prioritised over bulk and background work.
-- [ ] Per-replica limits account for the replica count.
+- [ ] Every `429` has `Retry-After`, and every throttling decision records a metric tagged by tenant.
+- [ ] Checkout and payment callbacks come before bulk and background work.
+- [ ] Limits per replica take the number of replicas into account.
 
 **Quarantine**
 
-- [ ] Uploads land only in an ingest account that no consumer can read.
+- [ ] Uploads arrive only in an incoming account that no consumer can read.
 - [ ] No scan result means not released. A timer moves stuck uploads to review.
-- [ ] Content validation checks real file signatures, sizes and schemas.
-- [ ] Encrypted archives are rejected by policy.
-- [ ] Releasing a false positive needs two people and leaves an audit record.
-- [ ] The Event Grid subscription has a dead-letter destination and an alert on its depth.
+- [ ] Content checks look at real file signatures, sizes and schemas.
+- [ ] Encrypted archives are rejected by rule.
+- [ ] Releasing a false alarm needs two people and leaves an audit record.
+- [ ] The Event Grid subscription has a dead-letter destination and an alert on how many messages are in it.
 
 ## War stories
 
-> **Production war story: the "temporary" debug ingress.** Four months after the audit, Azure Policy flagged a Container Apps app with public ingress. An engineer had enabled it on the invoicing service "for ten minutes" to debug a LedgerPro callback, and forgot. The gatekeeper was intact, but the invoicing service was reachable around it. Because the policy ran in **audit** mode, it only reported; nothing stopped it. Charu switched the policy to **deny** for production subscriptions, and added a documented, time-boxed way to debug callbacks through APIM instead.
+> **Production war story: the "temporary" debug entry.** Four months after the audit, Azure Policy flagged a Container Apps app with public ingress. An engineer had turned it on for the invoicing service "for ten minutes" to debug a LedgerPro callback, and forgot.
+>
+> The gatekeeper was fine, but the invoicing service could be reached around it. The policy ran in **audit** mode, so it only reported and did not stop anything. Charu changed the policy to **deny** for production subscriptions. She also added a written, time-limited way to debug callbacks through APIM.
 
-> **Production war story: configuration is code that skips the tests.** Several widely reported outages at large internet companies have been traced, in their own public post-incident reviews, to a **configuration change pushed globally at once**, not to a code deploy. The pattern repeats: the change looked small, it bypassed the staged rollout that code goes through, and it reached every server within seconds. NexusCommerce's response was cultural as much as technical: configuration goes through a pull request, a pipeline validation step, a snapshot, and a canary label, exactly like code.
+> **Production war story: settings are code that skips the tests.** Some large internet companies have had well-known outages. Their own public reviews traced them to a **settings change sent everywhere at once**, not to a code release.
+>
+> The same story repeats. The change looked small. It skipped the step-by-step rollout that code goes through. It reached every server within seconds. NexusCommerce changed its habits as well as its tools: settings go through a pull request, a pipeline check, a snapshot and a canary label, just like code.
 
-> **Production war story: the WAF that blocked the timber.** On the day the WAF moved to Prevention mode, a timber supplier's catalogue update failed for every product. Their descriptions contained phrases like "select grade" and "drop 1 per pack", and the managed SQL-injection rules matched them. Charu's team had planned for it: the WAF logs showed exactly which rule and which JSON field, and a single per-field exclusion went out within the hour. The lesson they wrote down: **detection mode first, real traffic in the logs, then prevention**, because your users' legitimate data is stranger than any attacker's test string.
+> **Production war story: the WAF that blocked the timber.** On the day the WAF moved to Prevention mode, a timber supplier's catalogue update failed for every product. Their descriptions had phrases like "select grade" and "drop 1 per pack". The managed SQL injection rules matched them.
+>
+> Charu's team had planned for this. The WAF logs showed exactly which rule and which JSON field. One exclusion for that field went out within the hour. The lesson they wrote down: **detection mode first, real traffic in the logs, then prevention**. Your users' real data is stranger than any attacker's test text.
 
 ## Interview corner
 
 **1. What's the difference between an API gateway and a gatekeeper?**
-An API gateway is about **routing, aggregation and offloading** (Chapter 7). A gatekeeper is about a **security boundary**: a separate, hardened host in its own trust zone that validates and sanitises requests and has no access to data. APIM can play both roles, but the gatekeeper role only holds if the backends are unreachable except through it.
+An API gateway is about **routing, aggregation and offloading** (Chapter 7). A gatekeeper is about a **security boundary**: a separate, strongly protected server in its own trust zone. It checks and cleans requests and has no access to data. APIM can do both jobs. But it only works as a gatekeeper if the backends cannot be reached except through it.
 
 **2. Your multi-tenant API uses Microsoft.Identity.Web and accepts tokens from "organizations". What's the risk?**
-The library checks the token is a validly signed Entra token with a well-formed issuer, but not that the organisation is one of *your* customers. Without an explicit allowlist of tenant IDs, anyone with any Entra tenant can call the API. Add the check after token validation, map `tid` to your own buyer account, and test it with a token from a tenant you haven't onboarded.
+The library checks that the token is a validly signed Entra token with a well-formed issuer. It does not check that the organisation is one of *your* customers. Without a clear allowlist of tenant IDs, anyone with any Entra tenant can call the API. Add the check after token validation and map `tid` to your own buyer account. Test it with a token from a tenant you have not added.
 
 **3. Should a readiness probe check the database?**
-Only in the sense of "is *my* connection pool healthy". If every replica's readiness fails when the shared database blips, the platform ejects every replica and has nowhere to send traffic. Check shared dependencies at the level where the caller has an alternative: a regional health endpoint that lets Front Door move traffic to another region.
+Only in the sense of "is *my* connection pool healthy". Suppose every replica's readiness fails when the shared database has a short problem. Then the platform removes every replica and has nowhere to send traffic. Check shared dependencies where the caller has another choice: a regional health endpoint that lets Front Door move traffic to another region.
 
 **4. Throttling, rate limiting and load shedding: what's the difference?**
-Rate limiting is a mechanism: counting requests per key per window. Throttling is the pattern of controlling each consumer's share of resources (rate, concurrency, cost) and choosing an action when they exceed it: reject, defer, degrade or deprioritise. Load shedding is system-wide: when total demand exceeds capacity, drop the lowest-priority work regardless of who sent it.
+Rate limiting is a tool: counting requests per key per time window. Throttling is the pattern of controlling each consumer's share of resources (rate, concurrency, cost). When they go over, it chooses an action: refuse, delay, give less or lower the priority. Load shedding covers the whole system. When total demand is more than capacity, drop the least important work, whoever sent it.
 
 **5. How do you make sure an uploaded file is never used before it's scanned?**
-Make "uploaded" and "usable" two different places. Clients upload with a write-only valet key into an ingest account that no consumer can read. A release function moves files to a trusted account only after a clean scan and content validation, and publishes a claim check to the trusted copy. No scan result means not released.
+Make "uploaded" and "usable" two different places. Clients upload with a write-only valet key into an incoming account that no consumer can read. A release function moves files to a trusted account only after a clean scan and a content check. It publishes a claim check to the trusted copy. No scan result means not released.
 
 More questions at every level: [Junior and mid-level](#dp-interview-junior), [Senior](#dp-interview-senior) and [Principal and architect](#dp-interview-principal). Related questions elsewhere: [Services · Junior — Q6 on liveness vs readiness](#services-interview-junior/h-q6-what-are-health-checks-and-what-s-the-difference-between-liveness-and-readiness), [Q18 on managed identity](#services-interview-junior/h-q18-managed-identity-vs-connection-string-with-a-password-why-prefer-managed-identity), [Services · Senior — Q34 on rate limiting a public API](#services-interview-senior/h-q34-design-rate-limiting-for-a-public-api) and [System Design · Tier 2 — Q37 on large file uploads](#sd-interview-tier2/h-q37-how-do-you-design-large-file-uploads-why-upload-directly-to-blob-storage-with-sas).
 
 ## Key takeaways
 
-- **A gatekeeper is about separation, not checking.** It holds no data and no secrets, and backends accept traffic only from it.
-- **Validate at the gate and again in the service.** The gatekeeper is the first line, never the only one.
-- **Federation moves passwords and offboarding to the customer.** Your job is the allowlist and the claims mapping, and both are security boundaries.
-- **A health check should fail only if the caller has somewhere better to send the traffic.** Local checks for readiness, dependency checks for the region, everything for humans.
-- **Configuration is code that skips the tests** unless you give it a pipeline, validation, snapshots and a canary.
-- **Secrets live in Key Vault; configuration holds references.** Anything that ever touched source control is compromised.
-- **Throttle on cost and concurrency, not just request counts**, and key every limit on the tenant from the token.
-- **Throttling contains a tenant's problem.** It can't shrink a legitimate peak; that needs isolation.
+- **A gatekeeper is about separation, not just checking.** It holds no data and no secrets, and backends accept traffic only from it.
+- **Check at the gate and again in the service.** The gatekeeper is the first line, never the only one.
+- **Federation moves passwords and removal of leavers to the customer.** Your job is the allowlist and the claims mapping, and both are security boundaries.
+- **A health check should fail only if the caller has somewhere better to send the traffic.** Local checks for readiness, dependency checks for the region, everything for people.
+- **Settings are code that skips the tests**, unless you give them a pipeline, checks, snapshots and a canary.
+- **Secrets live in Key Vault, and settings hold references.** Treat anything that was ever in source control as stolen.
+- **Throttle on cost and concurrency, not just request counts**, and use the tenant from the token for every limit.
+- **Throttling keeps a tenant's problem inside that tenant.** It cannot make a real peak smaller. That needs isolation.
 - **Quarantine makes "uploaded" and "usable" two different places**, with a one-way door that fails closed.
-- **Evidence is a deliverable.** Every pattern here should produce a test or a log an auditor can read.
+- **Evidence is part of the work.** Every pattern here should produce a test or a log that an auditor can read.
 
 ## Sources
 
