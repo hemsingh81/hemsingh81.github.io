@@ -5,6 +5,16 @@ date: 2026-12-06
 summary: Questions 501 to 750 of 1,000 real production problems. They cover caching and distributed state, Azure SQL and SQL Server, PostgreSQL, Cosmos DB and NoSQL, and Snowflake and analytics.
 ---
 
+This page lists questions 501 to 750, all about the data layer: caching, databases and analytics. Data problems are common in interviews, and they reward exact answers.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Find the question and answer page for a topic in Modules 11 to 15
+- Choose a data topic to practise, from caching to Snowflake
+- Explain how you'd prove that a data fix worked
+
 ## In short
 
 This is the master index for Modules 11–15 of the book of 1,000 Solution Architect questions: the data layer. As in [Part 1](#sa-index-1) and [Part 2](#sa-index-2), every entry is a real production problem with numbers, never a textbook definition.

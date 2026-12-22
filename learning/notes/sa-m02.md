@@ -5,6 +5,17 @@ date: 2026-12-06
 summary: Full architectural answers to the Module 2 scenarios on AKS node pools, upgrades, disruption budgets, autoscaling, pod networking, ingress and Azure Container Apps, each with the root cause, the production fix, the trade-offs and a bar-raiser follow-up.
 ---
 
+This page answers 50 interview cases about running containers on Azure. They matter because small cluster settings can decide whether apps stay up during scaling and upgrades.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain how node pools, disruption budgets and upgrades affect each other
+- Find the slow step or wrong signal in a pod or node autoscaling setup
+- Choose a networking and ingress design for an AKS cluster
+- Decide when Azure Container Apps fits, and when AKS is better
+
 ## In short
 
 This page holds the full answers to Module 2 of the [Solution Architect Interview Encyclopedia](#sa-index-1).
@@ -35,9 +46,13 @@ We checked product behaviour, settings and limits against Microsoft Learn, kuber
 
 ## Node pools, upgrades and disruption budgets (Q51–Q62)
 
+AKS runs your containers in **pods**, on servers called **nodes**, grouped into **node pools**. These cases cover sharing those pools and upgrading them safely.
+
 ### Q51. Payment p99 spikes on a shared pool
 
 > **Scenario.** A global ticket-selling site runs payment APIs and nightly re-pricing jobs on one shared user node pool (group of servers). Every evening, payment p99 jumps from 180 ms to 4 s. Yet every pod has the CPU it requested. What are they really fighting over? How do you redesign pools, taints and limits?
+
+> **The idea:** A CPU request reserves a share of a node. It doesn't protect memory, disk or network from neighbours. So pods can get their CPU and still be slowed by other work.
 
 #### Architectural answer
 
@@ -149,6 +164,8 @@ Choose differently if payments traffic is small. A shared pool can be enough, wi
 
 > **Scenario.** A software company's cluster loses CoreDNS and metrics-server for 20 minutes. A customer workload with no taints or tolerations fills the only node pool during a sudden scale-out. What was wrong in the system pool design? How do you protect key add-ons from customer load?
 
+> **The idea:** A system pool only *prefers* system pods unless a **taint** (a "keep out" mark) protects it. Without that fence, customer pods can crowd out add-ons such as CoreDNS.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -224,6 +241,8 @@ kubectl -n kube-system rollout restart deploy/coredns deploy/metrics-server
 ### Q53. Azure Linux 2.0 pools cannot scale out
 
 > **Scenario.** An insurer adds nodes at 02:00 during month-end claims work. It fails with an image-not-found error, though nothing was deployed for weeks. The pool still runs Azure Linux 2.0. What is the root cause? How do you move 14 pools without a change freeze?
+
+> **The idea:** A node image is the system that new nodes start from. When a version is retired and its image removed, scaling fails, even if you changed nothing.
 
 #### Architectural answer
 
@@ -313,6 +332,8 @@ Choose blue/green where a bad reimage would break a claims SLA (service promise)
 ### Q54. Forty clusters past 1.34 standard support
 
 > **Scenario.** A UK retail bank still runs 40 AKS clusters on 1.34 after its standard support ended. The regulator allows one change window a month. Do you buy Premium tier LTS, try to jump straight to 1.37, or plan staged Fleet Manager update runs? In what order do you do it?
+
+> **The idea:** Kubernetes versions have a support end date. Falling behind means no fixes. You must plan how many version steps fit into your change windows.
 
 #### Architectural answer
 
@@ -412,6 +433,8 @@ Automatic patch upgrades are changes too. Set their planned maintenance schedule
 
 > **Scenario.** A media streaming service upgrades to 1.37. Now 3% of pods keep crashing on new Ubuntu 24.04 nodes with containerd 2.x. The same images ran fine on 1.35 nodes. Explain how you investigate it, and how a test gate before production would have caught it.
 
+> **The idea:** Your images can stay the same while everything under them changes: the operating system, container runtime and kernel. Test upgrades on real workloads before production.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -491,6 +514,8 @@ The OS may also be the cause. You must confirm this on the node:
 ### Q56. Container platform choice for a 25-service start-up
 
 > **Scenario.** A 30-person start-up with no platform team must run 25 microservices in containers. The CTO is choosing between AKS Automatic, AKS Standard with chosen add-ons, and Azure Container Apps. Which do you recommend? What does each option lock in or give up?
+
+> **The idea:** All these platforms run the same container images. The real difference is who does the daily running work, and how much control you keep.
 
 #### Architectural answer
 
@@ -588,6 +613,8 @@ Choose **AKS Standard** only for Windows, unusual networking or deep control of 
 
 > **Scenario.** A delivery company chose AKS Automatic to move fast. Now the security team needs a privileged DaemonSet (an agent on every node) for threat detection. It also needs a node hardening step. The platform's safety rules block both. How do you solve this without leaving Automatic or weakening security?
 
+> **The idea:** AKS Automatic refuses risky settings, such as privileged pods, by design. An agent that needs those rights meets a safety rule. So you need a supported path, not a weaker rule.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -683,6 +710,8 @@ spec:
 ### Q58. Windows pools, patch cadence and the exit plan
 
 > **Scenario.** A government agency runs Windows containers for an old .NET Framework case system, next to Linux services in one cluster. Windows node patching is now two months behind Linux. How do you design pools, scheduling and the patch timing? When do you move off Windows?
+
+> **The idea:** Windows and Linux nodes are patched on different schedules. Small delays add up. Plan pools and patch timing for each operating system separately.
 
 #### Architectural answer
 
@@ -786,6 +815,8 @@ There are two ways out:
 
 > **Scenario.** A game company moved game servers to very large VMs to reduce overhead per node. Now each upgrade must move 200 live player sessions off each node, and it takes 45 minutes per node. How do you balance node size, max surge, drain timeouts and moving sessions?
 
+> **The idea:** A game server holds live state and can't simply be stopped and retried. Draining a node therefore takes as long as the longest match on it.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -870,6 +901,8 @@ Choose blue/green when match length matters most. Choose smaller nodes plus surg
 ### Q60. Enforcing sane PDBs across 50 teams
 
 > **Scenario.** A platform team of six supports 50 product teams. An audit shows that a quarter of their PDBs (rules that limit how many pods go down at once) are broken. They either block every eviction or protect nothing, because they match no pods. How do you enforce good PDBs with policy while teams still own their uptime targets?
+
+> **The idea:** A **PodDisruptionBudget (PDB)** limits how many pods may be taken down at once on purpose. A wrong one is only noticed during an eviction, often at night.
 
 #### Architectural answer
 
@@ -967,6 +1000,8 @@ spec:
 
 > **Scenario.** A software company's node image upgrade stops at 60% for nine hours. Two crash-looping pods leave their PDB with zero allowed disruptions, and an engineer force-drains the nodes. What is the root cause? Which PDB and upgrade settings safely stop upgrades getting stuck?
 
+> **The idea:** A PDB counts only **Ready** pods as healthy. If pods are already crashing, the budget allows no evictions, and the upgrade waits.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1056,6 +1091,8 @@ Use a long drain timeout only for pools that really run long jobs. Give those po
 ### Q62. Quorum lost despite a PDB during upgrade
 
 > **Scenario.** A delivery company runs a data store with three copies that must agree (quorum). During a node image upgrade it loses quorum, though its PDB says minAvailable 2. A short zone problem killed one pod while another was draining. What do PDBs not protect against? How do you redesign placement and the upgrade?
+
+> **The idea:** A PDB only controls planned (**voluntary**) removals, such as a drain. It can't stop a zone failure or crash, although those losses still count.
 
 #### Architectural answer
 
@@ -1153,9 +1190,13 @@ If the store is only used for coordination, a managed service may be cheaper tha
 
 ## Autoscaling: KEDA, Node Auto Provisioning and right-sizing (Q63–Q75)
 
+**Autoscaling** adds or removes pods and nodes for you. Most problems here come from a wrong signal, a slow step or too few limits.
+
 ### Q63. KEDA asks for 600 pods that stay Pending
 
 > **Scenario.** A parcel company scales label printing workers with KEDA, based on Service Bus queue length. At the 08:00 peak, the queue reaches 400,000 messages. KEDA asks for 600 pods, and pods wait in Pending for 12 minutes. Where is the slow step in the scaling chain? How do you fix it from start to end?
+
+> **The idea:** Scaling is a chain: check the queue, add pods, add nodes, then start them. Each step takes time. Find the slow step before you ask for more pods.
 
 #### Architectural answer
 
@@ -1261,6 +1302,8 @@ spec:
 
 > **Scenario.** A bank's fraud scoring workers use KEDA and scale to zero at night. So the first card checks after 06:00 wait 90 s for a pod. The risk team wants no cold start, and finance wants no idle cost. What do you design? How do you settle the argument with numbers?
 
+> **The idea:** **Scale-to-zero** saves money on work that can wait. The first request after quiet time pays for detection, placement and start-up. A card check can't wait.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1340,6 +1383,8 @@ The warm minimum costs well under 1% of the risk it removes. Finance usually app
 ### Q65. Dead KEDA scalers after pod identity removal
 
 > **Scenario.** A shop's cluster moved to 1.37 with its KEDA 2.20 add-on. Its scalers silently stopped scaling, because their TriggerAuthentication still used pod identity. What happened? How do you move to workload identity? How do you spot a dead scaler before customers do?
+
+> **The idea:** A KEDA **scaler** must sign in to read the queue length. If the old sign-in method is removed, it can't read the queue and stops scaling.
 
 #### Architectural answer
 
@@ -1429,6 +1474,8 @@ spec:
 ### Q66. HPA and KEDA fight over one Deployment
 
 > **Scenario.** An events platform has two scalers on the same Deployment: an HPA on CPU and a KEDA ScaledObject on Kafka consumer lag. The number of copies jumps between 8 and 60 every two minutes. What is the root cause? How do you design one scaling policy with sensible stabilisation windows?
+
+> **The idea:** The number of pod copies can have only one owner. KEDA creates its own HPA, so adding a second one gives two bosses for one Deployment.
 
 #### Architectural answer
 
@@ -1520,6 +1567,8 @@ If "the largest wins" is wrong for you, KEDA's `scalingModifiers` combine trigge
 
 > **Scenario.** A telecom's KEDA scaler on Event Hubs lag adds consumer pods up to 120. But the speed stays the same as with 32 consumers, and lag keeps growing. What hidden limit is the autoscaler ignoring? How do you redesign the scaling rule and the stream?
 
+> **The idea:** An event stream is split into **partitions**. In one consumer group, each partition has one active owner. Extra consumers beyond that number add no speed.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1602,6 +1651,8 @@ triggers:
 ### Q68. Empty Prometheus query scales processors to zero
 
 > **Scenario.** A factory sensor team scales its data processors with a KEDA Prometheus scaler. During a shift change, Managed Prometheus fell behind and the query returned nothing. KEDA scaled the processors to zero while 2 million readings waited. How do you make scaling fail safely?
+
+> **The idea:** "No data" isn't the same as "no work". If a scaler treats an empty query result as zero, it can remove every worker while work waits.
 
 #### Architectural answer
 
@@ -1687,6 +1738,8 @@ spec:
 
 > **Scenario.** An appointment booking service for health clinics has Java pods. They need 3 CPU for 90 s at start and 0.4 CPU after that. So requests are set high, and the cluster is only 22% used. How do you use in-place pod resize, start-up probes and VPA to cut cost without slowing rollouts?
 
+> **The idea:** The scheduler reserves capacity by **requests**, not real use. Sizing requests for a short start-up peak means paying for that peak all day.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1768,6 +1821,8 @@ containers:
 
 > **Scenario.** A media company replaced the cluster autoscaler with Node Auto Provisioning (NAP, which picks node sizes itself). Its compute bill rose 30%. NAP keeps choosing large general-purpose VM sizes for small, uneven video converting pods. How do you set NodePool limits and consolidation to get the expected savings?
 
+> **The idea:** **Node Auto Provisioning** picks node sizes only from what your NodePool rules allow. If the rules are narrow or vague, you won't get the savings.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1846,6 +1901,8 @@ spec:
 ### Q71. Consolidation 502s during peak search
 
 > **Scenario.** A travel booking site turns on NAP consolidation (moving pods onto fewer nodes). Every 20 minutes during busy search times, users see a burst of 502 errors as nodes are emptied and replaced. What is the root cause? How do you tune consolidation, node disruption budgets and pod protections?
+
+> **The idea:** **Consolidation** moves pods so that fewer nodes are needed. It's safe only when pods are built to be moved without dropping requests.
 
 #### Architectural answer
 
@@ -1942,6 +1999,8 @@ terminationGracePeriodSeconds: 45
 
 > **Scenario.** A risk analysis team wants NAP to use Spot capacity for night risk simulations, and on-demand nodes for its pricing API. Last week, Spot evictions took down the API because both ran on the same nodes. How do you design NodePools, taints and a fallback for capacity?
 
+> **The idea:** **Spot** nodes can be taken away at any time. If one pool allows both Spot and regular nodes, nothing keeps your important API off Spot.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2016,6 +2075,8 @@ spec:
 
 > **Scenario.** A shop's platform team needs Windows node pools and IPv6 dual-stack in a new region. They learn that NAP supports neither. Do you run NAP next to cluster autoscaler pools, stay on the cluster autoscaler, or split clusters? What does each cost to run?
 
+> **The idea:** First check what is truly unsupported and what is only not generally available yet. Then weigh the running cost of mixing tools against splitting clusters.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2088,6 +2149,8 @@ az aks create -g rg-retail-weu -n aks-retail-lnx --tier standard \
 ### Q74. NAP nodes drifting into one zone
 
 > **Scenario.** Over a month, an insurer's nodes created by NAP slowly end up in one availability zone. A problem in that zone then removes 70% of claims API capacity at once. Why did the nodes become uneven? How do you force zone spread in both pod scheduling and node creation?
+
+> **The idea:** Node provisioning chooses by price and fit, not by zone. Zone balance comes from rules on your pods, so you must ask for it.
 
 #### Architectural answer
 
@@ -2171,6 +2234,8 @@ topologySpreadConstraints:
 
 > **Scenario.** A bank audit finds NAP can create nodes from any VM family the subscription has quota for. This includes types without confidential computing, which regulated work must use. How do you make sure regulated pods only run on approved, compliant node types?
 
+> **The idea:** A regulation limits which node types may run certain pods. Automatic node choice can break that unless you control both node creation and pod placement.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2250,9 +2315,13 @@ affinity:
 
 ## Pod networking: Azure CNI, Overlay and Cilium (Q76–Q83)
 
+Every pod needs a network address and rules about who it may talk to. These cases cover addresses, traffic rules, DNS and the way out of the cluster.
+
 ### Q76. Flat CNI subnet exhausted at 900 pods
 
 > **Scenario.** A UK retail bank uses flat Azure CNI. During a Black Friday scale-out at 900 pods, the subnet runs out of IP addresses, and new pods hang in ContainerCreating. Do you grow the VNet, move to Azure CNI Overlay, or use dynamic pod IP allocation? What breaks with each?
+
+> **The idea:** With flat Azure CNI, every node reserves addresses for all the pods it could hold. So a subnet fills up according to node count, even before the pods arrive.
 
 #### Architectural answer
 
@@ -2335,6 +2404,8 @@ flowchart LR
 
 > **Scenario.** A software company must move 12 kubenet clusters to Azure CNI Overlay before kubenet retires in 2028. Two of them rely on on-premises firewalls that allow only listed pod IP ranges. What is your migration path? How do you handle pod IPs the network can no longer reach?
 
+> **The idea:** By default, kubenet shows the node's address as the source of pod traffic. If firewalls see pod addresses, someone set that up on purpose. Find it before you move.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2406,6 +2477,8 @@ Choose a pod subnet only if on-premises must *start* connections to pod IPs. Tha
 ### Q78. Calico policies silently ignored after Cilium switch
 
 > **Scenario.** A health scheduling platform switched to Azure CNI Powered by Cilium. Its old Calico GlobalNetworkPolicies were silently ignored. A service with personal data was open to every namespace for three weeks. How did this happen? How do you move the policies and keep checking them?
+
+> **The idea:** A network policy only works if something enforces it. Changing the network layer can remove the old engine but leave its policy objects looking alive.
 
 #### Architectural answer
 
@@ -2490,6 +2563,8 @@ spec:
 
 > **Scenario.** A finance company must let payment pods call only three partner host names (FQDNs). The security team rejects IP-based rules because partner IPs change every week. Do you use ACNS FQDN filtering on Cilium, a central firewall, or a mesh exit gateway? Why?
 
+> **The idea:** To allow traffic by host name, you must also know **who** is asking. Each option sees a different identity, so choose by that.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2565,6 +2640,8 @@ If payment pods must share nodes with other workloads, use a Static Egress Gatew
 
 > **Scenario.** A telecom's signalling pods need very fast replies. As the cluster grows past 8,000 Services, each network step adds 2 ms of p99, and node CPU for networking keeps rising. How do you prove kube-proxy's iptables rules are the cause? What does moving to Cilium's eBPF dataplane change, and what are the risks?
 
+> **The idea:** In iptables mode, kube-proxy creates rules for every Service and endpoint. More Services mean more rules, and more work for new connections and updates.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2630,6 +2707,8 @@ Also check the limit of 65,535 Cilium identities against how often labels change
 ### Q81. DNS stalls from conntrack races and ndots
 
 > **Scenario.** A media streaming company's pods fail about 5% of DNS lookups under load. Calls to external APIs stall for 5 s, but CoreDNS CPU looks fine. Explain the likely root causes and the fix for the whole cluster, not just a bigger CoreDNS.
+
+> **The idea:** A stall of exactly 5 seconds is a clue. It is the default DNS retry wait, so packets are probably being dropped, not answered slowly.
 
 #### Architectural answer
 
@@ -2708,6 +2787,8 @@ Shape only — check the current docs: Learn's template lists every field for bo
 
 > **Scenario.** A shop builds a new AKS cluster in a brand-new VNet in a new region. Nodes cannot pull images or reach needed addresses, but the same older cluster works. What changed in Azure's network defaults? How do you choose the cluster's outbound type?
 
+> **The idea:** New VNets now have **private** subnets by default, with no hidden internet exit. An old template can fail in a new network until you choose an outbound path.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2781,6 +2862,8 @@ Choose the firewall path when policy requires inspection. Otherwise a NAT gatewa
 ### Q83. Forty plant clusters in fixed /24 VNets
 
 > **Scenario.** A manufacturer must run 40 small AKS clusters, one per plant. Each plant's VNet is a /24, and the central network team will not make it bigger or renumber it. How do you plan pod, service and node addresses so plants can still reach the central cluster? Which CNI do you pick?
+
+> **The idea:** Some addresses must be reachable from the company network, and others needn't be. Give scarce reachable addresses only to things that need them.
 
 #### Architectural answer
 
@@ -2859,9 +2942,13 @@ flowchart LR
 
 ## Ingress, Gateway API and service mesh (Q84–Q92)
 
+**Ingress** is the way outside traffic gets into a cluster. A **service mesh** adds proxies that secure and steer traffic between services.
+
 ### Q84. Moving 300 Ingresses off retired managed NGINX
 
 > **Scenario.** A global online marketplace still runs the managed NGINX of the app routing add-on. It got no more patches after 30 November 2026, and an unpatched CVE (known security flaw) now blocks the next release. How do you move 300 Ingress objects to Gateway API without switching everything at once?
+
+> **The idea:** Once a component stops getting security patches, waiting doesn't help. Move routes to the new API in small groups, so you can check and roll back.
 
 #### Architectural answer
 
@@ -2928,6 +3015,8 @@ Waves cost weeks of running both, and two sets of load balancers. That is cheap 
 ### Q85. Annotations with no Gateway API equivalent
 
 > **Scenario.** A software company is moving from Ingress-NGINX to Gateway API. Its rewrite annotations, sticky sessions and per-route rate limits have no direct match. In testing, 15% of routes behave differently. How do you map, test and switch those routes safely?
+
+> **The idea:** **Annotations** are settings tied to one controller. The new standard covers only the common parts, so unwritten behaviour of the old controller can be lost.
 
 #### Architectural answer
 
@@ -3002,6 +3091,8 @@ spec:
 ### Q86. WAF and client certificates for bank APIs
 
 > **Scenario.** A bank's internet APIs need protection against common web attacks (OWASP) and checks of client certificates. It must choose between app routing's Gateway API on Istio and Application Gateway for Containers with WAF. Which do you pick? Which protection gaps must you cover elsewhere?
+
+> **The idea:** Start from the must-haves: a **web application firewall** and client certificates. Check each option against both, then cover the gaps elsewhere.
 
 #### Architectural answer
 
@@ -3086,6 +3177,8 @@ Choose Front Door only if the bank needs a global network or richer rules. Other
 ### Q87. Forty team Gateways consolidated with ListenerSets
 
 > **Scenario.** A platform team gave each of 40 product teams its own Gateway. Now the cluster has 40 load balancers and 40 public IPs, and certificate renewals fail every week. How do you redesign with shared Gateways, ListenerSets and ReferenceGrants while teams stay independent?
+
+> **The idea:** A **Gateway** is infrastructure: it creates proxies, a load balancer and an address. Shared Gateways cut that cost while teams keep their own routes.
 
 #### Architectural answer
 
@@ -3196,6 +3289,8 @@ spec:
 
 > **Scenario.** An airline's ingress controller pods restart during every rolling update. Long-lived WebSocket connections for 60,000 gate agents drop at the same moment. What is the root cause? How do you design rollouts, connection draining and client reconnection?
 
+> **The idea:** A WebSocket is one long connection that stays on one proxy pod. When that pod exits, it breaks, so plan slow draining and careful reconnection.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3296,6 +3391,8 @@ data:
 
 > **Scenario.** A shop adds Istio sidecars (helper containers next to the app). Now batch Jobs never finish, because the proxy keeps running after the main container stops. Init containers also cannot reach the network. How do native sidecar containers fix both problems? What do you check before switching?
 
+> **The idea:** A classic proxy **sidecar** is an ordinary container beside your app. It may not be ready for init containers, and it keeps a Job from finishing.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3377,6 +3474,8 @@ spec:
 ### Q90. Sidecar mesh tax on a nine-hop chain
 
 > **Scenario.** An insurer added a sidecar service mesh for mTLS (both sides prove who they are). On a nine-step claims call chain, p99 rose from 120 ms to 410 ms. Proxies now use 35% of cluster memory. Do you tune it, move to Istio ambient mode, switch to Linkerd, or remove the mesh?
+
+> **The idea:** Every service call in a sidecar mesh passes through proxies. On a long chain, small delays add up. Measure that cost before choosing to tune or change.
 
 #### Architectural answer
 
@@ -3463,6 +3562,8 @@ spec:
 ### Q91. Permissive mTLS to strict across 120 services
 
 > **Scenario.** An auditor finds that a payments namespace in a mesh cluster still accepts unencrypted traffic. mTLS was left in permissive mode after the migration. How do you move 120 services to strict mTLS without downtime? How do you prove the result to the auditor?
+
+> **The idea:** **Permissive** mTLS accepts both encrypted and plain traffic. **Strict** refuses plain. Find every plain-text caller before you switch.
 
 #### Architectural answer
 
@@ -3551,6 +3652,8 @@ The coverage report matters because the metric only sees traffic that passes thr
 
 > **Scenario.** A software company runs Istio across two AKS clusters in different regions. When three pods fail in one region, the mesh sends 30% of traffic to the other region. Latency triples and cross-region data charges rise. What is missing in the locality and outlier detection settings? How do you fix it?
 
+> **The idea:** A mesh moves traffic to another region by health rules. Those rules decide how soon it spills over, so a few failed pods can move a lot of traffic.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3635,9 +3738,13 @@ The overprovisioning factor is not a `DestinationRule` field. To change it you n
 
 ## Azure Container Apps (Q93–Q100)
 
+**Azure Container Apps** runs containers without you managing a cluster. These cases show how to run it well, and where its limits are.
+
 ### Q93. Store-opening cold starts on the Consumption plan
 
 > **Scenario.** A shop chain's checkout API runs on the Container Apps Consumption plan and scales to zero at night. At opening time, 8 s cold starts delay tills in 300 shops. Do you set minimum replicas, move to a Dedicated workload profile, or change how the app starts? What does each cost?
+
+> **The idea:** Scaling to zero means the first caller waits while a copy is created and started. Compare the cost of keeping copies ready with the cost of that wait.
 
 #### Architectural answer
 
@@ -3710,6 +3817,8 @@ I would do the warm minimum, the cron rule and the start-up fixes. A Dedicated p
 ### Q94. GPU model-load cold start and a locked environment
 
 > **Scenario.** A document software company reads text from images (OCR) on Container Apps serverless GPUs. The cost is fine, but the first request after idle time takes 40 s while the model loads. Then the team finds it cannot add a Dedicated GPU profile to the current environment. What do you do?
+
+> **The idea:** A GPU cold start includes getting a GPU, downloading large images and loading the model. Check what your environment type allows before planning a fix.
 
 #### Architectural answer
 
@@ -3787,6 +3896,8 @@ template: {
 
 > **Scenario.** A shop's order processor uses Dapr on Container Apps. It loses about 0.3% of orders whenever it scales in, because copies are stopped while still handling messages. What is the root cause? How do you make scale-in and shutdown safe on Container Apps?
 
+> **The idea:** A message is lost only if it is confirmed with no saved result. Safe shutdown means finishing the work before confirming, and stopping new messages first.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3861,6 +3972,8 @@ A 0.3% loss that matches the scale-in minutes proves the cause.
 ### Q96. Canary revisions for exam submissions
 
 > **Scenario.** An education platform's Container Apps service uses single revision mode. So a bad release got 100% of traffic at once and broke exam submissions for 18 minutes. How do you redesign revisions, traffic splitting, health checks and rollback so the next bad build reaches at most 5% of users?
+
+> **The idea:** In **single revision mode**, a new version gets all traffic once it passes its probes. A probe shows the app answers, not that it works.
 
 #### Architectural answer
 
@@ -3943,6 +4056,8 @@ az containerapp ingress traffic set -n exam-api -g rg-exam --label-weight blue=1
 ### Q97. Plain-text database passwords and console access
 
 > **Scenario.** A clinic booking software company uses Container Apps. Its pipeline copies database passwords into plain environment variables. During a debug console session, a shared screen recording showed one. How do you redesign secrets with Key Vault references and managed identity, and control console access?
+
+> **The idea:** A plain environment variable can be read in several places. Fix each place the password lives: the pipeline, the app settings and the running process.
 
 #### Architectural answer
 
@@ -4031,6 +4146,8 @@ Key Vault references stay in use for secrets that must remain secrets, such as t
 
 > **Scenario.** A delivery company runs a nightly Container Apps job that processes 2 million shipment events from Service Bus. It now runs for 9 hours and runs into the morning peak. Nobody ever reviewed its parallelism and replica settings. Do you tune the job, split the work, or move it to AKS?
 
+> **The idea:** Start with the maths: how many events per second does the job really handle? Then you can see whether to tune it, split it or move it.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -4112,6 +4229,8 @@ Learn itself describes event-driven ACA jobs as similar to KEDA scaling jobs. AK
 
 > **Scenario.** A game company's infrastructure template set ingress (incoming traffic) to external by default. So its Container Apps environment exposed three internal admin apps to the internet, and nobody noticed for two months. How do you fix this? How do you stop template defaults deciding what is exposed?
 
+> **The idea:** Exposure depends on settings at two levels: the environment and the app. A template default can open both without anyone choosing to.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -4189,6 +4308,8 @@ resources
 
 > **Scenario.** A finance company with 25 services on Container Apps now needs mTLS rules per service and custom network policies. It also needs a security agent on every node (DaemonSet). When is Container Apps no longer the right platform? How do you move to AKS one service at a time without a second platform team?
 
+> **The idea:** Container Apps hides parts of Kubernetes on purpose. When you need control of those parts, such as per-service rules or node agents, you've outgrown it.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -4260,6 +4381,20 @@ Running both is the normal long-term state, not a failure. Move only what the co
 > 🔗 **Go deeper:** [Running ACA and AKS side by side](#k8s-aks-vs-aca/h-running-both-side-by-side) · [Network policy: keycard doors](#k8s-security/h-network-policy-from-open-plan-office-to-keycard-doors) · [Sidecar, library or service mesh](#dp-interview-principal/h-q48-nine-services-in-c-node-and-python-need-retries-mtls-and-secrets-sidecar-shared-library-or-service-mesh)
 
 > **Module 2 is complete.** The answers continue in [Module 3 answers · Enterprise Cloud Networking & Hybrid Connectivity](#sa-m03).
+
+## Summary
+
+- Protect system pools and write disruption budgets that can actually be met.
+- Autoscaling needs the right signal, a safe fallback and only one owner.
+- Plan pod addresses, traffic rules and outbound paths before the cluster grows.
+- Move ingress and mesh settings in small, tested steps.
+- Container Apps saves running work, but gives you less control than AKS.
+
+## Next steps
+
+- [Module 3 answers, cloud networking](#sa-m03)
+- [Index Part 1, Modules 1 to 5](#sa-index-1)
+- [Choosing and configuring Azure compute](#azs-compute)
 
 ## Sources
 

@@ -5,6 +5,16 @@ date: 2026-12-06
 summary: Questions 251 to 500 of 1,000 real production problems. They cover messaging and event streaming, GenAI and RAG, AI agents and responsible AI. They also cover .NET runtime internals and high-traffic .NET services.
 ---
 
+This page lists questions 251 to 500, from messaging and AI to .NET internals. Use it to find your weak areas before an interview.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Find the question and answer page for a topic in Modules 6 to 10
+- Choose which module matches the interview you're preparing for
+- Explain why the AI and .NET questions depend on recent product changes
+
 ## In short
 
 This is the master index for Modules 6–10 of the book of 1,000 Solution Architect questions. As in [Part 1](#sa-index-1), every entry is a real production problem with numbers. It may be an outage, a slow point, a security hole or a hard choice. None is a textbook definition.

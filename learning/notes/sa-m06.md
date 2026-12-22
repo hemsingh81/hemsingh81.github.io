@@ -5,6 +5,17 @@ date: 2026-12-10
 summary: Full answers to the Module 6 questions on asynchronous (send now, process later) messaging and event streaming. They cover Service Bus, Event Grid, Event Hubs, Kafka on Azure and how to choose a broker. Each answer has the root cause, the production fix, the trade-offs and a harder follow-up question.
 ---
 
+This page answers 50 interview cases about messaging and event streaming. Brokers let services work apart, but ordering, repeats and lost messages need careful design.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain how Service Bus locks, sessions and dead-letter queues behave
+- Choose partition keys and checkpoints without losing order or data
+- Tell Service Bus, Event Grid, Event Hubs and Kafka apart, and pick between them
+- Secure brokers and prove who sent each message
+
 ## In short
 
 This page has the full answers to Module 6 of the [Solution Architect Interview Encyclopedia](#sa-index-2). The questions cover these topics:
@@ -34,9 +45,13 @@ We checked product behaviour, settings and limits against Microsoft Learn in Dec
 
 ## Service Bus sessions, locks and delivery semantics (Q251–Q257)
 
+**Service Bus** is a message broker with queues and topics. These cases cover **locks** (holding a message while you work) and **sessions** (keeping related messages in order).
+
 ### Q251. Whale customer serialised on one session
 
 > **Scenario.** A parcel company uses the customer account as the Service Bus session key, to keep tracking updates in order. One marketplace customer now sends 40% of all messages. Its queue falls two hours behind while 30 other session receivers sit idle. What is the root cause? How do you choose new keys without losing order for each parcel?
+
+> **The idea:** A **session** keeps order by letting one receiver handle it, one message at a time by default. So one very busy key becomes a queue of its own.
 
 #### Architectural answer
 
@@ -96,6 +111,8 @@ msg.ApplicationProperties["ScanTimeUtc"] = scanTimeUtc;
 ### Q252. Peek-lock held across 90-second core-banking calls
 
 > **Scenario.** A building society's payment consumer holds a Service Bus peek-lock (a temporary lock on a message) while calling a core banking API. The call sometimes takes 90 seconds. Automatic lock renewal is on, yet on slow days payments run twice and some move to the dead-letter queue mid-processing. Why is renewal not enough? How do you redesign the handler?
+
+> **The idea:** A **peek-lock** is a short hold on a message, not a safe lock around slow work. Renewal can fail, so the handler must be safe to run twice.
 
 #### Architectural answer
 
@@ -174,6 +191,8 @@ async Task Handle(ProcessMessageEventArgs args) {
 
 > **Scenario.** An online grocer sets prefetch (messages fetched in advance) to 500 on 20 Service Bus receivers. At the Saturday peak, the picking system API slows down. The dead-letter queue fills with MaxDeliveryCountExceeded messages that no handler ever touched, while some receivers sit idle. Explain how this happens, and how you would choose the prefetch size.
 
+> **The idea:** **Prefetch** takes messages before you need them, and their lock timers start at once. Fetch too many and locks expire while messages wait in memory.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -246,6 +265,8 @@ sequenceDiagram
 ### Q254. Short checkout sessions starving the session processor
 
 > **Scenario.** A cinema ticket platform opens one Service Bus session per checkout. That is about 50,000 short sessions an hour, each with two or three messages. Its session processor allows 8 sessions at once. It handles 30 messages a second, the target is 600, and CPU is at 5%. Where is the time going, and what do you change?
+
+> **The idea:** Opening and closing a session costs time. With many tiny sessions, that cost dominates, so run many more sessions at once.
 
 #### Architectural answer
 
@@ -325,6 +346,8 @@ A very short idle timeout has a catch. Learn's page on locks gives this warning.
 
 > **Scenario.** A wealth manager's trade change stream uses one Service Bus session per portfolio. One badly formed change retries for 40 minutes and blocks the whole portfolio. Then it dead-letters, and later changes apply without it and corrupt positions. How should you handle poison messages (messages that always fail) when order matters?
 
+> **The idea:** A **poison message** fails every time, so retrying only blocks the queue. Skipping it can be worse when later messages depend on it.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -396,6 +419,8 @@ stateDiagram-v2
 
 > **Scenario.** An insurer's claims consumer sets aside (defers) Service Bus messages that arrive out of order. It keeps their sequence numbers in memory until the missing step arrives. After a rolling deployment, 12,000 deferred messages are stuck and expire unread. What did the design miss? How do you make deferral survive restarts?
 
+> **The idea:** A **deferred** message stays in the queue but isn't delivered normally. You must remember its sequence number somewhere that survives a restart.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -461,6 +486,8 @@ Use defer only when the message must stay in the broker. Otherwise choose the bu
 ### Q257. Receive-and-delete jobs lost in a node-pool upgrade
 
 > **Scenario.** A video platform switched its video converting workers from peek-lock to receive-and-delete, and Service Bus speed nearly doubled. After an AKS node pool upgrade, 18,000 jobs disappeared with no errors and no dead letters. Which delivery guarantee did the team give up? How do you get the speed back safely?
+
+> **The idea:** **Receive-and-delete** removes a message as soon as it is sent to you. It is faster, but if the worker stops, the message is gone.
 
 #### Architectural answer
 
@@ -535,9 +562,13 @@ Duplicates are the price of at-least-once. Make writing the rendition idempotent
 
 ## Service Bus dead-lettering, duplicate detection, partitioning and platform changes (Q258–Q268)
 
+A **dead-letter queue** holds messages that couldn't be delivered or processed. These cases cover it, along with repeats, partitions and security.
+
 ### Q258. Owned redrive for 220,000 dead-lettered refunds
 
 > **Scenario.** After fixing a currency conversion bug, an airline engineer sends 220,000 dead-lettered Service Bus messages straight back into the live queue. Refunds are paid twice, still-broken messages return to the dead-letter queue, and the live backlog doubles. How do you design a safe resend process with a clear owner?
+
+> **The idea:** A dead-letter queue holds different failures mixed together. Sort them first, decide which are safe to send again, then resend slowly.
 
 #### Architectural answer
 
@@ -609,6 +640,8 @@ flowchart LR
 ### Q259. Auto-forwarded results lost to a transfer dead-letter queue
 
 > **Scenario.** A national exam board sends results from one central Service Bus queue into regional queues with auto-forwarding. A pipeline deleted and recreated one regional queue. Results then stopped arriving there for three days, but no dead-letter queue the team watched showed anything. Where did the messages go? What monitoring was missing?
+
+> **The idea:** Auto-forwarding can fail at the sending side. Those messages go to a separate transfer dead-letter queue on the source, which needs its own monitoring.
 
 #### Architectural answer
 
@@ -687,6 +720,8 @@ flowchart LR
 
 > **Scenario.** A clothing shop turns on Service Bus duplicate detection on its order queue. Yet a 3-minute network problem still causes 900 duplicate shipments, and the broker reports no rejected duplicates. What is the root cause? How must senders set message IDs for this feature to work?
 
+> **The idea:** Duplicate detection compares only the `MessageId` you set. A new ID for each retry makes every attempt look new.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -754,6 +789,8 @@ If the consumer is idempotent, duplicate detection only saves wasted work. It is
 
 > **Scenario.** A telecom's partitioned Service Bus queue had working duplicate detection. Then a developer set PartitionKey to a random value to spread load. Duplicate phone credit top-ups came back at 0.2% of volume. Why did this change break duplicate removal? How do you choose partition keys?
 
+> **The idea:** On a partitioned queue or topic, each partition remembers its own message IDs. A random partition key sends repeats to different partitions.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -816,6 +853,8 @@ Any key, including the automatic `MessageId` key, ties a message to one partitio
 ### Q262. Pinned partition keys during a partition outage
 
 > **Scenario.** A partition had a short outage on a partitioned Service Bus topic. A ticket company's sends for some event IDs failed for 6 minutes while others worked. The sender's fallback simply dropped the failures. Why did the broker not avoid the bad partition? How should the sender and key design handle it?
+
+> **The idea:** A partition key pins a message to one partition, even when that partition is unavailable. The sender must keep failed sends and retry them.
 
 #### Architectural answer
 
@@ -881,6 +920,8 @@ flowchart LR
 ### Q263. Mixed partition keys inside a broker transaction
 
 > **Scenario.** A clinic booking platform completes an incoming Service Bus message and sends two commands in one transaction. After moving to partitioned entities for more speed, 30% of these transactions fail with invalid operation errors. Which rule for transactions on partitioned entities did it break? Do you redesign the keys or the transaction?
+
+> **The idea:** On a partitioned entity, one transaction can use only one partition. Every message in it must point to the same one.
 
 #### Architectural answer
 
@@ -949,6 +990,8 @@ I would ship the key change tonight and move the flow to inbox and outbox this s
 
 > **Scenario.** On 1 October 2026, a government payroll system's old .NET Framework workers stop receiving from Service Bus, and the overnight pay run is at risk. Nobody changed anything. What happened? How do you restore service tonight? How do you find every other client with the same problem?
 
+> **The idea:** Platforms retire old protocols and libraries. Code that hasn't changed can stop working on the retirement date, so keep a list of client versions.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1012,6 +1055,8 @@ AZMSRuntimeAuditLogs
 ### Q265. Premium large messages or claim check for title deeds
 
 > **Scenario.** A property law software company uses Service Bus Standard. Sends start failing once scanned property documents push messages past 256 KB. One architect suggests Premium with large messages. Another suggests the claim-check pattern: put the file in Blob Storage and send a link. Which do you choose? What are the cost, delay and security trade-offs?
+
+> **The idea:** A broker is for messages, not for storing documents. The **claim-check** pattern stores the file elsewhere and sends a link to it.
 
 #### Architectural answer
 
@@ -1083,6 +1128,8 @@ Learn does say this: if a tier supports the size, that is a reason *not* to use 
 
 > **Scenario.** A secret scanner finds a Service Bus RootManageSharedAccessKey connection string in a public code store. 40 applications at an energy company use the same key. How do you stop the leak tonight without a big outage? How do you then move every app to Microsoft Entra ID and turn off key sign-in?
 
+> **The idea:** The root key can do everything in a namespace. When apps share it, one leak exposes all of them. Give each app its own identity and only its rights.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1149,6 +1196,8 @@ flowchart LR
 
 > **Scenario.** A health insurer's first-line support staff read dead-lettered Service Bus messages in the portal to sort failures. They see diagnoses and bank details while doing it. For convenience, their role covers the whole namespace. How do you redesign message access and the sorting process so failures get fixed without showing the data?
 
+> **The idea:** Someone who can read a message sees its whole body. Narrow the access, and give support staff a safe view without the sensitive data.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1204,6 +1253,8 @@ return page.Select(m => new DlqRow(
 ### Q268. Geo-DR failover strands 400,000 in-flight messages
 
 > **Scenario.** A pensions company fails over its Service Bus Premium namespace with the Geo-Disaster Recovery alias during a regional outage. Senders reconnect within minutes, but 400,000 waiting messages are missing in the second region. Did disaster recovery fail or work as designed? What would you build if no message may be lost?
+
+> **The idea:** Geo-Disaster Recovery copies the setup of a namespace, not its messages. Check what a recovery feature copies before you depend on it.
 
 #### Architectural answer
 
@@ -1262,9 +1313,13 @@ Learn charges for each copy at the primary's MU count. For pension instructions 
 
 ## Event Grid: push, pull, filtering and the MQTT broker (Q269–Q276)
 
+**Event Grid** tells other systems that something happened, mostly by calling them. It also includes an MQTT broker for devices.
+
 ### Q269. Slow webhook handler times out Event Grid deliveries
 
 > **Scenario.** A property website's Event Grid subscription pushes listing update events to a webhook. The webhook does all the image work before replying. At peak, replies take 40 seconds, events are retried and arrive out of order, and some are silently dropped. No dead-letter destination is set. Explain the failure and the fix.
+
+> **The idea:** Event Grid expects a quick reply. Accept the event, reply at once, and do the slow work later.
 
 #### Architectural answer
 
@@ -1337,6 +1392,8 @@ az eventgrid event-subscription create \
 
 > **Scenario.** A media archive starts processing from Event Grid BlobCreated events on a Data Lake Storage account. After uploads move to a Data Lake SDK, each 4 GB file starts processing up to nine times. Half the runs read a partial file. What is the root cause? How do you filter the subscription correctly?
 
+> **The idea:** With Data Lake APIs, a **BlobCreated** event can fire when an empty file is created, not only when it's complete. Filter on the operation that finished it.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1394,6 +1451,8 @@ az eventgrid event-subscription create \
 ### Q271. CloudEvents OPTIONS handshake blocked at the gateway
 
 > **Scenario.** A software company moves its Event Grid webhook behind API Management and a WAF. New CloudEvents subscriptions now fail validation, but older ones using the Event Grid schema still work. Which check is being blocked? How do you let it through without weakening the gateway for everyone else?
+
+> **The idea:** A webhook must first prove it wants the events. The two event formats do this with different requests, and a gateway may block one.
 
 #### Architectural answer
 
@@ -1475,6 +1534,8 @@ sequenceDiagram
 
 > **Scenario.** A car insurer's price quote platform turned on Event Grid output batching (many events per call) to cut webhook calls by 90%. A week later, a check finds about nine in ten policy events were never processed, but delivery figures show 100% success. What is the bug? How do you test handlers so batching cannot hide it again?
 
+> **The idea:** Event Grid always sends a list of events. A handler that reads only the first item works until batching is turned on.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1536,6 +1597,8 @@ return Results.Ok();                            // whole batch durable, so ack
 ### Q273. Forged refund event on an anonymous webhook
 
 > **Scenario.** A ticket resale site's refund service has a webhook for Event Grid that needs no sign-in. A security researcher sends it a hand-made "PaymentReversed" event and causes a £2,000 refund. How do you check that calls really come from Event Grid? What must the handler check before acting on any event?
+
+> **The idea:** A startup check proves you agreed to receive events. It doesn't prove who sends each later call, so authenticate every call.
 
 #### Architectural answer
 
@@ -1608,6 +1671,8 @@ For money, reading again is not optional, whatever transport authentication you 
 ### Q274. Session takeover loop after a meter firmware release
 
 > **Scenario.** A smart meter maker moves 80,000 devices to the Event Grid MQTT broker. After a device software release, 3,000 meters reconnect every few seconds, and their readings arrive in bursts with gaps. The broker is healthy and all other devices are stable. What is the likely root cause, and how do you prove it?
+
+> **The idea:** An MQTT broker allows one live connection per client ID. Two devices using the same ID keep pushing each other off.
 
 #### Architectural answer
 
@@ -1692,6 +1757,8 @@ EGNMqttDisconnections
 
 > **Scenario.** A building control company's 25,000 thermostats all sign in to the Event Grid MQTT broker with one shared certificate. Each may publish or subscribe to any topic. Opening up one device leaks the key. How do you redesign device identity, topic spaces and permissions, and send the change to devices over the network?
 
+> **The idea:** One shared certificate means one identity with shared rights. Give each device its own, and let it use only its own topics.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1752,6 +1819,8 @@ To prove the risk, list the client resources and check their `allowedThumbprints
 ### Q276. Pull delivery or Service Bus for a no-inbound bank
 
 > **Scenario.** A bank's mainframe team must receive Event Grid events inside a network that allows no incoming connections. The rate is about 2,000 events a second, with peaks at month end. Do you use Basic tier push into a Service Bus queue, or a Standard tier namespace with pull delivery? Why?
+
+> **The idea:** A network with no incoming connections must **pull** events. Both designs can do that, so compare the number of steps and the limits.
 
 #### Architectural answer
 
@@ -1835,9 +1904,13 @@ while (!ct.IsCancellationRequested) {
 
 ## Event Hubs: partitions, consumer groups, checkpointing, Capture and geo-replication (Q277–Q287)
 
+**Event Hubs** stores a stream of events in **partitions**. Readers move through it at their own pace and save their position.
+
 ### Q277. Hot site key pins 60 percent to one partition
 
 > **Scenario.** A wind farm company uses the site ID as the Event Hubs key. One offshore site now sends 60% of all events. So one partition is limited and its consumer is 25 minutes behind, while the other 31 partitions sit idle. How do you spread the load? Which ordering guarantee do you give up?
+
+> **The idea:** A partition key always maps to the same partition. One busy key therefore overloads one partition. Splitting the key gives up order at the wider level.
 
 #### Architectural answer
 
@@ -1899,6 +1972,8 @@ await producer.EnqueueEventAsync(
 ### Q278. Eight partitions outgrown with per-match ordering
 
 > **Scenario.** A sports data platform chose 8 Event Hubs partitions four years ago. Volume is now five times higher, and no more than eight consumers can work at once. Do you create a new event hub with more partitions, change tier or change the keys? How do you move without breaking order within each match?
+
+> **The idea:** The number of partitions limits how many readers in one consumer group can work at once. Changing it may mean a new event hub.
 
 #### Architectural answer
 
@@ -1969,6 +2044,8 @@ sequenceDiagram
 
 > **Scenario.** An airline's flight operations namespace on Event Hubs Standard takes in data comfortably at peak. But a new data science reader starts from the beginning of the stream, and all five consumer groups fall behind with limit errors. Why does one new reader slow everyone? How do you size and separate the namespace?
 
+> **The idea:** On Standard tier, all event hubs and readers share one pool of capacity. One reader catching up can starve the others.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2026,6 +2103,8 @@ To prove it, chart `OutgoingBytes` and `OutgoingMessages` against the TU limit. 
 ### Q280. Two teams splitting partitions on the default consumer group
 
 > **Scenario.** Two teams at a supermarket chain both use the $Default consumer group and the same checkpoint (saved reading position) storage. Each team sees about half of the till events, and stock and loyalty totals slowly drift apart. What is happening? What rules stop it happening again?
+
+> **The idea:** Readers in the same **consumer group** share the partitions between them. Each application that needs all events needs its own group.
 
 #### Architectural answer
 
@@ -2091,6 +2170,8 @@ resource rw 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
 ### Q281. Checkpoint cadence between throttling and replay
 
 > **Scenario.** A payments company's Event Hubs consumer saves a checkpoint to Blob Storage after every event. At 15,000 events a second, the storage account limits it and speed collapses. The team switches to every 10 minutes, and each rebalance now replays millions of events. How do you choose how often to checkpoint?
+
+> **The idea:** A **checkpoint** is a saved reading position. Saving it too often overloads storage; too rarely means replaying a lot after a restart.
 
 #### Architectural answer
 
@@ -2171,6 +2252,8 @@ processor.ProcessEventAsync += async args =>
 
 > **Scenario.** A release pipeline recreates a taxi company's checkpoint storage container. The Event Hubs consumers restart, report healthy and show no lag. Yet six hours of trip events never reach billing. Which default setting caused this? How do you protect checkpoints and starting positions from now on?
 
+> **The idea:** With no checkpoint, a reader starts at a default position without any error. That default can skip events, so set it yourself.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2241,6 +2324,8 @@ processor.PartitionInitializingAsync += async args =>
 ### Q283. Checkpoint ahead of parallel purchase credits
 
 > **Scenario.** To reach its speed target, a mobile game company's Event Hubs processor gives each batch to parallel tasks. It saves the checkpoint at the newest event as soon as the batch is handed out. After a pod crash, about 0.5% of purchases are never credited. What is the bug? How do you checkpoint safely with parallel work inside one partition?
+
+> **The idea:** A checkpoint means everything up to here is **done**. Save it only when all earlier work has finished, even with parallel tasks.
 
 #### Architectural answer
 
@@ -2330,6 +2415,8 @@ protected override async Task OnProcessingEventBatchAsync(
 
 > **Scenario.** Event Hubs Capture writes a water company's smart meter stream to Data Lake Storage as hundreds of thousands of small Avro files a day. The Spark jobs spend most of their time just listing files. Do you change Capture's time windows, merge files later, or replace Capture with a streaming job? Why?
 
+> **The idea:** **Capture** writes files per partition, whenever a time or size limit is reached. Many partitions and short windows mean many small files.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2402,6 +2489,8 @@ az eventhubs eventhub update -g rg-meters --namespace-name ehns-meters -n meter-
 
 > **Scenario.** A delivery data team treats Event Hubs Capture's hourly folders as the exact record of each hour's parcel scans, with no duplicates. Finance then finds 2% duplicates, and last evening's scans in the morning folder. What did the team wrongly assume about Capture? How should the later tables be built?
 
+> **The idea:** Capture copies the log as it arrived. It doesn't remove duplicates or sort by when things happened, so build clean tables from it.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2462,6 +2551,8 @@ flowchart LR
 ### Q286. Replaying one consumer after a scoring bug
 
 > **Scenario.** A bug in an insurer's fraud scoring consumer scored three days of claim events wrongly. Only this consumer must process them again, and four other consumers must not notice. Do you reset its checkpoints, start a new consumer group or replay from Capture? What limits do retention and data transfer put on each?
+
+> **The idea:** Each consumer group keeps its own position. One reader can go back and replay without disturbing the others, while the events are still kept.
 
 #### Architectural answer
 
@@ -2525,6 +2616,8 @@ replay.ProcessEventAsync += async args =>
 
 > **Scenario.** A card payment company moves its payment approval event stream to Event Hubs Premium with geo-replication (copy to another region). The risk team wants no data loss. The product team wants publish p99 under 20 ms. Do you choose synchronous or asynchronous copying? How do you explain possible data loss (RPO), delay and failover steps to both?
 
+> **The idea:** **Synchronous** copying loses no data but adds delay and depends on both regions. **Asynchronous** is fast but can lose the latest events.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2584,9 +2677,13 @@ AzureDiagnostics
 
 ## Apache Kafka on Azure (Q288–Q294)
 
+**Kafka** is a popular event streaming system. You can run it yourself, buy it as a service or use the Kafka endpoint of Event Hubs.
+
 ### Q288. Lz4 producers on the Standard Kafka endpoint
 
 > **Scenario.** A shop moves 300 Kafka senders from its own brokers to the Event Hubs Kafka endpoint on Standard tier. Outgoing data cost triples, and senders set to lz4 compression start logging errors. What did the move planning miss about compression? What are your options now?
+
+> **The idea:** Compatible protocol doesn't mean identical features. Check which tiers and compression types Event Hubs supports before moving Kafka clients.
 
 #### Architectural answer
 
@@ -2655,6 +2752,8 @@ await producer.ProduceAsync(topic, new Message<string, byte[]>
 ### Q289. Kafka Streams windows on append time
 
 > **Scenario.** A fraud team moves a Kafka Streams app with 5-minute window joins to Event Hubs Premium. It runs with no errors, but windows now pair events that really happened minutes apart, and fraud alerts drop by 30%. Which setting difference explains it? What about the feature's support status should worry you?
+
+> **The idea:** A record can carry the time it **happened** or the time it **arrived**. Windows built on arrival time group the wrong events.
 
 #### Architectural answer
 
@@ -2725,6 +2824,8 @@ A fraud control built on a preview feature needs a decision about the risk.
 ### Q290. Rack-unaware replicas in a zone outage
 
 > **Scenario.** A media group runs its own Kafka on AKS across three availability zones, with replication factor 3 and three brokers per zone. During a zone outage, 40% of partitions go offline and senders to them stop. What is the root cause? Which broker and topic settings would have prevented it?
+
+> **The idea:** Three copies protect against losing a server. To survive a zone, Kafka must also know which zone each server is in.
 
 #### Architectural answer
 
@@ -2813,6 +2914,8 @@ spec:
 
 > **Scenario.** A manufacturer streams business system database changes with Debezium on Kafka Connect into the Event Hubs Kafka endpoint. Weeks later, a normal connector restart copies a whole 2 TB table again and floods readers for 14 hours. Which internal topics were set up wrongly? How do you fix them without another full copy?
 
+> **The idea:** Kafka Connect keeps its own progress in internal topics. They must keep the latest value per key, or the position can be lost.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2881,6 +2984,8 @@ curl -X PUT "$CONNECT/connectors/erp-cdc/resume"
 ### Q292. Shared Manage key lets one team delete a topic
 
 > **Scenario.** Twelve teams at a travel group use Kafka clients with Event Hubs. All share one SAS access policy for the whole namespace, with Manage rights. One team's badly set AdminClient deletes a production topic during a release. How do you separate data rights from setup rights? What do you do about the deleted topic?
+
+> **The idea:** Sending and reading data is different from creating and deleting topics. Ordinary apps should never hold rights to change the setup.
 
 #### Architectural answer
 
@@ -2957,6 +3062,8 @@ resource send 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
 ### Q293. Plaintext Kafka listeners read from a sidecar
 
 > **Scenario.** A finance company runs Kafka on AKS with unencrypted listeners because "it is inside the VNet". A hacked logging helper container from an unrelated namespace reads the card approval topic for a week. How do you secure listeners, client identity and topic access lists? What does it cost in delay and daily work?
+
+> **The idea:** Being inside a private network doesn't say who is calling. You need encryption, client identity, access rules and network limits.
 
 #### Architectural answer
 
@@ -3042,6 +3149,8 @@ spec:
 
 > **Scenario.** A telecom event platform team needs log compaction, a schema registry, stream processing and about 400 MB/s. Four engineers must run it all. Do you choose the Event Hubs Kafka endpoint, Confluent Cloud on Azure or your own Kafka on AKS? What evidence would change your answer?
 
+> **The idea:** Each option misses something here. The hidden limit is people: how much can four engineers run day and night?
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3104,9 +3213,13 @@ Decide by removing options, then prove the choice with a side-by-side test:
 
 ## Broker choice, ordering and broker-level guarantees (Q295–Q300)
 
+These cases compare brokers, and show what a broker can and can't guarantee.
+
 ### Q295. Retries and in-flight requests reorder price updates
 
 > **Scenario.** A commodity price service's Kafka sender has retries on, five requests in flight per connection and idempotence off. After the broker slowed it for a while, 0.1% of price updates arrive out of order and old prices overwrite new ones. How does this happen? Which sender settings fix it on the Event Hubs Kafka endpoint?
+
+> **The idea:** A sender with several requests in flight can have an earlier one fail and be retried after a later one. **Idempotence** keeps the order.
 
 #### Architectural answer
 
@@ -3191,6 +3304,8 @@ compression.type=gzip                     # or none, the only Event Hubs codecs
 
 > **Scenario.** A vehicle tracking service switched to the Event Hubs buffered producer (sends in the background). Send delay fell from 40 ms to under 1 ms. After an out of memory crash, about 70,000 GPS events are missing and nothing was logged. Which guarantee changed? How do you keep the speed without silent loss?
 
+> **The idea:** A buffered send returns when the event is in your app's memory, not in the broker. A crash loses what is still waiting.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3265,6 +3380,8 @@ producer.SendEventBatchFailedAsync += async args => {
 
 > **Scenario.** A bank's buying checklist demands "exactly-once delivery" from its new messaging platform. One proposal points to Kafka transactions on Event Hubs, another to Service Bus duplicate detection. As the reviewing architect, what can each broker really guarantee? Where must the rest of the guarantee live?
 
+> **The idea:** No broker can promise the business result happens exactly once. The consumer must make repeats harmless where the data is saved.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3321,6 +3438,8 @@ Duplicate detection also costs throughput. Learn says a longer window means more
 ### Q298. Three brokers for an online-grocery platform
 
 > **Scenario.** A new online grocery platform needs order commands at 3,000 a second, with a workflow per order. It also needs integrations started by storage changes, and a click stream for analytics. The team wants one broker for everything to keep it simple. Which of Service Bus, Event Grid and Event Hubs do you use for each flow? Why not just one?
+
+> **The idea:** Jobs, notifications and streams need different kinds of delivery. Choose a broker for each flow by how it must be consumed.
 
 #### Architectural answer
 
@@ -3394,6 +3513,8 @@ flowchart LR
 
 > **Scenario.** A multiplayer game needs strictly ordered item events for two million players at 20,000 events a second, plus replay for cheat investigations. Do you use Service Bus sessions, Event Hubs partition keys or Kafka keyed partitions? How does each behave when a consumer fails over mid-stream?
 
+> **The idea:** Order is usually needed per player, not for everything. A queue removes what it delivers, while a log keeps history for replay.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3446,6 +3567,8 @@ For the two logs, the cost is that one slow player delays every player hashed to
 ### Q300. Forged settlement instructions from an insider sender
 
 > **Scenario.** A clearing bank's settlement service trusts any instruction on its Service Bus queue because "only our apps can send". An insider with a broad Sender role adds 14 fake settlement instructions. How do you prove who created each message, limit who can send, and detect changes at the broker?
+
+> **The idea:** Permission to send doesn't show who created a message. Its properties are whatever the sender wrote, so add proof inside the message.
 
 #### Architectural answer
 
@@ -3511,6 +3634,20 @@ AZMSRuntimeAuditLogs
 > 🔗 **Go deeper:** [12. Security: zero passwords, smallest scopes](#messaging-service-bus/h-12-security-zero-passwords-smallest-scopes) · [13. Monitoring: you can't look inside, so instrument around it](#messaging-service-bus/h-13-monitoring-you-can-t-look-inside-so-instrument-around-it) · [Leaked root SAS key shared by 40 apps](#sa-m06/h-q266-leaked-root-sas-key-shared-by-40-apps)
 
 > **Module 6 is complete.** The answers continue in [Module 7 answers · Enterprise GenAI, LLMs & RAG Architectures](#sa-m07).
+
+## Summary
+
+- A lock is short, so make handlers safe to run more than once.
+- Partition keys decide both ordering and how evenly load spreads.
+- Save checkpoints only for finished work, and set starting positions on purpose.
+- Pick the broker by how each flow must be delivered and consumed.
+- Give each app its own identity with only the rights it needs.
+
+## Next steps
+
+- [Module 7 answers, GenAI and RAG](#sa-m07)
+- [Index Part 2, Modules 6 to 10](#sa-index-2)
+- [Messaging, events, APIs and workflows](#azs-integration)
 
 ## Sources
 

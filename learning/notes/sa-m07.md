@@ -5,6 +5,17 @@ date: 2026-12-10
 summary: Full answers to the Module 7 questions on model and API migrations, deployment types and token throttling, routing across regions, streaming and caching, RAG data loading and search, grounding, evaluation and fine-tuning. Each answer gives the root cause, the production fix, the trade-offs and a harder follow-up question.
 ---
 
+This page answers 50 interview cases about running generative AI apps with large language models and retrieval. Cost, speed and wrong answers often come from details you can't see in the chat.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Plan model upgrades and capacity, and explain why requests get throttled
+- Improve streaming speed and use prompt and semantic caching safely
+- Fix retrieval problems caused by parsing, chunking and permissions
+- Reduce made-up answers and choose between retrieval and fine-tuning
+
 ## In short
 
 This page has the full answers to Module 7 of the [Solution Architect Interview Encyclopedia](#sa-index-2). The questions cover:
@@ -41,9 +52,13 @@ Model names, API behaviour, retirement dates and limits were checked against Mic
 
 ## Models, APIs and retirement-driven migrations (Q301–Q308)
 
+Models and APIs retire, and new ones behave differently. These cases show how to move without surprises.
+
 ### Q301. Persisted reasoning quadruples tutor input tokens
 
 > **Scenario.** A tutoring platform moved its maths tutor, which holds long chats, from o3 to gpt-5.6-sol on the Responses API before the o-series retired. By turn 12, each request has four times the input tokens it had on o3, much more than the visible chat explains. What is carried between turns, and which controls do you change?
+
+> **The idea:** A **reasoning model** thinks before it answers. In a chained conversation, earlier items can be carried forward, so each turn can send much more than the chat shows.
 
 #### Architectural answer
 
@@ -116,6 +131,8 @@ log(turn, u.input_tokens, u.input_tokens_details.cached_tokens,
 
 > **Scenario.** An insurer's claim summary service replaces a retiring GPT-4.1 deployment with gpt-5.6-terra and renames `max_tokens` to stop 400 errors. Now 18% of summaries come back empty with a "length" finish reason, though the 1,500-token limit is the same. What is the root cause? What else must change in the request?
 
+> **The idea:** For a reasoning model, the output limit covers its hidden thinking as well as the visible answer. An old limit can be used up before any text appears.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -177,6 +194,8 @@ if resp.status != "completed" or not resp.output_text.strip():
 ### Q303. Letting GPT-4o auto-upgrade to gpt-5.1
 
 > **Scenario.** A shop's product text generator runs on a GPT-4o Global Standard deployment. It will upgrade itself to gpt-5.1 when its version retires in 2027, and the team plans to let it. A test run already fails 22% of the regression tests. Which behaviour and default changes explain that? What is your upgrade plan?
+
+> **The idea:** An automatic upgrade keeps your app running, not behaving the same. Treat a new model as a change to test and release.
 
 #### Architectural answer
 
@@ -243,6 +262,8 @@ resource candidate 'Microsoft.CognitiveServices/accounts/deployments@2024-10-01'
 ### Q304. Assistants threads to Responses and Foundry IQ
 
 > **Scenario.** A legal research software company built document questions and answers for 9,000 customer workspaces on the Assistants API, using threads and file search. That API is now retired. How do you move to the Responses API and a Foundry IQ knowledge base? Where is chat history kept now? What do you move and what do you rebuild?
+
+> **The idea:** The old API stored threads, managed context and searched files for you. When it goes, each of those needs a new home.
 
 #### Architectural answer
 
@@ -311,6 +332,8 @@ flowchart LR
 ### Q305. Replacing On Your Data after its retirement
 
 > **Scenario.** A government helpline assistant used Azure OpenAI On Your Data, and every request has failed since it retired on 14 October 2026. Do you rebuild search in your own code over the Responses API, or move to a Foundry IQ knowledge base? What did On Your Data do for you that you must now do yourself?
+
+> **The idea:** A packaged feature did several jobs behind one setting, including search and permission checks. After it retires, you must own each job.
 
 #### Architectural answer
 
@@ -382,6 +405,8 @@ Treat where `filterAddOn` goes as shape only, and check it against the current r
 
 > **Scenario.** A media group's 30 services use a mix of dated `api-version` strings and the old Azure AI Inference SDK. Every quarterly version change breaks two of them. How do you move them all to the `/openai/v1` path with the standard OpenAI client and Entra token refresh? How do you use preview features after that?
 
+> **The idea:** Dated version strings mean every service upgrades on its own. A stable path and one standard client reduce that work.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -444,6 +469,8 @@ def make_client(resource: str, preview_headers: dict | None = None) -> OpenAI:
 ### Q307. Leaked resource key to Entra-only access
 
 > **Scenario.** A travel company's desktop sales tool shipped with an Azure OpenAI key in its settings file. The key leaked, and a stranger used 40 million tokens in one weekend. How do you move every client to Microsoft Entra ID with key sign-in turned off? What breaks during the switch?
+
+> **The idea:** A resource key works for anyone who holds it. Sign-in with **Entra ID** gives each user their own identity and lets you remove access.
 
 #### Architectural answer
 
@@ -517,6 +544,8 @@ To prove how big it was and when it happened:
 
 > **Scenario.** A UK bank's compliance team finds that the Responses API keeps conversations for 30 days by default, outside the bank's own storage rules. How do you run without saved state, with `store` set to false? What happens to reasoning across turns and `previous_response_id`? What must you now save yourself?
 
+> **The idea:** Saved state is what lets a later turn refer to an earlier one. Turn storage off, and your app must keep and resend that history.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -574,9 +603,13 @@ sequenceDiagram
 
 ## Deployment types, capacity, token throttling and multi-region routing (Q309–Q319)
 
+A **token** is a small piece of text that a model reads or writes. These cases cover reserved and shared capacity, limits and routing.
+
 ### Q309. EU residency across Global, Data Zone and regional
 
 > **Scenario.** An EU clinic scheduling software company must keep prompts and answers inside the EU. Engineering wants Global Standard for capacity and early new models. Compliance wants regional Standard. Which deployment types do you choose, including Data Zone and provisioned options? What do you lose in capacity, model choice and failover?
+
+> **The idea:** "Stays in the EU" has two parts: where data is **stored** and where it is **processed**. Deployment types differ mainly in the second.
 
 #### Architectural answer
 
@@ -656,6 +689,8 @@ Learn's launch order is Global, then Data Zone, then geography-based. Every step
 
 > **Scenario.** A ticket site's support assistant averages 2 million tokens a minute but grows six times during ticket sales. Finance wants provisioned throughput (reserved capacity) for steady speed. Engineering wants Standard pay-as-you-go. How do you size a PTU base with overflow (spillover) to Standard? What traffic shape would make PTU the wrong choice?
 
+> **The idea:** A **PTU** is reserved model capacity that you pay for, used or not. It suits steady load, so size it from the traffic shape, not an average.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -712,6 +747,8 @@ To prove the pattern, draw a **load-duration curve**: normalised TPM for every m
 ### Q311. Cached tokens now count against GPT-6 PTUs
 
 > **Scenario.** A payroll software company moves its provisioned deployment from gpt-5.5 to a GPT-6 model. On the same traffic, PTU use rises from 55% to 85%, while the prompt cache hit rate stays at 80%. What changed in how reserved capacity counts cached tokens? How do you plan capacity before the next payroll peak?
+
+> **The idea:** Newer models may count cached input against reserved capacity. The same traffic can then use more PTUs, so plan again for each model.
 
 #### Architectural answer
 
@@ -775,6 +812,8 @@ def ptus(tpm_by_type: dict, ntpm_per_ptu: int, minimum=15, step=5) -> int:
 ### Q312. Early spillover below 70 percent utilisation
 
 > **Scenario.** A car rental group turns on spillover from its PTU deployment to a Standard deployment. The month-end report shows 30% of tokens billed at Standard prices, but PTU use never went above 70%. Which spillover triggers send traffic out early? How do you prove it from response headers and metrics?
+
+> **The idea:** Spillover reacts to single failed requests, not to average use. Short bursts and unsupported requests can send traffic to Standard early.
 
 #### Architectural answer
 
@@ -841,6 +880,8 @@ To prove it:
 
 > **Scenario.** A game company launches a GPT-6 feature in three regions. On launch morning, one subscription cannot create the deployment at all. The other two use up their regional TPM (tokens per minute) quota by 09:00. How do quota, subscription quota tiers and region choice affect each other? What should the launch checklist have included?
 
+> **The idea:** A model being available doesn't mean you can use it. Your quota tier, your quota and the region must each allow it.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -900,6 +941,8 @@ az rest --method get --url "https://management.azure.com/subscriptions/$SUB/prov
 
 > **Scenario.** A delivery company's late parcel summary tool gets 429 errors when it really uses only 40% of the deployment's TPM. Every request sets the output limit to 16,000 tokens, though replies average 300. Why is it limited far below real use? How do you fix it without cutting off the rare long answer?
 
+> **The idea:** Some limits count what you **ask** for, not what you use. A very large output limit can reserve far more than a typical reply needs.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -954,6 +997,8 @@ if r.status == "incomplete" and r.incomplete_details.reason == "max_output_token
 ### Q315. Retry-After keeps the PTU backend tripped
 
 > **Scenario.** A retail bank's APIM AI gateway puts a PTU deployment in the top priority group, with Standard behind it. Its circuit breaker obeys `Retry-After` on 429 errors. After a 90-second burst, the PTU backend stays out of use for hours and Standard takes all traffic. What happened? How do you set the breaker rules?
+
+> **The idea:** A "too busy" reply isn't an outage. If a breaker treats it as one for too long, traffic stays away from healthy capacity.
 
 #### Architectural answer
 
@@ -1037,6 +1082,8 @@ resource ptu 'Microsoft.ApiManagement/service/backends@2023-09-01-preview' = {
 
 > **Scenario.** An airline's gateway pool has three regional PTU deployments as priority one and two Standard deployments as priority two. One region slows to 20 second replies but returns no errors. p95 doubles and nothing fails over. Why does the pool keep sending traffic there? How do you redesign health checks and routing?
 
+> **The idea:** A breaker sees failures, not slowness. A very slow success still counts as success, so health checks must include time.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1092,6 +1139,8 @@ To prove it, query `ApiManagementGatewayLogs` and work out the p95 of `BackendTi
 ### Q317. Streamed calls exhaust per-tenant token quotas early
 
 > **Scenario.** A B2B software company limits 300 customers (tenants) with an `llm-token-limit` policy for each. Tenants who stream replies are limited sooner than their real use suggests. Several get 403 errors two weeks before month end. Why do streamed calls count differently, what do 429 and 403 each mean, and how do you design fair limits?
+
+> **The idea:** With streaming, the gateway **estimates** tokens instead of reading the real count. Limits built on estimates can cut tenants off early.
 
 #### Architectural answer
 
@@ -1155,6 +1204,8 @@ To prove it, log the value from the policy's `tokens-consumed-variable-name` for
 
 > **Scenario.** An online learning platform shares its Responses API tutor traffic in turn (round-robin) across four regional Foundry resources. About a quarter of follow-up turns now fail with "response not found", and others silently lose context. What is the root cause? Do you keep users on one region, keep state in the client or give each chat a home region?
 
+> **The idea:** A stored response lives in one resource. If the next turn goes elsewhere, its ID means nothing there.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1212,6 +1263,8 @@ Choose the home region, with your own transcript. Choose state held by the clien
 
 > **Scenario.** A dental chain's booking assistant must recover within five minutes (RTO) from a regional Azure OpenAI outage. But its fine-tuned model (custom trained) is deployed in one region, and its provisioned deployment is regional. How do you design multi-region failover? What reduced mode do you accept when the backup model is not fine-tuned?
 
+> **The idea:** Failover needs the model and capacity to exist somewhere else before the outage. A fine-tuned model in one region has no ready twin.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1257,9 +1310,13 @@ Accept the limited mode only if it passes an agreed score on the booking golden 
 
 ## Streaming latency, prompt caching and semantic caching (Q320–Q329)
 
+**Streaming** shows the answer as it is written. **Caching** reuses earlier work: a prompt cache reuses input processing, and a semantic cache reuses answers.
+
 ### Q320. APIM and Application Gateway buffer the stream
 
 > **Scenario.** A building society's chat assistant shows words one by one when called directly. Behind API Management and Application Gateway, users see nothing for six seconds, then the whole answer at once. Which steps hold back (buffer) the server-sent events? How do you prove it, and what do you change at each layer?
+
+> **The idea:** Streaming only works if every step passes pieces on at once. One proxy that **buffers** makes the whole answer arrive together.
 
 #### Architectural answer
 
@@ -1320,6 +1377,8 @@ done
 ### Q321. Mid-stream failures hidden behind HTTP 200
 
 > **Scenario.** A video streaming company's dashboards show 99.98% success for streamed Responses API calls. Yet support gets 400 complaints a day about answers that stop mid-sentence. Why do your HTTP measures miss these failures? What do you measure and alert on instead?
+
+> **The idea:** The status code is sent before the answer is written. A later failure sits inside a "successful" response, so measure completed streams.
 
 #### Architectural answer
 
@@ -1382,6 +1441,8 @@ span.set_attribute("stream.outcome", outcome)   # alert on this, not on 200
 
 > **Scenario.** A fast food chain's drive-through voice assistant moves to gpt-5.6-terra. Time to first word rises from 400 ms to 3.5 s, over its one-second limit. Do you reduce reasoning effort, use a smaller model, route by intent or play a filler phrase? What does each cost in answer quality?
 
+> **The idea:** A reasoning model thinks before the first word. For voice, that wait is what the customer hears, so set effort to suit each request.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1437,6 +1498,8 @@ Combine them: a router with `none` by default, and `low` with a filler phrase on
 ### Q323. Dynamic prefix breaks the prompt cache
 
 > **Scenario.** A software company's coding assistant takes longer to start replying as code context grows, up to 9 s at 150,000 input tokens. `cached_tokens` shows zero, though the same files are sent in the same order every turn. What is breaking the prompt cache? How do you restructure the prompt so it hits?
+
+> **The idea:** A **prompt cache** matches the start of the prompt exactly. Anything that changes near the beginning breaks the match for everything after it.
 
 #### Architectural answer
 
@@ -1510,6 +1573,8 @@ log(r.usage.input_tokens, r.usage.input_tokens_details.cached_tokens)
 
 > **Scenario.** During a regional failover, a shop's gateway moves traffic from gpt-5.6 to a gpt-5.5 backup deployment, and every request fails with HTTP 400. The shared client library recently started adding explicit prompt cache breakpoints to all calls. What went wrong? How do you shape requests to fit each model in a mixed pool?
 
+> **The idea:** Not every model accepts every request option. A mixed pool needs requests shaped for the model that will actually receive them.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1573,6 +1638,8 @@ To prove it:
 
 > **Scenario.** A telecom's customer care assistant got 70% of input tokens from the prompt cache. Then the team shared traffic in turn across four deployments. The hit rate fell to 12% and p50 latency rose 40%. Why? How do you keep related requests together and still spread load?
 
+> **The idea:** A prompt cache lives on the servers that did the work. Spreading related requests around means each one finds less of it.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1625,6 +1692,8 @@ flowchart LR
 ### Q326. Flash Optimized Redis has no vector search
 
 > **Scenario.** To save money, a taxi app's platform team uses Azure Managed Redis on the Flash Optimized tier. It backs its APIM semantic cache (reuses answers to similar questions). The lookup policy never finds a match, and nobody can explain why. What is missing from that tier? How do you choose tier and size for this cache?
+
+> **The idea:** A **semantic cache** finds similar questions by meaning. That needs vector search, so the store behind it must support it.
 
 #### Architectural answer
 
@@ -1688,6 +1757,8 @@ az redisenterprise create -g rg-ride -n ride-semcache -l uksouth \
 ### Q327. Loose threshold turns cancel into change
 
 > **Scenario.** An airline loosens its APIM semantic cache score threshold to 0.3, to raise the hit rate from 9% to 35%. Within a week, "Can I cancel for free?" gets the saved answer for "Can I change for free?". How do you tune the threshold, decide what must never be cached, and measure wrong hits?
+
+> **The idea:** The threshold decides how close two questions must be to share an answer. Here a higher number is looser, so near-opposites can match.
 
 #### Architectural answer
 
@@ -1761,6 +1832,8 @@ To prove it:
 
 > **Scenario.** A consulting firm has a semantic cache in front of its RAG assistant, which hides documents people may not see. The cache served a junior analyst an answer quoting a board paper she cannot open. Caching per user fixes the leak but drops the hit rate from 30% to 3%. How do you keep the cache useful without crossing permissions?
 
+> **The idea:** A cached answer contains what one person was allowed to see. The cache must respect the same permissions as search.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1826,6 +1899,8 @@ To prove it, log a fingerprint (short code) of the found chunk IDs on every miss
 ### Q329. Semantic cache outlives a rule change
 
 > **Scenario.** A tax software company's assistant serves last week's saved answer about a filing limit. This lasts two days after the rule changed and the index was updated. How do you link cache entries to document versions and clear them on re-index? How do you decide which question types may be cached at all?
+
+> **The idea:** A cache doesn't know your documents changed. Link entries to document versions, or keep them out of the cache.
 
 #### Architectural answer
 
@@ -1895,9 +1970,13 @@ flowchart LR
 
 ## RAG ingestion: parsing, chunking, permissions and freshness (Q330–Q337)
 
+**RAG** (retrieval-augmented generation) gives the model your documents when it answers. These cases cover preparing those documents.
+
 ### Q330. Tables split from their header rows
 
 > **Scenario.** An insurer's policy wording assistant gets cover limit questions wrong 30% of the time. The limits are in tables that fixed 512-token chunks (text pieces) cut in half, away from their header rows. How do you redesign reading and splitting with layout-aware Markdown output? What does it cost at indexing time?
+
+> **The idea:** A table's meaning is in its header row. Splitting by length alone can leave numbers with no labels.
 
 #### Architectural answer
 
@@ -1964,6 +2043,8 @@ The cost of this new design comes at indexing time.
 
 > **Scenario.** A card company's product terms assistant finds the right fee paragraph but for the wrong card. 1,200 almost identical chunks from 40 product booklets never mention the product name. How do you add document context to every chunk? How do you prove search improves before re-indexing everything?
 
+> **The idea:** A chunk is read on its own. If the product name isn't in it, search can't tell near-identical products apart.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2021,6 +2102,8 @@ To prove it, log the top 10 chunks and their booklets for 50 failing questions. 
 
 > **Scenario.** A manufacturer's nightly load of 1,800-page equipment manuals through the Document Layout skill fails on its largest files. Each failed try is still billed. Which processing limits are you hitting? How do you redesign loading for very large documents without losing the section structure?
 
+> **The idea:** The limit here is processing **time**, not page count. Very large files need splitting while keeping their section structure.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2067,6 +2150,8 @@ To prove it:
 ### Q333. Withdrawn guidance still quoted after deletion
 
 > **Scenario.** A government agency removes 300 replaced guidance documents from SharePoint. Its RAG assistant keeps quoting them for weeks, and one quote reaches a minister's briefing. Why did the deletions never reach the index? How do you design detection of deletions and replaced versions into the pipeline?
+
+> **The idea:** An index is a copy of the source. Deletions reach it only if something detects them and passes them on.
 
 #### Architectural answer
 
@@ -2138,6 +2223,8 @@ flowchart LR
 
 > **Scenario.** An HR assistant moves to integrated vectorisation with index projections. Now it returns salary band chunks to every employee. Each parent document has the correct group IDs, and built-in document-level access control is on. What did the splitting step drop? How do you test permission filtering before each release?
 
+> **The idea:** When only chunks are searched, each chunk needs the permission fields. Permissions left on the parent protect nothing.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2197,6 +2284,8 @@ To prove it, `GET` the chunk index definition and check `permissionFilterOption`
 ### Q335. Matter revocation lags behind indexed ACLs
 
 > **Scenario.** A law firm removes a lawyer from a client case at 10:00. At 16:00, its Foundry IQ assistant still answers her from that case's documents, even with built-in access lists enforced and her delegated token used. Why is removal not immediate? How do you close the gap for very sensitive cases?
+
+> **The idea:** Indexed permissions are a copy taken at a point in time. Removing someone at the source doesn't update the copy at once.
 
 #### Architectural answer
 
@@ -2264,6 +2353,8 @@ sequenceDiagram
 
 > **Scenario.** A software documentation assistant with 200-token chunks finds exact text but misses conditions stated two paragraphs earlier. With 1,500-token chunks, recall in the top five drops by 20%. Do you use parent-child search, overlap, splitting by meaning or late chunking? What test decides it?
 
+> **The idea:** Small chunks match precisely but lose context. Large ones keep context but match less well. Test methods on your own questions.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2327,6 +2418,8 @@ for h in hits:
 
 > **Scenario.** A broadband company's index holds the same router fixing article in 14 almost identical regional versions. The top five results are often five copies of one article. They push out the passage that answers the question, and tokens per answer have doubled. How do you fix this at loading time and search time?
 
+> **The idea:** Relevance ranking doesn't aim for variety. Near-copies all score well and can fill every top place.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2386,9 +2479,13 @@ context = mmr(qvec, list(best.values()), top=5, lam=0.7)
 
 ## Retrieval and grounding with Foundry IQ agentic retrieval (Q338–Q343)
 
+Retrieval finds the passages the model will use. **Grounding** means the answer is based on them.
+
 ### Q338. Choosing reasoning effort per shopping query
 
 > **Scenario.** A shop moves its shopping assistant from one hybrid search to a Foundry IQ knowledge base at medium reasoning effort. Answer quality rises 12 points. But p95 search time jumps from 400 ms to 4.5 s, and planning tokens double the bill. How do you choose minimal, low or medium effort per query?
+
+> **The idea:** More **reasoning effort** adds planning steps before search. It can improve answers, at the price of time and tokens, so choose per query.
 
 #### Architectural answer
 
@@ -2456,6 +2553,8 @@ flowchart LR
 
 > **Scenario.** During a cup final, a betting company's agentic search pipeline runs parallel sub-searches across five knowledge sources. It starts failing with limit errors from the search service, though CPU and storage look idle. Which limit per search unit is it hitting? Do you add copies, send fewer sub-searches or lower effort?
 
+> **The idea:** Each sub-search needs ranking, and the ranker can only handle so many at once. Fan-out multiplies that load.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2514,6 +2613,8 @@ az search service show --name sb-search --resource-group rg-live \
 ### Q340. Planner skips the treasury-policy knowledge source
 
 > **Scenario.** A pension provider's knowledge base has eight knowledge sources. Questions that need the treasury policy source answer "no relevant information" about half the time, but a direct search finds the passage at once. What is the query planner doing? How do you fix source descriptions, source limits and per-request source controls?
+
+> **The idea:** The **query planner** chooses which sources to search. If it never picks one, its content can't be found.
 
 #### Architectural answer
 
@@ -2584,6 +2685,8 @@ flowchart LR
 
 > **Scenario.** A university's student help assistant answers first questions well. But follow-ups such as "and for part-time students?" find irrelevant chunks, because the follow-up is searched on its own. How do you rewrite queries using chat history? When does agentic search's history-aware planning replace your own rewriter?
 
+> **The idea:** Search has no memory. A follow-up must be rewritten into a full question before it is searched.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2641,6 +2744,8 @@ This is shape only, so check the current retrieve reference. In your evaluation,
 
 > **Scenario.** Models now accept a million tokens. A consulting firm's CTO asks why it still runs RAG over 600,000 tokens of contracts, instead of sending everything with prompt caching. Make the case on accuracy, lost-in-the-middle effects, latency, cost and permissions, and say what you decide.
 
+> **The idea:** Fitting into the model's window doesn't mean being used well. Cost, delay and permissions also grow with what you send.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2684,6 +2789,8 @@ Choose differently if the set is small, has one audience and is rarely edited. T
 ### Q343. Routing aggregate questions to a governed query path
 
 > **Scenario.** A freight company's RAG assistant over shipment reports answers "how many deliveries were late in October?" with confident, wrong numbers. Why can finding the top few chunks never answer totals reliably? How do you choose between RAG and a controlled query on the data warehouse?
+
+> **The idea:** Search returns a few passages, not all the data. Counting and totals need a query over every record.
 
 #### Architectural answer
 
@@ -2742,9 +2849,13 @@ flowchart LR
 
 ## Hallucination mitigation, evaluation and fine-tuning vs RAG (Q344–Q350)
 
+A **hallucination** is an answer the model made up. These cases cover refusing, checking, judging and fine-tuning.
+
 ### Q344. Abstention that survives reranker score drift
 
 > **Scenario.** A home energy company's price plan assistant invents a "winter discount" when search returns only weakly related chunks. The team makes it refuse below a semantic ranker score of 2.37. After a platform update, the answer rate falls 30% with no content change. How do you design refusal that survives score changes?
+
+> **The idea:** A ranker score isn't a fixed scale that's promised to stay still. A hard cut-off can start refusing good questions after an update.
 
 #### Architectural answer
 
@@ -2803,6 +2914,8 @@ def calibrate(rows, max_false_answer=0.02):      # target is illustrative
 ### Q345. Verifying claims against their citations
 
 > **Scenario.** A drug company's regulation assistant shows sources on every answer. An audit finds 14% of cited passages do not support the sentence they are attached to. How do you check claims against sources after writing the answer? What delay do you accept, and what does the user see if the check fails?
+
+> **The idea:** A citation shows where the model looked. It doesn't prove the source supports the sentence, so check that separately.
 
 #### Architectural answer
 
@@ -2868,6 +2981,8 @@ async def verify(claims, chunks, budget_s=1.5):
 ### Q346. Schema-valid invoices with invented totals
 
 > **Scenario.** A building services firm's supplier bill pipeline uses strict structured outputs and always returns valid JSON. Yet 2% of invoices have totals that appear nowhere on the page, and some lines have negative quantities. Why does strict mode not prevent this? Which checks do you add?
+
+> **The idea:** **Structured output** guarantees the shape, not the truth. Check values against the page and against business rules.
 
 #### Architectural answer
 
@@ -2943,6 +3058,8 @@ def gate(inv, ocr_text, tol=Decimal("0.01")):
 
 > **Scenario.** An online course publisher had to replace its o3 judge model with gpt-5.6-sol when the o-series retired. Groundedness scores (answers based on sources) on an unchanged RAG app jumped 11 points overnight. How do you match LLM judges to human labels and version them? How do you keep a trusted baseline for live traffic?
 
+> **The idea:** A score from an AI **judge** depends on the judge. Change the judge and the ruler changes, even if your app didn't.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3003,6 +3120,8 @@ assert kappa >= 0.6 and false_pass <= 0.05, "judge not fit to gate"   # illustra
 ### Q348. Fine-tuned catalogue recommends discontinued products
 
 > **Scenario.** A home improvement shop fine-tuned a model on its 80,000-product catalogue to "teach it the products". Prices and stock change daily, and the model now confidently recommends stopped items. Why was fine-tuning the wrong tool? What could fine-tuning usefully add to a RAG design here?
+
+> **The idea:** **Fine-tuning** changes how a model behaves; it isn't a database. Facts that change daily belong in retrieval.
 
 #### Architectural answer
 
@@ -3068,6 +3187,8 @@ assert all(s in allowed for s in skus_in(answer)), "unretrieved SKU in answer"
 ### Q349. Brand voice without a 3,000-token prompt
 
 > **Scenario.** A music streaming service's support answers are accurate. But they need a 3,000-token system prompt of style rules and 12 examples to sound like the brand. This adds over a second before the first word. Do you fine-tune a smaller model on style, rely on prompt caching or distil? How do you stay based on sources?
+
+> **The idea:** A long style prompt is processed on every request. Caching or training on the style can reduce that, while facts still come from sources.
 
 #### Architectural answer
 
@@ -3139,6 +3260,8 @@ Choose caching and shortening first. Distil only if the time to first token targ
 
 > **Scenario.** An HR software company fine-tuned a model on 2 million support tickets with employee names and health details. Now a customer asks to delete data for 400 people. Why can you not remove individuals from a fine-tuned model? How should the training data pipeline and design have been built instead?
 
+> **The idea:** Training spreads each example across shared weights, so there's no row to delete. Remove personal data before training and keep the data traceable.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3202,6 +3325,20 @@ flowchart LR
 > 🔗 **Go deeper:** [6. GDPR right to erasure vs model weights](#rag-vs-long-context/h-6-gdpr-right-to-erasure-vs-model-weights) · [Forgetting: GDPR by design](#rag-memory-security/h-forgetting-gdpr-by-design) · [Mining production logs, with PII scrubbing](#llmops-golden-datasets/h-mining-production-logs-with-pii-scrubbing)
 
 > **Module 7 is complete.** The answers continue in [Module 8 answers · AI Agents, Orchestration & Responsible AI](#sa-m08).
+
+## Summary
+
+- Treat every model change as a release: test behaviour, limits and cost.
+- Capacity limits depend on deployment type, quota and request settings.
+- Caches must respect permissions, document versions and meaning.
+- Good answers start with good chunks, correct permissions and the right kind of query.
+- Check facts after generation, and keep changing facts out of fine-tuned models.
+
+## Next steps
+
+- [Module 8 answers, AI agents and responsible AI](#sa-m08)
+- [Index Part 2, Modules 6 to 10](#sa-index-2)
+- [RAG patterns, every type of RAG system](#azure-rag-patterns)
 
 ## Sources
 

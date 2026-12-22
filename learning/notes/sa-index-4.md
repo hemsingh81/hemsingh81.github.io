@@ -5,6 +5,16 @@ date: 2026-12-06
 summary: Questions 751 to 1,000 of 1,000 real production problems. They cover vector and hybrid search, data engineering and lakehouses, identity protocols and zero trust DevSecOps. They also cover high availability, monitoring and live production debugging.
 ---
 
+This page lists the last 250 questions, from vector search to live debugging. Use it to practise the topics that show whether you've run systems in production.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Find the question and answer page for a topic in Modules 16 to 20
+- Choose a module to practise, such as identity or zero trust
+- Plan a debugging answer: what to capture, what to expect and how to prove the cause
+
 ## In short
 
 This is the last part of the master index for the book of 1,000 Solution Architect questions. With [Part 1](#sa-index-1), [Part 2](#sa-index-2) and [Part 3](#sa-index-3), all 1,000 question titles are now listed.

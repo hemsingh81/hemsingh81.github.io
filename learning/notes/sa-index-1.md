@@ -5,6 +5,16 @@ date: 2026-12-06
 summary: The first 250 of 1,000 real production problems. They cover compute and serverless, AKS, company networking, edge and API gateways, and distributed system patterns.
 ---
 
+This page lists the first 250 production problems in the book, from compute to distributed patterns. Use it to practise: pick a title and explain your answer before you read it.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Find the question and answer page for a topic in Modules 1 to 5
+- Explain the three-part shape that every answer follows
+- Choose which module to practise next
+
 ## In short
 
 This is the master index for the first five modules of a book of 1,000 Solution Architect questions. Every entry is a real production problem, never a textbook definition. It may be an outage, a scaling limit, a security hole or a hard choice between options, with numbers.

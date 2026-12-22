@@ -5,6 +5,17 @@ date: 2026-12-09
 summary: Full answers to the Module 5 questions on sagas and undo steps, outbox and idempotency, CQRS and event sourcing, splitting and moving services, resilience patterns, and consensus, clocks and ordering. Each answer gives the root cause, the production fix, the trade-offs and a harder follow-up question.
 ---
 
+This page answers 50 interview cases about microservices and distributed systems. They matter because once work spans several services, failures and delays can leave your data half done.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Design a saga with clear state, safe retries and undo steps that can fail
+- Use the outbox, inbox and idempotency keys to avoid lost or repeated work
+- Decide where CQRS, event sourcing and service splits are worth their cost
+- Stop one slow dependency from taking down the whole system
+
 ## In short
 
 This page has the full answers to Module 5 of the [Solution Architect Interview Encyclopedia](#sa-index-1). The questions cover:
@@ -39,9 +50,13 @@ Product behaviour, settings and limits were checked against Microsoft Learn in D
 
 ## Sagas, compensation and distributed transactions (Q201–Q210)
 
+A **saga** is a business action done as a chain of local steps, each with an undo step. These cases cover what happens when the chain breaks.
+
 ### Q201. Choreographed travel saga with no state owner
 
 > **Scenario.** A travel site books flight, hotel and car with a saga (a chain of steps with undo actions) where services react to events. After a 20-minute payment outage, about 0.4% of trips have a confirmed hotel but a refunded flight. No service can say who owns the trip's state. What went wrong? Would you move to orchestration (one controller)?
+
+> **The idea:** In **choreography**, services react to events and nobody is in charge. So no one holds the state of a whole trip, or notices when it is stuck.
 
 #### Architectural answer
 
@@ -121,6 +136,8 @@ The timeout path voids the authorisation and also releases the holds. This is be
 ### Q202. Crash-safe payout steps and idempotent transfers
 
 > **Scenario.** An insurer's claims payment controller crashes in the middle of a step during a deployment. After restart, it sends 1,300 bank transfers again, because it saved its state only after each step finished. How do you redesign saving steps and the transfer call so a restart is always safe?
+
+> **The idea:** Saving only after a step leaves a gap: the action happened but wasn't recorded. A restart repeats it, so save your intent first and make the call safe to repeat.
 
 #### Architectural answer
 
@@ -203,6 +220,8 @@ CREATE TABLE dbo.Transfer (
 ### Q203. Compensations that can never succeed
 
 > **Scenario.** A food delivery site's "refund the card" undo step (compensation) always fails for 2% of cancelled orders. The card is closed or the refund time limit has passed. Those sagas stay "compensating" forever. How should a saga handle an undo step that can never succeed?
+
+> **The idea:** An undo step is a normal action, so it can fail too, sometimes for good. A saga needs a way out: another route, an alert and a person.
 
 #### Architectural answer
 
@@ -287,6 +306,8 @@ Store credit is the cheapest option. It may not be allowed as the *default*. Tha
 
 > **Scenario.** A UK retail bank's architecture board wants two-phase commit (all save or none). It would cover a new ledger service on Azure SQL Database and a card approval service on Azure Cosmos DB. Their reason is "money must be atomic". Settle the debate: two-phase commit, a saga with a pivot step (point of no return), or one ledger boundary. Which do you choose, and why?
 
+> **The idea:** **Two-phase commit** needs every store to take part in one transaction. Azure SQL Database and Cosmos DB can't, so keep money in one boundary or use a saga.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -360,6 +381,8 @@ The cost is a direct dependency: card approval time now includes a trip to the l
 
 > **Scenario.** A ticket-selling site's saga holds seats for 10 minutes. During a sale with 50,000 users, 30% of seats are held by buyers who left checkout, and real buyers see "sold out". How do you redesign holds, timeouts and semantic locks (status flags that act as locks)?
 
+> **The idea:** A seat hold is a **semantic lock**: a status that stops others taking the seat. How long it lasts decides how many seats stay blocked by people who left.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -424,6 +447,8 @@ UPDATE dbo.Seat
 ### Q206. Fourteen-service shipment saga with a cyclic loop
 
 > **Scenario.** A delivery company's event-driven shipment saga now covers 14 services. Adding a customs check step took three teams six weeks. An event loop once produced 2 million messages in an hour. Do you move to orchestration? How do you move while shipments are on the way?
+
+> **The idea:** In choreography the workflow isn't written down anywhere; it is the sum of all subscriptions. New steps become hard to add, and loops can appear.
 
 #### Architectural answer
 
@@ -516,6 +541,8 @@ Choreography is still fine for short, straight flows of two or three services. I
 
 > **Scenario.** A pharmacy chain's prescription sagas run at the same time. Two sagas both see one unit of a controlled medicine in stock, and both hand it out. The nightly check finds 0.1% negative stock. Sagas do not keep work separate (no isolation). Which protections do you add, and at which step?
 
+> **The idea:** Each saga step saves on its own, so sagas can see each other's unfinished work. You add protections yourself, above all where two sagas take the same thing.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -585,6 +612,8 @@ The seat-hold version of the same lock, with expiry checked inside the claim, is
 ### Q208. Central orchestrator turned distributed monolith
 
 > **Scenario.** A software billing platform's central saga controller has grown to 40 step types that every team edits. Its releases block three teams. A 25-minute outage last month stopped all new customer sign-ups. How do you stop it becoming one big tightly linked system, without going back to messy event chains?
+
+> **The idea:** An **orchestrator** is a central controller of the steps. One controller for every process, holding business rules, ties all the teams together.
 
 #### Architectural answer
 
@@ -661,6 +690,8 @@ Choose a shared orchestrator only while one team owns every process.
 
 > **Scenario.** A payment company's saga undo steps reverse card payments by changing the original records. The card security (PCI DSS) assessor and the financial regulator both say no proof of the failed try or its reversal is left. How do you redesign the saga log so it can be audited and changes are visible?
 
+> **The idea:** An undo in a business system is a new action, not an erase. Keep the original record and add the reversal, so both can be checked.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -730,6 +761,8 @@ This is shape only. Check the current docs for column types that ledger tables d
 
 > **Scenario.** A brand-new car rental platform has eight engineers and 400 bookings a minute. It must choose between sagas across fleet, pricing and booking services, or one booking service with transactions on a single Azure SQL database. Which do you pick, and what proof would change your mind?
 
+> **The idea:** The key rule is that one car can't be booked twice for the same time. One database can enforce it in one transaction. Splitting it makes you rebuild that safety.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -798,9 +831,13 @@ The cost of the monolith is one deployable app and one database that can fail. R
 
 ## Transactional outbox, inbox and idempotency (Q211–Q218)
 
+An **outbox** saves a message with your data, so it can be sent later. **Idempotency** means doing the same request twice has the effect of doing it once.
+
 ### Q211. Dual writes that lose and invent orders
 
 > **Scenario.** An online shop's order service saves the order to Azure SQL Database and then publishes "OrderPlaced". After many pod restarts, 1,800 orders are never sent out, and 300 events describe orders that were cancelled by rollback. What is the root cause? How does a transactional outbox (messages saved with the data) fix both problems?
+
+> **The idea:** Writing to a database and a message broker are two separate actions. One can succeed while the other fails. This is the **dual-write problem**.
 
 #### Architectural answer
 
@@ -883,6 +920,8 @@ sequenceDiagram
 
 > **Scenario.** A media streaming company's outbox relay checks a 90-million-row outbox table every 200 ms. This checking alone keeps database CPU at 70%. At the evening peak, publishing is 4 minutes late. How do you redesign the relay, the table's indexes and its clean-up?
 
+> **The idea:** A query costs what it has to read, not what it returns. Without a suitable index and clean-up, finding a few unsent rows means reading millions.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -947,6 +986,8 @@ The lock column means no transaction stays open during the send. If a relay cras
 ### Q213. Cosmos DB outbox that never sees deletes
 
 > **Scenario.** A shop team moves its outbox to Azure Cosmos DB and publishes from the change feed (a list of data changes). "OrderCancelled" never fires for deleted documents, so warehouses keep packing cancelled orders. What is the hidden gap in the default change feed mode? Which designs close it?
+
+> **The idea:** The default **change feed** shows new and updated items, not deletes. If a delete is your signal, nothing hears it. Record the cancellation as a change.
 
 #### Architectural answer
 
@@ -1014,6 +1055,8 @@ TransactionalBatchResponse r = await container
 ### Q214. Three relay replicas and one writer per subscriber
 
 > **Scenario.** A telecom's SIM setup service runs three outbox relay copies so it stays available. Customers get activation texts three times, and events for one customer are sent in the wrong order. How do you keep the relay highly available with only one writer for each customer's event stream?
+
+> **The idea:** Several relay copies give availability, but without an owner they all send everything. Each customer's stream needs one sender at a time.
 
 #### Architectural answer
 
@@ -1091,6 +1134,8 @@ flowchart LR
 ### Q215. Idempotency keys for a timed-out debit
 
 > **Scenario.** A bank's mobile payments API times out after the money is already taken. The app retries, and 600 customers are charged twice on one Friday evening. Design the idempotency key (same key means do it once) rules. Who creates the key, what is stored with it, how long does it live, and what does the second call return?
+
+> **The idea:** A timeout doesn't tell you whether the action happened. An **idempotency key** lets the server see that a retry is the same request and answer without repeating it.
 
 #### Architectural answer
 
@@ -1175,6 +1220,8 @@ CREATE TABLE dbo.IdempotencyRecord (
 
 > **Scenario.** A software platform shared by many companies keeps idempotency keys and saved replies in a shared Azure Managed Redis. A security tester reuses a captured key with another company's token and gets the first company's invoice. What did the design miss? How do you fix key scope, request fingerprints and safe storage?
 
+> **The idea:** A key alone doesn't identify a request. Tie it to the caller, the operation and the content, or one caller can receive another's saved reply.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1250,6 +1297,8 @@ Use company-wide scope only when any user or job in that company may retry the s
 ### Q217. Inbox table for a scaled-out points consumer
 
 > **Scenario.** A supermarket loyalty scheme removes duplicate events using a list of done IDs held in memory. After each scale-out from 4 to 20 instances, members get points two or three times, costing about £40,000 a month. How do you design an inbox table that saves together with the points change? How long do you keep it?
+
+> **The idea:** Messages can arrive more than once. An **inbox** table records handled IDs in the same transaction as the change, so every instance sees the same list.
 
 #### Architectural answer
 
@@ -1332,6 +1381,8 @@ sequenceDiagram
 
 > **Scenario.** A government benefits platform's payment events carry each person's national ID number and bank details through the outbox to four subscribers. A data protection audit finds full personal data in the outbox table, the message broker and three subscriber logs. How do you redesign the event format without breaking readers?
 
+> **The idea:** Every store that holds a copy of an event holds its data. Send only what readers need, so personal data doesn't spread.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1407,9 +1458,13 @@ To prove it, make a table of who uses which field:
 
 ## CQRS and event sourcing (Q219–Q226)
 
+**CQRS** uses separate models for writing and reading. **Event sourcing** stores every change as an event, and builds the current state from them.
+
 ### Q219. Read-your-own-writes for seller price edits
 
 > **Scenario.** An online marketplace uses CQRS (separate write and read stores). Sellers edit a price, refresh, and see the old price for up to 8 seconds. Support tickets triple, and the product team insists on "instant". How do you let users see their own changes without merging the read store back into the write store?
+
+> **The idea:** With separate read and write stores, reads lag behind writes. You can show users their own changes without making every read instant.
 
 #### Architectural answer
 
@@ -1490,6 +1545,8 @@ Use all of the first three. Use delay reduction for the buyer target, not as the
 
 > **Scenario.** A hotel group's booking system uses event sourcing (stores every change as an event). After a data format change, it must rebuild its read views. Replaying 1.2 billion events takes 31 hours, and guests see old availability. How do you redesign rebuilds to fit 2 hours, using a second read model, snapshots and parallel replay?
 
+> **The idea:** A rebuild that changes the live view makes users wait for all of it. Build a new copy beside the old one, then switch.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1566,6 +1623,8 @@ flowchart LR
 
 > **Scenario.** A clinic scheduling software builds a flat search view for fast appointment slot search. The view drops the access rules of each clinic. A receptionist at one clinic can see appointment titles from another. Where must access checks live in a CQRS design, and how do you fix this one?
 
+> **The idea:** A read model is a copy of your data. When you copy data, you must also copy the rules about who may see it.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1636,6 +1695,8 @@ var hits = await search.SearchAsync<SlotDoc>(query.Text, opts);
 
 > **Scenario.** A finance company rebuilds each account from its events, and its busiest business accounts have 400,000 events. Command latency rises from 15 ms to 9 s and Azure Cosmos DB costs jump. Writes to one stream start failing as its logical partition fills. What is wrong with the stream design, and how do you fix it?
 
+> **The idea:** Every command reads the whole event stream of its unit of data. If that unit is too big, the stream grows without end. Choose a smaller one.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1705,6 +1766,8 @@ The company-wide limit may really need to be checked in the same step as each en
 ### Q223. Crypto-shredding erasure across projections and a lake
 
 > **Scenario.** An insurance policy platform using event sourcing must delete personal data within 30 days of a GDPR request. But events cannot be changed and are copied into six read views and a data lake. How do you design key deletion (crypto-shredding), separate personal data and view clean-up so history stays valid?
+
+> **The idea:** Events aren't meant to change, but personal data may need erasing. Encrypt it with a key per person, and delete the key: **crypto-shredding**.
 
 #### Architectural answer
 
@@ -1782,6 +1845,8 @@ flowchart LR
 ### Q224. Versioning ItemGranted across three event shapes
 
 > **Scenario.** A game company changed the format of its "ItemGranted" event three times in a year. A replay to fix an inventory bug crashes on 2023 events and silently counts 2024 ones wrongly. How do you version events: upcasters, tolerant readers or copy-and-transform? How do you test replays before production?
+
+> **The idea:** Old events keep their old shape for ever. Give events a version, and convert or tolerate old shapes before your code reads them.
 
 #### Architectural answer
 
@@ -1878,6 +1943,8 @@ flowchart LR
 
 > **Scenario.** A new B2B purchasing platform with 15 engineers needs a 7-year audit history. It must answer "show me this order as it was on 3 March". Do you choose event sourcing, simple create-read-update-delete (CRUD) with an audit table, or CRUD with change data capture? What does each cost to build and run?
 
+> **The idea:** First name the real need: who changed what, and what something looked like on a past date. Neither always needs events as your main record.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1962,6 +2029,8 @@ Even then, I would use event sourcing only for the order.
 ### Q226. Monotonic reads across two lagging replicas
 
 > **Scenario.** A taxi app's "my trips" screen shows trips disappearing and coming back at busy times. Requests go to two read copies of the database that lag by different amounts. The team blames CQRS. Is it a CQRS problem at all? How do you make sure one rider never sees data go back in time?
+
+> **The idea:** A lag makes data late, but not go backwards. It goes backwards when one request reads a fresher copy and the next reads an older one.
 
 #### Architectural answer
 
@@ -2056,9 +2125,13 @@ public async Task<TripsPage> GetMyTripsAsync(string riderId, long seenWatermark)
 
 ## Service decomposition, data ownership, BFF and strangler fig migration (Q227–Q235)
 
+These cases are about where to draw the lines between services, who owns which data, and how to move away from an old system.
+
 ### Q227. Untangling 22 services from one shared database
 
 > **Scenario.** A shop group split one large app into 22 microservices that still share one Azure SQL database. Renaming a column in the customer table broke seven services in production. Releases are now planned together once a month again. How do you separate data ownership step by step without a nine-month stop on new features?
+
+> **The idea:** When services share tables, the database is their real contract. Splitting code without splitting data keeps them tied together.
 
 #### Architectural answer
 
@@ -2151,6 +2224,8 @@ Stop at the schema fence for areas that change little. Separate databases are wo
 
 > **Scenario.** An online learning platform's course and enrolment services call each other 11 times, waiting each time, to show one student dashboard. p99 is 2.4 s, and if either service fails, both go down. Were the service borders wrong? How do you find the right ones, and what do you merge or split?
 
+> **The idea:** Services that call each other constantly are often one thing split in two. A good boundary keeps data and work that change together.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2223,6 +2298,8 @@ If the two rarely change together and different teams own them, keep the service
 ### Q229. Modular monolith before 30 microservices
 
 > **Scenario.** An insurance broker start-up with 12 engineers plans 30 microservices on AKS from day one, for a product with 2,000 daily users. As the reviewing architect, what do you advise instead? Which measurable signs would later justify moving a module into its own service?
+
+> **The idea:** Microservices mainly solve team and scaling problems. Without those, you pay their running cost and get little back.
 
 #### Architectural answer
 
@@ -2313,6 +2390,8 @@ Choose differently if several independent teams already exist, or if one part's 
 
 > **Scenario.** A streaming service has one BFF (backend for front end) for web, smart TV and mobile. A mobile-only release broke TV playback for 40 minutes, and six app teams now wait for the BFF team. Do you split into one BFF per app, use GraphQL federation, or something else? How do you handle the repeated code?
 
+> **The idea:** A **BFF** is a backend made for one kind of app. One BFF for very different apps turns back into a shared API that everyone waits for.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2393,6 +2472,8 @@ Learn notes that GraphQL with resolvers made for each frontend can make BFFs unn
 ### Q231. Token theft from local storage and the BFF fix
 
 > **Scenario.** A bank's single-page web app keeps OAuth access and refresh tokens in browser local storage. A hacked marketing script from another company stole tokens from 3,000 sessions. How does a BFF that keeps tokens on the server, behind secure cookies, change the risks? Which new risks, such as CSRF, does it add?
+
+> **The idea:** Any script on your page can read local storage. A **BFF** keeps tokens on the server and gives the browser a protected cookie, which brings its own risks.
 
 #### Architectural answer
 
@@ -2480,6 +2561,8 @@ sequenceDiagram
 
 > **Scenario.** A travel app's mobile BFF calls nine services for each home screen load. When the suggestions service slows to 3 s, home screen p95 reaches 3.2 s and BFF instances run out of outgoing connections. How do you use time limits, parallel calls and partial replies so one slow service does less harm?
 
+> **The idea:** If a screen waits for every call, it is as slow as the slowest one. Give each call a time limit and decide which parts can be missing.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2561,6 +2644,8 @@ var recs = WithFallback(recsClient.GetAsync(userId, cts.Token), () => cache.Last
 
 > **Scenario.** A manufacturer is slowly replacing a 15-year-old .NET Framework business system (strangler fig: piece by piece). After eight months, 40% of traffic reaches new services. But old and new code both write the stock tables, and nightly stock counts differ by 2%. How should data ownership move during the change?
 
+> **The idea:** Moving behaviour without moving **data ownership** means two sets of rules change the same rows. Give each piece of data one writer at a time.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2633,6 +2718,8 @@ stateDiagram-v2
 
 > **Scenario.** A government licensing agency's front door on APIM Standard v2 sends renewals to the new service. A security test finds the old renewals address still answers directly, without the new access checks. What went wrong, and how do you close this for every moved route?
 
+> **The idea:** A **strangler** front door controls only the traffic that goes through it. The old address must be closed as well.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2699,6 +2786,8 @@ exit $fail
 
 > **Scenario.** An airline's replacement of its old booking system has been stuck at 70% for a year. The last 30% hides deep links between parts. The routing layer has 60 rules, and running both systems costs £180,000 a month. How do you decide whether to finish, stop or re-plan? What does finishing look like?
 
+> **The idea:** The easy parts move first, and the tightly linked core is left. Decide by the value and cost of what remains, not by the percentage done.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2759,9 +2848,13 @@ To prove it:
 
 ## Resilience: circuit breaker, bulkhead and retry with jitter (Q236–Q244)
 
+**Resilience** means your system keeps working when a part fails or slows. These cases cover stopping calls, isolating load and retrying safely.
+
 ### Q236. Circuit breaker for a slow odds validator
 
 > **Scenario.** A betting company's bet API calls an outside odds checker. The checker slows to 10 s replies for five minutes. Bet p99 rises from 250 ms to 30 s and stays there 20 minutes after it recovers. Where does the circuit breaker go (a switch that stops calls)? What are its limits? What happens to bets while it is open?
+
+> **The idea:** A slow dependency holds resources for every waiting call. A **circuit breaker** stops calling it for a while, so your service can stay healthy.
 
 #### Architectural answer
 
@@ -2847,6 +2940,8 @@ flowchart LR
 
 > **Scenario.** A delivery company runs 200 instances, each with its own circuit breaker for a carrier price API. When the API recovers, all breakers test it at once (half-open). This burst knocks it down again, three times in an hour. How do you fix half-open behaviour across many instances?
 
+> **The idea:** Many breakers that saw the same failure open and test again together. Spread their timing, or their test calls arrive as one burst.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2906,6 +3001,8 @@ new HttpCircuitBreakerStrategyOptions
 ### Q238. Fail-open authorisation fallback exposes bookings
 
 > **Scenario.** A hospital appointment portal answers "allow" when the circuit breaker on its access check service opens. So during a 12-minute outage, any signed-in user could see any booking. How should fallbacks differ for security services, and what should the portal have done instead?
+
+> **The idea:** A **fallback** is what you do when a dependency fails. For a suggestion, show nothing. For a permission check, deny.
 
 #### Architectural answer
 
@@ -2978,6 +3075,8 @@ FallbackAction = args => Outcome.FromResultAsValueTask(
 
 > **Scenario.** A payment gateway's 40-second Azure SQL Database failover became a 14-minute outage. The mobile app, APIM, BFF, service and data client each retried three times. So 2,000 RPS became hundreds of thousands of tries. Where should retries happen, and how do retry budgets (a retry limit) fix this?
 
+> **The idea:** Retries at each layer multiply each other. Retry in one place, and limit how many extra calls are allowed.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3047,6 +3146,8 @@ flowchart TD
 
 > **Scenario.** After a 2-minute network problem in a region, 50,000 factory IoT gateways reconnect with a fixed 5-second retry. The intake service gets a spike every 5 seconds for 25 minutes. Why does exponential backoff (waiting longer each time) alone not fix this? Which jitter (random delay) method do you choose, and why?
 
+> **The idea:** Clients that fail together retry together. Waiting longer spaces the waves apart; random **jitter** spreads each wave out.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3112,6 +3213,8 @@ static TimeSpan NextDelay(int attempt, TimeSpan baseDelay, TimeSpan cap)
 ### Q241. Bulkheads between PDF exports and dashboards
 
 > **Scenario.** A software reporting service shares one HTTP connection pool and one worker pool between slow PDF export and its fast dashboard API. At month end, exports pile up and dashboards time out for every customer. How do you use bulkheads (separate pools, queues or deployments), and how do you size them?
+
+> **The idea:** A **bulkhead** gives each kind of work its own limited resources. Then slow exports can't take every slot from fast requests.
 
 #### Architectural answer
 
@@ -3200,6 +3303,8 @@ flowchart LR
 
 > **Scenario.** On a shared analytics platform, one customer's import job at 400 RPS uses up the workers needed by 2,000 small customers. The largest customer threatens to leave over missed speed promises (SLAs). Do you separate per customer, per price tier, or move to cells (separate copies)? What does each cost?
 
+> **The idea:** With one shared queue, whoever sends the most takes the capacity. This is the **noisy neighbour** problem, solved by limits or separation.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3259,6 +3364,8 @@ Choose cells when one region or database cannot hold the platform. Also choose t
 ### Q243. Per-attempt timeouts that duplicate transfer POSTs
 
 > **Scenario.** A bank's .NET services use the standard HTTP resilience handler with default settings. A core banking "transfer" endpoint that must not run twice gets repeated POSTs. This happens when the per-try timeout fires before the reply arrives. How do timeouts and retries affect each other here? How do you set them per operation?
+
+> **The idea:** If a write times out, it may still have succeeded. Retrying it can do it twice, so retry settings must differ for each operation.
 
 #### Architectural answer
 
@@ -3337,6 +3444,8 @@ services.AddHttpClient("core-banking-commands")
 
 > **Scenario.** A telecom's customer care platform has retries, timeouts, breakers and bulkheads in every service. Yet a 2-minute sign-in service problem caused a 45-minute outage. A review finds callers time out before the services they call, and breakers are set per host, not per operation. Explain how you check and fix all these settings.
 
+> **The idea:** Each service can be well protected while the system isn't. Timeouts, retries and breakers must be designed together along the call path.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3385,9 +3494,13 @@ To prove it:
 
 ## Consensus, leader election, clocks and ordering (Q245–Q250)
 
+**Consensus** means several servers agree on one answer. These cases cover leaders, locks, clocks and the order of events.
+
 ### Q245. Fencing tokens for a paused settlement leader
 
 > **Scenario.** An energy trading company's payment scheduler picks its leader by holding a lock on a storage file (blob lease). After a 45-second memory clean-up pause, the old leader wakes and sends payment instructions that the new leader already sent. What is missing, and how do fencing tokens (rising lock numbers) fix it?
+
+> **The idea:** A paused leader doesn't know its lock expired. A **fencing token**, a number that always rises, lets the target reject the old leader.
 
 #### Architectural answer
 
@@ -3464,6 +3577,8 @@ sequenceDiagram
 ### Q246. Quorum placement for a two-region lock cluster
 
 > **Scenario.** A trade settlement company runs a lock service with three members that must agree. Two are in the main Azure region and one in the second. When the main region fails, there is no majority and every service needing a lock stops. How do you place members across zones and regions? What delay do you accept?
+
+> **The idea:** Agreement needs a **majority**. Put most members in one region and losing that region stops the whole group.
 
 #### Architectural answer
 
@@ -3544,6 +3659,8 @@ If a few minutes without locks during a region loss is acceptable, stay in one r
 
 > **Scenario.** A game company built its own leader election for player matching using HTTP heartbeats. A network split created two leaders for nine minutes, and 14,000 players were put on two game servers. Do you repair your own method, or use a Raft-based store or managed lock? Why?
 
+> **The idea:** A missed heartbeat can't tell a dead server from an unreachable one. Safe leader election needs a majority to agree.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3607,6 +3724,8 @@ To prove it:
 ### Q248. Per-account sequencing instead of wall clocks
 
 > **Scenario.** A digital wallet orders its account entries by server clock time across six instances in three zones. Auditors find 0.02% of statements show a withdrawal up to 180 ms before the deposit that paid for it. Why can you not trust server clocks here? Do you use sequence numbers, hybrid logical clocks or one sequencer?
+
+> **The idea:** Server clocks differ, so their times don't show the true order of events. Give each account its own sequence number.
 
 #### Architectural answer
 
@@ -3680,6 +3799,8 @@ Choose a global sequence only if regulators demand one total order across all ac
 
 > **Scenario.** A shared document editing service settles conflicts by keeping the last write, using client clock times across regions. Users with wrong laptop clocks silently overwrite others, losing about 1,500 edits a week. Do you move to vector clocks, CRDTs (data that merges safely) or one home region per document? What are the trade-offs?
 
+> **The idea:** Keeping only the last write throws away other people's work. A wrong clock also decides who "wins". Both problems need fixing.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3740,6 +3861,8 @@ What would change my advice: users rarely edit offline, and most people who work
 ### Q250. Strong global inventory versus 50 ms writes
 
 > **Scenario.** A global online shop wants every stock decrease strongly consistent across three regions for a 5,000-unit flash sale. The product team also wants 50 ms writes worldwide. Explain why agreement between regions (consensus) makes that impossible as stated. Then design another way: split stock by region, escrow or one home region.
+
+> **The idea:** Strong agreement across regions means waiting for another region before confirming. That wait can't be designed away, so change what must agree.
 
 #### Architectural answer
 
@@ -3822,6 +3945,20 @@ For a small sale with one main market, one home region is the honest answer.
 > 🔗 **Go deeper:** [Deep dive 7: one global inventory, or one per region?](#sd-case-flash-sale/h-deep-dive-7-one-global-inventory-or-one-per-region) · [PACELC: the trade-off you pay every single day](#sd-consistency/h-pacelc-the-trade-off-you-pay-every-single-day) · [What does strong consistency cost in latency?](#sd-consistency/h-what-does-strong-consistency-cost-in-latency)
 
 > **Module 5 is complete.** The answers continue in [Module 6 answers · Asynchronous Messaging & Event Streaming](#sa-m06).
+
+## Summary
+
+- A saga needs one clear owner of state, safe retries and a way out when undo fails.
+- Save messages with your data, and treat every message as something that can repeat.
+- Split services around data ownership, not only around code.
+- Timeouts, retries and breakers must be designed as one system.
+- Don't trust server clocks for order, and expect cross-region agreement to cost delay.
+
+## Next steps
+
+- [Module 6 answers, messaging and event streaming](#sa-m06)
+- [Index Part 1, Modules 1 to 5](#sa-index-1)
+- [Saga, outbox, cache-aside and claim check](#arch-data-workflow-patterns)
 
 ## Sources
 

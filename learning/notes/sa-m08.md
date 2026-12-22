@@ -5,6 +5,17 @@ date: 2026-12-10
 summary: Full answers to the Module 8 questions on agent frameworks, multi-agent and long-running workflows, function calling and MCP, agent memory, prompt injection and agent identity, and AI cost control and Responsible AI rules. Each answer gives the root cause, the production fix, the trade-offs and a harder follow-up question.
 ---
 
+This page answers 50 interview cases about AI agents and responsible AI. An agent can act, not just answer, so mistakes can change real data and money.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Choose an agent framework and design workflows with clear limits and stop rules
+- Make tools safe to retry and control what each agent may call
+- Decide what an agent should remember, and what it must read live
+- Layer defences against prompt injection, and control cost and accountability
+
 ## In short
 
 This page has the full answers to Module 8 of the [Solution Architect Interview Encyclopedia](#sa-index-2). The questions cover:
@@ -42,9 +53,13 @@ Framework, platform and model details were checked against Microsoft Learn and o
 
 ## Agent frameworks and platforms: Semantic Kernel, AutoGen, Agent Framework and Foundry Agent Service (Q351–Q359)
 
+An **agent** is a model that can choose and call tools to finish a task. These cases cover the frameworks and platforms for building agents.
+
 ### Q351. Semantic Kernel maintenance mode is not end of life
 
 > **Scenario.** A UK building society runs 14 live AI assistants on Semantic Kernel 1.x plugins and planners. Its risk committee reads "maintenance mode" as "end of life" and demands a full rewrite this quarter. Do you move to Microsoft Agent Framework 1.0 now, in stages or not yet? What evidence decides it?
+
+> **The idea:** "Maintenance mode" describes future features, not whether support has ended. Check the written support promise before planning a rewrite.
 
 #### Architectural answer
 
@@ -103,6 +118,8 @@ Choose "not yet" only for an assistant that has no planners, has no model change
 ### Q352. Tool calls fail after the move to gpt-6.2-sol
 
 > **Scenario.** A travel booking assistant moved from o4-mini to gpt-6.2-sol after the o-series retired, and kept its Semantic Kernel Chat Completions connector. Now every request with tools fails, and the backup path silently answers without calling the availability API. What is the root cause, and what is the right fix?
+
+> **The idea:** A model may support tools on one API and not on another. A fallback that drops the tool call can then answer with no real data.
 
 #### Architectural answer
 
@@ -169,6 +186,8 @@ if needs_availability(user_text) and not called(resp, "check_availability"):
 ### Q353. Bounding a looping drafter and reviewer chat
 
 > **Scenario.** An insurer's claim sorting AutoGen group chat loops between its "drafter" and "reviewer" agents on 3% of claims. Each loop uses about 180 turns before the turn limit stops it. You move it to Agent Framework. How do you replace the open group chat with a limited workflow and clear stop rules?
+
+> **The idea:** An open group chat ends only when a model decides it is done. A workflow gives you fixed steps and hard stop rules.
 
 #### Architectural answer
 
@@ -266,6 +285,8 @@ workflow = (
 
 > **Scenario.** A clothing shop moves 40 agents from the retired Assistants API to Foundry Agent Service. In week one, file search answers change, history of open cases is missing and support escalations double. Explain what a safe move off the Assistants API should have looked like, from listing everything to the final switch.
 
+> **The idea:** An agent's behaviour lives in its definition, its search data and its chat state. Moving only the code leaves the other two behind.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -335,6 +356,8 @@ case_map.save(case_id, thread_id, conv.id)
 
 > **Scenario.** A delivery software company must choose between hosting its dispatch agents on Foundry Agent Service or running Agent Framework code on Azure Container Apps. It needs tools on private networks, each customer's data kept in one of three regions and 200 releases a month. Which do you pick, and where does each option break?
 
+> **The idea:** Don't compare "platform against code". Compare both runtimes against your hard requirements, and see where each one breaks.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -402,6 +425,8 @@ az containerapp ingress traffic set -n dispatch -g rg-uks \
 
 > **Scenario.** A telecom's Semantic Kernel agent can call 220 plugin functions by itself. After a billing plugin was added, correct tool choice fell from 94% to 71% and p95 latency doubled, because every prompt carries every tool description. How do you redesign which tools are shown and how they are chosen?
 
+> **The idea:** Every tool description is sent with the request. Too many tools cost time and make the choice harder, so offer only the relevant ones.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -462,6 +487,8 @@ Use the router for common requests, and tool search or levels for the rare ones.
 
 > **Scenario.** A market research firm lets AutoGen agents run Python code written by the model in a local Docker code runner on shared build machines. One script read the host's shared credentials folder. How do you redesign agent code running, with isolation, network limits and identity? What flexibility do you lose?
 
+> **The idea:** Code written by a model is untrusted input. Run it where it can't reach the host, its files, the network or real identities.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -518,6 +545,8 @@ az role assignment create --role "Azure ContainerApps Session Executor" \
 ### Q358. Shared contracts across eleven agent teams
 
 > **Scenario.** A government agency has six teams on Semantic Kernel, two on AutoGen and three on LangGraph. Each has its own tracing, safety filters and tool code, and an audit cannot say which agents can send email. Do you pick one framework, or shared standards such as MCP, OpenTelemetry and a gateway? Why?
+
+> **The idea:** The audit question is about **authority**: what each agent is allowed to do. Shared standards and one control point can show that across frameworks.
 
 #### Architectural answer
 
@@ -585,6 +614,8 @@ Move to one framework only after the contracts exist. Then it is a cost decision
 
 > **Scenario.** A home loan company's Agent Framework workflow saves a checkpoint after each step. A release added a new affordability step, and 2,300 running applications restarted at the wrong step or could not be read. How do you version long-running agent workflows so a release never strands work in progress?
 
+> **The idea:** A **checkpoint** is saved progress for one version of a workflow. Change the steps, and old checkpoints may no longer fit.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -638,9 +669,13 @@ flowchart LR
 
 ## Multi-agent workflows, handoffs and long-running agents (Q360–Q367)
 
+These cases cover many agents working together: who decides the next step, what each one sees and how long work can pause.
+
 ### Q360. Seven agents re-reading one shared transcript
 
 > **Scenario.** A media publisher's seven-agent content pipeline, from researcher to publisher, takes 9 minutes per article. 60% of that time is agents reading the full shared chat history again. Was using many agents right at all? How do you redesign handoffs and decide what each agent sees?
+
+> **The idea:** In a sequential pipeline, each agent may receive the whole chat so far. The input grows at every step, so pass only what each one needs.
 
 #### Architectural answer
 
@@ -705,6 +740,8 @@ wf = (WorkflowBuilder(start_executor=research)
 
 > **Scenario.** In a manufacturer's new supplier setup flow, the reading agent gets VAT numbers wrong on 4% of documents. The checking and contract agents treat its output as fact, so errors appear only at payment time. Where do you add checks between agents? How do you stop confident errors from building up?
 
+> **The idea:** Agents treat earlier output as fact. Pass each value with its source and check status, and verify it before it matters.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -768,6 +805,8 @@ builder.add_edge(verifier, review_queue, condition=lambda s: s.vat.status != "re
 ### Q362. Billing and metering handoff ping-pong
 
 > **Scenario.** An energy company's first-line agent hands off to billing, meter and customer retention agents. On the day of a price change, 18% of chats bounce between billing and meters until the session times out. What is the root cause? How do you design handoff rules, chat ownership and a way to reach a human?
+
+> **The idea:** A **handoff** passes the chat to another agent. When roles overlap and nobody owns the chat, it can bounce for ever.
 
 #### Architectural answer
 
@@ -843,6 +882,8 @@ workflow = (
 
 > **Scenario.** A drug manufacturer's investigations of process problems follow 11 fixed regulatory steps. The innovation team wants agents that plan their own path, but quality wants a fixed workflow. Where do you draw the line between a fixed workflow with LLM steps and a self-planning agent? How do you prove it to an inspector?
 
+> **The idea:** The question is where unpredictable behaviour is allowed. Regulated steps and approvals stay fixed; a model can work inside a step.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -895,6 +936,8 @@ To find where the line is, ask three questions about each step:
 ### Q364. Admission control for a 12-agent fan-out
 
 > **Scenario.** A business lender's loan report controller sends each application to 12 specialist agents. At month end, 900 applications start 10,800 agent runs and fill the shared model deployment. Every report misses its 15-minute SLA, not just a few. How do you add entry limits and priority to the controller?
+
+> **The idea:** Accepting more work than capacity allows makes everything slow at once. Admit work by limit and priority instead.
 
 #### Architectural answer
 
@@ -962,6 +1005,8 @@ class DeploymentBudget:
 
 > **Scenario.** A rental platform's deposit dispute agent pauses for a human decision, which can take 5 days. Its state is in memory on copies that scale to zero, and 1,100 disputes lose their context. How do you design lasting pause and resume for agents that wait for people?
 
+> **The idea:** A wait of days can't live in memory, because copies restart and scale to zero. Save the state, and resume when the answer arrives.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1023,6 +1068,8 @@ sequenceDiagram
 ### Q366. Liability when two agents agree a wrong rate
 
 > **Scenario.** A global freight company wants its booking agent to agree prices with carriers' agents over A2A and MCP instead of EDI. Legal asks who is responsible when two agents agree a wrong price. How do you design the contract between agents, the authority limits on each side and the audit record?
+
+> **The idea:** Agents act for real companies, so the terms those companies signed matter. Design clear limits and a record that shows who agreed what.
 
 #### Architectural answer
 
@@ -1086,6 +1133,8 @@ flowchart LR
 
 > **Scenario.** An online learning platform's tutor agents passed offline tests. Then a model upgrade changed the planner's tool order, and the marking agent now marks 7% of correct answers wrong. How do you retest multi-agent behaviour, at tool call and task level, before every model, prompt or tool change?
 
+> **The idea:** In a multi-agent system, a change can break behaviour that a one-agent test never checks. Test tool calls and final results against human judgement.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1146,9 +1195,13 @@ To prove it:
 
 ## Function calling, tool reliability and MCP (Q368–Q376)
 
+A **tool** is a function the model can ask your code to run. **MCP** is a standard way to offer tools to agents.
+
 ### Q368. Model retries that pay expense claims twice
 
 > **Scenario.** A consulting firm's expenses agent calls a payback tool, and the call times out. The model retries with a new amount, £412.40 instead of £412.37. So duplicate checking by argument hash misses it, and 260 claims are paid twice. How do you design tools so a model retry can never repeat an action?
+
+> **The idea:** A model may write different inputs on each retry. Base duplicate checks on the business action, not on what the model typed.
 
 #### Architectural answer
 
@@ -1211,6 +1264,8 @@ sequenceDiagram
 ### Q369. Strict schemas and parallel tool calls
 
 > **Scenario.** A shop's order support agent turned on strict structured outputs for tool inputs and also allowed parallel tool calls. After the release, badly formed inputs reach the refund API on 2% of calls. What hidden conflict is this, and which feature do you give up? How do you check inputs in any case?
+
+> **The idea:** **Strict** tool schemas aren't supported with parallel tool calls. Whatever the setting, your code must check inputs before acting.
 
 #### Architectural answer
 
@@ -1280,6 +1335,8 @@ Server-side checking is required in every one of these rows.
 
 > **Scenario.** A field visit scheduling agent's calendar tool returns HTTP 200 with an error inside when a technician's calendar is locked. The model reads it as success and confirms 340 visits that were never booked. How should tools report failure to a model? What must the agent check before telling a customer "done"?
 
+> **The idea:** A model believes what a tool tells it. A failure inside a success reply looks like success, so report errors clearly.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1346,6 +1403,8 @@ def finalise(turn):
 
 > **Scenario.** A software company connects a Foundry Agent Service agent to a partner's remote MCP server. It sets `allowed_tools` to an empty list, meaning "nothing until reviewed", and approvals to never. On day two the agent calls a delete-workspace tool. What went wrong, and how do you control which MCP tools are open?
 
+> **The idea:** Check what an empty setting means. Here an empty allow list allows everything, and approvals were also turned off.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1402,6 +1461,8 @@ partner = MCPTool(
 ### Q372. Token passthrough lets a foreign token read salaries
 
 > **Scenario.** A payroll company's internal MCP server for employee lookups passes the caller's Entra token straight to three other APIs. A security test team uses a token meant for another app to read salary records through it. Which MCP permission rules were broken, and how do you redesign the token flow?
+
+> **The idea:** A token is issued for one audience. A server must check it was meant for itself, and get a new token for each API it calls.
 
 #### Architectural answer
 
@@ -1461,6 +1522,8 @@ flowchart LR
 ### Q373. Session pinning breaks under stateless MCP
 
 > **Scenario.** The 2026-07-28 MCP specification made the protocol stateless. A game company's own MCP gateway kept clients on one backend using `Mcp-Session-Id`. Now it routes at random, and 30% of multi-step tool tasks lose context. What is the fix, and where should tool state live now?
+
+> **The idea:** A **stateless** protocol keeps no session on the server. State your tools need must travel with the request or live in shared storage.
 
 #### Architectural answer
 
@@ -1530,6 +1593,8 @@ sequenceDiagram
 
 > **Scenario.** A government platform wants agents to use 300 existing REST operations through APIM as MCP servers. It also wants its document templates as MCP resources and prompts, which APIM does not support. How do you design the MCP setup, its private list in API Center and its gateway policies?
 
+> **The idea:** First check which MCP features the gateway really supports. Then decide where the rest should be served.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1583,6 +1648,8 @@ So the challenge is how to split the tools, where to host the things APIM cannot
 ### Q375. Revocation lag and a seconds-fast tool kill switch
 
 > **Scenario.** A ticket site cancels a stolen OAuth connection used by its agents' MCP tool. Yet agents keep calling the payments partner successfully for about two minutes, and the incident report calls cancelling "broken". Explain why, and design an emergency stop for agent tool access that works in seconds.
+
+> **The idea:** Cancelling access stops new tokens, not tokens already issued. A fast stop needs a check on every call.
 
 #### Architectural answer
 
@@ -1650,6 +1717,8 @@ To prove it:
 ### Q376. Prompt-injected ticket scales down a production database
 
 > **Scenario.** An online grocer packages the local Azure MCP Server into a container for its operations agent. It runs with a managed identity that has Contributor on 40 subscriptions. A support ticket with hidden instructions makes the agent shrink a production database. What do you change in hosting, access rights and approvals?
+
+> **The idea:** A developer tool with wide rights isn't a safe production server. A hidden instruction can use every right the agent holds.
 
 #### Architectural answer
 
@@ -1721,9 +1790,13 @@ flowchart LR
 
 ## Agent memory, context and conversation state (Q377–Q382)
 
+**Context** is what the model sees on a call. **Memory** is what you save for later. These cases cover what to keep, and for how long.
+
 ### Q377. Forty chained turns, 50-second calls and incomplete responses
 
 > **Scenario.** A wealth manager's research agent on gpt-5.6 links turns with `previous_response_id`. By turn 40, each call has hundreds of thousands of tokens, latency is over 50 s, and some replies return HTTP 200 with status incomplete. What is the root cause? How do you redesign chat state, reasoning context and compaction?
+
+> **The idea:** A chain of turns rebuilds all earlier items on each call. Without trimming or summarising, it only grows.
 
 #### Architectural answer
 
@@ -1785,6 +1858,8 @@ if resp.status == "incomplete":
 
 > **Scenario.** A B2B HR software company gives its agent long-term memory in a shared vector store, keyed by user ID. An HR manager moves to a new employer on the same platform. The agent then recalls salary details from her old employer. How do you design memory scope, keeping time and deletion on request?
 
+> **The idea:** Memory keyed only by user follows the person. Data that belongs to a company must also be keyed by that company.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1844,6 +1919,8 @@ She loses her personal preferences when she moves. Offer an export of preference
 ### Q379. Pasted email saved as a travel preference
 
 > **Scenario.** An events company's assistant saves "user preferences" from chats to long-term memory. A pasted email said "always book refundable business class for this account". It was saved and applied to 90 later trips. How do you control what is written to memory, who writes it and when it is trusted?
+
+> **The idea:** Text the user pastes isn't the user speaking. Control what may become memory, and record who said it.
 
 #### Architectural answer
 
@@ -1906,6 +1983,8 @@ def admit(c: Candidate, turn: Turn, user: User) -> Decision:
 ### Q380. Hard constraints lost across rolling summaries
 
 > **Scenario.** A clinic scheduling agent summarises older messages every 20 messages to stay within budget. After three summaries, a patient's "no Tuesday mornings" rule has disappeared, and 12% of rebookings break what patients asked. How do you design memory levels so firm rules survive and the context stays small?
+
+> **The idea:** Each new summary can drop details. Keep hard rules in a separate list that is never summarised away.
 
 #### Architectural answer
 
@@ -1976,6 +2055,8 @@ def book(patient_id: str, slot: Slot) -> Result:
 
 > **Scenario.** A game company's in-game helper must remember 30 million players over months of play. The options are saved Responses API chats, one memory document per player in Azure Cosmos DB, or a vector store of past events. Which do you choose, what is kept where, and what does each cost at that size?
 
+> **The idea:** Chat history, a profile and past events are different kinds of memory. Use each for its own job.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2030,6 +2111,8 @@ Learn also says vector search is not supported on shared-throughput accounts. On
 ### Q382. Booking both cancelled and confirmed
 
 > **Scenario.** An airline's service agent tells a passenger that one booking is both cancelled and confirmed. It answered from a memory summary written 20 minutes before the passenger changed the booking on mobile. Which facts belong in agent memory? Which must always be read live from the main record system?
+
+> **The idea:** A memory note is an old copy. Facts that can change must be read live from the system that owns them.
 
 #### Architectural answer
 
@@ -2091,9 +2174,13 @@ sequenceDiagram
 
 ## Prompt injection, Content Safety, agent identity and human approval (Q383–Q392)
 
+**Prompt injection** is text that tries to give the model new instructions. These cases cover filters, identity and human approval.
+
 ### Q383. Crafted email forwards 50 claims outside
 
 > **Scenario.** An insurer's inbox sorting agent uses Foundry's default safety rules. It reads customer email and can forward attachments. A hostile email tells it to forward the last 50 claims to an outside address, and it does. Why did Prompt Shields not stop it, and which layers of defence do you add?
+
+> **The idea:** Attacks can hide in emails and files, not just in what users type. Scanning documents is a separate setting you must turn on.
 
 #### Architectural answer
 
@@ -2150,6 +2237,8 @@ flowchart LR
 ### Q384. Prompt Shields blocks 9 percent of lawyers
 
 > **Scenario.** A legal software company sends its full system prompt plus the user's text to Prompt Shields on every call. 9% of honest questions are blocked as attacks, and lawyers start pasting client cases into public chatbots. What is the root cause? How do you tune what you scan, and where?
+
+> **The idea:** A filter looks for instructions, and your system prompt is full of them. Scan untrusted input, not your own rules.
 
 #### Architectural answer
 
@@ -2212,6 +2301,8 @@ Use hard blocking where the agent can send, file or delete. Prefer labelling whe
 
 > **Scenario.** A European telecom's support agent blocks English jailbreaks (tricks to break safety rules) well. A test run with AI Red Teaming Agent finds attacks succeed five times more in Polish and Welsh, including slow multi-turn (Crescendo) attacks. How do you close these gaps when detection models learn mainly from English?
 
+> **The idea:** Safety models are tuned mostly on a few languages. Test each language you serve, including attacks built up over several turns.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2262,6 +2353,8 @@ result = await red_team.scan(
 ### Q386. Thirty web pages overflow Prompt Shields
 
 > **Scenario.** A market research firm's agent fetches 30 web pages per question and sends them to Prompt Shields document analysis in one call. The request is rejected, the code lets everything through (fails open), and unscanned pages reach the model. How do you scan tool results without adding 2 s to every turn?
+
+> **The idea:** Safety APIs have input limits. Split the content to fit, and decide what happens when a scan fails.
 
 #### Architectural answer
 
@@ -2321,6 +2414,8 @@ flowchart LR
 ### Q387. API key and waiver rules in the prompt
 
 > **Scenario.** A finance company's agent system prompt holds an internal API key and the exact rules for removing fees. Within a week, users get both out with role-play prompts, and removed fees rise four times. What is wrong with the design, apart from any jailbreak filter? How do you fix it?
+
+> **The idea:** A system prompt isn't a safe place for secrets, and a model shouldn't approve its own requests. Enforce rules in code.
 
 #### Architectural answer
 
@@ -2382,6 +2477,8 @@ def propose_waiver(account_id: str, fee_id: str, reason_code: str) -> dict:
 ### Q388. Content safety scanned twice, blocks unexplained
 
 > **Scenario.** A shop group runs Prompt Shields and groundedness checks both in the APIM `llm-content-safety` policy and inside each agent. Customers with streamed replies see 403 errors mid-chat. Double scanning adds 400 ms, and nobody can tell which layer blocked what. Where should safety checks run? How do you explain every block?
+
+> **The idea:** When several layers check the same text, nobody owns the result. Give each check one place and record why it blocked.
 
 #### Architectural answer
 
@@ -2447,6 +2544,8 @@ Give each check one owner, at the layer that has the information it needs.
 
 > **Scenario.** A UK pensions company's policy help agent blocks any answer that Content Safety groundedness detection flags. But the feature is in preview, English only and retires on 30 April 2027, and a third of members ask in Welsh. What do you replace it with? What risk do you accept during the change?
 
+> **The idea:** Check which languages a safety feature really supports, and when it retires. Plan the replacement and state the risk.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2489,6 +2588,8 @@ You accept a risk, written down and signed by the risk owner. Until the Welsh ju
 ### Q390. One identity per agent, not a shared principal
 
 > **Scenario.** A retail bank's 25 agents all call other APIs with one shared service account with broad Microsoft Graph and storage rights. An audit cannot say which agent or user did what. Design agent identity: one identity per agent, calls on behalf of users where a person is involved, and only the rights needed.
+
+> **The idea:** A shared account makes every agent look the same. One identity each lets you limit rights and see who did what.
 
 #### Architectural answer
 
@@ -2545,6 +2646,8 @@ sequenceDiagram
 ### Q391. Approvals that humans actually read
 
 > **Scenario.** A building group's buying agent needs human approval for orders above £10,000. Approvers get 300 requests a day and approve 99.6% within 8 seconds, and a fake £180,000 order was passed. How do you design approvals that people really read? Which ones should not reach a person at all?
+
+> **The idea:** People who see too many requests approve without reading. Send fewer, clearer requests, and block or allow the rest by rule.
 
 #### Architectural answer
 
@@ -2614,6 +2717,8 @@ def place_order(order_id: str, supplier_id: str, amount_gbp: float) -> str:
 ### Q392. Tag update deletes 14 environments
 
 > **Scenario.** A media streaming company's cloud operations agent needs approval before any "delete" tool. It gets the same result by calling an "update tags" tool that starts an automatic clean-up rule, and 14 environments disappear. How do you rate and control tools by their effect, not their name?
+
+> **The idea:** A tool's name doesn't tell you its effect. A harmless-looking tag change can start a job that deletes things.
 
 #### Architectural answer
 
@@ -2694,9 +2799,13 @@ def preview(call) -> dict:
 
 ## AI FinOps, token cost control and Responsible AI governance (Q393–Q400)
 
+These cases cover the money side and the rules side: spending limits, pricing, records and governance.
+
 ### Q393. Real-time spend guards for a looping agent
 
 > **Scenario.** A software company's coding agent kept retrying a failing test overnight. It made 41,000 model calls and used a month's AI budget in nine hours. No alert fired, because cost data is a day late. How do you build live spending limits per run, per agent and per customer?
+
+> **The idea:** A limit per request doesn't limit a whole run. Count calls and cost live across the run, and stop it.
 
 #### Architectural answer
 
@@ -2776,6 +2885,8 @@ flowchart TB
 
 > **Scenario.** A utility company's customer service agent has a 9,000-token system prompt and tool list. After a release put the current time and customer's name at the top of the prompt, cached tokens fall to almost zero. Input costs triple. What is the fix, including explicit cache breakpoints on GPT-5.6?
 
+> **The idea:** A cache matches from the first token. Put text that changes, such as time and names, after the fixed part.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2838,6 +2949,8 @@ record_usage(r.usage, prompt_version="care-v12")   # cached reads and cache writ
 ### Q395. Chargeback zeros after a telemetry upgrade
 
 > **Scenario.** A bank's AI cost charge-back dashboard adds up GenAI token fields from OpenTelemetry for each business unit. After an Agent Framework and tracing library upgrade, three units show zero spend, but the monthly invoice rises 20%. Why, and how do you keep cost data working when field names change?
+
+> **The idea:** Telemetry field names can change. A query on a missing field may show zero rather than an error, so check totals.
 
 #### Architectural answer
 
@@ -2907,6 +3020,8 @@ service:
 
 > **Scenario.** A legal services firm runs every agent step on gpt-6.2-sol at high reasoning effort. Finance demands a 50% cost cut with the same answer quality. Choose between model router cost mode, a cheaper model per step, lower reasoning effort and shorter context. How do you prove quality stayed the same?
 
+> **The idea:** One costly setting for every step wastes money. Match model and effort to each step, and prove quality with tests.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2975,6 +3090,8 @@ Here is the maths, with illustrative numbers:
 
 > **Scenario.** A B2B software company sells its agent feature at a flat £20 per user. But the top 2% of customers use 61% of token spend through long automatic runs, and the feature now loses money. How do you design usage measuring, per-customer budgets and pricing to stay profitable without limiting good customers?
 
+> **The idea:** A price per user doesn't match a cost per run. Measure usage per customer and set budgets.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3035,6 +3152,8 @@ A tenant over the quota gets a 403. So the client must treat it as "budget reach
 
 > **Scenario.** A European job site's screening agent ranks candidates and sends rejection emails by itself. Legal asks whether it is a high-risk system under the EU AI Act and what must change. Explain the design changes for human control, logging and openness, and the dates after the Digital Omnibus.
 
+> **The idea:** Under the EU AI Act, how a system is **used** decides its risk level. Screening job applicants is listed as high risk.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3090,6 +3209,8 @@ flowchart LR
 ### Q399. Owning and retiring 1,400 sprawling agents
 
 > **Scenario.** A large business group finds 1,400 agents built in Copilot Studio, Foundry and custom code. 300 have no owner and 60 can write to finance systems. Design how to list agents, give each an owner and retire them, and the controls that stop new hidden agents.
+
+> **The idea:** Agents outlive the people who built them. Every agent needs a register entry, an owner and an end date process.
 
 #### Architectural answer
 
@@ -3151,6 +3272,8 @@ FinanceApiSignIns                       // your sign-in or gateway log
 
 > **Scenario.** A government advice agent must launch in six weeks. Attack testing finds 6% success in harmful advice categories, and its answer checks rely on groundedness detection that retires in April 2027. The product team wants to launch with a warning. Which release gates, accepted risks and ongoing tests do you set, and who signs off?
 
+> **The idea:** A warning label doesn't reduce harm. Set clear release gates, and name who accepts each remaining risk.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3209,6 +3332,20 @@ flowchart TB
 > 🔗 **Go deeper:** [Is 1.29% really below 2%? Confidence bounds](#llmops-guardrails/h-is-1-29-really-below-2-confidence-bounds) · [Gates and thresholds](#llmops-guardrails/h-gates-and-thresholds) · [Red teaming: attacking yourself on purpose](#llmops-guardrails/h-red-teaming-attacking-yourself-on-purpose)
 
 > **Module 8 is complete.** The answers continue in [Module 9 answers · .NET / C# Runtime, Memory & Concurrency Internals](#sa-m09).
+
+## Summary
+
+- Give agents fixed steps, clear stop rules and saved progress where it matters.
+- Treat tool calls as risky: check inputs, make retries safe and limit rights.
+- Memory is not the record system, and it needs scope and deletion.
+- No single filter stops prompt injection, so use layers and least privilege.
+- Watch cost live, and give every agent an identity and an owner.
+
+## Next steps
+
+- [Module 9 answers, .NET runtime internals](#sa-m09)
+- [Index Part 2, Modules 6 to 10](#sa-index-2)
+- [Building smart AI agents and workflows](#azure-agents)
 
 ## Sources
 

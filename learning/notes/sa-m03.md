@@ -5,6 +5,17 @@ date: 2026-12-08
 summary: Full architect answers to the Module 3 questions on hub-spoke and Virtual WAN, Private Link and DNS, ExpressRoute and VPN, outbound internet access and SNAT, and UDRs, NVAs and Azure Firewall. Each answer gives the root cause, the production fix, the trade-offs and a harder follow-up question.
 ---
 
+This page answers 50 interview cases about cloud and hybrid networking in Azure. Network faults often hide in routes and names, so you need to know how to trace them.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain how routes are chosen in hub-and-spoke and Virtual WAN networks
+- Trace private endpoint problems back to DNS name lookup
+- Design hybrid links that survive failures with ExpressRoute and VPN
+- Control outbound traffic with NAT Gateway and Azure Firewall
+
 ## In short
 
 This page has the full answers to Module 3 of the [Solution Architect Interview Encyclopedia](#sa-index-1). The questions cover these topics:
@@ -33,9 +44,13 @@ We checked product behaviour, settings and limits against Microsoft Learn in Dec
 
 ## Hub-spoke topology and Azure Virtual WAN (Q101–Q109)
 
+In a **hub-and-spoke** network, a central VNet (the hub) holds shared services, and other VNets (spokes) connect to it. These cases show how traffic really moves between them.
+
 ### Q101. Deleted spoke peering breaks 30 services
 
 > **Scenario.** A delivery company linked two spoke networks directly with a peering during an incident, and they used it for a year. A clean-up script deleted it and 30 services broke. Both spokes still show Connected to the hub. Why does the hub not carry this traffic? How should spoke-to-spoke routing work?
+
+> **The idea:** Peering joins exactly two networks and doesn't pass traffic onwards. Two spokes peered with one hub have no path through it unless something routes between them.
 
 #### Architectural answer
 
@@ -108,6 +123,8 @@ flowchart LR
 ### Q102. Twelfth spoke missing from the on-premises BGP table
 
 > **Scenario.** A UK retail bank's on-premises users (in the bank's own offices) reach 11 of 12 spokes over ExpressRoute. The twelfth was peered by a new Terraform module and never appears in the on-premises BGP table. Its peering shows Connected and its NSGs allow everything. Explain how you investigate, and which peering settings you check first.
+
+> **The idea:** A **Connected** peering only shows that both halves exist. Whether the spoke can use the hub's gateway, and be announced on-premises, depends on separate settings.
 
 #### Architectural answer
 
@@ -185,6 +202,8 @@ resource "azurerm_virtual_network_peering" "spoke_to_hub" {
 ### Q103. Customer-managed hubs or Virtual WAN at 120 spokes
 
 > **Scenario.** A software company runs its own hubs in 6 regions, with 120 spokes and 40 branch offices. Its three-person network team spends most weeks editing route tables. Leaders ask whether to move to Azure Virtual WAN. Which do you pick, what do you give up, and what would change your mind?
+
+> **The idea:** In hubs you build yourself, you write the routes by hand, and that work multiplies as the network grows. Virtual WAN manages routing for you, with less control.
 
 #### Architectural answer
 
@@ -274,6 +293,8 @@ Any one of these points to B.
 
 > **Scenario.** A telecom company turns on Virtual WAN routing intent with a private traffic policy. Now every hub sends traffic between internal networks through Azure Firewall. Within minutes, eight spokes that relied on static routes to an NVA in a spoke VNet lose connection. What is the root cause, and how do you move those spokes safely?
 
+> **The idea:** **Routing intent** tells a Virtual WAN hub to send traffic through a chosen firewall. It replaces some hand-set routes, so spokes reached through those routes can be cut off.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -360,6 +381,8 @@ flowchart LR
 
 > **Scenario.** A government agency must send all internet traffic from Azure back to its on-premises proxy over ExpressRoute. It advertises 0.0.0.0/0 into its Virtual WAN hub. Spokes still go straight to the internet, and a regulator's audit is due in three weeks. How do you design forced tunnelling in Virtual WAN correctly?
 
+> **The idea:** In a secured Virtual WAN hub, routing intent decides how traffic leaves for the internet. Announcing a default route from on-premises isn't enough on its own.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -440,6 +463,8 @@ az network vhub get-effective-routes -g rg-vwan -n vhub-uks \
 
 > **Scenario.** An insurer runs secured Virtual WAN hubs in two regions. After a change, calls between regions from policy to claims services time out at the TCP handshake. Calls within one region work, and both firewalls log only half of each flow. What is happening? How do you make inspection between hubs use the same path both ways?
 
+> **The idea:** A **stateful** firewall remembers each connection. If the request and the reply cross different firewalls, the second one has no record and drops the reply.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -517,6 +542,8 @@ flowchart LR
 
 > **Scenario.** A game company buys three studios. Their Azure VNets all use 10.0.0.0/16, so they overlap each other and head office. The board wants shared build pipelines and player data services connected in six weeks. Do you change the IPs, use NAT at the edge, or share services through Private Link? Why?
 
+> **The idea:** Routers pick a path by the destination address. When networks use the same range, no router can choose, so you must renumber, translate or share single services.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -588,6 +615,8 @@ Change all IPs in one go only if a studio is small: tens of VMs and no AKS (Azur
 
 > **Scenario.** A media streaming company finds 14 spoke VNets with their own public IPs, and peerings that skip the hub firewall. Fast-moving product teams created them. How do you use Azure Policy and Azure Virtual Network Manager to stop this without slowing down 25 delivery teams?
 
+> **The idea:** A rule that lives only in a wiki doesn't stop anyone. Guardrails work when the platform blocks the unsafe action and makes the safe way easy.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -657,6 +686,8 @@ Add three more checks:
 ### Q109. Single-region hub becomes a three-region outage
 
 > **Scenario.** A global ticket-selling site has one hub in one region. It holds Azure Firewall, gateways and DNS for workloads in three regions. A problem in that region took all three regions offline for 90 minutes. How do you redesign the hubs, and how much extra cost do you accept?
+
+> **The idea:** Running apps in several regions doesn't help if they all depend on one region's network. Each region needs its own way out, gateway and name lookup.
 
 #### Architectural answer
 
@@ -737,9 +768,13 @@ Then compare each DNS server and next-hop IP with the hub's address range. Any s
 
 ## Private Link, Private Endpoints and split-horizon DNS (Q110–Q121)
 
+A **private endpoint** gives an Azure service a private address in your network. Most problems come from DNS, so names must lead to that address.
+
 ### Q110. On-premises 403s after storage goes private
 
 > **Scenario.** An insurer adds a private endpoint to the storage account that receives 2 TB of claims files each night, and turns off public access. Azure VMs upload fine. On-premises uploaders now get 403 errors because they still find the public IP. What is the root cause, and how do you fix name lookup from start to end?
+
+> **The idea:** A private endpoint adds a private address, but callers reach it only if the name resolves to it. Outside the network, DNS can still return the public address.
 
 #### Architectural answer
 
@@ -838,6 +873,8 @@ sequenceDiagram
 
 > **Scenario.** A shop's platform team creates a privatelink.blob.core.windows.net private DNS zone in the hub for one new storage account. The next night, backups to 40 partner storage accounts without private endpoints fail with name lookup errors. Why did one zone break other accounts? What are your options?
 
+> **The idea:** A private DNS zone answers for a whole family of names. Creating one can change how your network looks up accounts that you don't own.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -927,6 +964,8 @@ resource hubLink 'Microsoft.Network/privateDnsZones/virtualNetworkLinks@2024-06-
 
 > **Scenario.** In a bank's standard Azure setup, each spoke team created its own privatelink.database.windows.net zone. Now the same SQL server gives different IPs to different callers. After a failover, on-premises report jobs use an old address. How do you manage private DNS in one place and keep it correct at scale?
 
+> **The idea:** A private DNS zone answers only for the networks linked to it. Many zones with the same name give many different answers. Keep one, managed centrally.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1000,6 +1039,8 @@ resources
 ### Q113. Proving SQL private endpoint traffic crosses the firewall
 
 > **Scenario.** A health scheduling software company must show an auditor that all traffic to its Azure SQL private endpoint goes through the hub firewall. The spoke already has a 0.0.0.0/0 route to the firewall, but the firewall logs show no SQL traffic. Why, and exactly what do you change?
+
+> **The idea:** The most exact route wins. A private endpoint adds a route for its single address, which beats your default route to the firewall.
 
 #### Architectural answer
 
@@ -1086,6 +1127,8 @@ flowchart LR
 
 > **Scenario.** A security tester copies 5 GB from a locked-down spoke at a savings and loan society to a storage account in an outside tenant. NSGs allow outbound only to the Storage service tag, and every internal account uses private endpoints. How did the data leave, and how do you close that path?
 
+> **The idea:** A **service tag** is a list of Azure address ranges, not a list of your accounts. Allowing it also allows storage in other people's tenants.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1153,6 +1196,8 @@ az network vnet subnet update -g rg-spoke7 --vnet-name vnet-spoke7 -n snet-app \
 ### Q115. Private or service endpoints for 300 resources
 
 > **Scenario.** A manufacturing group must lock down 300 PaaS resources across 50 subscriptions. The network team wants private endpoints for everything. App teams want service endpoints because they are free and simpler. Factories need access to about a third of the resources. Which do you choose, resource by resource, and why?
+
+> **The idea:** A private endpoint gives a resource a private address. A service endpoint keeps the public address but lets it trust your subnet. They solve different problems.
 
 #### Architectural answer
 
@@ -1228,6 +1273,8 @@ How to sort them:
 
 > **Scenario.** A B2B software company creates a private endpoint per customer (tenant) for each customer's own storage and Key Vault. At 240 tenants, adding a new one fails because the private endpoint subnet has no free IPs. Sales expects 2,000 tenants next year. How do you redesign the separation model and the address plan?
 
+> **The idea:** A private endpoint separates networks, not customers. Identity and permission checks separate tenants, so you may not need one endpoint for each tenant.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1300,6 +1347,8 @@ Choose more separate tenants when the law requires it. But put a price on it, so
 
 > **Scenario.** A market data company shares its API with 60 business customers through Private Link service. Customers connect fine, but per-customer IP allow lists and rate limits stopped working. Every request now comes from an IP in your own NAT subnet. How do you find the caller's identity again and redesign the controls?
 
+> **The idea:** Private Link service rewrites the source address. Your service sees your own NAT addresses, so address-based rules can no longer tell customers apart.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1368,6 +1417,8 @@ az network private-link-service show -g rg-api -n pls-api-v2 --query \
 
 > **Scenario.** A manufacturer points its on-premises DNS conditional forwarders at a DNS Private Resolver inbound endpoint in one Azure region. That region has an incident. Factory systems then cannot find private endpoints even in the healthy region, and production stops for 40 minutes. How do you make DNS lookup survive losing a region?
 
+> **The idea:** DNS Private Resolver lives in one region. If all lookups go there, losing that region stops name lookup everywhere. DNS needs a second region too.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1435,6 +1486,8 @@ flowchart LR
 ### Q119. DNS forwarding loop between resolver and on-premises
 
 > **Scenario.** A university forwards its campus domain from a DNS Private Resolver outbound ruleset to on-premises DNS, which forwards privatelink zones back to the resolver. Someone adds a broad forwarding rule. Lookups then take 3 to 5 seconds and some time out. Explain the root cause and the safety rules you add.
+
+> **The idea:** Forwarding rules say which server answers which names. If two systems forward the same names to each other, a lookup goes round in a loop.
 
 #### Architectural answer
 
@@ -1516,6 +1569,8 @@ done < onprem-to-azure.txt
 
 > **Scenario.** A travel company wants to remove four Windows DNS forwarder VMs in its hub and move 70 VNets to DNS Private Resolver. In a trial switch, half the VMs still used the old servers for two days. How do you plan the move so name lookup never stops?
 
+> **The idea:** Changing a network's DNS servers doesn't change running machines at once. They keep the old setting until a restart or a lease renewal. Plan both to work together.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1578,6 +1633,8 @@ resources
 ### Q121. P2S contractors cannot resolve a private Key Vault
 
 > **Scenario.** An audit at a government body finds public network access turned on again for a production Key Vault. Remote contractors on point-to-site VPN could not find its private endpoint. What is the real DNS gap? How do you give contractors private access without opening the public endpoint again?
+
+> **The idea:** A connected VPN tunnel doesn't mean names resolve privately. The laptop uses the DNS servers in its VPN profile, so check that first.
 
 #### Architectural answer
 
@@ -1656,9 +1713,13 @@ sequenceDiagram
 
 ## ExpressRoute, BGP and VPN Gateway (Q122–Q134)
 
+**ExpressRoute** is a private link to Azure, **VPN** is an encrypted tunnel, and **BGP** shares routes between networks. These cases cover paths, limits and failures.
+
 ### Q122. Asymmetric return path across two ExpressRoute circuits
 
 > **Scenario.** A European bank has two ExpressRoute circuits at different meeting points (peering locations). On-premises prefers circuit A, but Azure sends replies over circuit B. After maintenance, the on-premises firewall, which tracks each session, drops 30% of them. How do you set BGP so both directions agree, and how do you prove it?
+
+> **The idea:** Each direction of traffic has its own route decision. A setting on your side steers only your traffic towards Azure, not the replies.
 
 #### Architectural answer
 
@@ -1741,6 +1802,8 @@ flowchart LR
 
 > **Scenario.** During a data centre network change, a parcel company's on-premises team splits its address summaries. It now advertises several thousand prefixes over ExpressRoute private peering. Minutes later the BGP session drops and every hybrid workload goes offline. What hidden limit did they hit? What safety rules stop it happening again?
 
+> **The idea:** ExpressRoute accepts only a limited number of address ranges from your side. Go over it and the whole session drops, so summarise routes and alert early.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1801,6 +1864,8 @@ az monitor metrics alert create -n er-bgp-down -g rg-hub \
 ### Q124. Default-route leak over ExpressRoute hairpins internet traffic
 
 > **Scenario.** An on-premises router at a shop chain starts advertising 0.0.0.0/0 over ExpressRoute by mistake. All Azure VM internet traffic goes through the data centre first. The 1 Gbps circuit fills up and calls to online service partners time out. Explain how you investigate, and how you stop a default route leaking to Azure again.
+
+> **The idea:** A **default route** means "everything else". If on-premises announces it to Azure, subnets with no route table of their own start sending internet traffic there.
 
 #### Architectural answer
 
@@ -1867,6 +1932,8 @@ az network vnet-gateway list-learned-routes -g rg-hub -n ergw-hub \
 ### Q125. 400 TB transfer stalls below a 10 Gbps circuit
 
 > **Scenario.** A media company moves 400 TB of old video over a 10 Gbps ExpressRoute circuit into storage behind a private endpoint. Speed stops at a small part of the circuit's limit, and the circuit graph is far from full. Where is the slow point? Does FastPath help here? What would you change?
+
+> **The idea:** A transfer is only as fast as its slowest part. If the circuit isn't full, look at the gateway and other steps before it.
 
 #### Architectural answer
 
@@ -1943,6 +2010,8 @@ azcopy copy "/mnt/archive/2019/*" "https://starchive.blob.core.windows.net/foota
 ### Q126. Surviving a peering-location failure in under 5 minutes
 
 > **Scenario.** A payments company needs a link from its own sites to Azure that survives losing a whole peering location, with under 5 minutes of disruption. Compare ExpressRoute Metro, two standard circuits in different cities, and one circuit with a site-to-site VPN backup. Which failures does each survive, and which do you choose?
+
+> **The idea:** A standard circuit has two links but one **peering location**. Choose resilience by the failure you must survive: a link, a whole site or the service.
 
 #### Architectural answer
 
@@ -2040,6 +2109,8 @@ flowchart LR
 
 > **Scenario.** A shipping company has data centres in Rotterdam and Singapore, each with its own ExpressRoute circuit. Today, copying data between them goes through an NVA in an Azure VNet that keeps filling up. Do you use ExpressRoute Global Reach, Virtual WAN hub-to-hub, or keep the carrier MPLS? Why?
 
+> **The idea:** ExpressRoute doesn't carry traffic between your own sites by default. **Global Reach** links them, so you can stop using a virtual machine as a detour.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2120,6 +2191,8 @@ Set-AzExpressRouteCircuit -ExpressRouteCircuit $rtm
 
 > **Scenario.** A medicine distributor uses site-to-site VPN as a backup for ExpressRoute. On a normal day, latency to a warehouse system doubles, and the VPN tunnels carry 40% of traffic, though ExpressRoute is healthy. Which routing rule beats the ExpressRoute preference, and how do you fix the advertised routes?
 
+> **The idea:** The most exact route wins before any preference for ExpressRoute. A more exact route over VPN will take the traffic, even when ExpressRoute is healthy.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2179,6 +2252,8 @@ az network vnet-gateway list-learned-routes -g rg-hub -n ergw-hub \
 ### Q129. 900 stores outgrow a single VPN Gateway
 
 > **Scenario.** A grocery chain connects 900 stores to Azure over site-to-site VPN into one VPN Gateway. On the busiest trading weekend, tunnels drop and reconnect, and till data arrives 20 minutes late. The gateway's speed graph shows a flat ceiling. What limits did you hit, and how do you redesign the store connections?
+
+> **The idea:** A VPN gateway has limits on tunnels and speed. Hundreds of sites can't each connect directly, so change how the sites connect.
 
 #### Architectural answer
 
@@ -2250,6 +2325,8 @@ AzureDiagnostics
 ### Q130. Large transfers hang over site-to-site VPN
 
 > **Scenario.** A factory's IoT gateways (small relay devices) reach Azure over site-to-site VPN. Pings and small API calls work. Large data batches and SQL results hang halfway, with no errors in the app logs. What is the root cause, and what do you change on each side of the tunnel?
+
+> **The idea:** Small messages passing while large ones hang points to packet size. Encryption adds bytes, so full-size packets may no longer fit, and nobody is told.
 
 #### Architectural answer
 
@@ -2335,6 +2412,8 @@ interface Tunnel1
 
 > **Scenario.** An airline's Azure VPN Gateway runs as active-active, but the on-premises firewall was set up with only one tunnel. About once a month, crew scheduling users lose access for about 90 seconds at random times. What is causing it? How do you make planned Azure maintenance go unnoticed?
 
+> **The idea:** **Active-active** needs both sides to play their part. With only one tunnel built, maintenance on that gateway instance cuts the connection until it recovers.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2411,6 +2490,8 @@ flowchart LR
 
 > **Scenario.** An education provider runs point-to-site VPN with certificate sign-in for 5,000 staff. A contractor's laptop with a copied client certificate is stolen, and removing access takes a day. How do you redesign remote access with Entra ID, MFA and Conditional Access? What breaks during the move?
 
+> **The idea:** Certificate sign-in checks only the certificate, so whoever holds it is treated as the user. Entra ID adds identity checks you can remove at once.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2480,6 +2561,8 @@ The new steps when someone leaves: disable the account and cancel its sessions. 
 ### Q133. Encrypting 8 Gbps of cardholder data over ExpressRoute
 
 > **Scenario.** A card payment company sends card data over ExpressRoute private peering. Its card security assessor (QSA) notes the circuit does not encrypt traffic by default. Which encryption option do you choose for 8 Gbps of steady traffic? What does it cost in speed, operations and failover design?
+
+> **The idea:** A private circuit isn't an encrypted one. You add encryption yourself, and each option limits speed and changes operations in its own way.
 
 #### Architectural answer
 
@@ -2555,6 +2638,8 @@ My choice: TLS everywhere, MACsec where ExpressRoute Direct exists, and IPsec on
 
 > **Scenario.** A software company pays for a 10 Gbps ExpressRoute circuit that is only 6% used. The CFO wants to replace it with site-to-site VPN to save money. Customers have a 50 ms latency SLA, and there is a nightly bulk copy. What do you advise, and what data would change your answer?
 
+> **The idea:** Average use hides peaks and changes in delay. Look at both before you replace a private circuit with a link over the internet.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2629,9 +2714,13 @@ AzureMetrics
 
 ## Outbound connectivity, NAT Gateway and SNAT exhaustion (Q135–Q142)
 
+Outbound means traffic leaving your network. **SNAT** shares a public address by giving each connection a port, and those ports can run out.
+
 ### Q135. SNAT exhaustion on App Service payment calls
 
 > **Scenario.** Your App Service makes thousands of HTTPS calls per minute to a payment partner. Suddenly, some calls fail with `SocketException` errors, although CPU is at 15%. Which Azure network limit did you hit? How do you set up Azure NAT Gateway to fix it?
+
+> **The idea:** Every outgoing call needs a free source port. An app can run out of ports while its CPU is idle. **NAT Gateway** gives a much larger pool.
 
 #### Architectural answer
 
@@ -2716,6 +2805,8 @@ flowchart LR
 
 > **Scenario.** A data team builds a new VNet in late 2026 for a VM scale set. The VMs cannot download packages, reach Windows Update or activate. The same VMs in a 2023 VNet work, and the NSGs block nothing. What changed in Azure? Which explicit internet exit do you pick?
 
+> **The idea:** New VNets now make subnets private by default. Nothing blocks the traffic, but nothing gives it a way out until you choose one.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2786,6 +2877,8 @@ az network firewall policy rule-collection-group collection add-filter-collectio
 ### Q137. Single firewall IP starves SaaS CRM connections
 
 > **Scenario.** A shop's hub Azure Firewall has one public IP. At peak, about 2% of calls out to an online CRM (customer system) fail to connect. The vendor allows only your listed source IPs. Do you add public IPs to the firewall or attach a NAT Gateway? How do you handle the allow list?
+
+> **The idea:** SNAT ports run out **per destination**. Many calls to one service can exhaust them, even when the firewall has plenty of spare capacity.
 
 #### Architectural answer
 
@@ -2864,6 +2957,8 @@ flowchart LR
 ### Q138. NAT idle timeout resets pooled partner connections
 
 > **Scenario.** A telecom billing service keeps open (pooled) connections to a partner API through a NAT Gateway. After a few quiet minutes, the first request on each connection fails with a reset, and retries work. What is silently closing the connections? How do you fix it without turning off pooling?
+
+> **The idea:** A NAT gateway drops a connection that stays silent too long, without telling either side. The app finds out on the next request.
 
 #### Architectural answer
 
@@ -2948,6 +3043,8 @@ sequenceDiagram
 
 > **Scenario.** A travel booking platform has a NAT Gateway in zone 1 only. A zone 1 outage stopped outbound traffic for all three zones. 20 airline partners allow only the current public IPs. How do you move to NAT Gateway StandardV2, when you cannot upgrade it in place?
 
+> **The idea:** A zonal NAT gateway lives in one zone. If that zone fails, servers in healthy zones also lose their way out. Plan the address change with partners.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2996,6 +3093,8 @@ Price does not matter here: Learn says Standard and StandardV2 cost the same.
 ### Q140. NAT StandardV2 policy versus a delegated PostgreSQL subnet
 
 > **Scenario.** Your platform policy requires NAT Gateway StandardV2 on every subnet in a new private-by-default VNet. The PostgreSQL flexible server rollout keeps failing on its delegated subnet, and the team wants a full exemption. What is the conflict? How do you give that subnet explicit internet access safely?
+
+> **The idea:** A **delegated** subnet is handed to an Azure service to manage. Rules written for virtual machine subnets may not apply to it, or may break it.
 
 #### Architectural answer
 
@@ -3065,6 +3164,8 @@ A matching policy uses the same count with `"greater": 0`. It requires the stand
 ### Q141. SNAT ports shrink as the scale set grows
 
 > **Scenario.** A sports streaming service scales a VM scale set from 10 to 60 servers for a cup final. It uses outbound rules on a Standard Load Balancer. Just as traffic peaks, DRM (copy protection) licence calls start failing. Adding servers makes it worse. Why, and what is the fix?
+
+> **The idea:** A Load Balancer gives each server a fixed share of ports. A bigger pool can mean a smaller share for each server, so scaling out makes it worse.
 
 #### Architectural answer
 
@@ -3141,6 +3242,8 @@ az network lb outbound-rule update -g $RG --lb-name lb-stream \
 
 > **Scenario.** A software service shared by many customers sends all their outbound traffic through one NAT Gateway, because a partner bank allows only those IPs. One customer's hacked workload sends abusive traffic. The bank blocks the IPs, and every customer loses the link. How do you design outbound IPs and limit the damage?
 
+> **The idea:** A shared outgoing address works like a shared password. If one customer abuses it and the partner blocks it, everyone loses access.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3195,9 +3298,13 @@ How to find out what happened:
 
 ## UDRs, NVAs and Azure Firewall (Q143–Q150)
 
+A **UDR** is a route you set yourself. An **NVA** is a virtual machine that acts as a network device. These cases send traffic through firewalls on purpose.
+
 ### Q143. Half-open sessions behind active-active NVAs
 
 > **Scenario.** A manufacturer runs two active-active firewall appliances (NVAs) from another vendor behind an internal Load Balancer in its hub. About 5% of connections reset at random, mostly long ones. Each NVA's logs show half-open sessions. What is the root cause, and how do you design NVA high availability correctly?
+
+> **The idea:** A stateful firewall must see both directions of a connection. With two active firewalls, the two directions can take different ones.
 
 #### Architectural answer
 
@@ -3283,6 +3390,8 @@ az network lb rule create -g rg-hub --lb-name ilb-nva -n ha-ports \
 
 > **Scenario.** An auditor at an energy company finds that traffic from spokes to shared services in the hub VNet never reaches the hub firewall. Every spoke route table sends 10.0.0.0/8 to it. Why does the other route win? How do you force inspection without breaking the hub?
 
+> **The idea:** The most exact route wins, whatever its source. The route that peering adds can be more exact than your route to the firewall.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3358,6 +3467,8 @@ az network watcher show-next-hop -g rg-spoke1 --vm vm-app1 \
 ### Q145. TLS inspection and IDPS with pinned partner SDKs
 
 > **Scenario.** A card company must add TLS inspection and attack-pattern detection (IDPS) for outbound traffic from its payment spokes. Azure Firewall Premium can do both, but several partner libraries accept only one fixed certificate. How do you roll out TLS inspection, which traffic do you exempt, and how do you explain that to the auditor?
+
+> **The idea:** **TLS inspection** means the firewall opens encrypted traffic and re-signs it. Clients that accept only one fixed certificate will refuse, so plan exemptions.
 
 #### Architectural answer
 
@@ -3452,6 +3563,8 @@ resource fwp 'Microsoft.Network/firewallPolicies@2024-05-01' = {
 
 > **Scenario.** A start-up built its hub with Azure Firewall Basic for a trial, and it is now in production. Nightly data copies take three times longer. Firewall speed stays flat at a few hundred Mbps, and the VMs' CPUs are idle. What did you hit? How do you change SKU with little downtime?
 
+> **The idea:** Each firewall tier has its own speed limit, and Basic doesn't grow automatically. A flat line with idle servers points to that limit.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3522,6 +3635,8 @@ $fw.Allocate($vnet, $pip, $mgmt); Set-AzFirewall -AzureFirewall $fw   # outage e
 
 > **Scenario.** A bank's security team wants the same firewall vendor in Azure that it runs on-premises, to reuse 4,000 rules and staff skills. The platform team prefers Azure Firewall. Compare high availability, scale, cost and daily running. Which do you recommend, and when would you choose the other?
 
+> **The idea:** Compare more than features: who runs availability, scaling and patching, and whether all those old rules are still needed in Azure.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3589,6 +3704,8 @@ A mix also works. Use Azure Firewall for outgoing and internal traffic, and the 
 ### Q148. FQDN network rules disagree with client DNS
 
 > **Scenario.** A freight platform uses host names (FQDNs) in Azure Firewall network rules for a carrier API served by a CDN. Some connections fail because the VMs and the firewall get different IPs for the name. What is the root cause? How do you set up DNS so they always agree?
+
+> **The idea:** A network rule matches **IP addresses**, not names. If the firewall and the client get different addresses for one name, some connections fail.
 
 #### Architectural answer
 
@@ -3664,6 +3781,8 @@ az network vnet update -g rg-spoke07 -n vnet-spoke07 --dns-servers 10.0.1.4
 ### Q149. Hub firewall egress or per-spoke NAT Gateway
 
 > **Scenario.** New subnets are now private by default. A software company must choose the internet exit for 60 spokes that send 40 TB a month, mostly to package mirrors and online APIs. Do you send it through the hub firewall, or give each spoke a NAT Gateway? Compare inspection, cost and the size of damage.
+
+> **The idea:** Both designs give a way out. They differ in cost per gigabyte, how much you can inspect and how far one problem spreads.
 
 #### Architectural answer
 
@@ -3750,6 +3869,8 @@ Then design it in levels:
 
 > **Scenario.** A pensions company lets app teams own child Azure Firewall policies under a platform parent policy. One team's broad allow rule left an internal admin API open to every spoke for three weeks. How do you set up policy levels, rule priority and change review so teams stay independent?
 
+> **The idea:** A parent firewall policy's rules run first, but that doesn't limit what a child can add. You need review and guardrails on child rules.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3831,6 +3952,20 @@ flowchart TB
 > 🔗 **Go deeper:** [Azure Firewall: the hub's traffic cop](#az-hub-spoke/h-azure-firewall-the-hub-s-traffic-cop) · [NSGs and ASGs: segmentation inside the spoke](#az-hub-spoke/h-nsgs-and-asgs-segmentation-inside-the-spoke)
 
 > **Module 3 is complete.** The answers continue in [Module 4 answers · Edge Delivery, Load Balancing & API Gateways](#sa-m04).
+
+## Summary
+
+- Routes follow the most exact match, and peering doesn't pass traffic onwards.
+- Private endpoints need correct DNS, or callers still reach the public address.
+- Know your gateway and route limits, and check both directions of a path.
+- Outbound traffic needs a way out that you choose, with enough SNAT ports.
+- Stateful firewalls need both directions of a connection.
+
+## Next steps
+
+- [Module 4 answers, edge delivery and gateways](#sa-m04)
+- [Index Part 1, Modules 1 to 5](#sa-index-1)
+- [Core networking, load balancing and hybrid connectivity](#azs-networking)
 
 ## Sources
 

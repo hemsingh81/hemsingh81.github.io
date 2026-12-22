@@ -5,6 +5,17 @@ date: 2026-12-11
 summary: Full answers to the Module 10 questions on .NET web APIs and data access under heavy load. They cover EF Core queries and tracking, connection pooling, DbContext lifetimes, outbound HttpClient, Dapper and migrations, minimal APIs, Native AOT, versioning, caching, rate limiting, gRPC, serialisation, SignalR and long-running work. Each answer has the root cause, the production fix, the trade-offs and a harder follow-up question.
 ---
 
+This page answers 50 interview cases about .NET web APIs, data access and busy services. Many slow or unsafe APIs come from hidden work between your code, the database and the network.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Find slow database access caused by query shape, tracking and round trips
+- Manage connection pools, context lifetimes and outgoing HTTP safely
+- Design APIs with safe access rules, versions, caching and rate limits
+- Choose how to send, stream and process large or live data
+
 ## In short
 
 This page has the full answers to Module 10 of the [Solution Architect Interview Encyclopedia](#sa-index-2). The questions test one skill. Can you keep a .NET 10 API fast and correct under real load? They cover these topics:
@@ -34,9 +45,13 @@ We checked framework behaviour, default values and API names against Microsoft L
 
 ## EF Core query shape, change tracking and compiled queries (Q451–Q459)
 
+**EF Core** turns your .NET code into database queries. These cases show how the query's shape and tracking affect speed and safety.
+
 ### Q451. Lazy-loading proxies turn a statement into 900 queries
 
 > **Scenario.** A UK retail bank's statement API p95 jumps from 120 ms to 6 s for customers with many accounts. This began after a change turned on lazy loading. Application Insights shows about 900 SQL calls per request. Explain how you find every N+1 (one extra query per row) and fix it without loading too much.
+
+> **The idea:** With **lazy loading**, reading a related property runs a query. In a loop, that becomes one extra query per row, the **N+1** problem.
 
 #### Architectural answer
 
@@ -114,6 +129,8 @@ options.ConfigureWarnings(w => w.Throw(CoreEventId.NavigationLazyLoading));
 
 > **Scenario.** A delivery company fixed an N+1 by chaining five `Include` calls on its shipment query. Now 400 shipments return as 2.1 million rows, and API memory and database outgoing data both jump. What is the cartesian explosion (rows multiplying)? When do you use split queries, projection or separate trips?
 
+> **The idea:** Joining several lists at the same level returns every combination of them. Rows multiply, which is called a **cartesian explosion**.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -188,6 +205,8 @@ options.ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionInclu
 ### Q453. Split queries tear order totals during an on-sale
 
 > **Scenario.** A ticket site turned on split queries everywhere to stop cartesian explosions. During a ticket sale, about 1 in 5,000 order screens shows lines that do not add up to the order total. What consistency risk did split queries add? How do you limit it without going back?
+
+> **The idea:** A **split query** is several statements. Data can change between them, so the parts may not agree.
 
 #### Architectural answer
 
@@ -272,6 +291,8 @@ var order = await strategy.ExecuteAsync(async () =>
 
 > **Scenario.** A telecom's customer search endpoint loads 50,000 tracked entities per request, only to copy them into DTOs (simple data objects). The API uses 1.8 GB of memory a minute and runs at 85% CPU, while Azure SQL is at 20%. Where is the real cost, and which tracking and projection changes do you make?
 
+> **The idea:** A **tracked** entity is watched for changes, which costs memory and CPU. If you only read, select just the fields you need.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -348,6 +369,8 @@ var hits = await db.Customers
 
 > **Scenario.** An online learning platform returns EF Core entities directly from its endpoints. While building JSON, System.Text.Json follows lazy-loaded links. This runs 3,000 queries per course page and sometimes fails on a loop of references. What is the root cause? What contract do you put between the data model and the response?
 
+> **The idea:** Returning database entities lets the serialiser decide which queries run. Return your own simple response objects instead.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -402,6 +425,8 @@ flowchart LR
 ### Q456. Compiled queries for six hot search queries
 
 > **Scenario.** A travel search API runs at 4,000 RPS. It spends 30% of its CPU building queries inside EF Core, not waiting on SQL, mostly in six busy queries. When do compiled queries pay off? What can they not express? How would you prove the gain before rollout?
+
+> **The idea:** A **compiled query** saves only part of EF's work per call. Measure where the time goes before you use it.
 
 #### Architectural answer
 
@@ -480,6 +505,8 @@ await foreach (var fare in FaresByRoute(db, route, day, 50).WithCancellation(ct)
 
 > **Scenario.** A property website builds its search filter from 30 optional fields, with fixed values written into expression trees. EF Core's query cache almost never hits, translation runs on almost every request, and CPU is at 75%. The team proposes compiled queries everywhere. Why will that not help? How do you restructure the query building?
 
+> **The idea:** EF reuses a translation when the query has the same shape. Fixed values built into the query make each one look new.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -553,6 +580,8 @@ return await q.OrderBy(l => l.Price).ThenBy(l => l.Id)
 
 > **Scenario.** A pensions provider's EF Core model has 900 entities. After every scale-out on Azure Container Apps, the first request takes 14 s to build it. So first users on each new copy time out. Do you use a compiled model, precompiled queries or a warm-up check? What discipline does each need in the build?
 
+> **The idea:** EF builds its model when first needed, so the first user waits. Do that work at build time or before taking traffic.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -619,6 +648,8 @@ public sealed class EfWarmup(IServiceScopeFactory scopes, WarmupState state) : I
 ### Q459. Injected ORDER BY in a grants portal
 
 > **Scenario.** A government grants website lets users sort by any column. It builds ORDER BY by inserting text into `FromSqlRaw`. A security tester pulls out other applicants' records. Why did the team's parameterised filters not protect them? How do you support changing sort order safely?
+
+> **The idea:** Parameters protect **values**, not column names or sort direction. Text pasted into SQL can change the query itself.
 
 #### Architectural answer
 
@@ -691,9 +722,13 @@ var page    = await ordered.ThenBy(a => a.Id)
 
 ## Connection pooling, DbContext lifetimes and outbound HTTP (Q460–Q467)
 
+A **connection pool** keeps database connections open for reuse. A **DbContext** is EF Core's short-lived working session.
+
 ### Q460. Anti-cheat call inside a transaction drains the pool
 
 > **Scenario.** A game company's leaderboard API gets connection pool timeouts at 1,500 RPS while Azure SQL shows 40% CPU and few active requests. Each request opens a transaction, then waits 300 ms for an anti-cheat API before committing. Why is the pool, not the database, the limit, and what do you change?
+
+> **The idea:** A transaction holds one connection until it ends. Waiting on another service inside it keeps that connection unused but taken.
 
 #### Architectural answer
 
@@ -781,6 +816,8 @@ await db.SaveChangesAsync(ct);                        // implicit transaction, m
 
 > **Scenario.** A software analytics product gives each of 3,000 customers its own database and builds a connection string per customer. Every API instance holds thousands of idle connections. Each release causes a rush of logins across 12 elastic pools. Explain pool fragmentation (many small pools) and redesign connections.
 
+> **The idea:** Each different connection string gets its own pool. Thousands of strings mean thousands of small pools that rarely reuse connections.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -852,6 +889,8 @@ flowchart LR
 
 > **Scenario.** A payments team turns on EF Core's retry strategy to survive Azure SQL failovers. Every endpoint that opens its own transaction starts failing at once. Why do retry strategies and your own transactions clash? How do you make a multi-step write retry safely as one unit?
 
+> **The idea:** A retry strategy can only repeat work it can run again. With your own transaction, you must give it the whole unit.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -911,6 +950,8 @@ await strategy.ExecuteAsync(async ct =>
 ### Q463. Singleton rules cache captures a DbContext
 
 > **Scenario.** A software price API injects its `DbContext` into a shared (singleton) rules cache. Under load it throws "a second operation was started on this context", serves prices hours old and grows 300 MB an hour. What is wrong with the lifetimes? How do you scope contexts for APIs and long-running services?
+
+> **The idea:** A `DbContext` is made for one short piece of work. A singleton that holds one keeps it for ever and shares it between requests.
 
 #### Architectural answer
 
@@ -979,6 +1020,8 @@ public sealed class RulesRefresher(IDbContextFactory<PricingDb> f, RulesCache ca
 ### Q464. Pooled DbContext keeps the previous tenant
 
 > **Scenario.** A field service software shared by many companies switches to `AddDbContextPool` to save 8% CPU. Days later, a support engineer sees another company's work orders in a customer's dashboard. What state stayed in the reused context? How do you make pooling safe when the customer changes per request?
+
+> **The idea:** A pooled context is reused. EF resets its own state, but not fields you added, such as the customer ID.
 
 #### Architectural answer
 
@@ -1058,6 +1101,8 @@ public sealed class FieldDbScopedFactory(IDbContextFactory<FieldDb> pool, ITenan
 
 > **Scenario.** A travel search company's fare service on AKS creates and disposes an `HttpClient` for every call to 15 suppliers. At 900 RPS, each pod has about 28,000 sockets in TIME_WAIT and some `SocketException` errors at 20% CPU. Before anyone touches NAT Gateway, what in the code wastes sockets, and what is the fix?
 
+> **The idea:** A new `HttpClient` for each call opens a new connection each time. Closed connections linger and use up sockets.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1130,6 +1175,8 @@ foreach (var s in builder.Configuration.GetSection("Suppliers").Get<SupplierOpti
 ### Q466. Static HttpClient pinned to a drained primary
 
 > **Scenario.** A bank fixed socket run-out by making its partner `HttpClient` one static object. Then the partner moved to its disaster recovery region by DNS. The API kept calling the old region for six hours, until a restart. What do `PooledConnectionLifetime` and `IHttpClientFactory` handler rotation each solve, and which do you choose?
+
+> **The idea:** DNS is looked up only when a connection opens. A connection kept for ever never learns the new address.
 
 #### Architectural answer
 
@@ -1211,6 +1258,8 @@ builder.Services.AddHttpClient<PartnerClient>(c =>
 
 > **Scenario.** An insurance broker's website calls an old quote engine that uses cookie sessions. After moving to `IHttpClientFactory`, brokers sometimes get quotes priced under another broker's session. What does the shared handler share between requests? How do you fix it and keep reusing connections?
 
+> **The idea:** A pooled handler is shared by many requests. Anything it stores, such as cookies, is shared too.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1284,9 +1333,13 @@ public async Task<Quote> PriceAsync(BrokerId broker, QuoteRequest body, Cancella
 
 ## Choosing and evolving the data layer: Dapper, EF Core 10 and migrations (Q468–Q476)
 
+These cases cover choosing data libraries, changing database schemas safely and keeping customers' data apart.
+
 ### Q468. EF Core, Dapper or both for procurement
 
 > **Scenario.** A new purchasing platform has 20 engineers, 400 tables and heavy reporting. You are asked to choose EF Core, Dapper or both. What decides it? How do you stop two libraries giving two versions of the truth for mapping, transactions and customer filtering?
+
+> **The idea:** The real question is which library owns what. Share one set of rules for mapping, transactions and customer filtering.
 
 #### Architectural answer
 
@@ -1358,6 +1411,8 @@ RLS rules run on every query, so start your indexes with `TenantId` and check th
 ### Q469. Dapper rewrite that ignored round trips
 
 > **Scenario.** A media company spent three months rewriting its 30 slowest EF Core endpoints in Dapper and gained only 9%. Each endpoint still makes 15 to 40 database trips, and last year the API moved away from its database's region. What did they get wrong, and how should they have measured where time went?
+
+> **The idea:** Request time includes every trip to the database. If time goes on the network, a faster library barely helps.
 
 #### Architectural answer
 
@@ -1437,6 +1492,8 @@ dependencies
 ### Q470. Sharing one connection between EF Core and Dapper
 
 > **Scenario.** A digital wallet's ledger writes entries with EF Core and reads balances with Dapper on a second connection. Balances sometimes miss the entry just made. Wrapping both in `TransactionScope` throws errors in Linux containers. Why? How do you share one connection and transaction between both libraries?
+
+> **The idea:** Two connections are two database sessions. One can't see the other's uncommitted work, so share one connection and transaction.
 
 #### Architectural answer
 
@@ -1523,6 +1580,8 @@ return await strategy.ExecuteAsync(async ct =>
 
 > **Scenario.** A clothing shop stores 200 changing product attributes as JSON text and filters them with `JSON_VALUE`. Filtered searches take 4 s. EF Core 10 can now map complex types to built-in json columns on Azure SQL. Do you use json columns, separate tables or Azure Cosmos DB, and why?
 
+> **The idea:** A filter on a value inside JSON text may read and parse every row. Without a suitable index, column type alone won't help.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1584,6 +1643,8 @@ Choose Cosmos DB only if the whole catalogue moves for other reasons.
 ### Q472. Native json migration blocks writes for hours
 
 > **Scenario.** A software team upgrades to EF Core 10 and switches to `UseAzureSql`. The next generated migration converts 40 JSON text columns, some on 2 TB tables, to the built-in json type. The release runs three hours and blocks writes. What happened? How do you control database library upgrades from now on?
+
+> **The idea:** A library upgrade can change default column types, and so generate a large schema change. Review every migration before release.
 
 #### Architectural answer
 
@@ -1654,6 +1715,8 @@ modelBuilder.Entity<Tenant>().OwnsMany(t => t.Rules,
 ### Q473. Start-up migrations crash-loop 24 replicas
 
 > **Scenario.** A clinic scheduling software runs EF Core migrations (database changes) from `Database.Migrate()` at start-up. A rolling release starts 24 copies that all try to migrate. Health checks kill the pod holding the migration lock halfway, and the app keeps crashing on a half-changed database. How should production run migrations?
+
+> **The idea:** Changing the database when an app starts ties a long task to health checks. Run migrations as their own release step.
 
 #### Architectural answer
 
@@ -1734,6 +1797,8 @@ flowchart LR
 ### Q474. Vector search in Azure SQL or a search service
 
 > **Scenario.** A legal publishing software company wants meaning-based search over 8 million clause embeddings and already runs Azure SQL. The team proposes EF Core 10's `SqlVector` and `VectorDistance()`, not a separate search service. Which questions decide it, and what breaks first at 50 queries per second?
+
+> **The idea:** **Exact** vector search compares the query with every row. That cost grows with the data, so test it at your real load.
 
 #### Architectural answer
 
@@ -1819,6 +1884,8 @@ flowchart TD
 
 > **Scenario.** A video health appointment platform turned on `EnableSensitiveDataLogging` to debug a live incident and never turned it off. Three months later, an audit finds patient names and birth dates in 40 GB of Application Insights traces. How do you clean up, and which safety rules stop it happening again?
 
+> **The idea:** **Sensitive data logging** writes real values into logs. Logs are copied and kept, so the data spreads.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1887,6 +1954,8 @@ if (!app.Environment.IsDevelopment() &&
 ### Q476. One query filter for tenant and soft delete leaks leavers
 
 > **Scenario.** An HR software service uses one global query filter for both soft delete (marked deleted) and customer separation. A developer adds `IgnoreQueryFilters` so an admin screen can show deleted staff. It now lists leavers from every customer. How do EF Core 10 named query filters change the design? Which tests catch this kind of bug?
+
+> **The idea:** Hiding deleted rows is a display choice; separating customers is a security limit. Keep the two filters apart.
 
 #### Architectural answer
 
@@ -1958,9 +2027,13 @@ public static class Filters
 
 ## API surface: minimal APIs, Native AOT, versioning, output caching and rate limiting (Q477–Q485)
 
+These cases are about what your API exposes: endpoints, access checks, versions, caching and limits.
+
 ### Q477. Moving 600 controller actions to minimal APIs for speed
 
 > **Scenario.** A software company has 600 MVC controller actions, many action filters and custom model binding rules. It wants to move to minimal APIs "for speed" at a steady 2,000 RPS. What would it really gain and lose? How would you move step by step, if at all?
+
+> **The idea:** "For speed" needs a measurement. If the framework is a small part of each request, changing it gains little.
 
 #### Architectural answer
 
@@ -2032,6 +2105,8 @@ Choose the full move only for a service that needs Native AOT, or is small enoug
 ### Q478. Six endpoints outside the group ship anonymous
 
 > **Scenario.** A finance company groups its minimal APIs with `MapGroup` and puts `RequireAuthorization` on each group. A code change moved six endpoints into a new file mapped straight onto the app. A security test finds them open without sign-in. How do you make access checks secure by default and prove it in CI?
+
+> **The idea:** A rule on a group covers only that group. A default **fallback** rule protects endpoints that someone forgot.
 
 #### Architectural answer
 
@@ -2111,6 +2186,8 @@ public void Every_endpoint_declares_its_authorisation()
 
 > **Scenario.** A parcel tracking minimal API moves to Native AOT (compiled ahead of time) on a chiseled .NET 10 image. Start-up falls from 3 s to 200 ms. Some replies now come back as empty JSON objects and one endpoint throws, though every test passed under JIT. Why, and how do you make AOT safe?
 
+> **The idea:** **Native AOT** builds everything ahead of time and can remove code that reflection needs. Test the published build, not only the normal one.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2184,6 +2261,8 @@ internal partial class TrackingJson : JsonSerializerContext { }
 ### Q480. Native AOT as a mandate versus service by service
 
 > **Scenario.** A national rail company's architecture board wants every new .NET 10 microservice built with Native AOT for more pods per node and faster start. But the systems rely on EF Core, reflection-based mappers and a plug-in loader. Where does AOT pay off, where does it block you, and how do you decide per service?
+
+> **The idea:** Native AOT needs all code to be known when you publish. Decide service by service, based on its libraries and its start-up needs.
 
 #### Architectural answer
 
@@ -2264,6 +2343,8 @@ Choose differently when a service never drops below a few replicas that are alwa
 
 > **Scenario.** A vehicle data platform releases breaking changes as new URL versions for 300 fleet partners. Two years later, 70% of traffic still uses v1 and three copies of the business logic are kept. How do you design versions, end-of-life warnings and forced shutdown dates so old versions really retire?
 
+> **The idea:** Adding versions is easy; ending them needs a plan. Without warnings and dates, old versions live on.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2335,6 +2416,8 @@ builder.Services.AddApiVersioning(o =>
 ### Q482. Price evictions reach only one instance
 
 > **Scenario.** An online grocer adds ASP.NET Core output caching to its price API on 12 instances. After a price change, evict-by-tag clears only the instance that got the call. Shoppers see old and new prices for 10 minutes. Why, and how do you design the cache store and clearing?
+
+> **The idea:** By default, each instance has its own output cache. Clearing one doesn't clear the others, so share the store.
 
 #### Architectural answer
 
@@ -2415,6 +2498,8 @@ If you must stay in memory, send clear messages to every instance with Redis pub
 
 > **Scenario.** A news site's output cache keeps a separate entry for every query string value. During a big story, bots add random values, the hit rate falls from 95% to 10% and every request reaches the content database. How do you design cache keys and rules that resist this traffic?
 
+> **The idea:** If any query value becomes part of the cache key, the caller controls the cache. Vary only by values you use.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2482,6 +2567,8 @@ app.UseOutputCache();
 ### Q484. Spoofed tenant header drains a rival quota
 
 > **Scenario.** A B2B energy data API splits ASP.NET Core rate limits by an `X-Tenant-Id` header, and the limiter runs before sign-in checks. A competitor sends a rival's ID and uses up the rival's quota. What went wrong? How do you choose and order the keys for limits?
+
+> **The idea:** A rate limit key must be something you've verified. A header the caller types can be anyone's.
 
 #### Architectural answer
 
@@ -2564,6 +2651,8 @@ flowchart LR
 
 > **Scenario.** A media upload API uses a concurrency limiter with a queue of 5,000. During a spike, requests wait 90 s in the queue, while clients give up at 30 s and retry. So the server keeps doing work nobody wants. How do you size limits and queues, and when should the API refuse early?
 
+> **The idea:** A long queue holds requests that the client has given up on. Size queues by waiting time, and refuse early.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2642,9 +2731,13 @@ builder.Services.AddRateLimiter(o =>
 
 ## gRPC vs REST and serialisation (Q486–Q493)
 
+**gRPC** and **REST** are two ways for services to talk. **Serialisation** turns objects into data that can be sent.
+
 ### Q486. Where gRPC pays across 40 JSON services
 
 > **Scenario.** An online travel agency's 40 internal .NET services exchange JSON over REST. Converting data takes 30% of CPU at 25,000 RPS. The team proposes gRPC everywhere. Where does gRPC win? What does it cost in tools, debugging, load balancing and browser access, and how do you move?
+
+> **The idea:** gRPC can cut the cost of converting data, but only that part. Find how large it really is first.
 
 #### Architectural answer
 
@@ -2710,6 +2803,8 @@ service Fares {
 ### Q487. Sixteen gRPC pods and three doing the work
 
 > **Scenario.** A taxi price service moves to gRPC on AKS. After growing from 4 to 16 pods, three pods run at 90% CPU, the rest sit idle and new pods get no traffic. What in HTTP/2 makes the Kubernetes Service balance badly here? Which balancing design do you choose?
+
+> **The idea:** gRPC sends many calls over one connection. A balancer that chooses only when connecting sends them all to one pod.
 
 #### Architectural answer
 
@@ -2787,6 +2882,8 @@ Choose client-side balancing when there are a few .NET callers. Choose a mesh wh
 ### Q488. Slow consumers bloat a gRPC price stream
 
 > **Scenario.** A market price service streams over gRPC to 2,000 trading clients. A few slow clients on poor links make server memory grow 4 GB an hour, until pods restart and everyone disconnects. How do you apply flow control and backpressure (slow the sender)? When do you drop or merge updates?
+
+> **The idea:** If the sender keeps queueing for a slow client, memory grows. Wait for the send, or drop and merge old updates.
 
 #### Architectural answer
 
@@ -2872,6 +2969,8 @@ flowchart LR
 
 > **Scenario.** A payments team moves a 200-endpoint API from Newtonsoft.Json to System.Text.Json for 40% more speed. Then 3% of partner requests arrive with fields silently empty, and local date formats are rejected with 400 errors. Which behaviour differences caused this, and how do you move safely?
 
+> **The idea:** Two JSON libraries have different defaults. One guesses kindly; the other is strict and may leave fields empty.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2940,6 +3039,8 @@ sealed class PartnerDateConverter : JsonConverter<DateTime>
 
 > **Scenario.** A product list API runs at 70% CPU at only 800 RPS. Profiling shows System.Text.Json rebuilding converters and type data on every request, because a helper creates new settings objects on each call. What is the root cause? How do you set up JSON settings for busy paths?
 
+> **The idea:** The serialiser's costly preparation is cached on the settings object. A new object each time throws that work away.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3004,6 +3105,8 @@ static class Json   // for code outside the HTTP pipeline
 ### Q491. Partner-chosen types in Newtonsoft TypeNameHandling
 
 > **Scenario.** A freight partner API reads customs documents with Newtonsoft.Json and `TypeNameHandling.Auto`, so partners can send different object types. A security researcher reports remote code execution. Why is this dangerous? How do you support different types safely without breaking 60 partners?
+
+> **The idea:** If input data names the type to create, the sender controls what your server builds. Allow only a fixed list.
 
 #### Architectural answer
 
@@ -3075,6 +3178,8 @@ Partners may not put `documentType` first. Then set `AllowOutOfOrderMetadataProp
 
 > **Scenario.** A public transport agency adds a new value to an enum (fixed list) in a v1 timetable reply, thinking it is a safe addition. 40 partner apps built from generated client code crash while reading it. Why was it a breaking change after all, and which contract and reading rules prevent it?
 
+> **The idea:** Adding a value to a response can break clients that accept only a known list. Plan for unknown values.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3138,6 +3243,8 @@ Use this in your own SDK, not on the server. The server should still reject unkn
 ### Q493. Parsing 120,000 small IoT messages a second
 
 > **Scenario.** A factory data API receives 120,000 small JSON messages per second, and reading JSON uses most CPU across 30 instances. Do you change to Protobuf, MessagePack or CBOR, batch on the device, or speed up the parser? How do device software limits change the answer?
+
+> **The idea:** With tiny messages, most cost is per message, not per byte. Batching can help more than a new format.
 
 #### Architectural answer
 
@@ -3221,9 +3328,13 @@ If the devices cannot be updated, the answer is server fixes plus an edge gatewa
 
 ## Real-time and long-running work: SignalR at scale and backpressure (Q494–Q500)
 
+**SignalR** pushes live updates to clients. **Backpressure** means slowing the sender when the receiver can't keep up.
+
 ### Q494. Six SignalR instances without affinity or a backplane
 
 > **Scenario.** A sports betting app grows its self-hosted SignalR hub from one to six App Service instances. 30% of clients now fail to connect properly and fall back to long polling, and group messages reach only some users. Which two scale-out needs were missed? Do you add a backplane or move to Azure SignalR Service?
+
+> **The idea:** Scaling SignalR needs each client to stay on one server, and messages to reach users on the others.
 
 #### Architectural answer
 
@@ -3285,6 +3396,8 @@ For a betting app with rushes on match days, the managed service wins. The rush 
 ### Q495. Moving driver-tracking hubs to Serverless mode
 
 > **Scenario.** A courier's driver tracking app uses Azure SignalR Service in Default mode, with hubs on App Service. The team wants to move hub code to Azure Functions to cut cost. In Serverless mode, what changes about who holds connections and how client messages reach you? What do you lose?
+
+> **The idea:** In **Serverless** mode, the service holds the connections and calls your functions. There's no long-lived hub server.
 
 #### Architectural answer
 
@@ -3354,6 +3467,8 @@ The service FAQ still labels upstream endpoints as preview. So check their statu
 
 > **Scenario.** A live auction platform sends every bid to a group of 80,000 watchers. At 50 bids a second for a popular item, Azure SignalR Service delivery is 12 s late and the bill jumps. How do you redesign with merged updates, timed snapshots or split groups? What do bidders lose?
 
+> **The idea:** Every bid times every watcher gives the message count. Send fewer updates, such as the latest price at intervals.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3421,6 +3536,8 @@ What bidders lose: nothing that decides the result. Their own results arrive at 
 ### Q497. SignalR access tokens leaking into logs
 
 > **Scenario.** An exam monitoring platform's SignalR JavaScript client sends its access token in the query string, because browsers cannot set WebSocket headers. A log review finds valid tokens in Application Gateway access logs and Application Insights request URLs. What is exposed, and how do you redesign token handling and logging?
+
+> **The idea:** A token in a URL is protected while it travels, but URLs are often logged. Keep tokens short-lived and out of logs.
 
 #### Architectural answer
 
@@ -3497,6 +3614,8 @@ source
 
 > **Scenario.** A software operations dashboard must push one-way live updates to 200,000 browsers, many behind company proxies that break WebSockets. Do you choose SignalR with Azure SignalR Service, Server-Sent Events from your own API, or Azure Web PubSub? What evidence decides it?
 
+> **The idea:** Choose by three things: what gets through your users' networks, who holds the connections and what messages cost.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3566,6 +3685,8 @@ app.MapGet("/ops/stream", (ClaimsPrincipal user, HttpRequest req,
 ### Q499. Asynchronous request-reply for a 30-underwriter quote
 
 > **Scenario.** An insurer's quote compare endpoint calls 30 underwriters and waits for them, taking two to five minutes. The edge times out first, brokers retry, and each quote is worked out up to three times. How do you redesign it to reply later (asynchronous request-reply)? What changes for clients and the API contract?
+
+> **The idea:** Work longer than the path's timeouts can't answer on one request. Accept it, return a status link and finish later.
 
 #### Architectural answer
 
@@ -3646,6 +3767,8 @@ sequenceDiagram
 
 > **Scenario.** A document management API accepts uploads up to 2 GB through `IFormFile`. With 40 uploads at once, instances fill temporary disk and memory, and other endpoints stall. How do you stream uploads all the way, set size limits and backpressure, and when do you send uploads straight to Blob Storage?
 
+> **The idea:** `IFormFile` collects the whole file before your code runs. **Streaming** reads it in pieces as it arrives.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3720,6 +3843,20 @@ Keep small files, for example under 10 MB (illustrative), on the streaming endpo
 
 
 > **Module 10 is complete, and so is Index Part 2.** The answers continue in [Module 11 answers · Caching and Distributed State Management](#sa-m11).
+
+## Summary
+
+- Check the SQL and the number of round trips before blaming the library.
+- Keep contexts short, transactions small and connections reused correctly.
+- Make access checks safe by default, and verify every key you limit or cache by.
+- Never let caller data choose types, SQL text or cache behaviour freely.
+- For live and large data, limit queues and stream instead of buffering.
+
+## Next steps
+
+- [Module 11 answers, caching and distributed state](#sa-m11)
+- [Index Part 2, Modules 6 to 10](#sa-index-2)
+- [Saga, outbox, cache-aside and claim check](#arch-data-workflow-patterns)
 
 ## Sources
 
@@ -3891,4 +4028,3 @@ Keep small files, for example under 10 MB (illustrative), on the streaming endpo
 - [Rate limiting middleware in ASP.NET Core](https://learn.microsoft.com/aspnet/core/performance/rate-limit)
 - [Create a user delegation SAS](https://learn.microsoft.com/rest/api/storageservices/create-user-delegation-sas)
 - [Defender for Storage on-upload malware scanning](https://learn.microsoft.com/azure/defender-for-cloud/on-upload-malware-scanning)
-

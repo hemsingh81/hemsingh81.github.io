@@ -5,6 +5,17 @@ date: 2026-12-06
 summary: Full design answers to the Module 1 cases on App Service, Azure Functions, VMs, Spot and Batch. Each one has the root cause, the production fix, the trade-offs and a harder follow-up question.
 ---
 
+This page answers 50 interview cases about Azure compute, from App Service to Spot and Batch. These are the choices that decide whether an app scales, survives and stays affordable.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain how App Service plans, slots and scaling behave under load
+- Choose a suitable hosting plan for Azure Functions and fix cold start problems
+- Find the hidden limit behind a Durable Functions or scale set failure
+- Plan compute cost with Spot capacity, Azure Batch and commitments
+
 ## In short
 
 This page has the full answers to Module 1 of the [Solution Architect Interview Encyclopedia](#sa-index-1). The questions cover:
@@ -33,9 +44,13 @@ We checked product behaviour, settings and limits against Microsoft Learn in Dec
 
 ## App Service plans, scaling and slots (Q1–Q11)
 
+In App Service, a **plan** is the set of servers your apps share. Most cases here come from what is shared: memory, scaling, settings or network addresses.
+
 ### Q1. Fourteen apps on one plan with a noisy neighbour
 
 > **Scenario.** A UK insurer's quote website runs 14 apps on one Premium v3 plan. On Monday mornings, the motor-quote app autoscales (adds servers by itself) from 4 to 12 instances. Then a memory-hungry reporting app restarts every 20 minutes on every new instance. What is wrong with the plan design? How do you change it?
+
+> **The idea:** You scale an App Service **plan**, not one app. By default, every app in the plan runs on every server. So one app's autoscale also copies all its neighbours.
 
 #### Architectural answer
 
@@ -101,6 +116,8 @@ az appservice plan create -g rg-quotes-uks -n asp-reporting-uks \
 ### Q2. Autoscale flapping during a ticket on-sale
 
 > **Scenario.** A global ticket-selling site autoscales its App Service plan when CPU is above 70%. During a ticket sale, the plan keeps jumping between 6 and 20 instances every 10 minutes. Each time it removes instances, checkout p99 (the slowest 1% of requests) reaches 9 s. Why do the rules work against each other? How do you redesign them?
+
+> **The idea:** **Flapping** means scaling out and in again and again. Before removing servers, autoscale estimates the load on the ones that remain. Your scale-in and scale-out rules must leave a safe gap.
 
 #### Architectural answer
 
@@ -177,6 +194,8 @@ az monitor autoscale rule create -g rg-tix -n as-checkout \
 ### Q3. 90 seconds of 503s under automatic scaling
 
 > **Scenario.** A shop's product API moves to App Service automatic scaling. A flash sale brings 40x more traffic. Users still get 503 errors for 90 seconds before new instances serve traffic. Where does that time go? Which prewarmed instances, minimum instances and application initialisation settings would you use?
+
+> **The idea:** Automatic scaling reacts to load; it doesn't predict it. The wait is several delays added together: noticing, adding a server and starting the app on it.
 
 #### Architectural answer
 
@@ -256,6 +275,8 @@ az webapp config set -g rg-shop -n app-products \
 ### Q4. Slot swap that pointed production at staging
 
 > **Scenario.** A retail bank swaps its staging slot (a test copy of the app) into production every night. After one swap, payments fail for 4 minutes. The errors show connections to the staging database. What did the team get wrong about slot-sticky settings and swap warm-up? How do you make swaps safe?
+
+> **The idea:** A slot swap moves settings together with the code, unless you mark a setting as **sticky** (tied to the slot). Warm-up then checks that the new copy is ready before users reach it.
 
 #### Architectural answer
 
@@ -341,6 +362,8 @@ sequenceDiagram
 
 > **Scenario.** A software company's document-creating service runs inside the app and is limited by memory, at 85% on Premium v3. Do you scale out to 30 small instances? Or move to fewer Premium v4 instances with fast NVMe local disks? Which do you pick, and what proof would change your mind?
 
+> **The idea:** Scaling out gives each server fewer jobs at once. It doesn't shrink the memory that one big job needs. So first find out which memory problem you have.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -413,6 +436,8 @@ My choice: **fewer, larger, memory-optimised instances, with a limit on renders 
 ### Q6. VNet integration subnet caps scale out
 
 > **Scenario.** A government benefits website cannot go above 9 instances on deadline day. The activity log shows failed scale operations, but its tier allows far more. The plan uses regional VNet integration (a link to a private network) on a /28 subnet. What is the hidden limit? How do you fix it without downtime?
+
+> **The idea:** With VNet integration, every plan instance takes one IP address from a subnet. A small subnet can therefore stop scale out, even when the tier allows more servers.
 
 #### Architectural answer
 
@@ -494,6 +519,8 @@ az resource update -g rg-app -n benefits-portal-b \
 ### Q7. Exposed Kudu site and basic-auth publishing
 
 > **Scenario.** A security test of a clinic booking app finds the Kudu SCM site (the app's admin tool) open to the internet. Simple username and password publishing is turned on. This is true even though the main site uses a private endpoint. What is your plan to fix it? How do you keep CI/CD (automatic build and release) working?
+
+> **The idea:** A private endpoint adds a private way in. It doesn't close the public way. The main site and the admin (Kudu) site each have their own access rules.
 
 #### Architectural answer
 
@@ -578,6 +605,8 @@ flowchart LR
 
 > **Scenario.** An education platform stores storage keys and a payment partner's API secret as plain app settings on 40 App Service apps. An auditor shows that any Contributor can read them. How do you move to managed identity and Key Vault references? What breaks if you roll out the steps in the wrong order?
 
+> **The idea:** App settings are encrypted when stored, but people with roles such as Contributor can still read them. A **managed identity** (an Azure-managed sign-in for the app) removes stored keys. Key Vault holds the secrets that must remain.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -653,6 +682,8 @@ az webapp deployment slot swap -g rg-edu -n app-07 --slot staging --target-slot 
 ### Q9. Health check evicting healthy instances
 
 > **Scenario.** A streaming service runs its catalogue app on Linux App Service. At busy times, instances are replaced every few hours, with no errors in the logs. Its health check also calls the database. What do you suspect? How do you stop one sick dependency from removing every healthy instance?
+
+> **The idea:** Health check acts on the server, not on the database behind it. If the check calls a shared dependency, one sick database can make every server look unhealthy.
 
 #### Architectural answer
 
@@ -749,6 +780,8 @@ flowchart TD
 
 > **Scenario.** A new mobile app version is released. Then one of 8 App Service instances behind a delivery tracking API runs at 95% CPU. The other 7 sit idle, and adding instances changes nothing. What is the root cause? What do you change in ARR affinity (sticky sessions) and in how clients connect?
 
+> **The idea:** **ARR affinity** (sticky sessions) uses a cookie to send a client back to the same server. If many clients share one cookie value, they all land on one server.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -816,6 +849,8 @@ Look for one `Affinity` value that carries most requests, from thousands of clie
 ### Q11. ASE v3 versus multi-tenant Premium v4
 
 > **Scenario.** A telecom customer self-service website runs on App Service Environment v3 only to isolate its network. It is 20% used, and the CFO (finance head) now questions the cost. Would you move it to shared Premium v4 with private endpoints and VNet integration? Which compliance or scale facts would stop you?
+
+> **The idea:** Private inbound access alone doesn't need an App Service Environment. Normal App Service offers private endpoints and VNet integration. So ask what else the environment gives you.
 
 #### Architectural answer
 
@@ -890,9 +925,13 @@ Choose differently when one ASE hosts many workloads. A full ASE spreads its cos
 
 ## Azure Functions hosting: cold starts, Consumption, Flex Consumption and Premium (Q12–Q23)
 
+Azure Functions runs your code when something happens, such as a request or a message. The **hosting plan** decides how fast it starts, how far it scales and what you pay.
+
 ### Q12. Cold start anatomy on Windows Consumption
 
 > **Scenario.** A card company's fraud alert function runs on Windows Consumption. After quiet periods, the first request takes 6–11 s. This breaks a 2 s SLA (promised limit) for night alerts. Explain everything that adds to that cold start (slow first start). Which parts can you remove without changing plan?
+
+> **The idea:** A **cold start** is the delay while an app that scaled to zero starts again. It is a chain of steps, not one delay. You shorten it by shortening the steps you control.
 
 #### Architectural answer
 
@@ -979,6 +1018,8 @@ If p99 must stay under 2 s every night, the lasting fix is a plan that keeps ser
 
 > **Scenario.** A UK shop chain has 120 function apps on Linux Consumption. It gets no new features after 2025-09-30, and it retires after 2028-09-30. How do you decide which apps move to Flex Consumption, Elastic Premium or a dedicated plan? What breaks in each move?
 
+> **The idea:** You can't convert these apps in place. Each move creates a new app, with a new host name, keys and roles. So plan the apps as one group, by their needs.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1058,6 +1099,8 @@ Q16 has the checklist for deployment and function indexing.
 
 > **Scenario.** An HTTP API that receives insurance claims needs p99 under 400 ms and private VNet access. Do you use Flex Consumption with always-ready instances, or Elastic Premium with pre-warmed instances? Which do you pick? How does the cost compare at 5 million and at 80 million executions a month?
 
+> **The idea:** Both plans support VNet and can keep servers ready. The real difference is what happens above the ready servers, and what you pay for each request.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1133,6 +1176,8 @@ Choose Premium at any volume if the claims team needs slot swaps to release with
 ### Q15. Capping Service Bus fan-out into SQL
 
 > **Scenario.** A game company's leaderboard function reads from Service Bus and runs on Flex Consumption. During a tournament, it scales out very fast. Within minutes, its Azure SQL database refuses new connections. What is the root cause? How do you limit concurrency (work done at once) per trigger, instance and app?
+
+> **The idea:** On Flex, Service Bus scaling follows the queue length. A big backlog means many instances, each taking several messages, and all of them open database connections. You must cap that total.
 
 #### Architectural answer
 
@@ -1227,6 +1272,8 @@ Work out how much parallel work the database can take (a **concurrency budget**)
 
 > **Scenario.** A team moves a ticket checking function app from Linux Consumption to Flex Consumption. Deployments report success, but no functions are found and every call returns 404. What changed in how Flex deploys and sets up apps? What checklist do you give the 30 other teams?
 
+> **The idea:** Flex deploys and reads code in a different way from Linux Consumption. An old pipeline can report success while putting the code where Flex never looks.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1303,6 +1350,8 @@ curl -fsS "https://$host/api/health" > /dev/null
 ### Q17. Event Hubs lag with a flat instance count
 
 > **Scenario.** A factory sensor data pipeline uses a function triggered by Event Hubs on Elastic Premium. At peak, it falls 40 minutes behind, but the instance count stays at 3. Its storage and Event Hubs can be reached only privately. Why does Azure not add instances? What do you change?
+
+> **The idea:** The **scale controller** decides how many instances to run by reading the event source. It sits outside your network. If the source is private only, it can't see the backlog.
 
 #### Architectural answer
 
@@ -1383,6 +1432,8 @@ az functionapp update -g rg-telemetry -n fn-telemetry --set siteConfig.minimumEl
 ### Q18. Flex concurrency versus instance memory for images
 
 > **Scenario.** An image resizing function on Flex Consumption passes load tests. In production, it times out and runs out of memory. This happens when each instance handles hundreds of requests at once. How do concurrency per instance and instance memory size affect each other? How do you tune them?
+
+> **The idea:** On Flex, instance memory sets the size of each server. **Concurrency** sets how many requests share it. Raise the second without the first, and each request gets less memory.
 
 #### Architectural answer
 
@@ -1471,6 +1522,8 @@ az functionapp scale config set -g rg-media -n fn-resize --maximum-instance-coun
 
 > **Scenario.** A UK bank has a nightly timer function that creates statements. On the October night when clocks changed, it posted every statement twice. In March, it skipped a run. Nobody changed the code. What is wrong in the schedule settings? How do you make scheduled money jobs safe?
 
+> **The idea:** A clock change repeats one local hour and skips another. A job scheduled in local time inside that hour can run twice or not at all. Money jobs must also be safe to repeat.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1558,6 +1611,8 @@ public async Task Run([TimerTrigger("0 30 2 * * *")] TimerInfo timer) // UTC, no
 ### Q20. Keyless AzureWebJobsStorage across 60 apps
 
 > **Scenario.** The security team wants account keys removed from every function app. You switch `AzureWebJobsStorage` to sign in with an identity. HTTP functions work, but queue and timer triggers stop running. Which roles and settings are missing? How do you roll this out to 60 apps without downtime?
+
+> **The idea:** A connection string gives full access, so permissions were never a problem. An identity can do only what its roles allow. Each trigger type needs storage in a different way.
 
 #### Architectural answer
 
@@ -1648,6 +1703,8 @@ flowchart LR
 
 > **Scenario.** A hospital scheduling function app must not use the public internet. When its storage account is locked behind private endpoints, the app does not start at all. Which dependency did the team miss? What is the correct setup order for a private-only function app?
 
+> **The idea:** The Functions host needs its storage account before it can load any code. It is like a computer's start-up disk. The private path to storage must work first.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1729,6 +1786,8 @@ az resource update -g rg-sched -n fn-sched --resource-type Microsoft.Web/sites \
 
 > **Scenario.** A travel search site has a fare search API. It keeps long connections to 15 supplier APIs. It runs at a steady 50 RPS all day and jumps to 900 RPS during sales. Should it run on Functions at all, or on App Service? What cost and speed proof would decide it?
 
+> **The idea:** Serverless saves money when an app is idle. This API is never idle, jumps sharply in sales and needs warm connections. Weigh each of those facts before you choose.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1796,6 +1855,8 @@ Choose Flex in one case. The steady 50 RPS turns out to be bots, which you can a
 ### Q23. Isolated worker cold start regression
 
 > **Scenario.** A delivery company moves its .NET function app from the in-process model to the isolated worker model. Cold starts grow from 2 s to 7 s. Memory per instance rises 40%. What changed in the process model? Which improvements win back the loss?
+
+> **The idea:** The isolated model runs **two processes**: the Functions host and your .NET worker. That costs extra start-up time and memory. Some speed settings must be turned on to win it back.
 
 #### Architectural answer
 
@@ -1876,9 +1937,13 @@ Q12 explains the general cold start steps. The steps here are only for this migr
 
 ## Durable Functions and stateful serverless workflows (Q24–Q31)
 
+**Durable Functions** are functions that remember their progress. These cases are about the saved history behind that memory, and what can go wrong with it.
+
 ### Q24. Rescuing a non-deterministic orchestration deploy
 
 > **Scenario.** An online shop runs orders with Durable Functions (functions that remember their progress). It deploys a new step in the middle of the flow. Now 3,000 running instances fail with non-deterministic workflow errors. What is the root cause? How do you save those instances, and how should the team have handled versions?
+
+> **The idea:** An orchestrator doesn't save its place in the code. It saves a **history** and runs the code again from the top, called **replay**. If new code no longer matches old history, the run fails.
 
 #### Architectural answer
 
@@ -1954,6 +2019,8 @@ Stopping all running instances is acceptable only in development.
 ### Q25. Replay bugs that activate SIMs twice
 
 > **Scenario.** A telecom company activates SIM cards with an orchestrator (a function that controls the steps). The orchestrator code calls `DateTime.Now` and creates GUIDs. After restarts under load, it activates some SIMs twice. Explain the replay model, why the bug appears only under load, and the fix.
+
+> **The idea:** Because orchestrator code replays, it must give the same result every time. Clock time and new GUIDs change on each run. So the workflow can treat one activation as a new one.
 
 #### Architectural answer
 
@@ -2056,6 +2123,8 @@ public static async Task Run([OrchestrationTrigger] TaskOrchestrationContext ctx
 
 > **Scenario.** One orchestration scores 200,000 insurance policies by running many tasks in parallel and collecting the results. After 40 minutes it becomes very slow, and its history grows to millions of rows. How do you redesign it with sub-orchestrations and batches? How do you choose where to store its state?
 
+> **The idea:** Starting many tasks at once (**fan-out**) is cheap. Collecting all the results (**fan-in**) happens in one orchestration on one server. Its history grows with every task, so split the work.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2145,6 +2214,8 @@ If the whole job is a nightly batch with no steps done by people, Azure Batch or
 
 > **Scenario.** A never-ending monitoring orchestration checks a partner API every 30 seconds. After three months, each wake-up spends 20 s replaying history, and memory keeps rising. What did the design miss? How do you fix it without losing state?
 
+> **The idea:** Every wake-up replays the whole history. An endless loop never stops adding to it. `ContinueAsNew` starts a fresh history and carries your state forward.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2215,6 +2286,8 @@ public static async Task PartnerMonitorV2([OrchestrationTrigger] TaskOrchestrati
 ### Q28. Patient data in task hub history
 
 > **Scenario.** A clinic scheduling workflow passes patient details as inputs to the orchestration. An auditor finds them in plain text in the stored history of every instance since launch. How do you remove the exposure, delete the old history and redesign the data you pass?
+
+> **The idea:** Durable Functions saves every input and output so that it can replay. That data stays after the run finishes, until you purge it. So don't pass sensitive data through the workflow.
 
 #### Architectural answer
 
@@ -2292,6 +2365,8 @@ public static async Task Run([TimerTrigger("0 */10 * * * *")] TimerInfo t,
 
 > **Scenario.** A purchase approval flow waits up to 30 days for people to approve. It makes 12 calls to external systems, and business analysts want to change the steps. Durable Functions or Logic Apps Standard? Which do you choose, and where does each one break first?
 
+> **The idea:** Both tools can wait 30 days cheaply. The deciding point is who changes the steps: developers who write code, or analysts using a visual designer.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2363,6 +2438,8 @@ az logicapp config appsettings set -g rg-procurement -n la-procurement \
 ### Q30. Sharding a hot seat-inventory entity
 
 > **Scenario.** A concert ticket site keeps seat stock in Durable Entities (small stored objects). The entity for one very popular show gets 2,000 updates per second and becomes the slow point. Why does one entity handle its work one at a time? How do you split it without selling a seat twice?
+
+> **The idea:** A **durable entity** handles one operation at a time. That single writer stops overselling, and it also limits speed. To go faster, split the seats between several entities.
 
 #### Architectural answer
 
@@ -2443,6 +2520,8 @@ public class SeatBlock : TaskEntity<SeatBlockState>
 ### Q31. Two slots sharing one task hub
 
 > **Scenario.** The staging and production slots of a Durable Functions app share one storage account and task hub name. Now production orchestrations stall at random, or finish with staging code. What happened? How do you separate task hubs for each slot and environment?
+
+> **The idea:** A **task hub** is the set of storage queues and tables that one workflow app uses. Two slots using the same hub compete for the same messages. Give each slot and environment its own.
 
 #### Architectural answer
 
@@ -2525,9 +2604,13 @@ resource sticky 'Microsoft.Web/sites/config@2024-11-01' = {
 
 ## Virtual Machines and VM Scale Sets (Q32–Q42)
 
+A **VM Scale Set** is a group of similar servers that you manage together. These cases cover networking, safe updates, capacity and access.
+
 ### Q32. Private subnet strands a new scale set
 
 > **Scenario.** A manufacturer deploys a new VM Scale Set (a group of identical servers) into a VNet created in May 2026. It uses last year's template with no changes. The servers start, but extensions cannot download agents and OS activation fails. What is the root cause? Which explicit outbound (internet exit) option do you choose?
+
+> **The idea:** Azure used to give VMs a hidden route to the internet, called **default outbound access**. Subnets in new VNets are now private by default. You must choose an outbound path yourself.
 
 #### Architectural answer
 
@@ -2614,6 +2697,8 @@ SNAT design and port calculations are in [Module 3](#sa-index-1/h-outbound-conne
 
 > **Scenario.** A shop chain has 300 old VMs in older VNets that still use default outbound access. An auditor wants proof of which ones can reach the internet. They also want explicit internet exits set up before any new subnet is added. How do you list the VMs and switch them without breaking patching?
 
+> **The idea:** Default outbound access is a behaviour, not a resource, so no portal list shows it. To prove what can reach the internet, you need evidence, not one setting.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2679,6 +2764,8 @@ The design of SNAT, and the cost of firewall against NAT, are in [Module 3](#sa-
 ### Q34. Health signal that lets a bad image roll
 
 > **Scenario.** A payment service's VM Scale Set rolls out a new image with rolling upgrades. The load balancer health checks pass, but 30% of payments fail. Servers report healthy before the app has finished warming up. How do you fix the health check and upgrade policy so a bad image stops itself?
+
+> **The idea:** A rolling upgrade has one brake: the health of each new server. If "healthy" only means the port is open, a broken image passes. The check must prove the app can do its job.
 
 #### Architectural answer
 
@@ -2769,6 +2856,8 @@ stateDiagram-v2
 
 > **Scenario.** A news site's VM Scale Set autoscales on average CPU. During a breaking news spike, requests wait 12 s in a queue, but CPU stays at 40%. Why did autoscale never start? Which measurement should drive it, and how do you feed it into the autoscale rules?
 
+> **The idea:** CPU shows how busy the processor is. Requests that wait while CPU is low are blocked on something else. Scale on a measure that follows the waiting.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2847,6 +2936,8 @@ The code piece above is shape only: check the current docs for the dimension val
 
 > **Scenario.** In 2026, a platform team creating new scale sets wants Uniform mode, because its old Terraform modules use it. Flexible or Uniform? Which do you choose? How does it affect spreading across zones, mixing Spot (cheap spare servers) with regular VMs, and managing single servers?
 
+> **The idea:** You choose the orchestration mode when you create a scale set, and you can't change it later. So ask which mode you can live with for good.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2910,6 +3001,8 @@ az vmss create -g rg-saas-prod -n vmss-api-flex \
 ### Q37. Zonal allocation failure blocks a scale-out
 
 > **Scenario.** A travel booking system's VM Scale Set runs in several zones. During high demand in the region, it cannot grow from 30 to 60 servers. One zone cannot give servers, while two zones have room. How do you get capacity now? How do you design so it cannot happen again?
+
+> **The idea:** A balanced scale set asks each **zone** (a separate group of data centres) for its share of one VM size. If one zone runs out of that size, the whole scale-out can fail.
 
 #### Architectural answer
 
@@ -2978,6 +3071,8 @@ flowchart LR
 
 > **Scenario.** A platform team wants to move 800 v5 D-series VMs to the v7 families. The options are AMD Turin `Dasv7` and Intel Xeon 6 `Dsv7`. They expect 20% lower cost per transaction. How do you compare them fairly, what can break in images and disks, and how do you roll it out?
 
+> **The idea:** "20% cheaper" is a guess until you test cost per transaction at your performance target. Moving to v7 also changes boot and disk details, so it isn't a simple resize.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3031,6 +3126,8 @@ How to check readiness: use Resource Graph to list the size, `securityProfile.se
 
 > **Scenario.** A video rendering farm uses `Fsv2` scale sets. In mid-2026, adding servers starts to fail in its home region. The quota is large enough and nothing else changed. What changed on Azure's side? How do you pick and test a new VM family without losing picture quality?
 
+> **The idea:** VM families age and reach **End of Life**. Azure then limits their growth, even if your quota looks fine. Choose a new family by testing it with your own work.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3081,6 +3178,8 @@ To prove it:
 ### Q40. Trusted Launch golden image pipeline rebuild
 
 > **Scenario.** A bank still builds old Gen1 standard images with an old agent and no Trusted Launch. Regulators now require secure boot and vTPM for every new VM. How do you rebuild the image process with Azure Compute Gallery? How do you update all servers without breaking old workloads?
+
+> **The idea:** A **golden image** is the master copy that new VMs are built from. Trusted Launch needs Generation 2 images. So the image pipeline must change before the servers can.
 
 #### Architectural answer
 
@@ -3156,6 +3255,8 @@ flowchart LR
 ### Q41. Purging a contractor's SSH key from 200 VMs
 
 > **Scenario.** A contractor has left, but their SSH key is still on 200 Linux VMs. Many VMs also keep public IPs to make admin work easy. How do you remove permanent access on all of them? How do you replace it with Entra ID sign-in, Bastion and just-in-time access?
+
+> **The idea:** An SSH key stored on a VM is a way in that stays until someone removes it. Disabling a user's account doesn't remove it. Central sign-in ends access in one place.
 
 #### Architectural answer
 
@@ -3244,6 +3345,8 @@ az vm list -g rg-fleet --query "[?storageProfile.osDisk.osType=='Linux'].name" -
 
 > **Scenario.** A delivery company's VM Scale Set keeps a route cache in memory. Azure maintenance restarts every server in one zone at once. The app then takes 25 minutes to rebuild its data. How do you use maintenance configurations, Scheduled Events and instance protection so this does not happen again?
 
+> **The idea:** Azure updates one zone at a time, so losing a whole zone together is expected. The weak point is data that lives only in the app's memory.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3323,9 +3426,13 @@ az vmss perform-maintenance -g rg-routes -n vmss-routes --instance-ids 7
 
 ## Spot capacity, Azure Batch and compute cost strategy (Q43–Q50)
 
+**Spot** servers are cheap spare capacity that Azure can take back at any time. These cases show how to use them, and Azure Batch, without losing work.
+
 ### Q43. Spot eviction wave sinks a Monte Carlo deadline
 
 > **Scenario.** A drug research team runs a long risk simulation (Monte Carlo) at night on a Spot scale set. At 03:00, Azure takes back 70% of the servers at once, and the whole job restarts from zero. How do you redesign saving progress, handling eviction and the Spot and regular mix, so the 07:00 deadline holds?
+
+> **The idea:** **Spot** VMs can be taken back with very little notice, many at once. Treat that as normal: save progress often and keep a mix of VM types.
 
 #### Architectural answer
 
@@ -3419,6 +3526,8 @@ If the team does not want to run a queue and a deadline check itself, Azure Batc
 
 > **Scenario.** A game company runs 400 build agents (servers that build the code) on regular VMs. Finance wants all of them on Spot. Which work goes to Spot? Which eviction policy and maximum price do you set? How do you stop release builds being evicted on release day?
 
+> **The idea:** The real cost of an eviction is the work you must run again. Long jobs are more likely to be hit and lose more. So sort jobs by length and urgency.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3494,6 +3603,8 @@ az vmss create -g rg-ci -n vmss-ci-spot-d16 --orchestration-mode Uniform \
 ### Q45. Deallocated Spot instances exhausting quota
 
 > **Scenario.** A video converting fleet on Spot uses the Deallocate eviction policy. Adding servers now fails with quota errors. Only 20 instances are running, and the quota should allow 200. What is using up the quota? How do you change the eviction design?
+
+> **The idea:** With the **Deallocate** policy, an evicted Spot VM is stopped but still exists. It doesn't run, yet it still counts against your quota.
 
 #### Architectural answer
 
@@ -3572,6 +3683,8 @@ Deallocate makes sense only if you have a planned restart process and quota for 
 
 > **Scenario.** An insurer runs a disaster risk model on Azure Batch, with 50,000 tasks a night. The pool starts from zero only when jobs arrive, and start tasks install 6 GB of software. So the first hour is lost. How do you redesign the server images, autoscale formulas and task packaging?
 
+> **The idea:** A Batch **pool** is a group of servers that runs tasks. Time goes on waiting for autoscale, starting servers and installing software. Move as much of that work as possible before the run.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3645,6 +3758,8 @@ $NodeDeallocationOption = taskcompletion;
 ### Q47. Rebuilding a Batch pool with no public IPs
 
 > **Scenario.** A bank's risk calculation Batch pool gives every server a public IP. Its start task holds a storage SAS token (an access key) in plain text, valid for a year. How do you rebuild it with no public IPs, managed identities and an explicit internet exit from a private-by-default subnet?
+
+> **The idea:** Public IPs and long-lived keys are two separate risks. Remove the public addresses, give nodes an identity, and provide one controlled way out.
 
 #### Architectural answer
 
@@ -3735,6 +3850,8 @@ resource pool 'Microsoft.Batch/batchAccounts/pools@2024-07-01' = {
 
 > **Scenario.** An engineering simulation runs on Azure Batch Spot servers. 30% of tasks fail with exit codes that look like app crashes, but running them again by hand always works. What is really happening? How do you set up retries, saving task progress and a minimum number of dedicated servers?
 
+> **The idea:** An evicted node doesn't simply fail its task: Batch puts the task back in the queue. The errors come from what the stopped attempt left behind, such as half-written files.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3822,6 +3939,8 @@ $NodeDeallocationOption = taskcompletion;
 
 > **Scenario.** A manufacturer runs nightly simulations where 64 servers work closely together (MPI). They run on a hand-built scale set with a home-made scheduler that only one engineer understands. Azure Batch, Azure CycleCloud with Slurm, or keep the scale set? Which do you pick, and what decides it?
 
+> **The idea:** The weak point is not the scale set but one engineer's knowledge. MPI servers work as one, so someone must own scheduling, fast networking and failures.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3902,6 +4021,8 @@ srun --mpi=pmix ./solver -i case.inp -restart latest
 
 > **Scenario.** A data analytics company spends £1.2M a year on servers. 40% is steady API servers, 35% is nightly batch and 25% is uneven traffic. Plan the mix of reservations, savings plan, Spot and autoscale minimums. What happens to the plan when half the servers move to v7 families next year?
 
+> **The idea:** A **commitment** is a promise to pay for some use in return for a discount. Match each discount to the shape of the usage, hour by hour.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3979,6 +4100,20 @@ flowchart TB
 > 🔗 **Go deeper:** [Commitment-based discounts: Reservations and savings plans](#ea-finops/h-commitment-based-discounts-reservations-and-savings-plans) · [Q39. Reservations vs savings plans vs Azure Hybrid Benefit](#az-interview-tier2/h-q39-reservations-vs-savings-plans-vs-azure-hybrid-benefit-how-do-you-choose) · [Q44](#sa-m01/h-q44-moving-a-400-agent-ci-farm-to-spot)
 
 > **Module 1 is complete.** The answers continue in [Module 2 answers · Kubernetes (AKS) & Container Orchestration](#sa-m02).
+
+## Summary
+
+- On App Service, the plan is what scales and what your apps share.
+- For Functions, choose the hosting plan by cold start, scale, network and cost needs.
+- Durable orchestrators replay their history, so their code must be repeatable.
+- Choose outbound access, health checks and access rules on purpose for VMs.
+- Spot work must survive eviction, and discounts must match the shape of your usage.
+
+## Next steps
+
+- [Module 2 answers, Kubernetes and containers](#sa-m02)
+- [Index Part 1, Modules 1 to 5](#sa-index-1)
+- [Choosing and configuring Azure compute](#azs-compute)
 
 ## Sources
 

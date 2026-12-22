@@ -5,6 +5,17 @@ date: 2026-12-09
 summary: Full architect answers to the Module 4 scenarios on Azure Front Door, Application Gateway, Azure Load Balancer, Traffic Manager and API Management. Each has the root cause, the production fix, the trade-offs and a harder follow-up question.
 ---
 
+This page answers 50 interview cases about getting traffic to your apps in Azure. The edge and gateway decide what users reach, how fast, and what happens when something fails.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Choose between Front Door, Application Gateway, Load Balancer and Traffic Manager
+- Explain how health probes, caching, timeouts and DNS affect failover
+- Lock down origins and admin paths so callers can't skip your protection
+- Design API Management policies for limits, caching and safe releases
+
 ## In short
 
 This page has the full answers to Module 4 of the [Solution Architect Interview Encyclopedia](#sa-index-1). The questions cover:
@@ -33,9 +44,13 @@ We checked product behaviour, settings and limits against Microsoft Learn in Dec
 
 ## Azure Front Door: global routing, caching and Private Link origins (Q151–Q161)
 
+**Azure Front Door** is a global entry point that routes and caches web traffic close to users. An **origin** is the backend it sends requests to.
+
 ### Q151. Probe path hides a failing region during an on-sale
 
 > **Scenario.** A global ticket-selling site runs Azure Front Door Premium over two regional App Service setups. During a ticket sale at 40,000 RPS, one region returns 30% 5xx errors. Yet Front Door keeps sending it half the traffic for four minutes. Which health check and load balancing settings explain this? What do you change?
+
+> **The idea:** Front Door judges health only by its **probes**, never by real user traffic. A simple probe can return 200 while real requests are failing.
 
 #### Architectural answer
 
@@ -122,6 +137,8 @@ resource og 'Microsoft.Cdn/profiles/originGroups@2025-06-01' = {
 
 > **Scenario.** A media streaming service caches its catalogue API on Front Door. After a price change, viewers in Europe see old prices for 40 minutes, but US viewers see new ones. The purge (cache clear) reported success. Which cache key, query string and Cache-Control mistakes explain this, and what is the fix?
 
+> **The idea:** A purge clears only the edge copies in Front Door. Old content can return from other caches, so check every place that stores the response.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -190,6 +207,8 @@ sequenceDiagram
 ### Q153. UTM tags and a consent cookie collapse the hit ratio
 
 > **Scenario.** A news site's Front Door cache hit rate drops from 92% to 31% overnight. Origin CPU triples, but traffic did not rise. The only change was that marketing added UTM tracking tags and a consent cookie. What is the root cause? How do you restore the hit rate without showing anyone the wrong content?
+
+> **The idea:** The **cache key** decides which requests share a copy. Tracking tags and cookies can split one page into many copies, or stop caching it.
 
 #### Architectural answer
 
@@ -268,6 +287,8 @@ resource anon 'Microsoft.Cdn/profiles/ruleSets/rules@2025-06-01' = {
 
 > **Scenario.** A UK insurer puts its quote API behind Front Door Premium with a Private Link origin, so the origin has no public address. For a day after launch, every request returns 502 and the origin logs are empty. Explain how you investigate. What check in the release pipeline would have caught it?
 
+> **The idea:** Silent origin logs mean the request never reached the app. So look at each step between the edge and the origin, including the private connection.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -335,6 +356,8 @@ CODE=$(curl -s -o /dev/null -w '%{http_code}' https://quote-afd.example.co.uk/he
 ### Q155. Locking an App Service origin to one Front Door profile
 
 > **Scenario.** A B2B software company finds attackers skipping Front Door and its WAF. They call the App Service origin's default host name directly at 3,000 RPS. How do you allow only your own Front Door profile to reach it? Why is allowing the Front Door service tag alone not enough?
+
+> **The idea:** A service tag allows traffic from Front Door in general, including other people's profiles. The origin must also check that it came from **your** profile.
 
 #### Architectural answer
 
@@ -414,6 +437,8 @@ az resource update -g rg-app -n saas-api --resource-type Microsoft.Web/sites \
 
 > **Scenario.** A shop group still runs Azure Front Door (classic) with 140 custom domains, plus a classic CDN profile. Leaders want to wait until the 2027 retirement deadlines. What is your migration plan, and which risks do you remove first? What can break with managed certificates and the DNS switch?
 
+> **The idea:** Retirement is a series of dates, not one. Find what has already stopped working, and move the riskiest parts first.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -484,6 +509,8 @@ Run Learn's cost estimate first, using classic's Request Count and Billable Resp
 ### Q157. Apex certificate fails after a DNS provider move
 
 > **Scenario.** A travel booking site's root domain suddenly shows certificate errors on Front Door, but www works. Six weeks earlier, the DNS team moved the zone to a new provider. What broke in domain checks and certificate renewal? How do you stop it happening again across 60 domains?
+
+> **The idea:** A root domain can't use a normal CNAME, so certificate checks can work differently. A DNS move can silently break the next renewal.
 
 #### Architectural answer
 
@@ -557,6 +584,8 @@ done
 ### Q158. Patch downloads starve a latency-sensitive login API
 
 > **Scenario.** A game company serves 2 TB a day of game updates and a speed-sensitive login API from one Front Door profile. On update days, login p95 jumps from 120 ms to 900 ms and the edge bill doubles. How do you separate the two workloads' origins, caching, rules and WAF?
+
+> **The idea:** Two very different workloads are sharing one path. Separate them, so large downloads can't slow or raise the cost of sign-ins.
 
 #### Architectural answer
 
@@ -637,6 +666,8 @@ If login p95 rises at the same time as patch route misses on the same `originNam
 ### Q159. Slow mobile uploads time out at the edge
 
 > **Scenario.** A delivery company's proof-of-delivery photo upload sits behind Front Door. Photos over 20 MB from drivers on slow mobile networks fail with 504 errors at the edge. The origin logs show no errors. Which timeouts and limits apply? Do you change them or redesign the upload?
+
+> **The idea:** A slow upload uses up the time allowed for one request. Change the limit, or better, let the client upload straight to storage.
 
 #### Architectural answer
 
@@ -735,6 +766,8 @@ flowchart LR
 
 > **Scenario.** A university's admissions website moves from Application Gateway to Front Door. Sign-in then loops between redirects to the origin's azurewebsites.net host name. The app builds its redirect URLs from the incoming request. What is the root cause? How do you fix it at the edge and in the app?
 
+> **The idea:** The `Host` header tells the app which address the user asked for. If the proxy changes it, the app builds redirects to the wrong host.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -828,6 +861,8 @@ app.UseAuthentication();
 
 > **Scenario.** A government benefits website adds a Front Door WAF country filter and a rate limit rule. The next morning, its own test monitors and a partner's nightly batch job are blocked with 403 errors. How do you set WAF policies per route and per caller so a security rule never causes an outage?
 
+> **The idea:** A broad security rule applies to every request, including your own tests and partners. Scope rules by route and caller, and try them before blocking.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -902,9 +937,13 @@ AzureDiagnostics
 
 ## Application Gateway: the regional layer-7 tier (Q162–Q170)
 
+**Application Gateway** is a regional load balancer that understands web requests (**layer 7**). These cases cover certificates, scaling, listeners and releases.
+
 ### Q162. Private CA end-to-end TLS 502s behind a green probe
 
 > **Scenario.** A UK retail bank turns on TLS to its backend App Service Environment using its own internal certificate authority. Application Gateway v2 then returns 502 errors for 8% of requests, but the health check stays green. What is the root cause? How do you fix certificate trust and keep encryption all the way?
+
+> **The idea:** A health probe and real traffic can do different TLS handshakes. A green probe doesn't prove that real requests can verify the certificate.
 
 #### Architectural answer
 
@@ -983,6 +1022,8 @@ sequenceDiagram
 ### Q163. Minimum capacity for an 08:00 fivefold surge
 
 > **Scenario.** A telecom's customer self-service site on an autoscaling Application Gateway v2 returns 503 errors for about 90 seconds every weekday at 08:00. Traffic grows five times in under a minute, and autoscale catches up late. How do you set minimum capacity, and how do you explain its constant cost to finance?
+
+> **The idea:** Autoscale reacts after load rises, and new instances take minutes. For a sudden surge, the capacity must already be there.
 
 #### Architectural answer
 
@@ -1063,6 +1104,8 @@ Compare that with about **33 minutes a month** of 503 errors (90 s × 22 days) a
 
 > **Scenario.** An insurer finds an Application Gateway v1 still holding 35 listeners and custom URL changes. v1 was retired in April 2026, so it is unsupported and may be stopped. Explain a move to v2 with no downtime, including the new public IP, DNS TTLs and tests before the switch.
 
+> **The idea:** A retired gateway has no support and can be stopped. Build the new one beside it, test it, then move traffic with DNS.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1139,6 +1182,8 @@ done < listeners.txt > parity.txt   # every v1 line must match its v2 twin
 
 > **Scenario.** A software company has Front Door in front of an Application Gateway in each of three regions. It pays for two WAFs, and two TLS handshakes add 40 ms at p50. When is this two-layer design right? When would you remove Application Gateway completely?
 
+> **The idea:** Two layers cost two inspections and more delay. Keep the second layer only if it does something the first can't.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1214,6 +1259,8 @@ flowchart TD
 
 > **Scenario.** A payments company must require certificates from both sides (mutual TLS) for 200 partner systems. It must pass each checked client identity to its backends. Where do you end mTLS? How do you handle cancelled and renewed certificates? What fake-header gap must you close behind the gateway?
 
+> **The idea:** **Mutual TLS** means both sides show a certificate. If identity is passed on in a header, the backend must only trust headers set by the gateway.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1286,6 +1333,8 @@ rewriteRules: [{
 
 > **Scenario.** An airline's Application Gateway still serves an expiring certificate two days after the new version arrived in Key Vault. The vault was rebuilt recently, and new vaults now use Azure RBAC by default. Explain the chain of failures, and a renewal design that warns long before expiry.
 
+> **The idea:** The gateway checks Key Vault on a schedule, so two days isn't a timing problem. Check the reference, the permissions and the network path.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1354,6 +1403,8 @@ latest=$(az keyvault certificate show --vault-name $KV -n $CERT \
 ### Q168. Oversized SSO cookies and group overage 400s
 
 > **Scenario.** A clinic scheduling platform behind Application Gateway with WAF starts returning some 400 errors. This began after a single sign-on change made session cookies much larger. Only users in many groups are affected. What is the root cause? Do you fix it at the gateway, the identity provider or the app?
+
+> **The idea:** Cookies travel in request headers, and headers have size limits. A sign-in that stores many group IDs can grow past them.
 
 #### Architectural answer
 
@@ -1445,6 +1496,8 @@ builder.Services.Configure<OpenIdConnectOptions>(OpenIdConnectDefaults.Authentic
 
 > **Scenario.** An online grocer removes VMs from an Application Gateway backend pool during each deployment. About 1% of checkouts in progress fail with connection resets. What part do connection draining, health check timing and deployment order each play? How do you make releases invisible to shoppers?
 
+> **The idea:** Removing a server changes the gateway's settings. **Connection draining** lets open requests finish, and deployment order decides whether users notice.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1528,6 +1581,8 @@ az network application-gateway probe update -g rg-shop --gateway-name agw-shop \
 
 > **Scenario.** An HR software service shared by many companies adds a new customer host name to Application Gateway. That customer's traffic goes to another customer's backend pool. The new multi-site listener shares a port with an older basic listener. What went wrong in listener and rule order? What check stops this reaching production?
 
+> **The idea:** **Rule priority** decides which listener wins when several match. A basic listener matches every host name, so it can take another site's traffic.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1605,9 +1660,13 @@ exit ${fail:-0}
 
 ## Azure Load Balancer: layer-4 traffic and zone resilience (Q171–Q177)
 
+**Azure Load Balancer** works at the connection level (**layer 4**): it passes TCP and UDP traffic without reading the content.
+
 ### Q171. Database-coupled probe drops new connections
 
 > **Scenario.** A stock broker's order gateway runs on a VM scale set behind Standard Load Balancer. It drops about 2% of new TCP connections in short bursts every few minutes. The health check calls an HTTP endpoint that also checks the database. What is the root cause? How should a layer 4 balancer check health?
+
+> **The idea:** A layer 4 probe answers one question: should this server get new connections? Checking a shared database can mark every server down at once.
 
 #### Architectural answer
 
@@ -1686,6 +1745,8 @@ app.MapHealthChecks("/health/deps", new HealthCheckOptions {
 
 > **Scenario.** A factory's production control system runs on VMs behind an internal load balancer. Calls between services sometimes hang, but only when the caller is in the same backend pool as the target. What is happening, and what are your design choices?
 
+> **The idea:** A server calling its own load balancer's internal address can be sent back to itself. That path isn't supported, so calls sometimes hang.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1757,6 +1818,8 @@ sequenceDiagram
 
 > **Scenario.** An online game's player matching service keeps long TCP connections behind Azure Load Balancer. Players waiting in lobbies are silently disconnected after a few minutes. The server only notices when its next write fails. What is the root cause? Which settings and protocol changes fix it?
 
+> **The idea:** The load balancer removes connections that stay silent too long. Keep-alive messages or a reset signal stop the surprise.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1818,6 +1881,8 @@ socket.SetSocketOption(SocketOptionLevel.Tcp, SocketOptionName.TcpKeepAliveRetry
 ### Q174. Basic Load Balancer workloads after retirement
 
 > **Scenario.** A government agency finds three old VM workloads still on Basic Load Balancer and Basic public IPs, months after they retired in September 2025. How do you move them to Standard without downtime? Why does traffic stop when you switch if the NSGs are not ready?
+
+> **The idea:** Retired **Basic** resources keep running without support. Standard is closed by default, so allow the traffic before you switch.
 
 #### Architectural answer
 
@@ -1895,6 +1960,8 @@ Start-AzBasicLoadBalancerUpgrade -ResourceGroupName rg-legacy `
 
 > **Scenario.** A telecom signalling service needs one fixed IP for TCP and UDP clients all over the world, with failover between regions in under a minute. Do you choose the cross-region Load Balancer, Front Door or Traffic Manager? Where is each weak for traffic that is not HTTP?
 
+> **The idea:** Start with the hard requirements: one fixed address, raw TCP and UDP, and fast failover. Each one rules options out.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1967,6 +2034,8 @@ Choose Traffic Manager only if clients look up DNS again and one IP per region i
 ### Q176. Zonal frontend takes down a three-zone API
 
 > **Scenario.** One availability zone failed, and a delivery tracking API behind Standard Load Balancer went completely down. VMs in the other two zones were healthy. What was wrong in the zone design of the frontend and backend? How do you prove the fix with a failure drill?
+
+> **The idea:** Zone safety must cover the **front** address as well as the servers. An address tied to one zone fails with that zone.
 
 #### Architectural answer
 
@@ -2050,6 +2119,8 @@ flowchart LR
 
 > **Scenario.** A security audit at an education group finds remote login ports (RDP and SSH) open on a public Load Balancer for 40 VMs. The logs show password guessing attempts. How do you close this without blocking the operations team? What stops it being created again?
 
+> **The idea:** An **inbound NAT rule** sends one public port to one server. Each admin port opened this way can be attacked from the internet.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2119,9 +2190,13 @@ Treat that as shape only. Confirm the aliases (property names for policy) with `
 
 ## Traffic Manager and DNS-based multi-region entry (Q178–Q183)
 
+**Traffic Manager** steers users by answering DNS queries. Traffic doesn't pass through it, so caching of DNS answers matters.
+
 ### Q178. Clients ignore a 30-second TTL during failover
 
 > **Scenario.** A retail bank's mobile app uses Traffic Manager priority routing with a 30-second TTL (cache time). During a regional failover, 35% of users keep calling the dead region for 20 minutes. Why does the TTL not work as expected? What do you change in the app, DNS path and design?
+
+> **The idea:** A DNS **TTL** says how long an answer may be cached. Failover also needs probe time, and clients may keep old connections or answers.
 
 #### Architectural answer
 
@@ -2205,6 +2280,8 @@ var api = new HttpClient(handler);
 
 > **Scenario.** An insurer changes the Traffic Manager health check path. Both regional endpoints then show Degraded for a week. Traffic keeps going to both, and nobody is alerted. Why did traffic keep flowing? How do you monitor so this state can never hide a real outage?
 
+> **The idea:** When every endpoint looks unhealthy, Traffic Manager still answers with them. Users carry on, but failover protection is gone, so alert on it.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2268,6 +2345,8 @@ az monitor metrics alert create -g rg-edge -n tm-endpoint-degraded \
 ### Q180. Routing EU tenants to EU regions only
 
 > **Scenario.** An HR software company promises EU customers that their requests are handled only in EU regions, while US users go to US regions. Do you use Traffic Manager geographic routing, Front Door rules or customer-based routing in the app? What happens to a traveller or a company VPN user?
+
+> **The idea:** The promise is about the **customer**, but DNS and edge routing only see a network location. Residency must be enforced where the tenant is known.
 
 #### Architectural answer
 
@@ -2342,6 +2421,8 @@ app.Use(async (ctx, next) =>
 
 > **Scenario.** An Indian online learning company uses Traffic Manager performance routing. Many users go to West Europe instead of Central India, which adds 150 ms. Their internet providers' DNS servers send lookups out from other countries. What is the root cause? Which routing method or edge design fixes it?
 
+> **The idea:** Traffic Manager sees the user's **DNS resolver**, not the user. A far-away resolver can send users to a far-away region.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2407,6 +2488,8 @@ az network traffic-manager endpoint create -g rg-edge --profile-name tm-parent \
 ### Q182. Plan B for a global Front Door outage
 
 > **Scenario.** After a well-known global edge outage, an online shop's board asks for a backup plan in case Azure Front Door itself fails. Do you put Traffic Manager in front of Front Door and an Application Gateway path? What does it cost in certificates, caching, matching WAF rules and drills?
+
+> **The idea:** A backup entry path adds parts that can fail and drift. It helps only if you keep it matched and practise using it.
 
 #### Architectural answer
 
@@ -2485,6 +2568,8 @@ Choose a cheaper plan B, or none, when most traffic relies on caching, or the bu
 
 > **Scenario.** A manufacturer uses Traffic Manager to fail over its supplier website from on-premises to Azure. When the on-premises site recovered, Traffic Manager switched back by itself. Two hours of orders written in Azure were then missing on-premises. What design mistake caused this? How do you control failback?
 
+> **The idea:** DNS failback follows health checks, not data. A server can answer the probe before it has the orders written elsewhere.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2553,9 +2638,13 @@ az network traffic-manager endpoint update -g rg-portal --profile-name tm-suppli
 
 ## API Management topology: tiers, workspaces and the self-hosted gateway (Q184–Q192)
 
+**API Management** is a gateway in front of your APIs. These cases help you choose its tier and layout.
+
 ### Q184. Premium classic or Premium v2 at 6,000 RPS
 
 > **Scenario.** A finance company is building a new multi-region API platform for 6,000 RPS with private backends. Do you choose API Management Premium (classic) or Premium v2? How do networking, scaling, multiple regions and missing features affect the choice? What would make you review it in a year?
+
+> **The idea:** Start from the must-haves and see which tier lacks which. A newer tier can be simpler yet miss a feature you need, such as multi-region.
 
 #### Architectural answer
 
@@ -2636,6 +2725,8 @@ Then accept internal mode with your own routing between regions, and a control p
 
 > **Scenario.** A clothing shop's API platform on API Management Standard v2 reaches its maximum scale units on Black Friday. Gateway latency rises from 20 ms to 900 ms. What can you do in the next hour? What do you change before next year?
 
+> **The idea:** A gateway tier has a maximum number of units. Once full, requests queue and fail, so reduce the work and plan the tier early.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2701,6 +2792,8 @@ Changing tier will not help in this hour. Learn documents changing tier in place
 ### Q186. One global policy edit takes down 30 teams
 
 > **Scenario.** A bank's 30 product teams share one API Management instance. One team's change to the global policy took every API down for 25 minutes. Do you split into several instances, use workspaces or federate with APIOps (manage API settings through code)? How do you control the result?
+
+> **The idea:** A **global policy** runs for every API, so one bad edit affects everyone. Separate who can change what, and test changes before they reach all.
 
 #### Architectural answer
 
@@ -2779,6 +2872,8 @@ ApiManagementGatewayLogs
 ### Q187. Primary region outage freezes the management plane
 
 > **Scenario.** A multi-region API Management Premium setup loses its main region. Gateways in other regions keep serving traffic. But for three hours nobody can publish a policy fix, change a subscription key or add a partner. What depends on the management layer (control plane)? How do you design around it?
+
+> **The idea:** The **gateway** serves traffic and the **control plane** changes settings. Extra regions copy the gateway, but not the control plane.
 
 #### Architectural answer
 
@@ -2860,6 +2955,8 @@ flowchart LR
 
 > **Scenario.** An insurer runs API Management in internal VNet mode behind Application Gateway. A security tester reaches the developer portal and management address from the internet through the gateway. How do you expose only the gateway host name? What do you check in listeners, paths and DNS?
 
+> **The idea:** Internal mode hides API Management, but the gateway in front decides what is public again. Publish only the host name callers need.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2936,6 +3033,8 @@ az network application-gateway waf-policy custom-rule match-condition add -g rg-
 
 > **Scenario.** A software team of six asks if it needs API Management at all. Front Door and code inside the app already handle sign-in checks, rate limits and versions for 40 endpoints. What do you advise? When is a separate gateway worth its cost and delay?
 
+> **The idea:** API Management mainly helps you manage the **users** of your APIs. If you don't need that yet, its cost and delay may not pay off.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3002,6 +3101,8 @@ No prices here. Estimate the units on the [pricing page](https://azure.microsoft
 ### Q190. Self-hosted gateways restart empty after a WAN outage
 
 > **Scenario.** A manufacturer runs the API Management self-hosted gateway on Kubernetes at each plant. After a three-day network outage, restarted pods came back with no settings and refused all traffic. This stopped the production line. Why, and how do you design for working while offline?
+
+> **The idea:** A self-hosted gateway keeps serving its last settings while running. To restart during an outage, it also needs a local backup of them.
 
 #### Architectural answer
 
@@ -3094,6 +3195,8 @@ helm upgrade --install apim-gw azure-apim-gateway/azure-api-management-gateway \
 
 > **Scenario.** Six weeks after rollout, every self-hosted gateway in a shop chain's 400 stores stops getting new API versions on the same day. Traffic keeps flowing. What expired, and why did nobody notice? How do you move to Entra ID sign-in with automatic key renewal?
 
+> **The idea:** Access tokens expire. Existing traffic can carry on while updates silently stop, so watch expiry and use sign-in that renews itself.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3164,6 +3267,8 @@ data:
 ### Q192. Self-hosted gateway beside on-premises core banking
 
 > **Scenario.** A bank with cloud and on-premises systems keeps its core banking APIs on-premises. Sending partner calls through cloud API Management and back over ExpressRoute adds 70 ms. Do you run the self-hosted gateway in your own data centre? What do you give up in SLA, patching, monitoring and security duties?
+
+> **The idea:** Sending a local call through a cloud gateway and back is a **hairpin** (a detour). Running the gateway locally removes it, but you operate it.
 
 #### Architectural answer
 
@@ -3251,9 +3356,13 @@ Choose differently when partners only reach you through Azure. In that case, fir
 
 ## API Management policies: caching, rate limiting and token buckets (Q193–Q200)
 
+A **policy** is a rule the gateway runs on each request or response, such as a limit or a cache lookup.
+
 ### Q193. Cached quotes leak between brokers
 
 > **Scenario.** An insurer turns on API Management response caching for a quote lookup API. A broker then sees another broker's quotes for an hour. What did the cache policy use to separate entries? How do you design cache keys and caching rules for signed-in, per-caller responses?
+
+> **The idea:** A cache key decides who shares an answer. If it doesn't include the caller, one caller can receive another's data.
 
 #### Architectural answer
 
@@ -3336,6 +3445,8 @@ ApiManagementGatewayLogs
 
 > **Scenario.** A travel API's API Management cache hit rate drops every time the gateway scales out or is redeployed. Each empty cache sends a burst of 12,000 RPS to a weak fare engine. Do you move to an external Azure Managed Redis cache? What do you gain and risk?
 
+> **The idea:** The built-in cache makes no promise to keep its data. A backend that only survives because of it is at risk after every scale or update.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3411,6 +3522,8 @@ If you were moving to a v2 tier anyway, note that Learn calls the v2 built-in ca
 ### Q195. Top-of-minute bursts under a per-minute limit
 
 > **Scenario.** A weather data API sells 100 calls per minute per key. Customers send all 100 in the first second, and the backend fails at the start of every minute. How do you spread the calls with token bucket style limits? How do you explain the change to paying customers?
+
+> **The idea:** A per-minute limit controls how many calls, not how they're spread. A **token bucket** lets a small burst through and then paces the rest.
 
 #### Architectural answer
 
@@ -3493,6 +3606,8 @@ ApiManagementGatewayLogs
 
 > **Scenario.** A delivery partner's contract allows 1,000 requests per minute. After API Management grows to three regions, they can send nearly 3,000 before seeing a 429 (too many requests). Why? How do you enforce the exact contract limit without adding a cross-region step to every call?
 
+> **The idea:** Each regional gateway counts limits on its own. So a caller who reaches several regions gets the allowance several times.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3560,6 +3675,8 @@ Each region reaches about 1,000, and the total is near 3,000.
 ### Q197. Rate-limit keys behind CGNAT and rotating proxies
 
 > **Scenario.** A ticket-selling site limits request rates by client IP in API Management. On sale day, a mobile network puts 50,000 fans behind a few shared IPs. Ticket-buying bots with changing home IPs are not limited. What should the limit be counted by? How do you set limits at both edge and gateway?
+
+> **The idea:** An IP address is a network path, not a person. Many people can share one, and one attacker can use many. Count by identity where you can.
 
 #### Architectural answer
 
@@ -3637,6 +3754,8 @@ flowchart LR
 ### Q198. Token introspection on every call inflates p99
 
 > **Scenario.** A shipping API's p99 rises from 80 ms to 1.4 s. A team added a send-request policy that calls a token checking endpoint on every request. That endpoint itself reports 40 ms. What is really happening, and how do you redesign the policy?
+
+> **The idea:** A check on every request adds the whole round trip, not just the server time. Cache the result, or check the token locally.
 
 #### Architectural answer
 
@@ -3724,6 +3843,8 @@ How to prove it:
 
 > **Scenario.** A public open data API behind API Management receives 50 MB JSON bodies with very deep nesting. Backend CPU stays at 100%, but the requests are under the rate limit. Which gateway policies and limits stop this heavy use of resources? What do they cost in latency?
 
+> **The idea:** A rate limit counts requests, not the work each one costs. Limit body size and shape as well.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3796,6 +3917,8 @@ How to prove it: from `ApiManagementGatewayLogs`, chart `RequestSize` percentile
 
 > **Scenario.** A telecom team makes a new API Management revision current to ship a bug fix. Then 200,000 mobile users on an older app version start getting data format (schema) errors. What difference between revisions and versions caused this? What release process do you enforce?
 
+> **The idea:** A **revision** changes the same API for all callers. A **version** lets callers choose. Breaking changes need a new version.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3863,6 +3986,20 @@ How to prove it:
 > 🔗 **Go deeper:** [Designing APIs that don't break your customers' phones](#services-gateways/h-designing-apis-that-don-t-break-your-customers-phones) · [Versioning: web and mobile are not the same problem](#dp-gateway-bff/h-versioning-web-and-mobile-are-not-the-same-problem) · [API versioning in ASP.NET Core](#services-gateways/h-api-versioning-in-asp-net-core)
 
 > **Module 4 is complete.** The answers continue in [Module 5 answers · Microservices & Distributed System Patterns](#sa-m05).
+
+## Summary
+
+- Health probes decide failover, so make them test what matters without sinking every server.
+- Protect the origin as well as the edge, or callers can go around it.
+- Check timeouts, size limits and cache keys for each kind of traffic.
+- DNS-based failover is slowed by caching and doesn't know about your data.
+- In API Management, control who can change shared policies, and release breaking changes as new versions.
+
+## Next steps
+
+- [Module 5 answers, microservices patterns](#sa-m05)
+- [Index Part 1, Modules 1 to 5](#sa-index-1)
+- [API gateway and backend-for-frontend](#arch-gateway-bff)
 
 ## Sources
 

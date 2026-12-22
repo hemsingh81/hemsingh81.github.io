@@ -5,6 +5,17 @@ date: 2026-12-10
 summary: Full answers to the Module 9 questions on thread pool starvation and blocking on async code, async correctness and cancellation, memory leaks and disposal, GC modes and container memory limits, Span and ArrayPool in busy code, and Channel and hosted service lifetimes. Each answer gives the root cause, the production fix, the trade-offs and a harder follow-up question.
 ---
 
+This page answers 50 interview cases about how .NET behaves at run time. Threads, memory and clean-up explain many production failures that show no clear error.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Recognise thread pool starvation, deadlocks and missing cancellation
+- Write async code that handles errors, timeouts and shared state safely
+- Find memory leaks caused by caches, events, timers and undisposed objects
+- Choose garbage collection settings, buffers and background worker designs
+
 ## In short
 
 This page has the full answers to Module 9 of the [Solution Architect Interview Encyclopedia](#sa-index-2). The questions are about what the .NET 10 runtime really does under an Azure service:
@@ -43,9 +54,13 @@ Runtime behaviour, default values and setting names were checked against Microso
 
 ## Thread pool starvation, sync-over-async and deadlocks (Q401–Q408)
 
+The **thread pool** is a shared set of worker threads. **Sync-over-async** means a thread stops and waits for async work, which can use up the pool.
+
 ### Q401. Sync-over-async starves the checkout thread pool
 
 > **Scenario.** A global ticket site's .NET 10 checkout API on AKS calls an async price client with `.GetAwaiter().GetResult()`. When ticket sales start, p99 rises in steps from 180 ms to 40 s while CPU is at 25%. Adding pods hardly helps. What is the root cause, and what is the fix?
+
+> **The idea:** A thread that waits on async work can't do anything else. Enough waiting threads and there's none left to finish the work, although CPU is low.
 
 #### Architectural answer
 
@@ -121,6 +136,8 @@ public async Task<IResult> Checkout(Basket basket, CancellationToken ct)
 
 > **Scenario.** A UK retail bank's App Service Premium v4 API grows from 4 to 16 instances. Each new one has 12 s p99 for 90 seconds, because hundreds of first requests wait on a blocking token fetch behind a `Lazy`. Do you raise the thread pool minimum, add warm-up or change the code, and why?
 
+> **The idea:** `Lazy<T>` lets one thread create the value while the others wait, blocked. On a new instance, many requests arrive at once and all wait.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -191,6 +208,8 @@ Refresh the token before it expires in a background loop, or leave this to the A
 
 > **Scenario.** An insurer's shared claims library is used by a new .NET 10 API and an old ASP.NET (.NET Framework 4.8) site on App Service. Someone added `.Result` inside a property getter. Now the old site hangs on every request, while the .NET 10 API only slows under load. Why the difference, and what is the fix?
 
+> **The idea:** Old ASP.NET sends code after an `await` back to the request's context. .NET Core has no such rule. So the same blocking bug looks different in each.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -250,6 +269,8 @@ public async Task<ClaimSummary> GetSummaryAsync(CancellationToken ct = default)
 ### Q404. Inline TaskCompletionSource continuations freeze the feed
 
 > **Scenario.** A currency exchange app's price service turns a callback-based price feed into async code with `TaskCompletionSource`. Under load, the feed thread sometimes freezes for minutes. The waiting code continues on that thread and waits for a lock the thread already holds. What is the root cause? Which option and design rule fix it?
+
+> **The idea:** Completing a task by hand can run the waiting code at once, on your thread. If you hold a lock then, that code may wait for it.
 
 #### Architectural answer
 
@@ -328,6 +349,8 @@ void OnFeedTick(Tick tick)               // runs on the vendor's feed thread
 
 > **Scenario.** A clinic scheduling software company limits calls to a partner booking API with a `SemaphoreSlim` of 20. Over about six days, the free slots slowly disappear until every booking waits forever, and only a pod restart helps. A cancel path skips the release. How do you find it, fix it and make this impossible?
 
+> **The idea:** A semaphore counts free slots and has no owner. Every successful wait needs exactly one release, even when the call is cancelled.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -392,6 +415,8 @@ public async Task<Booking> BookAsync(Slot slot, CancellationToken ct)
 ### Q406. Nested inventory update deadlocks a SemaphoreSlim
 
 > **Scenario.** A game company replaced `lock` with a `SemaphoreSlim` of 1, so its player inventory service could await inside the locked section. Now about one request in 50,000 hangs forever. This happens when a reward triggers a second update to the same inventory. What is the root cause, and how do you redesign the locking?
+
+> **The idea:** With `lock`, the thread that holds it can take it again. A `SemaphoreSlim` can't tell who holds it, so a nested call waits for itself.
 
 #### Architectural answer
 
@@ -468,6 +493,8 @@ public async Task ApplyAsync(Guid player, Change c, CancellationToken ct)
 
 > **Scenario.** A manufacturer is moving 400,000 lines of blocking .NET Framework factory system code to .NET 10 on Container Apps. The team wants to wrap calls in `Task.Run` and raise the thread pool minimum to 2,000, not go fully async. Which way do you choose, and in what order do you move?
 
+> **The idea:** Wrapping blocking code in `Task.Run` moves the blocking to another thread; it doesn't remove it. Real gains need async all the way down.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -526,6 +553,8 @@ It is fine to stay synchronous for paths with little traffic, such as nightly ba
 ### Q408. ReDoS on benefit reference number validation
 
 > **Scenario.** A government benefits website checks reference numbers with hand-written backtracking regular expressions. A security tester sends 40 specially made strings, fills the thread pool for 10 minutes and takes all 12 instances offline. What is the weakness? Which .NET regex options and design controls close it?
+
+> **The idea:** Some regular expressions try a huge number of ways to match certain text. An attacker can use that to hold every thread.
 
 #### Architectural answer
 
@@ -586,9 +615,13 @@ public static partial class RefNo
 
 ## Async correctness, cancellation and concurrency bugs (Q409–Q418)
 
+These cases cover async mistakes that work in testing and fail under load: lost errors, ignored cancellation and shared data.
+
 ### Q409. Flowing cancellation through a supplier fan-out
 
 > **Scenario.** A travel search API makes six supplier calls per search. Users leave about 40% of searches after 3 s, but the service finishes every one. Half of its peak capacity goes on answers nobody reads. How do you pass cancellation all the way through, and where must you deliberately not cancel?
+
+> **The idea:** **Cancellation** is cooperative: code must notice the request and respond. If the token isn't passed on, work continues for nobody.
 
 #### Architectural answer
 
@@ -653,6 +686,8 @@ flowchart TD
 ### Q410. WhenAny timeouts that never cancel the call
 
 > **Scenario.** A banking data service gives each partner 2 s using `Task.WhenAny(call, Task.Delay(2000))`. Replies look on time, but memory and outgoing connections rise all day. Partners still see traffic from requests the service says it dropped. What is the root cause? What is the correct timeout pattern in .NET 10?
+
+> **The idea:** `Task.WhenAny` tells you which task finished first. It doesn't stop the other one, so a timeout must also cancel the call.
 
 #### Architectural answer
 
@@ -720,6 +755,8 @@ var body = await resp.Content.ReadFromJsonAsync<Accounts>(cts.Token);
 ### Q411. Cached pooled ValueTask leaks tenant flags
 
 > **Scenario.** A software company's feature flag client returns `ValueTask` backed by a pooled source. A developer stores these `ValueTask` objects in a dictionary to share lookups. Now about 0.01% of requests throw `InvalidOperationException` or get another customer's flags. What is the root cause, and what are the rules for using a `ValueTask`?
+
+> **The idea:** A `Task` can be awaited many times and shared. A pooled `ValueTask` may be used only once, because its object is reused.
 
 #### Architectural answer
 
@@ -809,6 +846,8 @@ The rules for using a `ValueTask`, one line each:
 
 > **Scenario.** A platform team wants every public async method in its 60-package internal .NET library set to return `ValueTask`, not `Task`. One test showed 30% fewer memory allocations in a busy cache path. As the reviewing architect, where do you allow it, where do you refuse, and what proof do you ask for?
 
+> **The idea:** `ValueTask` saves memory in some hot paths, but brings stricter usage rules. Change public methods only where measurements prove the gain.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -867,6 +906,8 @@ public class FlagLookup
 ### Q413. ConfigureAwait false breaks a legacy ASP.NET site
 
 > **Scenario.** A university's old ASP.NET (.NET Framework) admissions site adds `ConfigureAwait(false)` everywhere for "speed". Within a day, some requests fail with null errors on `HttpContext.Current`, and some offer letters use the wrong language settings. Why? What `ConfigureAwait` rule do you set for app code and for shared libraries?
+
+> **The idea:** In old ASP.NET, the context brings back the request's user and language settings after an `await`. `ConfigureAwait(false)` gives that up.
 
 #### Architectural answer
 
@@ -927,6 +968,8 @@ ASP.NET Core is different: it has no `SynchronizationContext`, so `ConfigureAwai
 ### Q414. Parallel ForEach with async lambdas floods the database
 
 > **Scenario.** An online shop's product importer calls `Parallel.ForEach` with an async lambda to load 2 million products. It reports success in 40 seconds, the database gets 30,000 writes at once, and one bad product crashes the whole process. What is the root cause? How do you rewrite it with limited parallel work?
+
+> **The idea:** `Parallel.ForEach` can't await an async lambda. Each one starts and returns early, so work runs without a limit and errors escape.
 
 #### Architectural answer
 
@@ -999,6 +1042,8 @@ await Parallel.ForEachAsync(ReadProducts(path).Chunk(500), options, async (batch
 ### Q415. Fire-and-forget audit writes that vanish silently
 
 > **Scenario.** A wealth management platform writes legal audit records without waiting (fire-and-forget) to keep trades fast. A quarterly check finds 0.3% of client actions missing from the audit record, with no errors in any log. Why were the failures hidden? How do you make audit writes fast and provably complete?
+
+> **The idea:** If you don't await a task, you don't see it fail. Fire-and-forget hides errors and can lose work on shutdown.
 
 #### Architectural answer
 
@@ -1077,6 +1122,8 @@ await db.SaveChangesAsync(ct);   // both rows or neither
 
 > **Scenario.** An HR software service shared by many companies keeps the current company ID in a `[ThreadStatic]` field. After the data layer became fully async, a customer sees another company's payslip header. Logs show company IDs changing mid-request. What is the root cause? How do you carry this value safely across awaits?
 
+> **The idea:** A `[ThreadStatic]` value belongs to a thread. After an `await`, a request may continue on another thread, with another request's value.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1152,6 +1199,8 @@ public class HrDb(DbContextOptions<HrDb> o, ITenantContext t) : DbContext(o)
 
 > **Scenario.** A vehicle tracking API keeps vehicle state in a plain `Dictionary` that many requests write at once. Twice a week, one pod uses four cores at 100% forever, fails health checks and restarts, with nothing in the logs. What is the root cause? Which thread-safe structure or design replaces it?
 
+> **The idea:** A normal `Dictionary` isn't safe when threads write at once. Its internal links can be damaged and a read can loop for ever.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1209,6 +1258,8 @@ public VehicleState Apply(Telemetry t) =>
 ### Q418. Locking choices for 20,000 seat holds a second
 
 > **Scenario.** A new stadium seat map service must apply 20,000 seat holds a second to shared memory per event. Compare `lock`, the .NET 9+ `System.Threading.Lock`, `SemaphoreSlim`, swapping unchangeable snapshots with `Interlocked`, and one writer per event fed by a `Channel<T>`. Which do you choose, and why?
+
+> **The idea:** A seat hold is read, check, then write, and must never be split. What you need is one order of writes for each event.
 
 #### Architectural answer
 
@@ -1283,9 +1334,13 @@ Choose a plain `Lock` instead when the state is small, there is only one pod, an
 
 ## Memory leaks, disposal and resource lifetime (Q419–Q425)
 
+The garbage collector (**GC**) frees only objects that nothing refers to. These cases show what keeps objects alive by mistake.
+
 ### Q419. Unbounded static cache keyed by tracking URLs
 
 > **Scenario.** A price comparison site caches search results in a static `ConcurrentDictionary`, keyed by the full query string. That string includes a tracking value that changes per click. Memory grows 1.5 GB a day, and pods are killed for out of memory every 30 hours. What is the root cause? How do you limit a cache in memory properly?
+
+> **The idea:** A static field keeps everything it reaches alive. A cache with endless keys and no limit is just a growing list.
 
 #### Architectural answer
 
@@ -1350,6 +1405,8 @@ public sealed class SearchCache
 ### Q420. Singleton event roots a million finished handlers
 
 > **Scenario.** A parcel app's per-request handlers subscribe to a shared `FleetStatusChanged` event and never unsubscribe. Memory rises 200 MB an hour, and raising the event now takes 4 s, because it calls over a million handlers from old requests. What is the root cause? Which ways of subscribing are safe?
+
+> **The idea:** Subscribing to an event gives the event's owner a reference to you. A long-lived owner keeps every subscriber alive until you unsubscribe.
 
 #### Architectural answer
 
@@ -1423,6 +1480,8 @@ public sealed class FleetStatusHub
 
 > **Scenario.** A customs connection on .NET 10 creates a new `XmlSerializer` with a custom root name for every SOAP message. Memory and loaded assemblies grow for days, full clean-ups free nothing, and a heap snapshot looks normal. Why does this leak, and how do you fix it?
 
+> **The idea:** Some leaks aren't in managed memory. `XmlSerializer` generates code, and some ways of creating it make new code every time.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1482,6 +1541,8 @@ public static XmlSerializer For(Type type, string root, string ns) =>
 ### Q422. Undisposed session timers pin classrooms
 
 > **Scenario.** An online classroom service creates a `System.Threading.Timer` per class session for heartbeats and never disposes it. Ended sessions, with their audio buffers, are never freed, and pods lose about 1 GB a day. Why do timers keep objects alive, and how do you fix their lifetime?
+
+> **The idea:** An active timer is held by the runtime, along with everything its callback refers to. Dispose it when the session ends.
 
 #### Architectural answer
 
@@ -1548,6 +1609,8 @@ flowchart LR
 
 > **Scenario.** A media firm's video converting API creates a linked `CancellationTokenSource` on every request and never disposes it. It links the request token and the host's stopping token. After a week, each pod holds gigabytes of callbacks. Why does this leak, and what is the fix?
 
+> **The idea:** A linked cancellation source registers itself on its parent tokens. Only disposing it removes that registration.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1604,6 +1667,8 @@ app.MapPost("/transcode", async (Job job, HttpContext http,
 ### Q424. Async-only writer behind a sync scope
 
 > **Scenario.** A connected car data worker's blob writer supports only `IAsyncDisposable`, but the worker closes its per-batch DI scope with a plain `using`. This throws an error and skips the final save. About 0.2% of readings are lost at every shutdown. What went wrong? How do you close async resources safely?
+
+> **The idea:** Some objects can only be closed asynchronously. Use `await using`, including for the scope that owns them.
 
 #### Architectural answer
 
@@ -1672,6 +1737,8 @@ finally
 
 > **Scenario.** A payments company's AKS crash dumps (memory snapshots) upload automatically to shared storage for vendor support. An audit finds card network API keys and card numbers as plain text in memory. How do you reduce secrets in .NET memory, and what must change in how dumps are handled?
 
+> **The idea:** A dump copies whatever is in memory, secrets included. Reduce what you hold, and protect dumps as sensitive data.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1726,9 +1793,13 @@ flowchart LR
 
 ## GC modes, generations, LOH/POH and container memory limits (Q426–Q435)
 
+The GC groups objects by age into **generations**, and keeps large ones apart. These cases cover its settings inside containers.
+
 ### Q426. Disabling DATAS sizes the GC to the node
 
 > **Scenario.** After a .NET 10 upgrade, a shop team turned off DATAS (automatic heap sizing) for a slightly better load test score. Now each of 60 pods per 64-core node, with no CPU limits, holds 1.8 GB at 50 RPS, and nodes remove pods. Why does the GC size itself to the whole node, and what is the fix?
+
+> **The idea:** **Server GC** sizes its work by the number of CPUs it sees. With no CPU limit, a small pod behaves as if it owns the whole node.
 
 #### Architectural answer
 
@@ -1788,6 +1859,8 @@ env:
 ### Q427. DATAS versus Server GC for burst latency
 
 > **Scenario.** A sports live score service moved to .NET 10. Memory fell 60%, but p99 during bursts rose from 8 ms to 14 ms. The SRE lead wants DATAS turned off everywhere. What does DATAS give up, and how do you choose DATAS, classic Server GC or Workstation GC for each service?
+
+> **The idea:** **DATAS** adjusts the heap size to the app. It gives up a little speed to use much less memory, so choose per service.
 
 #### Architectural answer
 
@@ -1850,6 +1923,8 @@ flowchart TD
 
 > **Scenario.** A document converting service on AKS is killed for out of memory at a 4 GiB limit, but its managed heap never passes 2.2 GB. It uses a native PDF library and runs 300 threads. Why does the GC's hard limit not protect you? How do you plan managed, native and stack memory in a container?
 
+> **The idea:** The GC limit covers only memory the GC manages. The container counts everything, including native libraries and thread stacks.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -1908,6 +1983,8 @@ To prove it:
 ### Q429. Keeping a 3 GB catalogue in process
 
 > **Scenario.** An online learning platform wants its 3 GB course list cached in memory on 4 GiB Container Apps copies. This would avoid paying for Azure Managed Redis. A trial shows repeated full clean-ups (Gen2) and 70% lower speed long before any crash. Do you keep it in memory, make it smaller or move it out?
+
+> **The idea:** A large cache takes room from everything else in the heap. When the heap is nearly full, the GC runs constantly.
 
 #### Architectural answer
 
@@ -1975,6 +2052,8 @@ The cost argument compares replica memory × N with one Redis instance that has 
 
 > **Scenario.** A UK property website's photo upload API reads each 2–20 MB upload into a new `byte[]`. At weekend peaks, Gen2 clean-ups run every few seconds, most memory is scattered free space, and p99 reaches 3 s. What is happening in the large object heap, and how do you redesign buffering?
 
+> **The idea:** Large objects go on the **large object heap**, which is costly to clean. Creating a new one per upload produces the worst kind of garbage.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2036,6 +2115,8 @@ flowchart LR
 ### Q431. Mid-life crisis objects in an ad bidder
 
 > **Scenario.** An online ad bidding system keeps each auction's state for 60 seconds. The objects survive into Gen2 (the oldest group), and full blocking clean-ups every 90 seconds add 250 ms pauses. These miss the 100 ms bid limit. What GC pattern is this? How do you change object lifetimes to fix it?
+
+> **The idea:** The GC expects objects to die young or live very long. Objects that die just after reaching the oldest generation are the costly case.
 
 #### Architectural answer
 
@@ -2114,6 +2195,8 @@ public sealed class AuctionRing
 
 > **Scenario.** A telecom gateway gives each connection a pinned (cannot be moved) receive buffer for long socket reads. After connections double, Gen0 cannot compact around them, clean-ups triple and memory breaks into pieces. How do pinned objects cause this? How do the pinned object heap and reused buffers fix it?
 
+> **The idea:** A **pinned** object can't be moved, so the GC can't close up the space around it. Keep pinned buffers in their own area and reuse them.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2182,6 +2265,8 @@ POH memory is not compacted. If the pool grows during a flood of reconnections a
 ### Q433. A blocked finaliser behind a native driver
 
 > **Scenario.** A factory gateway wraps a vendor's native driver in classes with finalisers (last clean-up code). One finaliser waits on a lock held by a stuck device thread. Memory rises 300 MB an hour and Gen2 clean-ups free almost nothing. What is the root cause? How do you redesign clean-up with `SafeHandle` and `IDisposable`?
+
+> **The idea:** **Finalisers** run one after another on one thread. If one blocks, all the others wait and their memory isn't freed.
 
 #### Architectural answer
 
@@ -2266,6 +2351,8 @@ public sealed class DeviceSession : IDisposable
 
 > **Scenario.** A UK card company's fraud detection keeps a 90 GB transaction graph in one .NET 10 process. Background clean-up copes until a burst forces a full compacting clean-up, and a 9-second pause causes a chain of timeouts. Do you tune the GC, move data off the managed heap, or split into smaller processes? Why?
 
+> **The idea:** The pause comes from the shape of the data: a huge number of objects to examine. Tuning can delay it, but not remove it.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2333,6 +2420,8 @@ Choose an external store when walks are short and the latency budget allows a fe
 
 > **Scenario.** A property management software company must choose 2 CPU or 8 CPU pods for its .NET 10 API on AKS, with the same total capacity. How do pod size, GC heap count, thread pool behaviour and noisy neighbours change the answer? What would you measure first?
 
+> **The idea:** .NET sizes heaps and threads from the CPUs it sees at start-up. A few large pods and many small ones behave differently.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2391,9 +2480,13 @@ rate(dotnet_gc_pause_time_seconds_total{service="api"}[5m])
 
 ## `Span<T>`, `Memory<T>` and `ArrayPool` on hot paths (Q436–Q440)
 
+`Span<T>` and `Memory<T>` are views of memory that avoid copies. `ArrayPool` lets you reuse arrays.
+
 ### Q436. Rented buffers leak contract text between tenants
 
 > **Scenario.** A contract redaction service shared by many customers borrows buffers from `ArrayPool.Shared`. It writes replies from the whole borrowed array, not only the bytes it filled. A customer finds parts of another customer's contract at the end of a file. What are the mistakes, and how do you use shared buffers safely?
+
+> **The idea:** A rented array can be larger than you asked, and may hold old data. Use only the bytes you wrote.
 
 #### Architectural answer
 
@@ -2462,6 +2555,8 @@ finally
 ### Q437. Returning a rented array while its slice is in flight
 
 > **Scenario.** A commodity broker's price feed cleaner returns borrowed arrays to the pool as soon as it passes a `Memory<byte>` slice to a later async step. About one price update in 10 million has a damaged price that no test can repeat. What is the root cause? How do ownership types such as `IMemoryOwner<T>` prevent it?
+
+> **The idea:** After you return an array to the pool, someone else can get it. Any view you kept still points at it.
 
 #### Architectural answer
 
@@ -2547,6 +2642,8 @@ Publish(Parse(tick.Owner.Memory.Span[..tick.Length]));
 
 > **Scenario.** A shipping document API uses `stackalloc` (memory on the stack), sized from a length field inside uploaded files. One bad file causes a stack overflow that no `try/catch` can stop, and copies keep crashing as the client retries. What is the weakness, and what is the safe pattern?
 
+> **The idea:** `stackalloc` uses the small stack of a thread. If outside input sets the size, one request can crash the process.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2622,6 +2719,8 @@ flowchart LR
 ### Q439. Timing-safe HMAC checks for payment webhooks
 
 > **Scenario.** After a speed change, a card payment webhook checks HMAC signatures with `SequenceEqual` on spans. A security review says the timing could leak enough to fake a signature byte by byte. Is this a real risk over a network? What is the correct .NET method and checking design?
+
+> **The idea:** An ordinary comparison stops at the first difference, so its time can leak information. Secrets need a fixed-time comparison.
 
 #### Architectural answer
 
@@ -2699,6 +2798,8 @@ static bool IsAuthentic(ReadOnlySpan<byte> key, ReadOnlySpan<byte> signedBytes,
 
 > **Scenario.** A freight company's EDI (business message) reader creates 2 GB of substrings a minute and spends 30% of CPU on clean-up. One team proposes a rewrite to `ReadOnlySpan<char>` and System.IO.Pipelines, another proposes bigger nodes. How do you decide, what do you rewrite first, and how do you keep the code easy to maintain?
 
+> **The idea:** Each substring is a new object to clean up. A **span** reads part of a string without copying, at some cost in code complexity.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2766,9 +2867,13 @@ Choose larger nodes alone only if the parser will be retired within months.
 
 ## `Channel<T>`, BackgroundService and hosted-service lifetimes (Q441–Q450)
 
+A **channel** is a queue inside one process. A **BackgroundService** runs long work beside your app.
+
 ### Q441. Unbounded channel loses acknowledged meter readings
 
 > **Scenario.** A water company's smart meter API on Container Apps queues readings in an unlimited `Channel<T>` and returns HTTP 202. The database is slow for 15 minutes. Copies grow to 7 GB, are killed for out of memory and lose 2 million accepted readings. What limits, full-queue behaviour and acknowledgement rules should the channel have?
+
+> **The idea:** An **unbounded** queue never says no, so memory grows until the process dies. And replying "accepted" promises the data is safe.
 
 #### Architectural answer
 
@@ -2831,6 +2936,8 @@ app.MapPost("/readings", async (Reading r, CancellationToken ct) =>
 
 > **Scenario.** A new software usage billing pipeline uses a limited `Channel<T>`. When full, it could wait and slow the API, drop the oldest events, or save them to durable storage. Finance says billable events must never be lost. The product team says API speed must never suffer. Which do you choose, and why?
 
+> **The idea:** Any queue in memory is lost when the process stops. If events must never be lost, save them durably first.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -2886,6 +2993,8 @@ The durable path adds a broker or an outbox relay to run. Choose differently onl
 ### Q443. Dead channel consumer hangs every writer
 
 > **Scenario.** A taxi dispatch service has one `Channel<T>` consumer. It throws on one bad event and leaves its `ReadAllAsync` loop. Within minutes the channel fills, every `WriteAsync` in the API waits forever, and requests hang with no errors logged. Explain the failure and the supervision (watch and restart) pattern you would add.
+
+> **The idea:** If the only consumer stops, writers wait for ever on a full queue. Handle errors per item and watch the consumer.
 
 #### Architectural answer
 
@@ -2966,6 +3075,8 @@ protected override async Task ExecuteAsync(CancellationToken stop)
 
 > **Scenario.** A courier platform set `SingleReader = true` on a `Channel<T>` for speed. Later it added four parallel readers to reduce lag. Now parcels are sometimes processed twice or skipped. Why? How do you add consumers while keeping order for each parcel?
 
+> **The idea:** `SingleReader` is your promise to the channel, not a lock it enforces. Break it and behaviour is undefined.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3026,6 +3137,8 @@ sealed class ParcelLanes
 ### Q445. In-process channel or Service Bus for returns
 
 > **Scenario.** A new online returns service handles 300 returns a minute that must never be lost. The team debates a `Channel<T>` pipeline inside the API pods against Azure Service Bus feeding a separate worker. Which do you choose, what does each cost, and what would change your mind?
+
+> **The idea:** The question is what happens to work when a pod dies. An in-memory channel loses it; a broker keeps it.
 
 #### Architectural answer
 
@@ -3092,6 +3205,8 @@ What would change my mind:
 ### Q446. One poison message stops every mortgage pod
 
 > **Scenario.** A building society's mortgage API runs five `BackgroundService` workers. One worker's unhandled error on a bad message stops the whole host. All 12 pods keep crashing, and the customer API is down for 25 minutes. What is the default behaviour, and how do you keep worker failures apart without hiding them?
+
+> **The idea:** By default, an unhandled error in a `BackgroundService` stops the whole host. Catch failures per item and keep them visible.
 
 #### Architectural answer
 
@@ -3172,6 +3287,8 @@ Keep workers in the API process only when they are tiny, keep no state, and a cr
 
 > **Scenario.** A hospital staff scheduling API moves to .NET 10. A worker that loads its rules cache in a blocking way at the top of `ExecuteAsync` no longer delays start-up. Pods pass readiness checks and serve wrong shift rules for 15 seconds after every deployment. What changed in the host, and where should required start-up work go?
 
+> **The idea:** From .NET 10, `ExecuteAsync` runs in the background from its first line. Work that must finish before serving needs another place.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3235,6 +3352,8 @@ builder.Services.AddHealthChecks()
 ### Q448. Ten-minute batches killed on every deployment
 
 > **Scenario.** A pensions company's yearly statement worker on AKS processes 10-minute batches. On every deployment, the host shutdown timeout and the pod grace period both run out mid-batch. Re-run batches send duplicate statements. How do you design clean shutdown, checkpoints and timeouts across app and platform?
+
+> **The idea:** A job longer than the shutdown time will be cut off. Save progress as you go, and make re-runs harmless.
 
 #### Architectural answer
 
@@ -3307,6 +3426,8 @@ while (!stoppingToken.IsCancellationRequested)
 
 > **Scenario.** A ferry company's price worker, a `BackgroundService`, takes a scoped price rules service in its constructor. Scope checks run only in Development. So production has used rules loaded at start-up for four months and charges too little after every price change. What is the root cause? What is the correct pattern of one scope per loop?
 
+> **The idea:** A singleton that keeps a scoped service keeps it for the life of the app. Create a new scope for each loop.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3376,6 +3497,8 @@ builder.Host.UseDefaultServiceProvider(o =>
 
 > **Scenario.** A government records platform runs GDPR data deletion as a background service. When pods stop mid-run, `ExecuteAsync` accepts the cancel and exits. Some people are deleted from the case store but still in search indexes and exports. What is the legal risk? How do you make deletion restartable and provable?
 
+> **The idea:** Deletion across several stores is one operation with no transaction. Record progress durably so it can resume and be proved.
+
 #### Architectural answer
 
 **1. Root cause / core challenge**
@@ -3432,6 +3555,20 @@ stateDiagram-v2
 
 
 > **Module 9 is complete.** The answers continue in [Module 10 answers · .NET Web APIs, Data Access & High-Throughput Services](#sa-m10).
+
+## Summary
+
+- Don't block on async work, and release every lock or permit you take.
+- Pass cancellation through, and await work so errors can't disappear.
+- Most leaks come from long-lived references and missing disposal.
+- Size memory for the container, counting more than the managed heap.
+- Anything held only in process memory can be lost.
+
+## Next steps
+
+- [Module 10 answers, .NET APIs and data access](#sa-m10)
+- [Index Part 2, Modules 6 to 10](#sa-index-2)
+- [Module 20 answers, observability and live debugging](#sa-m20)
 
 ## Sources
 
