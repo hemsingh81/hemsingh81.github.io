@@ -2,70 +2,125 @@
 title: Chitra · Ch 5 · Twenty-five million and one pause
 track: The Scale Chronicles
 date: 2026-12-15
-summary: The kabaddi final peaks at 26.8 million concurrent viewers and the video holds, until a 9.8-second garbage-collection pause in one chat gateway turns 60,000 instant reconnects into a storm that knocks out 720,000 chat sockets and, through a shared auth service, black-screens 4% of viewers.
+summary: The kabaddi final reaches 26.8 million viewers at once and the video works well. Then one chat server pauses for 9.8 seconds to clean its memory. 60,000 phones reconnect at once, chat loses 720,000 connections, and because of a shared login service, 4% of viewers get a black screen.
 ---
 
 ## In short
 
-The Rashtriya Kabaddi League final is Chitra's biggest night: 26.8 million people watching at once over three CDNs, with low-latency HLS in the app and standard HLS elsewhere. The video plan works, including a planned drop of the 1080p rung to stay inside the CDN contracts. Then comes the 7-point super raid. Chat traffic triples, one chat gateway's in-heap replay buffers balloon into huge arrays, and its Java garbage collector stops the world for 9.8 seconds. Its 60,000 phones hear 5 seconds of silence, decide the connection is dead, and reconnect at once, then every second. The reconnects push 11 more gateways into the same pause. And because chat errors call the auth service that also renews video tokens, 4% of viewers lose their picture at the next token expiry. The fix: jittered reconnects, token grace, sampling and admission control on the night; then off-heap buffers, small heaps on a low-pause collector, locally validated chat tickets and an auth service split by caller.
+The Rashtriya Kabaddi League final is Chitra's biggest night. 26.8 million people watch at the same time. The video is sent through three CDNs (networks of servers close to viewers). The app uses LL-HLS (low-latency HLS, video with a short delay). Other devices use standard HLS.
+
+The video plan works. This includes a planned step to remove the 1080p quality level, to stay inside the CDN contracts.
+
+Then comes the 7-point super raid:
+
+- Chat traffic becomes three times bigger.
+- On one chat server, the memory used to replay recent messages grows into huge blocks.
+- Java's garbage collector (memory cleaner) stops the whole program for 9.8 seconds.
+- Its 60,000 phones get nothing for 5 seconds. They think the connection is dead. They reconnect at once, then every second.
+- These reconnects push 11 more chat servers into the same pause.
+- Chat errors call the login (auth) service. That service also renews video tokens (video passes). So 4% of viewers lose the picture when their pass expires.
+
+The fix on the night: reconnect after random waits, give video tokens extra time, show fewer chat messages and limit new connections. The fix later: move the message memory outside the garbage collector, use small memory and a low-pause collector, check chat tickets on the chat server itself, and split the auth service by who is calling.
 
 | Scale card | Value |
 |---|---|
-| Users | 152M registered, 51M DAU on a normal day |
-| Peak | 26.8M concurrent viewers; 18.6M edge RPS + about 2.1M Chitra-side RPS |
-| Data | egress 32.2 Tbit/s at peak; 9.0M chat sockets |
-| Latency target | glass-to-glass about 5 s on LL-HLS, about 20 s on standard HLS; chat send-to-screen p95 1.5 s |
+| Users | 152M registered, 51M DAU (daily active users) on a normal day |
+| Peak | 26.8M viewers at once; 18.6M edge RPS + about 2.1M Chitra-side RPS |
+| Data | egress (data sent out) 32.2 Tbit/s at peak; 9.0M chat connections |
+| Latency target | glass-to-glass (camera to screen) about 5 s on LL-HLS, about 20 s on standard HLS; chat send-to-screen p95 1.5 s |
 | Cost | $11M a month normally, plus $3.2M for the event (illustrative) |
 
 **You'll learn:**
 
-- how LL-HLS parts, blocking playlist reloads and CMAF let one packager feed low-latency and standard players at once;
-- multi-CDN steering with HLS Content Steering, and degrading the bitrate ladder as planned load shedding;
-- why a stop-the-world pause in a connection server becomes a reconnect storm, and why the client's timeout is part of the server's design;
-- how a shared dependency turns a chat outage into a video outage, and how bulkheads and local token validation stop it;
-- tiered chat fan-out with sampling, and admission control with `Retry-After`;
-- a zero-downtime metadata migration that nobody noticed, which is the point.
+- how LL-HLS parts, blocking playlist reloads and CMAF let one packager serve both low-delay and normal players;
+- how to move viewers between CDNs with HLS Content Steering, and how to lower video quality on purpose to reduce load;
+- why a long pause in a connection server causes a reconnect storm, and why the client's timeout is part of the server's design;
+- how one shared service turns a chat problem into a video problem, and how bulkheads and local ticket checks stop it;
+- how to send chat in layers with sampling, and how to control new connections with `Retry-After`;
+- a data move with no downtime that nobody noticed, which is the goal.
 
 > **Related tracks:** [Scaling WebSockets: the connection is state](#sd-scaling/h-scaling-websockets-the-connection-is-state) · [Load shedding and admission control](#sd-resilience/h-load-shedding-and-admission-control) · [Live streams, a short tour](#sd-case-video/h-deep-dive-9-live-shopping-streams-a-short-tour) · [In-process caches inflate GC pauses](#perf-m09/h-q418-in-process-product-cache-inflates-gc-pauses)
 
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| CDN | Servers around the world that keep copies close to viewers |
+| HLS | A way to send video as many small files plus a list of them |
+| Playlist (manifest) | The list of video files a player should fetch |
+| Token | A signed pass that shows you may watch or connect |
+| WebSocket | A connection that stays open, so the server can send at any time |
+| Garbage collector (GC) | The part of Java that frees unused memory |
+| Stop-the-world pause | The whole program stops while memory is cleaned |
+| Heap / off-heap | Memory the collector manages / memory outside it |
+| Reconnect storm | Very many clients connect again at the same moment |
+| Jitter | A random delay, so clients do not act together |
+| Backoff | Waiting longer before each new retry |
+| Bulkhead | A separate pool, so one user of a service cannot take it all |
+| Load shedding | Dropping less important work on purpose to protect the rest |
+| Sampling | Showing only some of the messages |
+
 ## Previously on Chitra
 
-The comment partitions were tamed with hour buckets and adaptive shards, Kafka became the backbone, and recommendations went two-stage. But on a quiet Sunday, Murali spotted three numbers on the new `chat-gw` panel during Vasanth's sambar stream: 41,200 sockets on a system tested for 40,000, a 210 ms GC pause at p99, and 1,900 reconnects a minute after a deploy. He filed a ticket. The next morning Damini announced the rights to the RKL final, with 25 million concurrent viewers expected. Fifteen weeks of building followed: SRT ingest from the stadium, a CMAF packager, three CDNs with player-side steering, and a chat fleet of 150 gateways. Raghunath's verdict on the ticket: "Reconnects that replay from Redis will melt Redis. Keep the replay in memory."
+In the last chapter, the team fixed the busy comment partitions with hour buckets and shards. Kafka became the main event system, and recommendations became two steps.
+
+Then, on a quiet Sunday, Murali saw three numbers on the new `chat-gw` graph during Vasanth's sambar stream:
+
+- 41,200 connections, on a system tested for 40,000;
+- a 210 ms memory-cleaning pause at p99;
+- 1,900 reconnects a minute after a release.
+
+He opened a ticket. The next morning, Damini announced that Chitra had the rights to the RKL final. 25 million viewers at once were expected.
+
+Fifteen weeks of building followed:
+
+- video upload from the stadium using SRT (a protocol for reliable live video);
+- a CMAF packager (cuts video into pieces);
+- three CDNs, where the player itself can switch between them;
+- a chat fleet of 150 servers.
+
+Raghunath's answer to the ticket was: "Reconnects that replay from Redis will melt Redis. Keep the replay in memory."
 
 ## 1 · The scene and the scale numbers
 
 **Sunday, 19:58. Year 4, March. The network operations room, HSR Layout.**
 
-Twelve screens on one wall, a printed run-of-show on every desk, and Murali's mug ("It's not DNS. (Once it was DNS.)") next to a half-empty box of Mysore pak. Raghunath stands at the back, arms folded, as he once did in a playout centre. "Glass-to-glass," he says. "Everything else is commentary."
+One wall has twelve screens. Every desk has a printed plan. Murali's mug ("It's not DNS. (Once it was DNS.)") is next to a half-empty box of Mysore pak. Raghunath stands at the back with his arms folded, as he once did in a TV broadcast room. "Glass-to-glass," he says. "Everything else is commentary." (The time from camera to screen is what matters.)
 
-Damini is in the stadium in Hyderabad, earpiece in, run-of-show in hand. Gokul is in the league box with the commissioner. Sharada has brought the second debt jar (₹1,240). Pavitra's notebook is open at page 176, the shed ladder drawn as a staircase.
+Damini is in the stadium in Hyderabad with an earpiece and her plan. Gokul is in the league box with the commissioner. Sharada has brought a second jar for technical debt money (₹1,240). Pavitra's notebook is open at page 176. She has drawn the shed ladder (the steps for lowering quality) as a staircase.
 
-Mysuru Mavericks against Patna Panthers. Kickoff at 20:00.
+Mysuru Mavericks play Patna Panthers. The match starts at 20:00.
 
 | Metric | Value |
 |---|---|
 | Registered users / DAU | 152M / 51M on a normal day |
-| Peak concurrent viewers | **26.8M**: 5.8M on LL-HLS in the app, 21.0M on standard HLS (TVs, web, older phones) |
-| Edge RPS | LL-HLS 5.8M × 2 a second (one part plus one blocking playlist request) = 11.6M; standard 21.0M × 2 per 6 s = 7.0M; **18.6M** |
-| Chitra-side RPS | steering 447K (26.8M ÷ 60 s) + QoE beacons 893K (÷ 30 s) + reactions 250K + catalog and API 300K + chat messages in 120K + token refresh 44.7K (÷ 600 s) = **about 2.1M** |
-| Read/write ratio | edge 100% reads; Chitra-side 39:61 (beacons, reactions and chat messages are writes) |
-| Payload sizes | LL-HLS part about 190 KB at 1.5 Mbit/s; blocking playlist about 6 KB; standard 6-s segment about 1.1 MB; chat message about 120 bytes on the wire |
-| Egress | full ladder 26.8M × 1.5 Mbit/s = **40.2 Tbit/s**; with 1080p shed 26.8M × 1.2 = **32.2 Tbit/s**; CDN commits A 18 + B 14 + C 10 = **42 Tbit/s** |
-| Origin | 2 shields per CDN; per shield about 11.7 requests a second for video; 6 shields, **about 70 RPS**, about 100 with audio |
-| Chat | **9.0M WebSockets** on 150 `chat-gw` pods (60,000 each, G1 collector, 48 GB heap); sampled to 20 messages a second per viewer, batched into 4 frames a second |
-| Data | catalog-v2 2.4 TB over 64 shards; chat store about 150 GB for the night; media archive 9.8 PB |
-| Latency targets | glass-to-glass about 5 s (LL-HLS), about 20 s (standard); chat send-to-screen p95 1.5 s; handshake p99 300 ms; API p99 300 ms |
-| SLOs | live start success 99.5%; rebuffer ratio under 1%; chat connected 99% |
+| Peak concurrent viewers | **26.8M** at once: 5.8M on LL-HLS in the app, 21.0M on standard HLS (TVs, web, older phones) |
+| Edge RPS | LL-HLS 5.8M × 2 a second (one video part plus one blocking playlist request) = 11.6M. Standard 21.0M × 2 per 6 s = 7.0M. **18.6M** |
+| Chitra-side RPS | steering (which CDN to use) 447K (26.8M ÷ 60 s) + QoE beacons (viewing quality reports) 893K (÷ 30 s) + reactions 250K + catalog and API 300K + chat messages in 120K + token refresh 44.7K (÷ 600 s) = **about 2.1M** |
+| Read/write ratio | edge 100% reads. Chitra-side 39:61 (beacons, reactions and chat messages are writes) |
+| Payload sizes | LL-HLS part about 190 KB at 1.5 Mbit/s. Blocking playlist about 6 KB. Standard 6-s video piece about 1.1 MB. Chat message about 120 bytes on the network |
+| Egress | all quality levels: 26.8M × 1.5 Mbit/s = **40.2 Tbit/s**. With 1080p removed: 26.8M × 1.2 = **32.2 Tbit/s**. CDN promised capacity (commits): A 18 + B 14 + C 10 = **42 Tbit/s** |
+| Origin | 2 shields (middle cache layers) per CDN. About 11.7 video requests a second per shield. 6 shields, **about 70 RPS**, about 100 with audio |
+| Chat | **9.0M WebSockets** on 150 `chat-gw` pods (60,000 each, G1 collector, 48 GB heap). Sampled to 20 messages a second per viewer, sent in 4 groups (frames) a second |
+| Data | catalog-v2 2.4 TB over 64 shards. Chat store about 150 GB for the night. Media archive 9.8 PB |
+| Latency targets | glass-to-glass about 5 s (LL-HLS), about 20 s (standard). Chat send-to-screen p95 1.5 s. Handshake (connection setup) p99 300 ms. API p99 300 ms |
+| SLOs | live start success 99.5%. Rebuffer ratio (time stuck loading) under 1%. Chat connected 99% |
 | Team | 420 |
-| Monthly cost (illustrative) | **$11M** normal; **$3.2M** extra for the event: CDN commits and pre-scaled compute (all illustrative) |
+| Monthly cost (illustrative) | **$11M** normal. **$3.2M** extra for the event: CDN commits and servers started early (all illustrative) |
 
-The business goal is on page one of Damini's run-of-show: **no dead air.** The league has three more seasons to sell. Stream this final cleanly and Chitra gets every match.
+The business goal is on page one of Damini's plan: **no dead air.** (The broadcast must never go blank.) The league has three more seasons to sell. If Chitra streams this final cleanly, it gets every match.
 
-The numbers aren't fantasy. Hotstar's engineers described streaming to 25.3 million concurrent viewers in 2019; the 2023 Cricket World Cup final drew 59 million peak concurrent viewers on Disney+ Hotstar; Netflix reported 65 million concurrent streams for a November 2024 boxing event, with public buffering complaints. The lesson: live peaks don't forgive, and you can't autoscale through a match moment. You pre-scale and rehearse.
+The numbers are not made up out of nothing:
+
+- Hotstar's engineers described streaming to 25.3 million viewers at once in 2019.
+- The 2023 Cricket World Cup final had 59 million viewers at once at the peak on Disney+ Hotstar.
+- Netflix reported 65 million streams at once for a boxing event in November 2024, and people complained about buffering.
+
+The lesson: live peaks do not forgive mistakes. You cannot add servers automatically during a big match moment. You add them early and you practise.
 
 ## 2 · The architecture before it breaks
 
-Fifteen weeks of work, all of it aimed at tonight.
+Fifteen weeks of work, all for tonight.
 
 ```mermaid
 flowchart LR
@@ -89,21 +144,27 @@ flowchart LR
 
 **The video path:**
 
-1. Two stadium encoders send redundant SRT feeds to `live-ingest` in two regions. `live-packager` cuts CMAF fragments (4-second segments of 1-second parts for LL-HLS; 6-second segments for standard HLS). CMAF is a constrained fragmented-MP4 format: media is stored once and described by more than one playlist (check the current spec for conformance details).
-2. App players use LL-HLS. Each second, a player fetches the next part and makes a **blocking playlist reload**, adding `_HLS_msn` and `_HLS_part` to the URL; the server holds the request until that part exists. `EXT-X-PRELOAD-HINT` lets players request a part before it is ready. Part target 1 s, `PART-HOLD-BACK=3.0`, `CAN-BLOCK-RELOAD=YES`.
-3. TVs, browsers and older phones use standard HLS: one 6-second segment and one playlist refresh every 6 s.
-4. The multivariant playlist carries `EXT-X-CONTENT-STEERING`, pointing players at `steering-svc`. Every 60 s, each player reads a steering manifest ranking the Pathways (one per CDN), weighted by QoE beacons per CDN and ISP.
-5. The shed ladder is planned: **L0** full; **L1** no 1080p; **L2** no 720p on one CDN; **L3** audio plus 240p for new sessions. The full ladder would need 40.2 Tbit/s of 42 Tbit/s committed (96%), so L1 starts at kickoff, on purpose.
+1. Two video encoders in the stadium send the same SRT feed to `live-ingest` in two regions, as a backup. `live-packager` cuts CMAF fragments. For LL-HLS these are 4-second pieces made of 1-second parts. For standard HLS they are 6-second pieces. CMAF is a strict form of the MP4 format. The video is stored once and can be listed by more than one playlist (check the current spec for the exact rules).
+2. App players use LL-HLS. Each second, a player fetches the next part and makes a **blocking playlist reload**. It adds `_HLS_msn` and `_HLS_part` to the URL. The server holds the request until that part exists. `EXT-X-PRELOAD-HINT` lets players ask for a part before it is ready. Part target 1 s, `PART-HOLD-BACK=3.0`, `CAN-BLOCK-RELOAD=YES`.
+3. TVs, browsers and older phones use standard HLS: one 6-second piece and one playlist refresh every 6 s.
+4. The main playlist contains `EXT-X-CONTENT-STEERING`, which sends players to `steering-svc`. Every 60 s, each player reads a file that ranks the Pathways (one per CDN). The ranking uses quality reports for each CDN and internet provider.
+5. The shed ladder is planned:
+   - **L0:** full quality.
+   - **L1:** no 1080p.
+   - **L2:** no 720p on one CDN.
+   - **L3:** audio plus 240p for new viewers.
+
+   Full quality would need 40.2 Tbit/s of the 42 Tbit/s committed (96%). So L1 starts when the match starts, on purpose.
 
 **The chat path:**
 
-1. The app opens `wss://chat.chitra.app`. The load balancer sends it to one of 150 `chat-gw` pods (Java on Netty, G1, 48 GB heap, 60,000 sockets each).
-2. The handshake carries the session token, which `chat-gw` validates by calling `auth-svc`, the same service that renews video tokens every 10 minutes.
-3. The room is split into 256 shards, `rkl-final:{0..255}`, each a channel on `chat-bus` (Redis sharded Pub/Sub). A socket joins one shard.
-4. On join, `chat-gw` replays the last 200 messages from an in-heap `ReplayRing` for that shard, so 9 million joins at kickoff don't become 9 million Redis reads.
-5. A per-room sampler passes 20 messages a second per viewer, batched into 4 WebSocket frames a second.
+1. The app opens `wss://chat.chitra.app`. The load balancer sends it to one of 150 `chat-gw` pods (Java with Netty, G1 collector, 48 GB heap, 60,000 connections each).
+2. The handshake (connection setup) carries the session token. `chat-gw` checks it by calling `auth-svc`. The same service renews video tokens every 10 minutes.
+3. The chat room is split into 256 shards, `rkl-final:{0..255}`. Each is a channel on `chat-bus` (Redis sharded Pub/Sub). Each connection joins one shard.
+4. When someone joins, `chat-gw` sends the last 200 messages from a `ReplayRing` kept in the server's memory for that shard. So 9 million joins at the start do not become 9 million Redis reads.
+5. A sampler per room passes 20 messages a second to each viewer, sent in 4 WebSocket frames a second.
 
-**The client rules,** shipped by the mobile team after Chapter 4's chat complaints ("chat feels laggy after a deploy"):
+**The client rules,** added by the mobile team after complaints in Chapter 4 ("chat feels laggy after a deploy"):
 
 ```kotlin
 // Chat client, Android (simplified)
@@ -120,7 +181,7 @@ fun onChatError(e: ChatError) {
 }
 ```
 
-And the server's replay buffer, Raghunath's answer to the Chapter 4 ticket:
+And the server's replay buffer. This was Raghunath's answer to the Chapter 4 ticket:
 
 ```java
 // chat-gw: one ring per room shard served by this pod (simplified)
@@ -139,50 +200,60 @@ final class ReplayRing {
 }
 ```
 
-Each growth allocates an array twice the size and abandons the old one. In G1, an object of at least half a region is "humongous": allocated in contiguous old-generation regions and expensive to reclaim. With this fleet's 8 MB regions (a scenario setting), every array of 4 MB or more is humongous.
+Each time the buffer grows, Java creates a new block twice as large and throws away the old one. In G1 (the garbage collector), memory is split into regions. An object of at least half a region is "humongous" (very large). It is stored in regions next to each other in the old generation (the area for long-lived data), and it is expensive to free. With this fleet's 8 MB regions (a scenario setting), every block of 4 MB or more is humongous.
 
 ## 3 · The mistake and the war room
 
 ### The mistake
 
-There were two decisions, made by careful people for good reasons, and one shared dependency that joined them.
+Two teams made two decisions, carefully and for good reasons. One shared service connected them.
 
-**Raghunath** put the replay rings in the heap. Otherwise kickoff would have meant 9 million joins asking Redis for replays in about two minutes, about 75,000 heavy reads a second. The rehearsal, at 40% of expected load, showed G1 p99 pauses of 240 ms, inside budget. But it replayed a steady chat rate, never a surge, so the rings never grew and no humongous array was allocated under load.
+**Raghunath** put the replay buffers in the heap. Without them, the match start would mean 9 million joins asking Redis for replays in about two minutes. That is about 75,000 heavy reads a second.
 
-**The mobile team** shipped a 5-second silence timeout and fixed 1-second retries after Chapter 4, because chat "froze" for 20 seconds after gateway deploys. Nobody asked what the server would see if 60,000 clients detected the same silence at once.
+The practice run used 40% of the expected load. It showed G1 p99 pauses of 240 ms, which was within the limit. But it used a steady chat rate, never a sudden jump. So the buffers never grew, and no humongous block was created under load.
 
-The system allowed it. `auth-svc` served chat handshakes and video token refresh from one pool, with no per-caller limits. The chat client's error handler escalated any auth-looking error to a full session refresh. And the only rehearsal at full scale was for video, not for chat under a surge.
+**The mobile team** released a 5-second silence timeout and retries every 1 second after Chapter 4. Chat had "frozen" for 20 seconds after releases. Nobody asked what the server would see if 60,000 clients noticed the same silence at once.
+
+Nothing in the system stopped this:
+
+- `auth-svc` handled both chat connections and video token renewal from one shared pool, with no limit per caller.
+- When the chat client saw any error that looked like a login error, it asked for a whole new session.
+- The only full-size practice was for video. There was none for chat with a sudden surge.
 
 ### Live incident timeline
 
 | Time | Event |
 |---|---|
-| 20:00:00 | Kickoff. 22.4M concurrent. Shed level L1 (1080p removed) as planned. Egress 26.9 Tbit/s. |
-| 20:41:10 | CDN-A degraded in one metro. Steering moves 20% of its share to CDN-B within 60 s. Start success 99.7%. |
-| 21:12:05 | **The 7-point super raid.** 26.8M concurrent. Chat messages in: 40,000/s to 120,000/s in 8 seconds. |
-| 21:12:31 | `chat-gw-087`: `To-space exhausted`, then `(Evacuation Failure)`. |
+| 20:00:00 | Match starts. 22.4M viewers at once. Shed level L1 (1080p removed) as planned. Egress 26.9 Tbit/s. |
+| 20:41:10 | CDN-A has problems in one city area. Steering moves 20% of its share to CDN-B within 60 s. Start success 99.7%. |
+| 21:12:05 | **The 7-point super raid.** 26.8M viewers at once. Incoming chat rises from 40,000/s to 120,000/s in 8 seconds. |
+| 21:12:31 | `chat-gw-087`: `To-space exhausted`, then `(Evacuation Failure)`. The collector ran out of free space. |
 | 21:12:38 | `chat-gw-087`: `Pause Full (G1 Compaction Pause)` begins. It lasts **9,812 ms**. |
-| 21:12:43 | 60,000 clients on pod 087 hit the 5-s silence timeout and reconnect at once, then every second. |
-| 21:13:10 | Alerts: `auth-svc p99 > 2s` and `chat connected < 95%`. `auth-svc` at its 400,000 requests/s ceiling. |
-| 21:13:20 | Pods 091 and 112 enter Full GC: handshake allocations plus replay copies for 60,000 joiners each. |
-| 21:13–21:16 | 11 more pods pause in all. **720,000 sockets dropped.** |
-| 21:14:00 | Chat errors trigger session refresh. Video token refresh fails for 4% of viewers. Edges return 403 at token expiry: black screens. |
-| 21:15:00 | **CEO interruption.** Gokul, from the league box: "The commissioner's daughter has a spinning wheel. Amma has a spinning wheel. Is it buffering? Then it's broken." |
-| 21:16:00 | Phase A begins: remote config sets reconnect jitter 0–30 s; chat errors stop calling session refresh. |
-| 21:17:00 | Edge token grace: tokens accepted up to 15 min past expiry. |
-| 21:18:00 | Chat sampler 20 → 5 messages a second per viewer. |
-| 21:19:00 | Handshake admission 2,000/s per pod with `Retry-After`. Paused pods drained and restarted. |
+| 21:12:43 | The 60,000 clients on pod 087 reach the 5-s silence timeout. They reconnect at once, then every second. |
+| 21:13:10 | Alerts: `auth-svc p99 > 2s` and `chat connected < 95%`. `auth-svc` is at its limit of 400,000 requests/s. |
+| 21:13:20 | Pods 091 and 112 enter Full GC. The cause: new connections plus replay copies for 60,000 joiners each. |
+| 21:13–21:16 | 11 more pods pause in total. **720,000 connections dropped.** |
+| 21:14:00 | Chat errors trigger new session requests. Video token renewal fails for 4% of viewers. The CDN edges reply 403 (forbidden) when tokens expire: black screens. |
+| 21:15:00 | **The CEO steps in.** Gokul, from the league box: "The commissioner's daughter has a spinning wheel. Amma has a spinning wheel. Is it buffering? Then it's broken." |
+| 21:16:00 | Phase A begins. A remote setting adds random reconnect delay of 0–30 s. Chat errors stop asking for a new session. |
+| 21:17:00 | Edge token grace: tokens are accepted up to 15 min after they expire. |
+| 21:18:00 | Chat sampler goes from 20 to 5 messages a second per viewer. |
+| 21:19:00 | New connections limited to 2,000/s per pod, with `Retry-After` (come back later). Paused pods are emptied and restarted. |
 | 21:24:00 | Murali: "Good news: chat is no longer toxic. Bad news: it's no longer anything." |
 | 21:27:00 | Chat connected 97%. Video token errors 0.1%. |
-| 21:30:00 | Shed level L2 for CDN-C, at 93% of its commit: 720p dropped for its viewers. |
-| 21:44:00 | Final whistle. Mavericks by 3. Peak held. Egress 32.2 Tbit/s. |
+| 21:30:00 | Shed level L2 for CDN-C, at 93% of its commit: 720p removed for its viewers. |
+| 21:44:00 | Match ends. Mavericks win by 3. The peak was handled. Egress 32.2 Tbit/s. |
 
-**Customer impact:** up to 720,000 chat users disconnected for up to 15 minutes; about 1.07M viewers (4%) with black screens for up to 3 minutes; no total video outage, and no CDN or packager fault.
+**Customer impact:**
+
+- Up to 720,000 chat users lost connection for up to 15 minutes.
+- About 1.07M viewers (4%) had black screens for up to 3 minutes.
+- Video never fully stopped, and no CDN or packager failed.
 
 ### The war room
 
 ```plaintext
-#inc-rkl-final-live (bridge open since 19:30)
+#inc-rkl-final-live (call open since 19:30)
 
 [PagerDuty] TRIGGERED  P1  auth-svc
   alert:    auth-svc p99 > 2s for 1m        value: 6.4 s
@@ -190,39 +261,41 @@ The system allowed it. `auth-svc` served chat handshakes and video token refresh
   impact:   live event rkl-final, 26.8M concurrent
   assigned: murali.gowda (IC), sharada.pillai, raghunath.s
 
-murali.gowda      21:13  IC: me. Video first, chat second. What is auth-svc doing?
-sharada.pillai    21:13  400k/s and flat. That's its ceiling. Callers: mostly chat-gw
-                         handshakes and /session/refresh. Video refresh is queuing.
-raghunath.s       21:13  087 logged a Full GC. 9.8 seconds. In broadcast we call that
-                         dead air, and we'd already be on the backup transmitter.
-pavitra.joshi     21:14  Client telemetry: disconnect reason silence_timeout, 96%.
-                         They all fired 5 s after 087 stopped sending frames.
-murali.gowda      21:14  So one pod paused, its clients stampeded, and the stampede is
-                         pausing the next pods. How many?
-pavitra.joshi     21:14  091 and 112 now. Handshake rate 720k/s at the LB.
-damini.kapoor     21:15  Broadcast truck says video is clean. Box says black screens.
-                         Which is it?
-murali.gowda      21:15  Both. 4% of video tokens can't refresh because auth is full of
-                         chat. Those players get 403 at expiry. Sharada: edge grace.
+murali.gowda      21:13  I am the incident lead. Video first, chat second.
+                         What is auth-svc doing?
+sharada.pillai    21:13  400k/s and flat. That's its limit. Callers: mostly chat-gw
+                         connections and /session/refresh. Video refresh is waiting.
+raghunath.s       21:13  087 logged a Full GC. 9.8 seconds. In TV we call that dead
+                         air, and we'd already be on the backup transmitter.
+pavitra.joshi     21:14  Client data: disconnect reason silence_timeout, 96%.
+                         They all acted 5 s after 087 stopped sending.
+murali.gowda      21:14  So one pod paused, its clients all rushed back, and the rush
+                         is pausing the next pods. How many?
+pavitra.joshi     21:14  091 and 112 now. New connections 720k/s at the LB.
+damini.kapoor     21:15  The broadcast truck says video is fine. The box says black
+                         screens. Which is it?
+murali.gowda      21:15  Both. 4% of video tokens can't renew because auth is full of
+                         chat. Those players get 403 when the token ends. Sharada:
+                         edge grace.
 gokul.sharma      21:15  The commissioner's daughter has a spinning wheel. Amma has a
                          spinning wheel. Is it buffering? Then it's broken.
-murali.gowda      21:16  Gokul, it's a black screen, not buffering, and it's 4%, and
-                         it's fixed in 3 minutes. Please don't refresh anything.
-sharada.pillai    21:16  Remote config pushed: reconnect jitter 0-30s, chat errors no
-                         longer call session refresh. Edge token grace next.
-raghunath.s       21:18  Sampler to 5/s. Nobody can read 20 a second during a raid anyway.
-murali.gowda      21:19  LB admission 2,000 handshakes/s per pod with Retry-After.
-                         Drain and restart the paused pods, one wave at a time.
+murali.gowda      21:16  Gokul, it's a black screen, not buffering. It's 4%, and it
+                         will be fixed in 3 minutes. Please don't refresh anything.
+sharada.pillai    21:16  Remote setting sent: reconnect jitter 0-30s, chat errors no
+                         longer ask for a new session. Edge token grace next.
+raghunath.s       21:18  Sampler to 5/s. Nobody can read 20 a second during a raid.
+murali.gowda      21:19  LB limit: 2,000 new connections/s per pod with Retry-After.
+                         Empty and restart the paused pods, one group at a time.
 murali.gowda      21:24  Good news: chat is no longer toxic. Bad news: it's no longer
                          anything.
-damini.kapoor     21:27  Run-of-show: final 17 minutes, then the trophy. Will chat be up
+damini.kapoor     21:27  The plan: 17 minutes left, then the trophy. Will chat work
                          for the trophy?
-murali.gowda      21:27  97% connected. It'll be up. Thin, but up.
+murali.gowda      21:27  97% connected. It will work. Few messages, but working.
 ```
 
 ## 4 · Live debugging
 
-Graphs first, opinions later, even at 26.8 million viewers. These are the night's steps, plus one proof run on Monday.
+Graphs first, opinions later, even with 26.8 million viewers. These are the steps from the night, plus one test on Monday.
 
 ### Step 1 · GC logs on the first pod
 
@@ -238,7 +311,11 @@ chat-gw-087 · heap panel
   allocation rate     1.1 GB/s          ->  4.8 GB/s
 ```
 
-The sequence is the one G1's documentation describes: a young collection ran out of space to copy live objects into (`To-space exhausted`, `Evacuation Failure`), so G1 fell back to a **Full GC**, a stop-the-world compaction of the whole heap that the docs warn "might be very slow". For 9.8 seconds, pod 087 sent no frames and answered no pings.
+This matches what G1's documents describe:
+
+1. A normal cleanup ran out of free space to copy live objects into (`To-space exhausted`, `Evacuation Failure`).
+2. So G1 fell back to a **Full GC**. It stops the whole program and compacts (packs together) all the memory. The documents warn it "might be very slow".
+3. For 9.8 seconds, pod 087 sent nothing and answered no pings (health checks).
 
 ### Step 2 · Why did the clients leave?
 
@@ -251,7 +328,7 @@ chat client telemetry · disconnect reasons · 21:12:40-21:13:40
   reconnect attempts per client in first 60 s:  p50 9, p99 31
 ```
 
-Every client on pod 087 declared its socket dead at the same moment, 5 seconds after the last frame, then retried every second. A survivable pause became 60,000 handshakes a second.
+Every client on pod 087 decided its connection was dead at the same moment, 5 seconds after the last message. Then each retried every second. A pause the system could survive became 60,000 new connections a second.
 
 ### Step 3 · The load balancer and auth-svc
 
@@ -265,11 +342,11 @@ auth-svc · 21:14 · capacity 400,000 req/s (one shared pool)
   p50 1.8 s   p99 6.4 s   rejected 44%
 ```
 
-Every handshake called `auth-svc` to validate the session, and every client-side auth failure triggered `POST /session/refresh` to the same service. Video token refresh shared that pool.
+Every new connection called `auth-svc` to check the session. Every login error on the client also sent `POST /session/refresh` to the same service. Video token renewal shared that pool.
 
 ### Step 4 · What filled the heap?
 
-A heap histogram from pod 091, taken during its pause (all objects, not just live ones):
+A heap histogram (a count of what is using memory) from pod 091, taken during its pause. It counts all objects, not only live ones.
 
 ```plaintext
  num   #instances    #bytes        class name
@@ -281,11 +358,11 @@ A heap histogram from pod 091, taken during its pause (all objects, not just liv
  old generation 31.8 GB, of which ReplayRing.grow arrays 61%
 ```
 
-During the raid, messages tripled and grew fatter with reaction bursts. Every ring doubled: 1, 2, 4, 8 MB. From 4 MB up, each new array was humongous and each old one became humongous garbage. Then 60,000 reconnects each asked for a 200-message replay copy, and the next pods tipped over.
+During the raid, there were three times more messages, and they were bigger because of many reactions. Every buffer doubled: 1, 2, 4, 8 MB. From 4 MB up, each new block was humongous, and each old one became humongous rubbish. Then 60,000 reconnects each asked for a copy of the last 200 messages, and the next pods failed.
 
 ### Step 5 · Proof by replay (Monday, 11:00)
 
-On Monday, the performance team replayed the recorded surge plus 60,000 reconnects against one test pod.
+On Monday, the performance team played the recorded traffic jump, plus 60,000 reconnects, against one test pod.
 
 ```plaintext
 replay: rkl-final 21:11:30-21:14:00 message log + reconnect burst, one pod, 60,000 sockets
@@ -297,16 +374,16 @@ replay: rkl-final 21:11:30-21:14:00 message log + reconnect burst, one pod, 60,0
 > **Wait, why this?** *"Why not just tune G1? Raise the reserve, change the region size, give it more heap. Switching collectors on a chat fleet sounds scarier than a config change."* — Pavitra, on Monday
 >
 > **Reasoning and trade-offs** (Raghunath):
-> - **What tuning can do.** You can raise G1's reserve so evacuation is less likely to fail, enlarge regions so fewer arrays are humongous, and set a pause goal. The pause goal is a hint, not a guarantee. None of these changes the shape of the problem: a big heap full of big, long-lived arrays will, on a bad day, need a stop-the-world compaction, and its length grows with the heap.
-> - **Latency.** ZGC does its expensive work concurrently and keeps pauses under about a millisecond, independent of heap size. For a server whose clients judge it by silence, the worst pause matters more than the average.
-> - **Throughput and cost.** Concurrent collectors spend CPU alongside the application, so a pod does less work per core. Chitra pays for that with 300 smaller pods instead of 150 big ones. That is also a blast-radius win: a bad pod now drops 30,000 sockets, not 60,000.
-> - **Operational complexity.** A new collector means new dashboards, new failure modes (allocation stalls when the collector can't keep up) and a JDK upgrade. Use generational ZGC on a current JDK, and check your JDK's docs for which modes it offers.
-> - **The real fix is the data.** Rings moved off-heap remove the humongous arrays whatever collector you run. The collector change is the second layer, not the first.
-> - **When the alternative wins:** G1, tuned, wins for throughput-heavy services such as batch jobs, feature pipelines and transcode orchestration, where a 200 ms pause hurts nobody and the CPU saved is real money.
+> - **What tuning can do.** You can raise G1's reserve so copying fails less often. You can make regions bigger, so fewer blocks are humongous. You can set a pause goal, but it is only a hint, not a promise. None of this changes the real problem. A large heap full of large, long-lived blocks will one day need a stop-the-world cleanup. The bigger the heap, the longer it takes.
+> - **Latency.** (delay) ZGC (another Java collector) does its heavy work while the program keeps running. Its pauses stay under about a millisecond, whatever the heap size. Clients judge this server by silence, so the worst pause matters more than the average.
+> - **Throughput and cost.** This kind of collector uses CPU at the same time as the program. So each pod does less work per CPU core. Chitra pays for that with 300 smaller pods instead of 150 big ones. That also limits damage: a bad pod now drops 30,000 connections, not 60,000.
+> - **Operational complexity.** A new collector needs new graphs and brings new failure types (the program must wait when the collector cannot keep up). It also needs a Java upgrade. Use generational ZGC on a current JDK (Java kit), and check your JDK's documents for the modes it offers.
+> - **The real fix is the data.** Moving buffers off-heap removes the humongous blocks with any collector. Changing the collector is the second layer, not the first.
+> - **When the alternative wins:** a tuned G1 is better for services that care about total work done, such as batch jobs, data pipelines and video conversion control. A 200 ms pause hurts nobody there, and the saved CPU is real money.
 
 ### Red herring: CDN-A's metro degradation
 
-CDN-A's graph was still amber at 21:13 from its 20:41 metro problem.
+A red herring is a clue that looks important but is not the cause. CDN-A's graph was still amber (warning) at 21:13 because of a city-area problem at 20:41.
 
 ```plaintext
 CDN-A · metro M3 · 20:40-21:20
@@ -316,11 +393,11 @@ CDN-A · metro M3 · 20:40-21:20
 black-screen sessions by CDN at 21:14:   A 40%  B 32%  C 28%  (matches traffic share)
 ```
 
-It began 31 minutes earlier, steering handled it in 60 seconds, and the black screens were spread across all three CDNs in proportion to traffic. **Ruled out.**
+It started 31 minutes earlier. Steering handled it in 60 seconds. The black screens were spread across all three CDNs, in line with their share of traffic. **Ruled out.**
 
 ### Red herring: the catalog-v2 dual-write
 
-The `catalog-v2` migration switched reads and writes two weeks earlier; the old store still got dual writes as a rollback path. It was the newest thing in the system, so Sharada checked it.
+The move to `catalog-v2` switched reads and writes two weeks earlier. The old database still received a copy of every write (dual-write), so the team could go back. It was the newest change, so Sharada checked it.
 
 ```plaintext
 catalog-v2 · 21:00-21:20
@@ -329,42 +406,45 @@ catalog-v2 · 21:00-21:20
   shadow-read mismatch  0.002% (none on live-event rows)
 ```
 
-Flat. **Ruled out.**
+The graphs were flat. **Ruled out.**
 
 ### Red herring: "it's a DDoS"
 
-720,000 handshakes a second looks like an attack. But the source networks matched Chitra's normal mobile mix, and every handshake carried a valid, recent session from a client connected two minutes earlier. **Ruled out.** It was Chitra's own app, doing exactly what it had been told.
+720,000 new connections a second looks like an attack (DDoS, many machines flooding a service). But the source networks looked like Chitra's normal mobile users. Every connection had a valid, recent session from a client that was connected two minutes earlier. **Ruled out.** It was Chitra's own app, doing exactly what it was told.
 
 ### The root cause
 
-One 9.8-second stop-the-world pause in one chat gateway, caused by in-heap replay buffers growing into humongous arrays during a message surge. The client's 5-second silence timeout and fixed 1-second retries turned the pause into a synchronised reconnect storm. The storm's allocations pushed 11 more pods into the same pause, and the storm's auth calls saturated a service that video also depended on.
+1. One chat server paused for 9.8 seconds. The cause was replay buffers in the heap growing into humongous blocks during a jump in messages.
+2. The client's 5-second silence timeout and 1-second retries turned the pause into a reconnect storm, with everyone at the same time.
+3. The storm's memory use pushed 11 more pods into the same pause.
+4. The storm's login calls overloaded a service that video also needed.
 
 **Attribution of auth-svc demand at 21:14** (capacity 400,000 requests a second):
 
 | Caller | Requests/s |
 |---|---|
-| Normal video token refresh (26.8M ÷ 600 s) | 44,700 |
-| Chat handshake validation (720,000 clients, once a second) | 720,000 |
-| Session refresh from the chat error handler | 720,000 |
-| SDK single retry of failed calls (about 50% of the above fail) | 742,000 |
+| Normal video token renewal (26.8M ÷ 600 s) | 44,700 |
+| Chat connection checks (720,000 clients, once a second) | 720,000 |
+| New session requests from the chat error handler | 720,000 |
+| The SDK retries each failed call once (about 50% of the above fail) | 742,000 |
 | **Total** | **2,226,700 (5.6× capacity)** |
 
-Video refresh was 2% of the demand. In four minutes of overload about 10.7M tokens came due (26.8M × 4 ÷ 10); about one in ten failed every attempt, and those 1.07M players got 403 at the edge.
+Video renewal was only 2% of the demand. In four minutes of overload, about 10.7M tokens were due for renewal (26.8M × 4 ÷ 10). About one in ten failed every try. Those 1.07M players got 403 from the edge.
 
 ## 5 · The two-phase fix
 
 ### Phase A · Stop the bleeding
 
-32 minutes left. Every change had to be remote config or a load-balancer rule, not a deploy.
+There were 32 minutes left. Every change had to be a remote setting or a load balancer rule, not a new release.
 
 | Time | Action | Side effect or debt it creates |
 |---|---|---|
-| 21:16 | Remote config: chat reconnect with full jitter, 0–30 s; chat errors no longer call session refresh | Chat looks frozen for up to 30 s for some users |
-| 21:17 | Edge token grace: accept video tokens up to 15 min past expiry | A wider replay window for stolen tokens |
-| 21:18 | Chat sampler 20 → 5 messages a second per viewer | Thinner chat during the best moment of the season |
-| 21:19 | LB admission: 2,000 handshakes a second per pod, else 503 with `Retry-After` | Some users wait 30–60 s to rejoin |
-| 21:19 | Drain and restart paused pods, one wave at a time | 12 pods' warm caches lost |
-| 21:30 | Shed level L2: drop 720p for viewers on CDN-C (at 93% of its commit) | TV viewers on CDN-C see 540p |
+| 21:16 | Remote setting: chat reconnects wait a random 0–30 s (full jitter). Chat errors no longer ask for a new session | Chat looks frozen for up to 30 s for some users |
+| 21:17 | Edge token grace: accept video tokens up to 15 min after they expire | A stolen token can be used for longer |
+| 21:18 | Chat sampler 20 → 5 messages a second per viewer | Less chat during the best moment of the season |
+| 21:19 | LB limit: 2,000 new connections a second per pod, else 503 (busy) with `Retry-After` | Some users wait 30–60 s to get back |
+| 21:19 | Empty and restart paused pods, one group at a time | 12 pods lose their stored data |
+| 21:30 | Shed level L2: remove 720p for viewers on CDN-C (at 93% of its commit) | TV viewers on CDN-C see 540p |
 
 ```json
 {
@@ -382,21 +462,28 @@ else:
     deny 403
 ```
 
-Full jitter means each client sleeps a random time between zero and the current backoff cap, rather than the cap itself; it spreads retries instead of synchronising them (the exact formula varies by write-up). With 720,000 clients drawing their first delay uniformly from 0–30 s, arrivals averaged 24,000 a second, well under the 276,000 a second that 138 healthy pods could admit.
+"Full jitter" means each client waits a random time between zero and the current maximum wait, not the maximum itself. This spreads retries instead of lining them up (the exact formula differs between articles).
+
+720,000 clients each chose a first wait between 0 and 30 s. So on average 24,000 arrived each second. That is far below the 276,000 a second that 138 healthy pods could accept.
 
 ### Phase B · The permanent fix
 
 **Design goals:**
 
-1. No single pause on one pod can produce more load than the fleet can absorb.
-2. The client never decides alone when to reconnect; the server can always say "later".
-3. A chat failure can never take video down.
-4. Chat cost scales with what people can read, not with what people send.
-5. Every degradation (ladder rung, sampling rate, slow mode) has a trigger and an owner.
+1. A pause on one pod can never create more load than the whole fleet can take.
+2. The client never decides alone when to reconnect. The server can always say "later".
+3. A chat failure can never stop video.
+4. Chat cost grows with what people can read, not with what people send.
+5. Every reduction in quality (ladder step, sampling rate, slow mode) has a trigger and an owner.
 
-**1. Smaller heaps, more pods, a low-pause collector.** Heap 48 GB → 12 GB; pods 150 → 300, at 30,000 sockets each; generational ZGC on a current JDK (check your JDK version). New alerts: any `Pause Full` on any pod pages immediately, and GC pause p99 above 50 ms for 5 minutes.
+**1. Smaller heaps, more pods, a low-pause collector.**
 
-**2. Replay rings off-heap, in fixed pages.** No more doubling arrays.
+- Heap: 48 GB → 12 GB.
+- Pods: 150 → 300, with 30,000 connections each.
+- Collector: generational ZGC on a current JDK (check your JDK version).
+- New alerts: any `Pause Full` on any pod calls someone at once. So does a GC pause p99 above 50 ms for 5 minutes.
+
+**2. Replay rings off-heap, in fixed pages.** No more doubling blocks.
 
 ```java
 // chat-gw, Phase B: replay ring in pooled direct memory (shape only)
@@ -418,11 +505,16 @@ final class PagedReplayRing {
 }
 ```
 
-Bounded, pooled, never allocating on the hot path: a surge drops the oldest page instead of doubling memory.
+The size is fixed, the pages are reused, and no new memory is created while sending messages. During a surge the oldest page is dropped instead of doubling the memory.
 
-**3. The client contract.** Silence timeout 25 s, with a server ping every 10 s, so one late ping is not a death sentence. The first reconnect waits a random 0–5 s, which is exactly what RFC 6455 suggests for WebSocket clients after an abnormal closure. Later attempts use exponential backoff with full jitter to a 60 s cap, and every attempt honours `Retry-After`.
+**3. The client contract.** (the rules every app must follow)
 
-**4. Chat tickets, validated locally.** At login, `auth-svc` issues a chat ticket: an Ed25519-signed blob with user id, room permissions and a 10-minute expiry. `chat-gw` holds the public keys and validates the ticket itself. A handshake costs zero calls to `auth-svc`.
+- Silence timeout is 25 s. The server sends a ping every 10 s, so one late ping does not mean the connection is dead.
+- The first reconnect waits a random 0–5 s. This is exactly what RFC 6455 (the WebSocket standard) suggests after an unexpected close.
+- Later tries wait longer each time (exponential backoff), with full jitter, up to 60 s.
+- Every try obeys `Retry-After`.
+
+**4. Chat tickets, validated locally.** At login, `auth-svc` gives a chat ticket. It is a small piece of data signed with Ed25519 (a digital signature method). It holds the user id, room permissions and a 10-minute expiry. `chat-gw` has the public keys and checks the ticket itself. So a new connection makes no call to `auth-svc`.
 
 ```go
 // chat-gw handshake (shape only): local signature check, no network call
@@ -442,22 +534,37 @@ func admit(ticket []byte) (Claims, error) {
 }
 ```
 
-`auth-svc` itself gets bulkheads: separate pools and rate limits per caller, so video token refresh has its own reserved capacity that chat can never touch.
+`auth-svc` also gets bulkheads: a separate pool and rate limit for each caller. So video token renewal has its own capacity that chat can never use.
 
-**5. Tiered fan-out with sampling.** Messages flow chat-ingest → moderation → a per-room sampler (20 messages a second normally, 5 at surge) → `chat-bus` shards `rkl-final:{0..255}` → each `chat-gw` pod subscribes only to the shards its sockets use → frames batched 4 a second. Fan-out cost is messages × viewers, so sampling is the lever that matters. Discord hit the same wall years ago: publishing to a guild with tens of thousands of online users took one to two seconds until it grouped recipients by node and sent once per node.
+**5. Tiered fan-out with sampling.** Fan-out means sending one message to many people. Messages move in this order:
+
+1. chat-ingest receives them.
+2. Moderation checks them.
+3. A sampler per room lets through 20 messages a second normally, or 5 during a surge.
+4. They go to the `chat-bus` shards `rkl-final:{0..255}`.
+5. Each `chat-gw` pod subscribes only to the shards its connections use.
+6. Messages are sent in 4 groups a second.
+
+The cost of fan-out is messages × viewers, so sampling is the control that matters. Discord hit the same problem years ago. Sending a message to a server group with tens of thousands of online users took one to two seconds. They fixed it by grouping receivers by machine and sending once per machine.
 
 > **Wait, why this?** *"Why sample chat at all? People are typing because they care. Dropping their messages feels like censorship with extra steps."* — Raghunath, in the design review
 >
 > **Reasoning and trade-offs** (Sharada):
-> - **What people can read.** At 120,000 messages a second, no human reads more than a few per second. Showing 20 a second is already a blur; showing all of them is a waterfall. Sampling chooses which blur.
-> - **Cost.** Fan-out cost is messages × viewers. Full chat to 9 million sockets would be 120,000 × 9,000,000 deliveries a second, about a trillion. At 20 a second it is 180 million; at 5, 45 million. Sampling is load shedding with taste.
-> - **Fairness and consistency.** Every message is still accepted, moderated and stored; the sender always sees their own. What varies is who else sees it. The sampler favours variety: a cap per user, priority for replies to people you follow, and pinned messages that bypass it.
-> - **Failure modes.** A sampler bug can hide real content, so it has its own metrics: pass rate per room, per-user cap hits, and moderation-flag rates before and after sampling.
-> - **When the alternative wins:** full chat wins in rooms under a few thousand viewers, where every message can be delivered and people really are talking to each other, such as Vasanth's cooking streams.
+> - **What people can read.** With 120,000 messages a second, nobody reads more than a few a second. Showing 20 a second is already a blur. Showing all is a waterfall. Sampling chooses which blur you see.
+> - **Cost.** Fan-out cost is messages × viewers. Full chat to 9 million connections would be 120,000 × 9,000,000 deliveries a second, about a trillion. At 20 a second it is 180 million. At 5, 45 million. Sampling is load shedding done with care.
+> - **Fairness and consistency.** Every message is still accepted, checked and saved. The sender always sees their own. Only who else sees it changes. The sampler tries for variety: a limit per user, priority for replies to people you follow, and pinned messages that skip it.
+> - **Failure modes.** A bug in the sampler can hide real content. So it has its own measures: pass rate per room, how often users hit their limit, and how many messages moderation flags before and after sampling.
+> - **When the alternative wins:** full chat is better in rooms with a few thousand viewers. Every message can be delivered and people really are talking to each other, as in Vasanth's cooking streams.
 
-**6. LL-HLS, kept and hardened.** The video profile held all night, so Phase B tightens it rather than changing it: 4-s segments, 1-s parts, `PART-HOLD-BACK=3.0` (at least three part targets), `CAN-BLOCK-RELOAD=YES`, preload hints. Parts and segments are immutable; live playlists are `max-age=1`. And the cache key for playlists **includes** `_HLS_msn` and `_HLS_part`. That is Chapter 2's lesson in reverse: there, a per-user token in the query string split the cache for no reason; here, the query string names a different playlist version, so stripping it would serve stale playlists.
+**6. LL-HLS, kept and hardened.** The video setup worked all night. So Phase B only makes it stronger:
 
-**7. Steering with caps.** Three Pathways, a 60 s steering TTL, weights from QoE beacons per CDN per ISP, and a hard cap at 90% of each CDN's commit. At 90%, the steering service moves share before the CDN's own limits do it for you.
+- 4-s pieces, 1-s parts, `PART-HOLD-BACK=3.0` (at least three part lengths), `CAN-BLOCK-RELOAD=YES`, preload hints.
+- Parts and pieces never change once created. Live playlists are cached for 1 second (`max-age=1`).
+- The cache key (the name a cached copy is stored under) for playlists **includes** `_HLS_msn` and `_HLS_part`.
+
+The last point is Chapter 2's lesson the other way round. There, a per-user token in the URL split the cache for no reason. Here, the URL values name a different version of the playlist. Removing them would serve old playlists.
+
+**7. Steering with caps.** There are three Pathways and the steering file is valid for 60 s. Weights come from quality reports for each CDN and internet provider. No CDN may go above 90% of its commit. At 90%, the steering service moves viewers away before the CDN's own limits do it for you.
 
 **8. The shed ladder, with triggers and owners.**
 
@@ -476,9 +583,16 @@ stateDiagram-v2
   L1 --> L0 : event over and below 70 percent
 ```
 
-Each rung has a named owner on the run-of-show, and each step down needs only the owner's word, not a meeting.
+Each step has a named owner in the plan. To move a step, the owner only has to say so. No meeting is needed.
 
-**9. The migration that didn't make the news.** Two weeks before the final, `catalog` moved to `catalog-v2`, 64 shards keyed by `video_id`, with the expand-and-contract pattern: dual writes, a backfill, shadow reads compared in production, then reads switched, then writes. Stripe's published four-phase pattern is the model. The one dangerous step was the backfill racing with live writes, and it was designed out:
+**9. The migration that didn't make the news.** Two weeks before the final, the `catalog` database moved to `catalog-v2`, with 64 shards split by `video_id`. They used the "expand and contract" method:
+
+1. Write to both.
+2. Copy old data (backfill).
+3. Compare reads on both in real traffic (shadow reads).
+4. Switch reads, then writes.
+
+Stripe's published four-step method is the model. The one dangerous point was the copy job running at the same time as new writes. The design removes that danger:
 
 ```sql
 -- backfill one batch into a shard (shape only)
@@ -495,7 +609,7 @@ ON CONFLICT (video_id) DO UPDATE SET title = EXCLUDED.title, state = EXCLUDED.st
 WHERE videos_v2.version < EXCLUDED.version;
 ```
 
-Shadow reads ran nine days at 0.002% mismatch, all in fields being edited at that moment. Nobody outside the team noticed, which is the only good review a migration ever gets.
+Shadow reads ran for nine days with 0.002% differences. All were in fields being edited at that moment. Nobody outside the team noticed. That is the best result a data move can get.
 
 ### The architecture after the fix
 
@@ -516,7 +630,7 @@ flowchart LR
   app --> auth["auth-svc<br/>chat tickets at login"]
 ```
 
-How a client reconnects now, when its pod goes away:
+This is how a client reconnects now, when its pod goes away:
 
 ```mermaid
 sequenceDiagram
@@ -537,7 +651,11 @@ sequenceDiagram
   G-->>C: replay batch, then live frames 4 per second
 ```
 
-**Rehearsal results (five weeks later):** 10M synthetic sockets on 300 pods. Killing 10 pods (333,000 sockets): all reconnected in about 6 s, handshake p99 140 ms. Dropping every socket in one region at once (5M): reconnects spread over about 60 s by jitter and `Retry-After`, peaking at 180,000 a second (the admission cap, 300 pods × 600), handshake p99 220 ms, no second-order GC, and zero calls to `auth-svc`. Separately, 30M synthetic video sessions held 32 Tbit/s split across the three CDNs, with steering keeping each under its 90% cap.
+**Rehearsal results (five weeks later):** the team used 10M fake connections on 300 pods.
+
+- Stopping 10 pods (333,000 connections): all reconnected in about 6 s, handshake p99 140 ms.
+- Dropping every connection in one region at once (5M): jitter and `Retry-After` spread the reconnects over about 60 s. The peak was 180,000 a second (the limit, 300 pods × 600). Handshake p99 was 220 ms. There were no further GC pauses and no calls to `auth-svc`.
+- Separately, 30M fake video viewers used 32 Tbit/s across the three CDNs, and steering kept each under its 90% limit.
 
 ## 6 · Wait, why this? Rapid-fire questions
 
@@ -545,33 +663,63 @@ sequenceDiagram
 
 *Asked by Damini, who negotiated all three contracts.*
 
-**Reasoning and trade-offs:** One CDN's bad day becomes yours. In June 2021, a valid customer configuration change triggered a latent bug at Fastly and about 85% of its network returned errors; it detected the problem within a minute and recovered 95% of the network in 49 minutes. Forty-nine minutes is most of a kabaddi final. With player-side Content Steering, a degraded CDN loses its share within one steering TTL (60 s here), as CDN-A did in one metro at 20:41. Three CDNs also mean three commits whose sum (42 Tbit/s) is larger than any one provider would reserve for one customer on one night. The costs: three contracts and commits, three sets of edge rules to keep identical, three log formats, and a steering service that is now critical. Configuration drift between CDNs is the classic multi-CDN bug. **When the alternative wins:** one CDN wins below the scale where commits buy you priority and capacity, and for VOD-heavy catalogues where an hour of degraded delivery can be absorbed by caches and retries.
+**Reasoning and trade-offs:** With one CDN, its bad day is your bad day. In June 2021, a normal customer setting change at Fastly set off a hidden bug, and about 85% of its network returned errors. Fastly found it within a minute and restored 95% of the network in 49 minutes. 49 minutes is most of a kabaddi final.
+
+With Content Steering in the player, a failing CDN loses its share within one steering period (60 s here). That is what happened with CDN-A in one city area at 20:41. Three CDNs also give three commits that add up to 42 Tbit/s. That is more than one company would reserve for one customer on one night.
+
+The costs:
+
+- three contracts and commits;
+- three sets of edge rules that must stay the same;
+- three log formats;
+- a steering service that is now critical.
+
+Settings slowly becoming different between CDNs is the typical multi-CDN bug.
+
+**When the alternative wins:** one CDN is better when you are too small for commits to buy you priority and capacity. It is also fine for catalogues of recorded video, where caches and retries can absorb an hour of slow delivery.
 
 ### Q2. Why was a 5-second silence timeout wrong? Fast detection feels like good engineering.
 
 *Asked by Murali, who wants the answer written into the client team's guidelines.*
 
-**Reasoning and trade-offs:** A silence timeout bets that silence means death. It must exceed the worst server pause you tolerate plus one ping interval, or a living server is declared dead by every client at once. Five seconds was shorter than one bad GC pause, so one pause turned 60,000 healthy-but-quiet sockets into 60,000 reconnects, and fixed 1-second retries made them arrive in lockstep. The longer timeout costs something: a client on a genuinely dead connection takes up to 25 s to notice. Pings every 10 s make "silence" meaningful, jitter spreads the reconnects, and `Retry-After` lets the server set the pace. **When the alternative wins:** a short timeout is right when the server can't pause (no stop-the-world runtime, small state) and reconnects are cheap, such as a stateless notification stream with a few thousand clients, or a trading terminal where seconds of silence are themselves dangerous and the fleet is sized for a full reconnect.
+**Reasoning and trade-offs:** A silence timeout assumes that silence means the server is dead. It must be longer than the worst server pause you accept, plus one ping interval. If not, every client at once declares a living server dead.
+
+Five seconds was shorter than one bad GC pause. So one pause turned 60,000 healthy but quiet connections into 60,000 reconnects. The 1-second retries made them arrive all together.
+
+The longer timeout has a cost: a client on a really dead connection takes up to 25 s to notice. Pings every 10 s give "silence" a real meaning. Jitter spreads the reconnects. `Retry-After` lets the server set the speed.
+
+**When the alternative wins:** a short timeout is right when the server cannot pause (no stop-the-world runtime, little data in memory) and reconnects are cheap. Examples are a simple notification stream with a few thousand clients, or a trading screen. There, seconds of silence are dangerous, and the fleet is sized for everyone to reconnect.
 
 ### Q3. Why do LL-HLS URLs keep the query string in the cache key, after Chapter 2 taught us to strip it?
 
 *Asked by Pavitra. Notebook page 189: "Same query string, opposite rule?"*
 
-**Reasoning and trade-offs:** The rule was never "strip query strings". It was "the cache key contains exactly what changes the response, and nothing else". In Chapter 2, `?t=` was a per-user token: it changed nothing about the segment bytes, so including it split the cache into one copy per viewer. In LL-HLS, `_HLS_msn=4812&_HLS_part=2` asks for a specific future version of the playlist, and the server blocks until that version exists. Strip it, and every player gets whatever playlist was cached first, which is stale, and players stall or skip. With them in the key, viewers asking for the same part share one cached response per edge, and coalescing collapses the misses. The cost: more short-lived cache entries. **When the alternative wins:** strip a parameter when it doesn't change the bytes: tokens, analytics tags, session ids. Keep it when it selects different content, such as a part number, a byte range or a language.
+**Reasoning and trade-offs:** The rule was never "remove query strings". The rule was "the cache key contains exactly what changes the answer, and nothing else".
+
+- In Chapter 2, `?t=` was a per-user token. It did not change the video bytes. Keeping it made one cached copy per viewer.
+- In LL-HLS, `_HLS_msn=4812&_HLS_part=2` asks for a specific future version of the playlist. The server waits until that version exists. If you remove it, every player gets whatever was cached first. That is old, so players stop or skip.
+
+With these values in the key, viewers asking for the same part share one cached answer at each edge, and requests that miss are combined. The cost: more cache entries that live a short time.
+
+**When the alternative wins:** remove a parameter when it does not change the bytes: tokens, analytics tags, session ids. Keep it when it selects different content, such as a part number, a byte range or a language.
 
 ### Q4. Why drop 1080p at a final? People bought big TVs for this.
 
 *Asked by Gokul, who had promised the commissioner "full HD".*
 
-**Reasoning and trade-offs:** At 26.8M viewers, the full ladder averages 1.5 Mbit/s, which is 40.2 Tbit/s, against 42 Tbit/s of CDN commits: 96% before a single surge. Dropping 1080p brings the average to 1.2 Mbit/s and saves 8.0 Tbit/s, leaving room for steering to move a whole CDN's share if it fails. A crisp 720p final beats a 1080p one that rebuffers at the raid, and rebuffering is what viewers remember. The cost: TV viewers see a softer picture, and partners notice. **When the alternative wins:** keep the full ladder when commits have real headroom, say 30% or more above the planned peak, or when the audience is small and TV-heavy, such as a premium pay-per-view event.
+**Reasoning and trade-offs:** At 26.8M viewers, all quality levels average 1.5 Mbit/s. That is 40.2 Tbit/s, out of 42 Tbit/s of CDN commits. That is 96% before any surge. Removing 1080p lowers the average to 1.2 Mbit/s and saves 8.0 Tbit/s. This leaves room for steering to move a whole CDN's share if it fails.
+
+A sharp 720p final is better than a 1080p one that stops to load during the raid. People remember the loading. The cost: TV viewers see a softer picture, and partners notice.
+
+**When the alternative wins:** keep all levels when commits have real spare room, say 30% or more above the planned peak. Or when the audience is small and mostly on TV, such as a paid special event.
 
 ## 7 · The cliffhanger
 
 **Sunday, 21:44. The operations room.**
 
-Final whistle: Mysuru Mavericks by three. Nobody in the operations room cheers until Murali says "Hold steady", and then everybody does.
+The match ends: Mysuru Mavericks win by three. Nobody in the operations room cheers until Murali says "Hold steady". Then everybody does.
 
-The wall screen shows the night's last panel:
+The wall screen shows the last panel of the night:
 
 ```plaintext
 Final, 21:44 · live
@@ -581,11 +729,11 @@ Final, 21:44 · live
   dl.chitra.app    object-storage egress 1.9 Gbit/s   owner: —
 ```
 
-Pavitra reads it twice. Start success 99.4% is under the 99.5% SLO; she notes that. Then the last line: `dl.chitra.app`, a host she has never seen on a dashboard. Progressive MP4 straight from object storage, 1.9 Gbit/s, on a night nobody was downloading anything. Owner: empty. Page 194: *"Who owns dl.chitra.app? Why is it busy during a live match?"*
+Pavitra reads it twice. Start success is 99.4%, below the 99.5% target. She writes that down. Then she sees the last line: `dl.chitra.app`, a server name she has never seen on a graph. It sends full MP4 files straight from object storage (file storage), at 1.9 Gbit/s, on a night when nobody was downloading anything. The owner field is empty. Page 194: *"Who owns dl.chitra.app? Why is it busy during a live match?"*
 
 On the league's stage, Gokul takes the microphone next to the commissioner. "Three more seasons," he announces. "Every match. Live. On Chitra." The hall roars.
 
-Damini, in the stadium corridor, sends one line to the team channel: "Post-mortem on Wednesday. Bring the graphs."
+Damini, in the stadium corridor, sends one line to the team channel: "Post-mortem on Wednesday. Bring the graphs." (A post-mortem is a meeting to learn from a failure.)
 
 **→ Next: [Chapter 6 · The path nobody owned](#sc-s2-c6)**
 
@@ -593,94 +741,182 @@ Damini, in the stadium corridor, sends one line to the team channel: "Post-morte
 
 **1. Viewers.** 5.8M (LL-HLS) + 21.0M (standard) = **26.8M**.
 
-**2. Edge requests.** LL-HLS: one part and one blocking playlist request a second: 5.8M × 2 = **11.6M/s**. Standard HLS: one segment and one playlist per 6 s: 21.0M × 2 ÷ 6 = **7.0M/s**. Total **18.6M/s**. Per LL-HLS viewer per minute: 60 parts + 60 playlists = **120 requests**.
+**2. Edge requests.**
 
-**3. Chitra-side requests.** Steering 26.8M ÷ 60 = 446,667 (447K). Beacons 26.8M ÷ 30 = 893,333 (893K). Token refresh 26.8M ÷ 600 = 44,667 (44.7K). Sum: 447 + 893 + 250 + 300 + 120 + 44.7 = **2,054.7K, about 2.1M/s**. Writes (beacons, reactions, chat): 893 + 250 + 120 = 1,263K = **61%**; reads 39%.
+- LL-HLS: one part and one blocking playlist request each second: 5.8M × 2 = **11.6M/s**.
+- Standard HLS: one video piece and one playlist every 6 s: 21.0M × 2 ÷ 6 = **7.0M/s**.
+- Total **18.6M/s**.
+- One LL-HLS viewer per minute: 60 parts + 60 playlists = **120 requests**.
 
-**4. Egress.** Full ladder 26.8M × 1.5 Mbit/s = **40.2 Tbit/s**. With 1080p shed, 26.8M × 1.2 = 32.16, about **32.2 Tbit/s**. Commits 18 + 14 + 10 = 42 Tbit/s; 40.2 ÷ 42 = **96%**, which is why L1 was planned. Saving: 26.8M × 0.3 = **8.0 Tbit/s**. At kickoff: 22.4M × 1.2 = **26.9 Tbit/s**.
+**3. Chitra-side requests.**
 
-**5. Origin.** Per shield, LL-HLS: 5 rungs × (1 part + 1 playlist) a second = 10/s. Standard: 5 × 2 ÷ 6 = 1.7/s. Sum 11.7/s × 6 shields = **70 RPS**. 26.8M viewers become 70 origin requests a second: that is what shields and coalescing buy.
+- Steering: 26.8M ÷ 60 = 446,667 (447K).
+- Beacons: 26.8M ÷ 30 = 893,333 (893K).
+- Token renewal: 26.8M ÷ 600 = 44,667 (44.7K).
+- Sum: 447 + 893 + 250 + 300 + 120 + 44.7 = **2,054.7K, about 2.1M/s**.
+- Writes (beacons, reactions, chat): 893 + 250 + 120 = 1,263K = **61%**. Reads 39%.
 
-**6. Chat fan-out.** 9.0M sockets × 20 messages a second = 180M deliveries a second, in 4 frames a second = **36M frames a second**, or 240,000 frames a second per pod. Bandwidth: 180M × 120 bytes = 21.6 GB/s = **173 Gbit/s**. Unsampled it would be 120,000 × 9.0M = about **1.08 trillion** deliveries a second.
+**4. Egress.**
 
-**7. The storm.** Pause 9.8 s; timeout 5 s, so clients leave at 21:12:38 + 5 = 21:12:43. One pod: 60,000 clients × 1 a second = **60,000 handshakes a second**. Twelve pods: 12 × 60,000 = **720,000 sockets**, at 1 a second = 720,000 handshakes a second.
+- All levels: 26.8M × 1.5 Mbit/s = **40.2 Tbit/s**.
+- Without 1080p: 26.8M × 1.2 = 32.16, about **32.2 Tbit/s**.
+- Commits: 18 + 14 + 10 = 42 Tbit/s.
+- 40.2 ÷ 42 = **96%**, which is why L1 was planned.
+- Saving: 26.8M × 0.3 = **8.0 Tbit/s**.
+- At the start: 22.4M × 1.2 = **26.9 Tbit/s**.
 
-**8. auth-svc.** 44,700 + 720,000 + 720,000 = 1,484,700; half fail and retry once: 742,350, about 742,000. Total **2,226,700**; ÷ 400,000 = **5.6× capacity**.
+**5. Origin.**
 
-**9. Black screens.** Tokens due in 4 minutes: 26.8M × 4 ÷ 10 = 10.7M. One in ten failed every attempt: **1.07M = 4%** of 26.8M.
+- Per shield, LL-HLS: 5 quality levels × (1 part + 1 playlist) each second = 10/s.
+- Standard: 5 × 2 ÷ 6 = 1.7/s.
+- Sum 11.7/s × 6 shields = **70 RPS**.
+- So 26.8M viewers become only 70 requests a second at the origin. Shields and combining requests give you this.
 
-**10. Phase A reconnects.** 720,000 over a uniform 0–30 s: 720,000 ÷ 30 = **24,000 a second**. Admission: 138 healthy pods × 2,000 = **276,000 a second**. Comfortably absorbed.
+**6. Chat fan-out.**
 
-**11. Phase B fleet.** 300 pods × 30,000 = **9.0M sockets**. Admission cap 300 × 600 = **180,000 a second**. A region's 5M sockets: at the cap, 5,000,000 ÷ 180,000 = **28 s** minimum to rejoin; jitter spread it over about 60 s.
+- 9.0M connections × 20 messages a second = 180M deliveries a second.
+- Sent in 4 frames a second = **36M frames a second**, or 240,000 frames a second per pod.
+- Bandwidth: 180M × 120 bytes = 21.6 GB/s = **173 Gbit/s**.
+- Without sampling it would be 120,000 × 9.0M = about **1.08 trillion** deliveries a second.
 
-**12. Kickoff joins without in-memory replay.** 9M joins ÷ 120 s = **75,000 Redis replay reads a second**, which is why Raghunath wanted rings in memory.
+**7. The storm.**
 
-**13. CDN-C at 21:30.** 9.3 Tbit/s ÷ 10 = **93%** of commit, over the 90% trigger for L2.
+- Pause 9.8 s, timeout 5 s. So clients leave at 21:12:38 + 5 = 21:12:43.
+- One pod: 60,000 clients × 1 a second = **60,000 new connections a second**.
+- Twelve pods: 12 × 60,000 = **720,000 connections**. At 1 a second, that is 720,000 new connections a second.
 
-**14. Cost (illustrative).** Normal month $11M; event extra $3.2M; the night's share of the month's bill is about $3.2M + $11M ÷ 30 ≈ **$3.57M (illustrative)**.
+**8. auth-svc.**
+
+- 44,700 + 720,000 + 720,000 = 1,484,700.
+- Half fail and retry once: 742,350, about 742,000.
+- Total **2,226,700**.
+- ÷ 400,000 = **5.6× capacity**.
+
+**9. Black screens.**
+
+- Tokens due in 4 minutes: 26.8M × 4 ÷ 10 = 10.7M.
+- One in ten failed every try: **1.07M = 4%** of 26.8M.
+
+**10. Phase A reconnects.**
+
+- 720,000 spread evenly over 0–30 s: 720,000 ÷ 30 = **24,000 a second**.
+- Limit: 138 healthy pods × 2,000 = **276,000 a second**.
+- This is easily handled.
+
+**11. Phase B fleet.**
+
+- 300 pods × 30,000 = **9.0M connections**.
+- Connection limit: 300 × 600 = **180,000 a second**.
+- A region's 5M connections: at the limit, 5,000,000 ÷ 180,000 = **28 s** at the very least. Jitter spread it over about 60 s.
+
+**12. Kickoff joins without in-memory replay.** 9M joins ÷ 120 s = **75,000 Redis replay reads a second**. This is why Raghunath wanted the buffers in memory.
+
+**13. CDN-C at 21:30.** 9.3 Tbit/s ÷ 10 = **93%** of commit, above the 90% trigger for L2.
+
+**14. Cost (illustrative).**
+
+- Normal month $11M, plus $3.2M extra for the event.
+- The night's share of the month's bill is about $3.2M + $11M ÷ 30 ≈ **$3.57M (illustrative)**.
 
 ## In plain English
 
-Picture a stadium with 150 turnstiles. Each turnstile has a little light that blinks every second to say "I'm working". The fans have been told: if your turnstile's light goes dark for five seconds, it's broken, so run to another gate, and keep running every second until you get in. One turnstile jams for ten seconds. Its 60,000 fans see the light go dark, all at the same moment, and all sprint to the neighbouring gates. Those gates, swamped, jam too. Their fans sprint. And because every gate checks tickets by phoning the same ticket office, the phone lines jam, and people inside who just need a re-stamp to stay in their seats get thrown out.
+Think of a stadium with 150 entry gates. Each gate has a small light that blinks every second to say "I am working". The fans are told: "If your gate's light stays off for five seconds, it is broken. Run to another gate. Keep trying every second until you get in."
 
-Where the analogy breaks: fans can see the queue and choose to wait; phones can't see anything. That is why the server has to tell them when to come back (`Retry-After`), why each phone must wait a random time first, and why the ticket check must happen at the gate itself, without a phone call.
+One gate gets stuck for ten seconds. Its 60,000 fans see the light go off, all at the same moment, and all run to the nearby gates. Those gates get too many people and get stuck too. Their fans run as well.
+
+Every gate checks tickets by phoning the same ticket office. So the phone lines fill up. People already inside, who only need a new stamp to stay in their seats, are thrown out.
+
+Where this example stops working: fans can see the queue and choose to wait, but phones cannot see anything. That is why the server must tell them when to come back (`Retry-After`), why each phone must wait a random time first, and why the gate itself must check the ticket without phoning anyone.
 
 ## Edge cases and exceptions
 
-- **Off-heap memory still runs out.** Direct buffers live outside the collector, so leaks there are invisible to GC metrics. The page pool needs its own gauge and a hard maximum, and pods need memory limits that include it.
-- **Jitter delays honest reconnects.** A phone switching networks may wait 5 s plus backoff to rejoin.
-- **Local ticket validation can't see revocations instantly.** A banned user's ticket is valid until it expires (10 minutes). Bans are pushed to gateways as a deny-list, and tickets stay short.
-- **Token grace widens the theft window.** Accepting tokens 15 minutes past expiry helped on the night, but it must be time-boxed and removed, or it becomes a permanent hole.
-- **Steering is only as fast as its TTL.** A 60 s TTL means up to a minute on a failing CDN. Players' own error fallback should move to another Pathway, never to an origin or storage directly.
-- **Kubernetes drains have a deadline.** Draining 30,000 sockets gracefully takes longer than a short termination grace period (by default about 30 s; check your platform). Gateways need a longer grace period and a pre-stop hook that stops accepting first.
-- **Sampling hides content.** Moderation must run before sampling, not after, or a harmful message that wasn't sampled is never reviewed.
-- **The 99.4% start success missed the 99.5% SLO.** Phase A saved the night but spent the month's live-start budget.
+- **Off-heap memory still runs out.** This memory is outside the garbage collector. So GC graphs do not show leaks there. The page pool needs its own gauge and a hard maximum. Pod memory limits must include it.
+- **Jitter delays honest reconnects.** A phone that changes network may wait 5 s plus backoff to get back.
+- **Local ticket validation can't see revocations instantly.** A banned user's ticket works until it expires (10 minutes). Bans are sent to the chat servers as a block list, and tickets stay short.
+- **Token grace gives thieves more time.** Accepting tokens 15 minutes after expiry helped on the night. But it must have an end time and be removed, or it becomes a permanent hole.
+- **Steering is only as fast as its TTL** (how long the file is valid). A 60 s TTL means up to a minute on a failing CDN. The player's own error handling should move to another Pathway, never directly to the origin or storage.
+- **Kubernetes drains have a deadline.** Closing 30,000 connections politely takes longer than a short shutdown time limit (by default about 30 s; check your platform). Chat servers need a longer limit and a pre-stop hook (a step run before shutdown) that first stops accepting new connections.
+- **Sampling hides content.** Moderation must run before sampling, not after. Otherwise a harmful message that was not sampled is never checked.
+- **The 99.4% start success missed the 99.5% SLO.** Phase A saved the night but used up the month's allowed failures for live starts.
 
 ## How to use this in an interview
 
-This chapter is the "design live streaming with chat" question, and the part that separates candidates is the second half: connections, pauses and reconnects.
+This chapter is the "design live streaming with chat" question. The second half is what makes a candidate stand out: connections, pauses and reconnects.
 
 **Things to say:**
 
-1. "Live video and live chat scale differently. Video is cacheable bytes: CDNs, shields and coalescing turn 26.8M viewers into about 70 origin requests a second. Chat is state: every viewer is an open connection."
-2. "I'll plan degradation before the event: ladder rungs, chat sampling rates, slow mode, each with a trigger and an owner."
-3. "Clients reconnect with a random first delay and full jitter, honour `Retry-After`, and use a silence timeout longer than the worst pause I'll tolerate."
-4. "No shared dependency between chat and video. Chat tickets are validated locally; video tokens have their own service and pool."
-5. "Connection servers get small heaps, a low-pause collector and bounded off-heap buffers, and I alert on any full pause."
+1. "Live video and live chat grow in different ways. Video is bytes that can be cached: CDNs, shields and combining requests turn 26.8M viewers into about 70 origin requests a second. Chat keeps state: every viewer is an open connection."
+2. "I plan how to reduce quality before the event: ladder steps, chat sampling rates and slow mode, each with a trigger and an owner."
+3. "Clients wait a random time before the first reconnect, then back off with full jitter. They obey `Retry-After`. Their silence timeout is longer than the worst pause I accept."
+4. "Chat and video share no service they both depend on. Chat tickets are checked locally. Video tokens have their own service and pool."
+5. "Connection servers get small heaps, a low-pause collector and fixed-size off-heap buffers. I set an alert on any full pause."
 
 | Red flag | Strong answer |
 |---|---|
-| "One chat room, broadcast every message to every viewer." | "Shard the room, sample to what people can read, batch frames, and subscribe each gateway only to the shards it serves." |
-| "Clients retry every second until they reconnect." | "Random 0–5 s first, then exponential with full jitter to a cap, and the server can push back with `Retry-After`." |
-| "The gateway calls the auth service on each connect." | "Signed tickets validated at the gateway, so a reconnect storm costs zero auth calls, and auth has per-caller bulkheads." |
+| "One chat room, broadcast every message to every viewer." | "Split the room into shards. Sample down to what people can read. Send in groups. Each server listens only to the shards it serves." |
+| "Clients retry every second until they reconnect." | "First a random 0–5 s. Then wait longer each time with full jitter, up to a maximum. The server can say `Retry-After`." |
+| "The gateway calls the auth service on each connect." | "The server checks signed tickets itself. So a reconnect storm makes no auth calls. Auth also has a separate limit per caller." |
 
-**Bar-raiser follow-up:** *"A whole region's chat fleet loses power during the super raid: 4.5M sockets drop at once. Walk me through the next two minutes."*
+**Bar-raiser follow-up:** (a harder question) *"A whole region's chat fleet loses power during the super raid: 4.5M sockets drop at once. Walk me through the next two minutes."*
 
-**Answer:** Clients notice within the silence timeout (25 s, or sooner on a TCP reset), wait a random 0–5 s, and try the global hostname, which now resolves to the healthy region. Admission there is capped at 600 handshakes a second per pod; with 150 healthy pods that is 90,000 a second, so 4.5M sockets take at least 50 s, and `Retry-After` spreads them over a minute or two. Handshakes cost no auth calls, so video is untouched. The surviving pods carry 60,000 sockets each, so the fleet is pre-sized at 2× for exactly this, and sampling drops to 5 a second automatically when a region is lost. Replays come from the surviving pods' rings, and gaps backfill from the chat store. Chat is thin for two minutes; video never notices.
+**Answer:**
+
+- Clients notice within the silence timeout (25 s, or sooner if the network sends a reset). They wait a random 0–5 s.
+- They try the global server name, which now points to the healthy region.
+- That region accepts at most 600 new connections a second per pod. With 150 healthy pods, that is 90,000 a second. So 4.5M connections take at least 50 s, and `Retry-After` spreads them over a minute or two.
+- New connections make no auth calls, so video is not affected.
+- Each remaining pod carries 60,000 connections, so the fleet is sized at 2× in advance for exactly this.
+- Sampling drops to 5 a second automatically when a region is lost.
+- Replays come from the remaining pods' buffers. Missing messages are read from the chat database.
+
+Chat shows few messages for two minutes. Video does not notice.
 
 ## Mini-challenges
 
-> **Mini-challenge:** At the peak, 26.8M viewers watch the final. With the full ladder, the average delivered bitrate is 1.5 Mbit/s; with 1080p removed it is 1.2 Mbit/s. The three CDN commits total 42 Tbit/s. How many Tbit/s does shedding 1080p save, and what share of the commits does each option use?
+> **Mini-challenge:** At the peak, 26.8M viewers watch the final. With all quality levels, the average bitrate (data per second) is 1.5 Mbit/s. With 1080p removed it is 1.2 Mbit/s. The three CDN commits total 42 Tbit/s. How many Tbit/s does removing 1080p save, and what share of the commits does each option use?
 
 <details><summary>Answer</summary>
 
-Full ladder: 26.8M × 1.5 Mbit/s = 40.2M Mbit/s = **40.2 Tbit/s**. With 1080p shed: 26.8M × 1.2 = **32.16 Tbit/s**, about 32.2. The saving is 26.8M × (1.5 − 1.2) = 26.8M × 0.3 = **8.0 Tbit/s**. Against 42 Tbit/s of commits, the full ladder uses 40.2 ÷ 42 = **96%**, leaving almost nothing for a surge or for steering to move a failing CDN's share. The shed ladder uses 32.2 ÷ 42 = **77%**, leaving about 10 Tbit/s of headroom, enough to absorb the loss of CDN-C (10 Tbit/s committed) in a pinch. That is why L1 was planned before kickoff, not triggered during the match.
+All levels: 26.8M × 1.5 Mbit/s = 40.2M Mbit/s = **40.2 Tbit/s**.
+
+Without 1080p: 26.8M × 1.2 = **32.16 Tbit/s**, about 32.2.
+
+Saving: 26.8M × (1.5 − 1.2) = 26.8M × 0.3 = **8.0 Tbit/s**.
+
+Out of 42 Tbit/s of commits:
+
+- All levels use 40.2 ÷ 42 = **96%**. That leaves almost nothing for a surge, or for steering to move a failing CDN's share.
+- Without 1080p uses 32.2 ÷ 42 = **77%**. That leaves about 10 Tbit/s spare, enough to cover the loss of CDN-C (10 Tbit/s committed) if needed.
+
+That is why L1 was planned before the match, not started during it.
 
 </details>
 
-> **Mini-challenge:** After Phase A, 720,000 disconnected chat clients each pick their first reconnect delay uniformly at random between 0 and 30 seconds. What is the average arrival rate of handshakes? If 138 healthy pods each admit 2,000 handshakes a second, how much headroom is there, and what would the rate have been with the old rule (all at once, then every second)?
+> **Mini-challenge:** After Phase A, 720,000 disconnected chat clients each choose a random first reconnect delay between 0 and 30 seconds. What is the average number of new connections per second? If 138 healthy pods each accept 2,000 a second, how much spare capacity is there? What would the rate be with the old rule (all at once, then every second)?
 
 <details><summary>Answer</summary>
 
-A uniform delay over 30 s spreads 720,000 clients evenly: 720,000 ÷ 30 = **24,000 handshakes a second** on average. Admission capacity is 138 × 2,000 = **276,000 a second**, so arrivals use about 9% of it, an 11-fold margin. Random arrivals bunch a little, but even a second with double the average (48,000) is far under the cap. With the old rule, all 720,000 arrived within about one second of the timeout and then every second after that: **720,000 a second**, 2.6 times the admission capacity and 1.8 times `auth-svc`'s ceiling on its own. Same clients, same work, spread over 30 seconds instead of one. Jitter costs some users up to 30 s of waiting; it saves everyone else.
+A random delay over 30 s spreads 720,000 clients evenly: 720,000 ÷ 30 = **24,000 new connections a second** on average.
+
+The limit is 138 × 2,000 = **276,000 a second**. So arrivals use about 9% of it, which is 11 times spare room. Random arrivals bunch a little. But even a second with double the average (48,000) is far below the limit.
+
+With the old rule, all 720,000 arrived within about one second of the timeout, and then every second after that: **720,000 a second**. That alone is 2.6 times the connection limit and 1.8 times the `auth-svc` limit.
+
+Same clients and same work, spread over 30 seconds instead of one. Jitter makes some users wait up to 30 s, but it saves everyone else.
 
 </details>
 
-> **Mini-challenge:** An LL-HLS player uses 1-second parts. Each second it fetches one part and makes one blocking playlist reload. How many requests does one viewer make per minute? For 5.8M LL-HLS viewers, what is the edge request rate, and how does it compare with 5.8M viewers on standard HLS with 6-second segments?
+> **Mini-challenge:** An LL-HLS player uses 1-second parts. Each second it fetches one part and makes one blocking playlist reload. How many requests does one viewer make per minute? For 5.8M LL-HLS viewers, what is the edge request rate, and how does it compare with 5.8M viewers on standard HLS with 6-second pieces?
 
 <details><summary>Answer</summary>
 
-Per second, one part plus one playlist = 2 requests, so per minute 2 × 60 = **120 requests** per viewer. For 5.8M viewers: 5.8M × 2 = **11.6M requests a second** at the edge. On standard HLS, each viewer makes one segment request and one playlist refresh every 6 s: 2 ÷ 6 = 0.33 a second, so 5.8M × 0.33 = about **1.93M a second**, or 20 a minute per viewer. Low latency costs 6 times the request rate for the same audience, even though the bytes are about the same (the same media, cut finer). That is why LL-HLS is reserved for the app, where low latency matters for chat and reactions, and why playlist caching with `_HLS_msn` in the key and edge coalescing are not optional.
+Each second: one part plus one playlist = 2 requests. Per minute: 2 × 60 = **120 requests** per viewer.
+
+For 5.8M viewers: 5.8M × 2 = **11.6M requests a second** at the edge.
+
+On standard HLS, each viewer makes one video request and one playlist refresh every 6 s. 2 ÷ 6 = 0.33 a second. So 5.8M × 0.33 = about **1.93M a second**, or 20 a minute per viewer.
+
+Low delay costs 6 times more requests for the same audience, although the bytes are about the same (the same video, cut smaller). That is why LL-HLS is used only in the app, where low delay matters for chat and reactions. It is also why you must keep `_HLS_msn` in the cache key and combine requests at the edge.
 
 </details>
 
@@ -690,7 +926,7 @@ Per second, one part plus one playlist = 2 requests, so per minute 2 × 60 = **1
 
 <details><summary>Answer</summary>
 
-An object at least half a G1 region in size. It is allocated in contiguous old-generation regions and is expensive to reclaim. The rings grew by doubling a single `byte[]`, so during the surge every ring allocated 4 MB and 8 MB arrays, which were humongous at 8 MB regions, and abandoned the old ones as humongous garbage.
+An object at least half the size of a G1 region. It is stored in neighbouring regions in the old generation and is expensive to free. The buffers grew by doubling one `byte[]`. So during the surge every buffer created 4 MB and 8 MB blocks, which were humongous with 8 MB regions. The old ones were left as humongous rubbish.
 
 </details>
 
@@ -698,7 +934,7 @@ An object at least half a G1 region in size. It is allocated in contiguous old-g
 
 <details><summary>Answer</summary>
 
-They name the media sequence number and part the client wants, and the server holds the playlist request until that part exists (blocking playlist reload). Different values mean different playlist versions. Strip them and the edge serves whichever version it cached first, so players get stale playlists.
+They name the media sequence number and the part the client wants. The server holds the playlist request until that part exists (blocking playlist reload). Different values mean different playlist versions. If you remove them, the edge serves whatever version it cached first, so players get old playlists.
 
 </details>
 
@@ -706,7 +942,7 @@ They name the media sequence number and part the client wants, and the server ho
 
 <details><summary>Answer</summary>
 
-The 9.8-second pause would have been shorter than the timeout, so clients on pod 087 would have stayed connected, seen a 10-second gap in chat, and resumed. No reconnect storm, no cascade to 11 more pods, no auth saturation, and no black screens. The pause would have been a blip on a GC dashboard.
+The 9.8-second pause is shorter than the timeout. So clients on pod 087 would have stayed connected, seen a 10-second gap in chat, and continued. No reconnect storm, no spread to 11 more pods, no auth overload and no black screens. The pause would have been a small mark on a GC graph.
 
 </details>
 
@@ -714,7 +950,7 @@ The 9.8-second pause would have been shorter than the timeout, so clients on pod
 
 <details><summary>Answer</summary>
 
-Players keep using CDN-A's Pathway for up to 10 minutes after it starts failing, relying only on their own error handling. In the affected metro, start failures and rebuffering would have run for minutes instead of one, and a full CDN outage would have cost most of a half of kabaddi.
+Players keep using CDN-A's Pathway for up to 10 minutes after it starts failing. They depend only on their own error handling. In the affected area, start failures and loading stops would have lasted minutes instead of one. A full CDN failure would have lost most of one half of the match.
 
 </details>
 
@@ -722,7 +958,7 @@ Players keep using CDN-A's Pathway for up to 10 minutes after it starts failing,
 
 <details><summary>Answer</summary>
 
-Validate locally. A reconnect storm then costs zero calls to a shared service, and a chat failure can't reach video. The price is slower revocation (a ticket lives 10 minutes), handled with a pushed deny-list and short expiries. Call the auth service only when revocation must be instant and connection churn is low.
+Check locally. Then a reconnect storm makes no calls to a shared service, and a chat failure cannot reach video. The price is slower cancelling (a ticket lives 10 minutes). Handle it with a block list sent to the servers and short expiry times. Call the auth service only when cancelling must be instant and connections rarely change.
 
 </details>
 
@@ -730,7 +966,7 @@ Validate locally. A reconnect storm then costs zero calls to a shared service, a
 
 <details><summary>Answer</summary>
 
-Only CDN-C's viewers. The problem is one CDN's commit, not total capacity, so a per-CDN rung fixes it while A and B viewers keep 720p. Steering can also shift share away from C. Shed globally only when total egress is near the sum of all commits.
+Only CDN-C's viewers. The problem is one CDN's commit, not total capacity. So a step for that one CDN fixes it, and viewers on A and B keep 720p. Steering can also move viewers away from C. Reduce for everyone only when total egress is close to the sum of all commits.
 
 </details>
 
@@ -738,7 +974,7 @@ Only CDN-C's viewers. The problem is one CDN's commit, not total capacity, so a 
 
 <details><summary>Answer</summary>
 
-Admission capacity is 300 × 600 = 180,000 handshakes a second. 5,000,000 ÷ 180,000 = **27.8 seconds** at the very least. In the rehearsal, jitter and `Retry-After` spread it over about 60 seconds, with the peak at the cap.
+The limit is 300 × 600 = 180,000 new connections a second. 5,000,000 ÷ 180,000 = **27.8 seconds** at the very least. In the practice run, jitter and `Retry-After` spread it over about 60 seconds, with the peak at the limit.
 
 </details>
 
@@ -746,19 +982,19 @@ Admission capacity is 300 × 600 = 180,000 handshakes a second. 5,000,000 ÷ 180
 
 <details><summary>Answer</summary>
 
-9.0M × 20 = 180M messages a second. 180M × 120 bytes = 21.6 GB/s. × 8 = **172.8 Gbit/s**, about 173. Large, but about 0.5% of the video egress. Sampling to 5 a second cuts it to about 43 Gbit/s.
+9.0M × 20 = 180M messages a second. 180M × 120 bytes = 21.6 GB/s. × 8 = **172.8 Gbit/s**, about 173. This is large, but only about 0.5% of the video egress. Sampling to 5 a second lowers it to about 43 Gbit/s.
 
 </details>
 
 ## Key takeaways
 
-- Live video scales by caching identical bytes; live chat scales by managing connections. Design them as two systems that share nothing critical.
-- A stop-the-world pause in a connection server is an outage multiplier. Keep heaps small, buffers bounded and off-heap, and pauses short, and alert on any full pause.
-- The client's timeout and retry policy are part of the server's capacity plan: random first delay, full jitter, a cap, and `Retry-After`.
-- Shared dependencies turn small failures into big ones. Validate tickets locally and bulkhead what must survive.
-- Plan degradation before the event: ladder rungs, sampling and slow mode, each with a trigger and an owner.
-- The cache key contains what changes the response: strip tokens, keep `_HLS_msn`.
-- Rehearse the surge, not just the steady state.
+- Live video grows by caching the same bytes. Live chat grows by managing connections. Design them as two systems that share nothing important.
+- A full pause in a connection server makes an outage much bigger. Keep heaps small, buffers fixed and off-heap, and pauses short. Alert on any full pause.
+- The client's timeout and retry rules are part of the server's capacity plan: a random first wait, full jitter, a maximum, and `Retry-After`.
+- Shared services turn small failures into big ones. Check tickets locally, and give the important work its own separate pool.
+- Plan how to reduce quality before the event: ladder steps, sampling and slow mode, each with a trigger and an owner.
+- The cache key contains what changes the answer: remove tokens, keep `_HLS_msn`.
+- Practise the sudden surge, not only the steady state.
 
 ## What next?
 
@@ -769,8 +1005,8 @@ Admission capacity is 300 × 600 = 180,000 handshakes a second. 5,000,000 ÷ 180
   - [Retries done right: backoff, jitter and budgets](#sd-resilience/h-retries-done-right-backoff-jitter-and-budgets)
   - [Worked estimate: live comments and WebSocket connections](#sd-numbers/h-worked-estimate-3-live-comments-and-websocket-connections)
 - **Challenge the team:**
-  - The chat sampler decides which messages 9 million people see. Who should own its rules: engineering, trust and safety, or the league?
-  - If the next final expects 40M viewers and the CDN commits can't grow, which rung of the shed ladder would you make permanent, and what would you tell the league?
+  - The chat sampler decides which messages 9 million people see. Who should own its rules: engineering, the trust and safety team, or the league?
+  - The next final expects 40M viewers and the CDN commits cannot grow. Which step of the shed ladder would you make permanent, and what would you tell the league?
 - **Jump to season:** [Season 1 · Haat](#sc-s1-c1) · [Season 3 · Sangam](#sc-s3-c1) · [Season 4 · Tvara Exchange](#sc-s4-c1) · [Season 5 · Kosh](#sc-s5-c1) · [Series map](#sc-story)
 
 ## Sources
