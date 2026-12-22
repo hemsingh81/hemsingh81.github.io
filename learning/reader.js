@@ -124,11 +124,12 @@
       out.push([s, e]); return out;
     });
   };
-  // Heading → its explanation. learning.js loads the texts and leaves them on .prose as { key: text }
-  const explains = (pane) => {
+  // Heading → its explanation. learning.js loads the texts and leaves them on .prose as { key: text }.
+  // "pre:key" is the spoken intro: what you are going to learn. It is only heard, never shown
+  const explains = (pane, pre = "") => {
     const map = new Map(), prose = pane.querySelector(".prose"), seen = {};
     if (prose && prose.why) prose.querySelectorAll("h2, h3").forEach((h) => {
-      const n = seen[h.id] = (seen[h.id] || 0) + 1, t = prose.why[h.id.replace(/^h-/, "") + (n > 1 ? "~" + n : "")];
+      const n = seen[h.id] = (seen[h.id] || 0) + 1, t = prose.why[pre + h.id.replace(/^h-/, "") + (n > 1 ? "~" + n : "")];
       if (t) map.set(h, t);
     });
     return map;
@@ -140,6 +141,11 @@
       if (say) list.push({ el, say, gap: k === all.length - 1 ? 0.5 : 0.18, ex: true, top: !k });
     }));
     list[list.length - 1].gap = 0.9;
+    return list;
+  };
+  const intro = (el, text) => {
+    const list = cut(text).map(([s, e]) => ({ el, say: tidy(speak(text.slice(s, e))), gap: 0.2, ex: true, pre: true })).filter((x) => x.say);
+    if (list.length) { list[0].top = true; list[list.length - 1].gap = 0.8; }
     return list;
   };
   const build = (pane) => {
@@ -166,7 +172,7 @@
     };
     // The hidden explanation of a topic (explain/<page>.json) comes when the topic is finished:
     // at the next heading of the same level, or the next heading with an explanation of its own
-    const why = explains(pane); let due = null;
+    const why = explains(pane), pre = explains(pane, "pre:"); let due = null;
     const flush = (h) => {
       if (!due || (h && !why.has(h) && +h.tagName[1] > +due.tagName[1])) return;
       items.push(...explanation(due, why.get(due), T.explain())); due = null;
@@ -177,7 +183,11 @@
       const t = el.tagName;
       if (/^H[1-6]$/.test(t)) flush(el);
       if (why.has(el)) due = el;
-      if (/^H[1-6]$/.test(t)) return add(el, 0.65, { brk: true, as: (x) => heading(x, t === "H2", T) });
+      if (/^H[1-6]$/.test(t)) {
+        add(el, 0.65, { brk: true, as: (x) => heading(x, t === "H2", T) });
+        if (pre.has(el)) items.push(...intro(el, pre.get(el)));
+        return;
+      }
       if (t === "P") return el.querySelector("figure") ? [...el.children].forEach(walk) : add(el, 0.45);
       if (t === "PRE") return void items.push({ el, say: T.code(), gap: 1.2, solo: true });
       if (t === "FIGURE") return void items.push({ el, say: T.picture(), gap: 1.6, solo: true });
@@ -557,7 +567,7 @@
     ex.title = some ? "Explain each topic with an example after reading it" : "This page has no spoken explanations yet";
     $(".pl-get").hidden = !asking; $(".pl-main").hidden = asking;
     $('[data-p="stop"]').disabled = $('[data-p="back"]').disabled = $('[data-p="fwd"]').disabled = state === "stop";
-    const msg = note || (loading ? (prog < 1 && !cfg.got ? `Downloading the voice… ${Math.round(prog * 100)}%` : "Getting the voice ready…") : waiting ? "One moment…" : state === "stop" ? "Listen to this chapter" : `${!on ? "Paused" : items[i] && items[i].ex ? "💡 Explaining" : "Reading"} · ${i + 1} of ${items.length}`);
+    const msg = note || (loading ? (prog < 1 && !cfg.got ? `Downloading the voice… ${Math.round(prog * 100)}%` : "Getting the voice ready…") : waiting ? "One moment…" : state === "stop" ? "Listen to this chapter" : `${!on ? "Paused" : items[i] && items[i].pre ? "🎯 What you'll learn" : items[i] && items[i].ex ? "💡 Explaining" : "Reading"} · ${i + 1} of ${items.length}`);
     if ($(".pl-msg").textContent !== msg) $(".pl-msg").textContent = msg;
     $(".pl-bar span").style.width = `${loading ? prog * 100 : state === "stop" || !items.length ? 0 : ((i + 1) / items.length) * 100}%`;
     document.querySelectorAll(".listen-btn").forEach((l) => l.classList.toggle("on", on));
