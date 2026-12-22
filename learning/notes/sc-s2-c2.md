@@ -2,64 +2,114 @@
 title: Chitra · Ch 2 · The token that ate the cache
 track: The Scale Chronicles
 date: 2026-12-15
-summary: An Onam cooking video goes viral sixteen days after Chitra launches its CDN, and a per-user token in every segment URL turns 14,000 viewers into 14,000 private caches, so the hit ratio is 3.2%, the origin melts at 20 Gbit/s and the fix is to authenticate at the edge and keep the cache key honest.
+summary: An Onam cooking video becomes very popular sixteen days after Chitra launches its CDN, and a per-user token in every video piece's address turns 14,000 viewers into 14,000 private caches, so the hit ratio is 3.2%, the main server is overloaded at 20 Gbit/s and the fix is to check the token at the CDN and keep it out of the cache key.
 ---
 
 ## In short
 
-Chitra now streams adaptive-bitrate HLS through a CDN. To stop a scraper site hotlinking its videos, every segment URL carries a per-user, per-session token in the query string. Sixteen days ago a new CDN route was set to "cache on the full URL, including the query string". Nobody noticed that this made every viewer's copy of every segment a different cache object, because the dashboard showed "requests served", not hit ratio. On Onam eve a film star shares Vasanth's sadya video to 11 million followers. 14,000 people watch at once, the CDN hits on 3.2% of requests, and 29.8 Gbit/s of demand lands on an origin that tops out at 20. Rebuffering hits 18.4%. The fix: ignore the query string for segments within minutes, then validate tokens at the edge and strip them before the cache lookup, add an origin shield, and make segments immutable with a one-year TTL.
+Chitra now streams video through a CDN (servers near users that keep copies of files). It uses HLS, which cuts a video into small pieces and offers several quality levels. A copycat site was using Chitra's video links on its own pages. To stop this, every piece's address got a token (a secret pass) for that user and session.
+
+What went wrong:
+
+- Sixteen days ago, a new CDN rule said: "cache on the full address, including the query string" (the part after `?`).
+- So every viewer's copy of every piece became a different item in the cache.
+- Nobody noticed, because the screen showed "requests served", not the hit ratio (how often the cache already had the file).
+- On Onam eve, a film star shares Vasanth's sadya (feast) video with 11 million followers.
+- 14,000 people watch at once. The CDN hits on only 3.2% of requests.
+- 29.8 Gbit/s of demand reaches the main server (the origin), which can send at most 20.
+- Video keeps pausing to load: 18.4% of watch time (rebuffering).
+
+The fix:
+
+- Within minutes, the CDN ignores the query string for video pieces.
+- Later, the CDN checks the token itself, then removes it before looking in the cache.
+- They add an origin shield (one extra cache in front of the origin).
+- Video pieces never change, so they can be cached for one year.
 
 | Scale card | Value |
 |---|---|
 | Users | 210,000 registered, 140,000 daily active |
-| Peak RPS | about 4,590 (3,640 at the edge, 950 app) |
+| Peak RPS (requests per second) | about 4,590 (3,640 at the edge, 950 app) |
 | Data size | 48 TB of video, 40 GB database |
-| Latency target | API p99 400 ms; video start p95 2.5 s; rebuffer under 1% |
+| Speed target | API p99 400 ms; video start p95 2.5 s; rebuffer under 1% |
 | Monthly cost | $38,000 (illustrative) |
 
 **You'll learn:**
 
-- how an HLS ladder turns concurrent viewers into segment requests per second and Gbit/s of egress;
-- why the cache key, not the CDN, decides your hit ratio and your bill;
-- how to read a CDN incident: hit ratio, `X-Cache`, distinct URLs per path, origin NIC graphs;
-- token authentication at the edge with a clean cache key, using path-scoped tokens or signed cookies;
-- what an origin shield does, and why immutable versioned segments can be cached for a year;
-- why hit ratio must be a service level indicator with an alert, not a number nobody looks at.
+- how many requests and Gbit/s a given number of viewers creates with HLS;
+- why the cache key (what the CDN uses to find a stored copy), not the CDN itself, decides your hit ratio and your bill;
+- how to read a CDN incident: hit ratio, `X-Cache`, different addresses for one file, and origin network graphs;
+- how to check tokens at the CDN and still keep a clean cache key, using tokens for one folder or signed cookies;
+- what an origin shield does, and why pieces that never change can be cached for a year;
+- why hit ratio must be a measured service target with an alert, not a number nobody looks at.
 
 > **Related tracks:** [CDN delivery with Front Door](#sd-case-video/h-deep-dive-7-cdn-delivery-with-front-door) · [CDNs and the edge](#sd-networking/h-cdns-and-the-edge-bringing-the-far-end-closer) · [Where to cache: the layers](#sd-caching/h-2-where-to-cache-the-layers)
 
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| CDN | Many servers near users that keep copies of files |
+| Edge / edge site | One CDN location close to users |
+| Origin | Your own server, where the CDN gets files it does not have |
+| Cache key | The label the CDN uses to find a stored copy |
+| Hit / miss | The cache had the file / it had to ask the origin |
+| Hit ratio | Share of requests the cache answers itself |
+| HLS | A way to stream video as many small files |
+| Segment | One small piece of video, here 4 seconds long |
+| Playlist / manifest | A text file that lists the pieces |
+| Rung / ladder | One quality level / the full set of quality levels |
+| Rebuffering | The video stops to load more |
+| TTL | How long a cache may keep a file |
+| Token / HMAC | A secret pass / a way to sign it so nobody can fake it |
+| Egress | Data sent out, which you pay for |
+| SLO / SLI | A target you promise / the number you measure for it |
+
 ## Previously on Chitra
 
-The breakfast show in [Chapter 1](#sc-s2-c1) was survived the hard way: MP4 capped at 720p overnight, a second VM rented, and Murali watching the egress graph until noon. Then came five months of building. Video moved to an HLS ladder: CMAF segments of 4 seconds with a 2-second GOP. Uploads now feed a managed queue, `transcode-jobs`, drained by six `tx-worker` VMs. A Postgres read replica and a Redis cache, `chitra-cache`, took the metadata load. Progressive MP4 lives on at `dl.chitra.app` for downloads and old embeds, untouched since Chapter 1. And sixteen days ago Chitra launched its first CDN, CDN-A, in front of `media.chitra.app`. Murali is full-time now. Sharada's debt jar is two-thirds full. Pavitra's notebook is on page 41.
+The team got through the breakfast show in [Chapter 1](#sc-s2-c1) the hard way. Overnight they limited MP4 quality to 720p, rented a second VM, and Murali watched the egress graph until noon.
+
+Then came five months of building:
+
+- Video moved to HLS with several quality levels: CMAF segments (a standard piece format) of 4 seconds, with a 2-second GOP (a group of frames that starts with a full picture).
+- Uploads now go into a managed queue, `transcode-jobs`. Six `tx-worker` VMs take jobs from it.
+- A Postgres read replica (a read-only copy) and a Redis cache, `chitra-cache`, take the load of reading video details.
+- Plain MP4 files are still served at `dl.chitra.app` for downloads and old embedded players, unchanged since Chapter 1.
+- Sixteen days ago, Chitra launched its first CDN, CDN-A, in front of `media.chitra.app`.
+
+Murali now works full-time. Sharada's debt jar is two-thirds full. Pavitra's notebook is on page 41.
 
 ## 1 · The scene and the scale numbers
 
-**Thursday, 19:30 IST. Uthradom, the eve of Thiruvonam. Year 1, late August. The Indiranagar flat.**
+**Thursday, 19:30 IST. Uthradom, the day before Thiruvonam. Year 1, late August. The Indiranagar flat.**
 
-The dining table is covered in banana leaves. Vasanth, in Bengaluru for a creator meet-up, cooked lunch for the team: a full sadya, twenty-six dishes, two kinds of payasam. The leftovers are still there. So is the camera rig, because he filmed it all, and video `88213`, "Onam Sadya: 26 dishes, one kitchen", went up on Wednesday night.
+The dining table is covered in banana leaves. Vasanth is in Bengaluru for a creator meeting. He cooked lunch for the team: a full sadya, twenty-six dishes and two kinds of payasam (sweet pudding). The leftovers are still there. So is the camera equipment, because he filmed it all. Video `88213`, "Onam Sadya: 26 dishes, one kitchen", went up on Wednesday night.
 
-Gokul is lying on the floor in what he calls "a post-payasam state". Sharada is answering creator emails. Raghunath is explaining to Pavitra why broadcasters call a two-second freeze "dead air" and treat it like a fire. Murali is on the balcony, on a call with his mother about tomorrow's lunch.
+- Gokul is lying on the floor in what he calls "a post-payasam state".
+- Sharada is answering creator emails.
+- Raghunath is explaining to Pavitra why TV broadcasters call a two-second freeze "dead air" and treat it like a fire.
+- Murali is on the balcony, on a call with his mother about tomorrow's lunch.
 
-At 19:30, a Malayalam film star shares `88213` with her 11 million followers. "This is what Onam tastes like. Watch till the end." Nobody in the flat sees it. The graphs see it.
+At 19:30, a Malayalam film star shares `88213` with her 11 million followers. "This is what Onam tastes like. Watch till the end." Nobody in the flat sees it. The graphs do.
 
 | Metric | Value |
 |---|---|
-| Registered users / DAU | 210,000 (95,000 a week ago) / 140,000 |
-| Peak concurrent viewers | **14,000**, of whom 9,800 are on `88213` |
+| Registered users / DAU (daily active users) | 210,000 (95,000 a week ago) / 140,000 |
+| Peak viewers at the same time | **14,000**, of whom 9,800 are watching `88213` |
 | Video starts | 70 a second |
 | Edge RPS | segments 3,500 (14,000 viewers ÷ 4 s) + manifests 140 (70 starts × 2) = **3,640** |
-| App RPS | **950**: home, search, video JSON, likes, comments, view pings |
+| App RPS | **950**: home page, search, video details, likes, comments, view counts |
 | Total | **about 4,590 RPS** |
 | Read/write (API) | 97:3 |
-| Segment sizes | 1080p 2.5 MB, 720p 1.5 MB, average delivered 1.1 MB |
+| Segment sizes | 1080p 2.5 MB, 720p 1.5 MB, average sent 1.1 MB |
 | Edge egress | 14,000 × 2.2 Mbit/s = **30.8 Gbit/s** |
-| Origin | `media-origin`: 2 nginx VMs × 10 Gbit/s NICs = **20 Gbit/s ceiling**, in front of object storage |
-| Storage | 38,000 videos × 9 min average: renditions 27 TB + originals 21 TB = **48 TB**. Database 40 GB. |
-| SLOs | API p50/p95/p99 60/180/400 ms; start time p95 2.5 s; rebuffer ratio under 1%; playback availability **99.9%** (43.2 minutes of budget per 30 days) |
+| Origin | `media-origin`: 2 nginx VMs × 10 Gbit/s network cards (NICs) = **20 Gbit/s maximum**, in front of object storage (cloud file store) |
+| Storage | 38,000 videos × 9 min average: converted copies 27 TB + originals 21 TB = **48 TB**. Database 40 GB. |
+| SLOs | API p50/p95/p99 60/180/400 ms; video start p95 2.5 s; rebuffer ratio under 1%; playback availability **99.9%** (43.2 minutes of allowed failure per 30 days) |
 | Team | 9 |
 | Monthly cost (budget) | CDN $14K + compute $9K + storage $5K + origin egress $3K + DB and cache $4K + other $3K = **$38K** (illustrative) |
 
-The VOD ladder, every rung H.264/AAC in CMAF fMP4, 4-second segments, 2-second GOP:
+The video quality ladder. Every level is H.264/AAC in CMAF fMP4 files, with 4-second segments and a 2-second GOP:
 
 | Rung | Bitrate | Segment size (4 s) |
 |---|---|---|
@@ -69,11 +119,15 @@ The VOD ladder, every rung H.264/AAC in CMAF fMP4, 4-second segments, 2-second G
 | 360p | 0.8 Mbit/s | 0.4 MB |
 | 240p | 0.4 Mbit/s | 0.2 MB |
 
-Chitra's audience is mostly on phones, so the average delivered bitrate is 2.2 Mbit/s, between 480p and 720p.
+Most Chitra viewers use phones. So the average speed sent is 2.2 Mbit/s, between 480p and 720p.
 
-The CDN plan, written by Sharada in July, assumed a **95% hit ratio**. At 30.8 Gbit/s of edge egress, that means 30.8 × 0.05 = **1.54 Gbit/s** reaches the origin: 8% of its 20 Gbit/s ceiling. A comfortable margin.
+Sharada wrote the CDN plan in July. It assumed a **95% hit ratio**. Then:
 
-**The business goal** is simple. Onam is Chitra's first festival with real reach. Gokul has three regional brands asking about sponsored recipe series, and all three are watching `88213`'s view count. "Views are the pitch deck," he says from the floor. "Every rebuffer is a brand leaving."
+- 5% of 30.8 Gbit/s misses the cache.
+- 30.8 × 0.05 = **1.54 Gbit/s** reaches the origin.
+- That is 8% of its 20 Gbit/s maximum. Lots of room.
+
+**The business goal** is simple. Onam is Chitra's first festival with a big audience. Three regional brands are asking Gokul about paid recipe series. All three are watching the view count of `88213`. "Views are our sales pitch," he says from the floor. "Every pause to load is a brand leaving."
 
 ## 2 · The architecture before it breaks
 
@@ -102,14 +156,14 @@ flowchart LR
 
 **The playback path, step by step:**
 
-1. The player calls `GET /api/videos/88213/play` on `playback-api`, which reads video metadata from `chitra-cache` (falling back to the Postgres replica).
-2. `playback-api` fetches the master playlist and media playlists, and **rewrites every URI** in them, appending `?t=<HMAC(user|video|exp)>&e=<exp>`. The token is per user and per session, valid for 6 hours.
-3. The player requests the master from `media.chitra.app`, served through CDN-A. It picks a rung and fetches that media playlist.
-4. Every 4 seconds of playback, the player fetches the next segment, for example `/v/88213/720p/seg_00042.m4s?t=9f3c…&e=1756…`.
-5. CDN-A looks up its cache using the **full URL, including the query string**. On a miss, it fetches from `media-origin`.
-6. `media-origin` (nginx) validates the HMAC and expiry, then reads the segment from object storage and returns it.
+1. The player calls `GET /api/videos/88213/play` on `playback-api`. It reads the video details from `chitra-cache`. If they are not there, it reads the Postgres replica.
+2. `playback-api` gets the master playlist and the media playlists. It **rewrites every address** in them, adding `?t=<HMAC(user|video|exp)>&e=<exp>`. The token is for one user and one session, and works for 6 hours.
+3. The player asks for the master playlist from `media.chitra.app`, which goes through CDN-A. It picks a quality level and gets that media playlist.
+4. Every 4 seconds of video, the player gets the next segment, for example `/v/88213/720p/seg_00042.m4s?t=9f3c…&e=1756…`.
+5. CDN-A looks in its cache using the **full address, including the query string**. If it is not there (a miss), it gets the file from `media-origin`.
+6. `media-origin` (nginx) checks the token and its end time. Then it reads the segment from object storage and returns it.
 
-The naive rewrite in `playback-api`:
+The simple rewrite code in `playback-api`:
 
 ```python
 # playback/manifests.py  (July: "stop the hotlinkers")
@@ -124,7 +178,7 @@ def personalise(playlist: str, user_id: int, video_id: int) -> str:
     return "\n".join(out)
 ```
 
-And the route that CDN-A was given on 12 August (Front Door-style property names; shape only, check the current docs):
+And this is the rule that CDN-A was given on 12 August. It uses Front Door-style names (Front Door is Azure's CDN). It shows the shape only, so check the current docs:
 
 ```json
 {
@@ -138,9 +192,9 @@ And the route that CDN-A was given on 12 August (Front Door-style property names
 }
 ```
 
-In Front Door's terms, **Use Query String** means each unique URL, including its query string, is cached as a separate asset. The other modes are **Ignore Query String**, and (on Standard and Premium) **Ignore Specified** or **Include Specified** query parameters. Other CDNs differ: CloudFront's default cache key is the domain plus the path, with query strings, headers and cookies left out unless you add them, and its documentation warns that per-user values in the key lower the hit ratio.
+In Front Door's words, **Use Query String** means that every different address, including the query string, is cached as a separate item. The other choices are **Ignore Query String**, and (on Standard and Premium) **Ignore Specified** or **Include Specified** query parameters. Other CDNs are different. CloudFront (Amazon's CDN) by default uses only the domain plus the path as the cache key. Query strings, headers and cookies are left out unless you add them. Its documentation warns that per-user values in the key lower the hit ratio.
 
-Here is what "use the query string" does to one segment, drawn in Pavitra's notebook later that night:
+This is what "use the query string" does to one segment. Pavitra drew it in her notebook later that night:
 
 ```text
 Same bytes, different keys
@@ -157,34 +211,38 @@ Same bytes, different keys
 
 Two good decisions met each other.
 
-- **In July, Sharada added per-user tokens** because a scraper site was embedding Chitra's videos and pocketing ad money while Chitra paid the bandwidth. Signing every URI stopped it within a day. It was the right call for the problem in front of her.
-- **On 12 August, Pavitra created the CDN route.** The CDN's setup guide she followed recommended caching on the full URL "for endpoints with query parameters". For an API that returns different results for `?page=2`, that advice is correct. For segments whose bytes never change but whose URLs carry a personal token, it means every viewer gets a private copy.
+- **In July, Sharada added per-user tokens.** A copycat site was showing Chitra's videos and keeping the ad money, while Chitra paid for the data. Signing every address stopped it within a day. It was the right choice for that problem.
+- **On 12 August, Pavitra created the CDN rule.** She followed the CDN's setup guide. It advised caching on the full address "for endpoints with query parameters". That is correct for an API that returns different results for `?page=2`. But video segments never change. Only their token changes. So every viewer got a private copy.
 
-Staging had three test users, so the hit ratio there looked like a rounding error. The CDN's default dashboard tile showed "requests served", which went up and to the right. Hit ratio was one click deeper. Nobody clicked. For sixteen days, traffic averaged under a thousand concurrent viewers, and the origin carried the misses without complaint.
+The test system had three test users, so its low hit ratio looked unimportant. The CDN's main screen showed "requests served", which kept going up. Hit ratio was one click further. Nobody clicked. For sixteen days, fewer than a thousand people watched at once, and the origin handled the misses without problems.
 
-The system allowed it: no hit-ratio alert, no test that compared distinct cache keys with distinct paths, and no review of CDN configuration as code.
+The system allowed it:
+
+- There was no alert on hit ratio.
+- No test compared the number of cache keys with the number of files.
+- Nobody reviewed CDN settings like code.
 
 ### Live incident timeline
 
 | Time (IST) | Event |
 |---|---|
 | 19:30:00 | A Malayalam film star (11M followers) shares `88213`. |
-| 19:42:00 | 8,000 concurrent viewers. Edge egress 17.6 Gbit/s. |
-| 19:51:00 | Both `media-origin` NICs at 95%. |
-| 19:53:10 | Alert: `media-origin egress > 9 Gbit/s per node for 2m`. PagerDuty fires to Murali on the balcony. |
-| 19:55:00 | Rebuffer ratio 9.1%. Origin time to first byte p99 6.8 s. |
-| 20:01:00 | 14,000 concurrent. Rebuffer **18.4%**. Start failures 7%. |
-| 20:02:30 | **CEO interruption.** Gokul forwards Amma's screenshot: a spinning wheel over the payasam. "Is it buffering? Then it's broken. And the cost dashboard says $670 an hour?!" (illustrative) |
+| 19:42:00 | 8,000 viewers at once. Edge egress 17.6 Gbit/s. |
+| 19:51:00 | Both `media-origin` network cards are 95% full. |
+| 19:53:10 | Alert: `media-origin egress > 9 Gbit/s per node for 2m`. PagerDuty calls Murali on the balcony. |
+| 19:55:00 | Rebuffer ratio 9.1%. The origin's time to first byte p99 is 6.8 s. |
+| 20:01:00 | 14,000 viewers at once. Rebuffer **18.4%**. 7% of videos fail to start. |
+| 20:02:30 | **The CEO interrupts.** Gokul forwards Amma's screenshot: a spinning wheel over the payasam. "Is it buffering? Then it's broken. And the cost dashboard says $670 an hour?!" (illustrative) |
 | 20:04:00 | Vasanth posts: "Chitra, my sadya is stuck at the pappadam." |
-| 20:05:00 | War room opens in `#inc-onam-origin`. Murali is incident commander. |
-| 20:09:00 | Root cause found in CDN logs. |
-| 20:12:00 | Phase A: segment route set to ignore the query string. |
+| 20:05:00 | War room (incident chat) opens in `#inc-onam-origin`. Murali is incident commander. |
+| 20:09:00 | The root cause is found in the CDN logs. |
+| 20:12:00 | Phase A: the segment rule is set to ignore the query string. |
 | 20:18:00 | Hit ratio 91%. Origin 3.1 Gbit/s. |
 | 20:26:00 | Rebuffer 0.9%. |
-| 20:40:00 | Origin shield on. Hit ratio 97%. |
+| 20:40:00 | Origin shield turned on. Hit ratio 97%. |
 | 20:45:00 | Murali: "We weren't running a CDN. We were running a very expensive way to say 'MISS' in 200 cities." |
 
-**Impact:** 37 minutes degraded (19:53 to 20:26 at the origin, viewers recovering by 20:30), about 14,000 viewers affected, and 11 minutes of the playback SLO's 43.2-minute monthly budget burned: a quarter of the month, in one evening.
+**Effect on users:** 37 minutes of bad service (19:53 to 20:26 at the origin; viewers were recovering by 20:30). About 14,000 viewers were affected. It used 11 of the 43.2 minutes of allowed failure for the month. That is a quarter of the month, in one evening.
 
 ### The war room
 
@@ -197,39 +255,40 @@ The system allowed it: no hit-ratio alert, no test that compared distinct cache 
   assigned: murali.gowda                  19:53:10 IST
   [Acknowledge]  [Resolve]
 
-murali.gowda     19:54  ack. on it. origin NICs pinned. who's on the CDN dashboard
+murali.gowda     19:54  ack. on it. origin network cards are full. who has the CDN screen
 pavitra.joshi    19:54  me. requests served is way up. like 40x yesterday. looks healthy?
-murali.gowda     19:55  requests served isn't health. QoE panel please
-sharada.pillai   19:56  rebuffer 9.1% and climbing. 88213 is going viral. film star share
-raghunath.s      19:57  9 Gbit/s per origin node for 8,000 viewers means the CDN is
-                        passing nearly everything through. that's not a CDN, that's a pipe
+murali.gowda     19:55  requests served does not show health. viewer experience panel please
+sharada.pillai   19:56  rebuffer 9.1% and going up. 88213 is going viral. film star share
+raghunath.s      19:57  9 Gbit/s per origin server for 8,000 viewers means the CDN is
+                        passing almost everything through. that is not a CDN, that is a pipe
 murali.gowda     19:58  pavitra: hit ratio panel. not requests. hit ratio.
 pavitra.joshi    19:59  ...3.2%. byte hit ratio 3.4%. 16-day average 4.1%
 pavitra.joshi    19:59  oh no
-murali.gowda     20:00  ok. not blaming anyone, collecting facts. something makes every
-                        request unique. raghunath, sharada: what's in the URL
+murali.gowda     20:00  ok. we blame nobody, we collect facts. something makes every
+                        request different. raghunath, sharada: what is in the URL
 gokul.sharma     20:02  [image: amma-payasam-spinner.jpg]
 gokul.sharma     20:02  Is it buffering? Then it's broken. And the cost dashboard says
                         $670 an hour?! (illustrative) Three brands are watching this video.
-murali.gowda     20:03  gokul: we know, 15 min to first fix. please don't post yet.
+murali.gowda     20:03  gokul: we know, 15 min to first fix. please do not post yet.
 gokul.sharma     20:03  Amma is not a brand but she is very upset
-sharada.pillai   20:04  the queue is also on fire btw. transcode-jobs depth 2,340,
+sharada.pillai   20:04  the queue also has a big problem btw. transcode-jobs waiting 2,340,
                         oldest 3h10m. creators posting "still processing"
 murali.gowda     20:05  noted. separate thread. is the queue in the playback path?
 raghunath.s      20:05  no. 88213 was published yesterday. its segments exist.
-murali.gowda     20:05  then park it. war room is #inc-onam-origin, I'm IC, sharada comms
+murali.gowda     20:05  then leave it for now. war room is #inc-onam-origin, I am IC (in charge),
+                        sharada handles messages
 pavitra.joshi    20:08  CDN logs for one segment path, last 5 min:
-                        /v/88213/720p/seg_00042.m4s  distinct full URLs 9,412  MISS 96.9%
+                        /v/88213/720p/seg_00042.m4s  different full URLs 9,412  MISS 96.9%
 raghunath.s      20:09  9,412 URLs for one file. the token is in the cache key.
 pavitra.joshi    20:09  the route is UseQueryString. I set that. the guide said to.
 raghunath.s      20:09  the guide was right for APIs. our token made a public file look
                         personal. the system let a sensible setting do this. fix now, talk later
-murali.gowda     20:10  proposal: segment route -> ignore query string. side effect?
-sharada.pillai   20:10  hits stop checking tokens. hotlinkers can fetch cached segments
-                        if they know the path. for one night I'll take it
+murali.gowda     20:10  idea: segment route -> ignore query string. side effect?
+sharada.pillai   20:10  cache hits will not check tokens. other sites can fetch cached segments
+                        if they know the path. for one night I accept it
 murali.gowda     20:11  approved. pavitra, you make the change, raghunath reviews. go.
-pavitra.joshi    20:12  deployed to media-segments route. propagating
-murali.gowda     20:18  hit ratio 91%. origin 3.1 Gbit/s. rebuffer 4.2% and falling
+pavitra.joshi    20:12  deployed to media-segments route. spreading to all sites
+murali.gowda     20:18  hit ratio 91%. origin 3.1 Gbit/s. rebuffer 4.2% and going down
 gokul.sharma     20:19  Amma says the pappadam moved
 murali.gowda     20:26  rebuffer 0.9%. next: shield, cache-control, alerts
 murali.gowda     20:45  for the post-mortem: we weren't running a CDN. we were running a
@@ -238,9 +297,11 @@ murali.gowda     20:45  for the post-mortem: we weren't running a CDN. we were r
 
 ## 4 · Live debugging
 
-**19:54 to 20:12.** Murali's rule: start at what the viewer feels, then walk the bytes backwards.
+**19:54 to 20:12.** Murali's rule: start with what the viewer feels, then follow the data backwards.
 
 ### Step 1 · Quality of experience: where is it buffering?
+
+Quality of experience (QoE) means how good playback feels to the viewer.
 
 ```plaintext
 QoE · last 15 min · all players              20:00
@@ -252,7 +313,7 @@ QoE · last 15 min · all players              20:00
   by rung               1080p 21%  720p 19%  480p 17%  360p 16%
 ```
 
-Buffering is the same everywhere: every region, every edge site, every rung. That rules out a single bad edge site or a regional ISP problem. Something shared by all of them is slow, and the thing everyone shares is the origin.
+The buffering is the same everywhere: every region, every edge site, every quality level. So it is not one bad edge site or one local internet provider. Something that all of them share is slow. The thing they all share is the origin.
 
 ### Step 2 · The CDN's own scorecard
 
@@ -265,7 +326,7 @@ CDN-A · media.chitra.app · route media-segments          20:00
   origin fetches         3,523/s
 ```
 
-A CDN in front of public video segments should hit on more than 90% of requests. Chitra's has been hitting on about 4% since the day it launched. At 900 viewers that cost money nobody saw yet. At 14,000 viewers it costs the origin.
+A CDN in front of public video pieces should hit on more than 90% of requests. Chitra's has hit on about 4% since the day it started. At 900 viewers, that cost money that nobody had seen yet. At 14,000 viewers, it overloads the origin.
 
 ### Step 3 · The origin, from the inside
 
@@ -281,11 +342,11 @@ server accepts handled requests
 Reading: 0 Writing: 30992 Waiting: 248
 ```
 
-`txkB/s` of 1,190,000 kB/s is 1.19 GB/s, or about **9.5 to 9.6 Gbit/s**: a 10 Gbit/s NIC, flat out. The second node shows the same. 31,240 active connections, nearly all in "Writing": nginx is not slow to think, it is slow to send, because the wire is full. Time to first byte p99 is 6.8 s, because every response waits its turn on the NIC.
+`txkB/s` is the data sent per second. 1,190,000 kB/s is 1.19 GB/s, or about **9.5 to 9.6 Gbit/s**. So a 10 Gbit/s network card is completely full. The second server shows the same. There are 31,240 open connections, nearly all in "Writing". nginx is not slow to think. It is slow to send, because the network line is full. Time to first byte p99 is 6.8 s, because every reply waits its turn.
 
 ### Step 4 · Why is every request a miss?
 
-Pavitra queries the CDN access logs for the last five minutes, grouping one popular segment by path and by full URL:
+Pavitra searches the CDN logs for the last five minutes. She looks at one popular segment, counted by path and by full address:
 
 ```plaintext
 cdn_logs | where path == "/v/88213/720p/seg_00042.m4s" and ts > ago(5m)
@@ -296,7 +357,7 @@ path=/v/88213/720p/seg_00042.m4s   requests=9,713   distinct_full_urls=9,412
                                    cache_status=MISS 96.9%
 ```
 
-And one request from her own phone, twice in a row:
+Then she requests it from her own phone:
 
 ```bash
 $ curl -sI "https://media.chitra.app/v/88213/720p/seg_00042.m4s?t=9f3c…&e=1756…" | grep -i x-cache
@@ -307,7 +368,7 @@ $ curl -sI "https://media.chitra.app/v/88213/720p/seg_00042.m4s?t=a71d…&e=1756
 X-Cache: TCP_MISS        # same file, a colleague's token
 ```
 
-The same URL hits the second time. The same file with a different token misses. That is the whole incident in three lines. The 3.2% of hits that do happen are viewers re-requesting their own segments: switching rungs and back, seeking backwards, or a player retry, all with the same token at the same edge site.
+The same address is a hit the second time. The same file with a different token is a miss. That is the whole incident in three lines. The few hits (3.2%) are viewers asking for their own segments again: changing quality and back, rewinding, or a player retry. All of these use the same token at the same edge site.
 
 ### Step 5 · The configuration
 
@@ -316,21 +377,23 @@ $ cdnctl route show media-segments --profile cdn-a | grep -i query
   queryStringCachingBehavior: UseQueryString
 ```
 
-There it is. In Front Door's documentation, **Use Query String** caches each unique URL, query string included, as a separate asset. Every viewer's token makes a unique URL.
+There it is. In Front Door's documentation, **Use Query String** caches each different address, including the query string, as a separate item. Every viewer's token makes a different address.
 
-> **Wait, why this?** *"Why not just drop the tokens entirely? Ninety-eight per cent of our videos are public anyway."* — Pavitra
+> **Wait, why this?** *"Why not just remove the tokens? Ninety-eight per cent of our videos are public anyway."* — Pavitra
 >
 > **Reasoning and trade-offs** (Sharada and Raghunath):
-> - **What the token protects.** Not secrecy: the videos are public. The token protects the *bill*. Without it, any site can embed `media.chitra.app` segments and Chitra pays the egress while the scraper keeps the ad money, which is exactly what happened in July.
-> - **The real fault is the key, not the token.** A token can be checked at the edge and then ignored for caching. Authentication and cache identity are separate questions; the bug was letting one answer both.
-> - **Latency.** Edge validation of an HMAC is microseconds. Dropping the token saves nothing a viewer would notice.
-> - **Operations.** Tokens add key management, rotation and an expiry policy. Dropping them removes that work and one failure mode (a mis-rotated key black-screens everyone).
-> - **Failure modes without tokens.** Hotlinking returns, and so do deep-link scrapers who mirror whole videos, at your expense.
-> - *When the alternative would win:* if your CDN contract is flat-rate (bandwidth does not cost you per byte), the content is truly public and you don't mind others embedding it, dropping tokens is simpler and perfectly reasonable. Chitra pays per gigabyte, so it keeps the token and fixes the key.
+> - **What the token protects.** Not secrets: the videos are public. The token protects the *bill*. Without it, any site can show `media.chitra.app` segments. Chitra pays for the data and the copycat keeps the ad money. That is exactly what happened in July.
+> - **The real fault is the key, not the token.** The CDN can check a token and then ignore it for caching. "Who may watch?" and "which stored copy is this?" are two separate questions. The bug was using one answer for both.
+> - **Speed.** Checking a signed token at the edge takes microseconds. Removing the token saves nothing a viewer would notice.
+> - **Operations.** Tokens mean managing keys, changing them regularly and setting an end time. Removing them removes that work and one way to fail (a badly changed key gives everyone a black screen).
+> - **Problems without tokens.** Copycat sites come back. So do tools that copy whole videos, and you pay for it.
+> - *When the other option is better:* if your CDN contract is a fixed price (data does not cost per byte), the content is truly public and you do not mind others showing it. Then removing tokens is simpler and fine. Chitra pays per gigabyte, so it keeps the token and fixes the key.
 
 ### Red herring: the transcode queue
 
-At 20:04 Sharada spotted a second fire: `transcode-jobs` depth 2,340, the oldest message 3 hours 10 minutes old, and creators posting "my video is still processing". It is Onam; dozens of copycat sadya videos are being uploaded. It looked like part of the same incident: "everything video is broken".
+A red herring is a false clue.
+
+At 20:04 Sharada saw a second problem. The `transcode-jobs` queue (videos waiting to be converted) had 2,340 jobs. The oldest had waited 3 hours 10 minutes. Creators were posting "my video is still processing". It is Onam, and many people are uploading copies of the sadya idea. It looked like the same incident: "everything about video is broken".
 
 Murali asked one question: is the queue in the playback path?
 
@@ -341,23 +404,23 @@ $ curl -sI "https://storage.internal/chitra-media/v/88213/720p/seg_00042.m4s" | 
 HTTP/1.1 200 OK
 ```
 
-- `88213` was published on Wednesday and is fully transcoded. Its segments exist in storage.
-- The buffering is on a finished video, and the transcode workers are not in the playback path at all: players read from the CDN, the CDN reads from `media-origin`, and `media-origin` reads from storage.
-- Draining the queue faster would not have moved a single byte to a single viewer.
+- `88213` was published on Wednesday and is fully converted. Its segments exist in storage.
+- The buffering is on a finished video. The conversion workers are not in the playback path at all. Players read from the CDN, the CDN reads from `media-origin`, and `media-origin` reads from storage.
+- Emptying the queue faster would not have sent one extra byte to any viewer.
 
-**Ruled out** for this incident. The queue's backlog is real, though: Murali opens a separate ticket, `transcode-jobs: depth and age during Onam`, and Pavitra notes on page 44 that the queue's visibility timeout is the 20 minutes she set during the migration ("1080p p99 is 14 minutes, so 20 is p99 plus 40%"). Nobody reads the ticket closely. (Read it closely in the cliffhanger.)
+**Ruled out** for this incident. But the waiting list is real. Murali opens a separate ticket, `transcode-jobs: depth and age during Onam`. Pavitra writes on page 44 that the queue's visibility timeout is 20 minutes. (Visibility timeout: how long a taken job stays hidden from other workers.) She set it during the move to the queue ("1080p p99 is 14 minutes, so 20 is p99 plus 40%"). Nobody reads the ticket carefully. (Read it carefully in the cliffhanger.)
 
 ### The root cause
 
-**The segment route cached on the full URL, and every URL carried a per-user, per-session token. So each viewer, at each edge site, had a private cache. 96.8% of segment requests went to the origin, and the origin's 20 Gbit/s ceiling became the viewers' ceiling.**
+**The segment rule cached on the full address, and every address had a token for one user and session. So each viewer, at each edge site, had a private cache. 96.8% of segment requests went to the origin. The origin's 20 Gbit/s limit became the viewers' limit.**
 
-Origin demand at 20:01, by source:
+Demand on the origin at 20:01, by source:
 
 | Source | Gbit/s |
 |---|---|
 | Misses caused by per-user cache keys | 28.9 |
-| True cold misses (first request for a segment at an edge site) | 0.6 |
-| Manifests (personalised, so always misses) | 0.3 |
+| Real first-time misses (first request for a segment at an edge site) | 0.6 |
+| Manifests (personal to each user, so always misses) | 0.3 |
 | **Total demand** | **29.8** |
 
 ```mermaid
@@ -367,7 +430,7 @@ pie title Origin demand at 20:01, Gbit/s
   "Manifests" : 0.3
 ```
 
-Demand was 29.8 Gbit/s. Supply was 20 Gbit/s at most, and about 19.2 in practice (two NICs at 96%). The missing third became queueing at the origin, then rebuffering at the player.
+Demand was 29.8 Gbit/s. The most the origin could give was 20 Gbit/s, and about 19.2 in practice (two network cards at 96%). The missing third waited in line at the origin, and then the video paused at the player.
 
 ## 5 · The two-phase fix
 
@@ -375,13 +438,13 @@ Demand was 29.8 Gbit/s. Supply was 20 Gbit/s at most, and about 19.2 in practice
 
 | Time | Action | Side effect or debt it creates |
 |---|---|---|
-| 20:12 | Segment route (`*.m4s`, `init.mp4`): **ignore query string** | Segments are no longer token-checked on hits. A hotlinker who knows a path can fetch cached segments. |
-| 20:20 | Turn on CDN-A's tiered cache (origin shield) in the origin's region. Check what your CDN offers: CloudFront calls this Origin Shield. | A shield fee, and one more hop on every miss. |
-| 20:25 | `Cache-Control: public, max-age=31536000, immutable` on segments; VOD media playlists `max-age=86400`; master playlists `max-age=300` | A bad segment can never be fixed in place. Fixing it means a new path. |
-| 20:40 | Block the scraper site's `Referer` at the edge | Trivially spoofable; buys a week at most. |
-| 21:30 | Alerts: request hit ratio under 85% for 10 minutes; origin egress over 5 Gbit/s | Tuning noise for a fortnight. |
+| 20:12 | Segment rule (`*.m4s`, `init.mp4`): **ignore query string** | Cache hits no longer check the token. A copycat who knows a path can get cached segments. |
+| 20:20 | Turn on CDN-A's tiered cache (origin shield) in the origin's region. Check what your CDN offers: CloudFront calls this Origin Shield. | A shield fee, and one more step on every miss. |
+| 20:25 | `Cache-Control: public, max-age=31536000, immutable` on segments; media playlists for recorded video `max-age=86400`; master playlists `max-age=300` | A bad segment can never be fixed in the same place. A fix needs a new path. |
+| 20:40 | Block the copycat site's `Referer` (the "which page sent this" header) at the edge | Very easy to fake. It works for a week at most. |
+| 21:30 | Alerts: request hit ratio under 85% for 10 minutes; origin egress over 5 Gbit/s | Some false alarms for two weeks while tuning. |
 
-The headers, set at `media-origin` so every cache along the way sees them:
+The headers are set at `media-origin`, so every cache along the way sees them:
 
 ```nginx
 # media-origin: one rule per object type
@@ -396,34 +459,34 @@ location ~ /v/[0-9]+/master\.m3u8$ {
 }
 ```
 
-`immutable` (RFC 8246) tells caches the origin will not change the representation during its freshness lifetime, so clients should not even send conditional revalidation requests. The RFC's own example is `max-age=31536000, immutable`: one year.
+`immutable` (RFC 8246, an internet standard) tells caches that the file will not change while it is fresh. So clients do not even need to ask "has this changed?". The standard's own example is `max-age=31536000, immutable`: one year.
 
-Within six minutes of the route change, the hit ratio climbed from 3.2% to 91% as each edge site filled. With the shield on, it reached 97%.
+Six minutes after the rule change, the hit ratio had gone from 3.2% to 91%, as each edge site filled its cache. With the shield on, it reached 97%.
 
 ### Phase B · The permanent fix
 
-Two weeks of work after Onam, with Raghunath as design lead and Pavitra as owner of the CDN configuration, now in Git.
+This is two weeks of work after Onam. Raghunath leads the design. Pavitra owns the CDN settings, which are now stored in Git.
 
 **Design goals:**
 
-1. The cache key contains exactly what changes the response, and nothing else.
-2. Authentication happens at the edge, on every request, hit or miss.
+1. The cache key contains exactly what changes the reply, and nothing else.
+2. The token is checked at the edge on every request, hit or miss.
 3. The origin accepts traffic only from the CDN.
-4. Identical misses from many edge sites collapse into one origin fetch.
-5. Segments are immutable: "fix" always means "new URL".
-6. Hit ratio is a service level indicator with an alert, per route.
+4. Many edge sites missing the same file become one request to the origin.
+5. Segments never change. A "fix" always means a "new address".
+6. Hit ratio is a measured service level (SLI) with an alert, for each rule.
 
 **1. Edge token authentication with a clean cache key.**
 
-The token becomes a **path-scoped** HMAC over `path_prefix=/v/88213/ | exp | session_id | kid`. One token covers every playlist and segment of one video, for one session.
+The token is now tied to one video folder. It is an HMAC (a signature made with a secret key) over `path_prefix=/v/88213/ | exp | session_id | kid`. (`exp` is the end time. `kid` says which key was used.) One token covers every playlist and segment of one video, for one session.
 
-- **Web players** receive it as a cookie scoped to `/v/88213/` on the `chitra.app` domain, so the browser sends it with every segment request automatically. This is the signed-cookie idea: CloudFront's own guidance is to use signed cookies to give access to all of the files of an HLS video, and signed URLs for single files.
-- **App players** use a request hook in the player's HTTP loader to append `?t=` to every request.
-- The edge validates the token, then **strips it before the cache lookup**. The cache key is the path only.
-- Playlists are no longer rewritten per viewer. They are identical for everyone, so they cache too.
-- Key rotation: two active keys, selected by `kid`, so a new key can be introduced before the old one is retired.
+- **Web players** get it as a cookie limited to `/v/88213/` on the `chitra.app` domain. So the browser sends it with every segment request. This is the signed-cookie idea. CloudFront's own advice is to use signed cookies for all the files of an HLS video, and signed URLs for single files.
+- **App players** add `?t=` to every request, using a small hook in the player's download code.
+- The edge checks the token, then **removes it before looking in the cache**. The cache key is the path only.
+- Playlists are no longer rewritten for each viewer. They are the same for everyone, so they are cached too.
+- Changing keys: two keys are active, chosen by `kid`. So you can add a new key before you remove the old one.
 
-Minting, in `playback-api`:
+Creating the token, in `playback-api`:
 
 ```python
 # playback/tokens.py
@@ -435,7 +498,7 @@ def mint(video_id: int, session_id: str, kid: str = ACTIVE_KID, ttl: int = 6 * 3
     return f"{kid}.{exp}.{session_id}.{sig}"      # covers every file under the prefix
 ```
 
-Validation at the edge (CDN-A runs small functions at its edge sites; shape only, check what your CDN offers for edge token authentication):
+Checking it at the edge. CDN-A runs small functions at its edge sites. This shows the shape only, so check what your CDN offers for checking tokens at the edge:
 
 ```javascript
 // edge function on media.chitra.app/v/*
@@ -459,37 +522,37 @@ async function valid(tok, path) {
 }
 ```
 
-> **Wait, why this?** *"Why signed cookies or an edge-validated token, and not signed segment URLs like the CDN docs show?"* — Raghunath, playing devil's advocate
+> **Wait, why this?** *"Why signed cookies or a token checked at the edge? Why not signed segment URLs, like the CDN documents show?"* — Raghunath, testing the idea
 >
 > **Reasoning and trade-offs** (Raghunath, answering himself, then Pavitra):
-> - **Signed URLs make every URL unique.** A signature per file per viewer is exactly tonight's bug, unless the edge strips it, in which case you have built edge token validation anyway.
-> - **Coverage.** A video has a master, five media playlists and about 135 segments per rung for a 9-minute film. A cookie or token scoped to `/v/88213/` covers all of them with one credential, and playlists no longer need rewriting per viewer.
-> - **Latency.** Both are validated at the edge in microseconds; neither adds a round trip.
-> - **Failure modes.** Cookies fail in some embedded players, smart-TV stacks and native clients that keep their own cookie stores, so apps need the query-token fallback. A path-scoped token can be shared for its lifetime; keep it to one video and a few hours.
-> - **Cost and operations.** Signed URLs need no client cooperation; cookies need a domain plan (`chitra.app` cookies reach `media.chitra.app`) and care with third-party embeds.
-> - *When the alternative would win:* signed URLs are the right tool for single, rarely shared files, such as a one-off download link for a creator's original, where there is one file, one user and nothing to share a cache with.
+> - **Signed URLs make every address different.** One signature per file per viewer is exactly tonight's bug. Unless the edge removes it, and then you have built edge token checking anyway.
+> - **Coverage.** A 9-minute video has one master playlist, five media playlists and about 135 segments per quality level. A cookie or token for `/v/88213/` covers all of them with one pass. Playlists no longer need rewriting for each viewer.
+> - **Speed.** Both are checked at the edge in microseconds. Neither adds an extra trip.
+> - **Problems.** Cookies fail in some embedded players, smart TVs and apps that keep their own cookies. So apps need the token in the query string as a backup. A folder token can be shared while it is valid. Limit it to one video and a few hours.
+> - **Cost and operations.** Signed URLs need nothing special from the client. Cookies need a domain plan (`chitra.app` cookies reach `media.chitra.app`) and care with other websites that embed the player.
+> - *When the other option is better:* signed URLs are right for single files that are rarely shared. For example, a one-time download link for a creator's original file. One file, one user, nothing to share in a cache.
 
 **2. Origin protection and an origin shield.**
 
-- `media-origin` accepts only CDN traffic: requests must carry a shared secret header that the CDN adds, and the origin sits behind a private link where the CDN supports one. Direct hits on `media-origin` get a 403.
-- An origin shield in the origin's region sits between the edge sites and the origin. Each edge site keeps its own cache, so 200 edge sites can each miss the same segment once; the shield consolidates those misses so that, as CloudFront puts it, as few as one request reaches the origin. Meta described the same idea for live video in 2015: request coalescing at the edge and again at the origin cache, which kept about 98% of segment requests at the edge.
+- `media-origin` accepts only CDN traffic. Requests must carry a secret header that the CDN adds. Where the CDN supports it, the origin is also behind a private link. Anyone calling `media-origin` directly gets a 403 (not allowed).
+- An origin shield in the origin's region sits between the edge sites and the origin. Each edge site has its own cache, so 200 edge sites can each miss the same segment once. The shield joins these misses together. As CloudFront says, as few as one request then reaches the origin. Meta described the same idea for live video in 2015: joining requests at the edge and again at the origin cache kept about 98% of segment requests at the edge.
 
 **3. Immutable, versioned paths.**
 
-`/v/{videoId}/p{pipelineVersion}/{rung}/seg_{n:05}.m4s`, for example `/v/88213/p1/720p/seg_00042.m4s`. A re-encode writes a new `p2` tree and a new master pointing at it. Nothing is ever overwritten, so a one-year TTL is safe. Takedowns use a purge, which is the scalpel, not the everyday tool.
+`/v/{videoId}/p{pipelineVersion}/{rung}/seg_{n:05}.m4s`, for example `/v/88213/p1/720p/seg_00042.m4s`. If a video is converted again, it is written to a new `p2` folder, with a new master playlist pointing to it. Nothing is ever overwritten, so a one-year TTL is safe. To remove a video, use a purge (delete it from the CDN cache). A purge is for special cases, not everyday work.
 
 **4. The TTL table.**
 
 | Object | TTL | Why |
 |---|---|---|
-| Segments and init segments | 1 year, `immutable` | Bytes never change at a given path |
-| VOD media playlists | 1 day | Stable once published, but cheap to refresh |
-| Master playlists | 5 minutes | Where a re-encode or a takedown takes effect |
-| Thumbnails | 1 day, versioned filenames | Creators change them; the filename changes too |
+| Segments and init segments | 1 year, `immutable` | The file at a given path never changes |
+| Media playlists for recorded video | 1 day | They stay the same after publishing, but are cheap to refresh |
+| Master playlists | 5 minutes | This is where a new version or a removal takes effect |
+| Thumbnails | 1 day, versioned filenames | Creators change them, and the filename changes too |
 
-**5. Hit ratio as a service level indicator.** Request and byte hit ratio per route, per CDN, with a burn-rate alert, on the main dashboard instead of "requests served". A synthetic check, every five minutes, fetches the same segment with two different tokens and fails if the second is a `TCP_MISS` at the same edge site.
+**5. Hit ratio as a service level indicator.** Request and byte hit ratio are measured for each rule and each CDN, with a burn-rate alert (it fires when the allowed failure is being used up too fast). They are on the main screen instead of "requests served". Every five minutes, an automatic test asks for the same segment with two different tokens. It fails if the second is a `TCP_MISS` at the same edge site.
 
-**6. CDN configuration as code.** Routes, rules and TTLs live in Git with review. One edge rule reaches every viewer at once: Cloudflare's 2 July 2019 outage, when a single WAF rule pushed globally without a staged rollout exhausted CPU across its HTTP proxies for 27 minutes, is the public reminder. Chitra's CDN changes now roll out to one edge region first.
+**6. CDN configuration as code.** Rules and TTLs are stored in Git and reviewed. One edge rule reaches every viewer at once. Remember Cloudflare's outage of 2 July 2019: one firewall (WAF) rule was sent everywhere at once, without small steps. It used up the CPU across its web proxies for 27 minutes. Chitra's CDN changes now go to one edge region first.
 
 ### The architecture after the fix
 
@@ -513,9 +576,9 @@ flowchart LR
   dl --> store
 ```
 
-`dl.chitra.app` is on the diagram because Raghunath insisted on drawing everything that serves bytes. Nobody had time to move it behind CDN-A. It still serves downloads and the old embed player straight from object storage. Pavitra writes it on page 52, under "later".
+`dl.chitra.app` is on the diagram because Raghunath wanted to draw everything that sends files. Nobody had time to move it behind CDN-A. It still serves downloads and the old embedded player straight from object storage. Pavitra writes it on page 52, under "later".
 
-How a segment request flows now, including the miss that the shield absorbs:
+This is how a segment request flows now, including the miss that the shield catches:
 
 ```mermaid
 sequenceDiagram
@@ -544,50 +607,64 @@ sequenceDiagram
   end
 ```
 
-**Rehearsal, two weeks later:** 20,000 synthetic viewers across six regions, with a realistic mix of rungs, seeks and new starts.
+**Practice test, two weeks later:** 20,000 test viewers in six regions, with a realistic mix of quality levels, skipping and new starts.
 
 - Request hit ratio **97.8%**; byte hit ratio 98.4%.
-- Scaled to the Onam peak of 14,000 viewers, origin egress would be 30.8 × 0.022 = **0.68 Gbit/s**; at the full 20,000 synthetic viewers the measured origin egress was 0.97 Gbit/s, under 5% of its ceiling.
-- Start time p95 **1.9 s**; rebuffer **0.5%**.
-- The synthetic two-token check passed every five minutes for the whole run.
+- At the Onam peak of 14,000 viewers, origin egress would be 30.8 × 0.022 = **0.68 Gbit/s**. With all 20,000 test viewers, the measured origin egress was 0.97 Gbit/s, under 5% of its maximum.
+- Video start time p95 **1.9 s**; rebuffer **0.5%**.
+- The two-token test passed every five minutes for the whole run.
 
-Gokul reads the results twice. "So the same CDN, the same origin, the same video. And one setting."
+Gokul reads the results twice. "So it is the same CDN, the same origin, the same video. And one setting."
 
-Raghunath: "One setting and one token. In broadcast we had a saying: the transmitter is never the problem. It's always the patch cable."
+Raghunath: "One setting and one token. In broadcast we had a saying: the transmitter is never the problem. It's always the patch cable." (A patch cable is a small connecting wire.)
 
 ## 6 · Wait, why this? Rapid-fire questions
 
 ### Q1. Why pay for an origin shield on top of a CDN we already pay for?
 
-*Asked by Gokul, looking at the shield fee.*
+*Gokul asked this, looking at the shield fee.*
 
-**Reasoning and trade-offs:** Each edge site keeps its own cache. With 200 edge sites, a new segment of a viral video can miss 200 times, once per site, and each miss is a full fetch from the origin. A shield is one more cache layer in front of the origin that collapses those 200 misses to about one origin request per object. For video, where every new segment of a hot video is requested by every edge site within seconds, that is the difference between the origin seeing 200 requests and seeing one. The costs are a fee, one extra hop of latency on misses (tens of milliseconds, invisible against a 4-second segment), and one more component that can fail. A shield pays for itself when the origin is expensive: per-gigabyte egress, just-in-time packaging, or a small origin fleet. Skip it when content has low cacheability (personalised responses, one-off files), where the shield adds a hop and a fee and collapses nothing.
+**Reasoning and trade-offs:** Each edge site has its own cache. With 200 edge sites, a new segment of a very popular video can miss 200 times, once per site. Each miss is a full download from the origin. A shield is one more cache in front of the origin. It turns those 200 misses into about one origin request per file. For video, every edge site asks for each new segment of a popular video within seconds. So the origin sees one request instead of 200.
+
+The costs are a fee, one extra step of delay on misses (tens of milliseconds, too small to notice with a 4-second segment), and one more part that can fail. A shield is worth it when the origin is expensive: you pay per gigabyte, you build files at request time, or you have only a few origin servers. Skip it when content is rarely reused (personal replies, one-time files). Then the shield adds a step and a fee and joins nothing.
 
 ### Q2. Isn't a one-year immutable TTL dangerous? What if we ship a broken segment?
 
-*Asked by Murali, who has been burned by long TTLs before.*
+*Murali asked this. Long TTLs have hurt him before.*
 
-**Reasoning and trade-offs:** It is dangerous only if you overwrite files in place. With versioned paths, a fix is a new `p2` tree plus a new master, and the master's 5-minute TTL means players pick up the fix within minutes; the broken `p1` segments simply stop being requested and age out. `immutable` saves every client a revalidation round trip on every segment, which at 3,500 segment requests a second is real load and real latency. For urgent removal (a takedown notice, a privacy request), a purge clears the path from every edge, and the master's short TTL stops new sessions finding it. The failure mode is a team that forgets the rule and overwrites `p1` "just this once". Short TTLs win where the response genuinely changes at the same URL: live playlists, which change every segment and want seconds, and master playlists, which want minutes.
+**Reasoning and trade-offs:** It is dangerous only if you overwrite files in the same place. With versioned paths, a fix is a new `p2` folder plus a new master playlist. The master's TTL is 5 minutes, so players get the fix within minutes. Nobody asks for the broken `p1` segments any more, and they expire.
+
+`immutable` saves every client an extra "has this changed?" trip for every segment. At 3,500 segment requests a second, that is real load and real delay. For urgent removal (a legal takedown, a privacy request), a purge clears the path from every edge. The master's short TTL also stops new viewers finding it. The risk is a team that forgets the rule and overwrites `p1` "just this once". Short TTLs are better when the content at the same address really changes: live playlists change with every segment and need seconds, and master playlists need minutes.
 
 ### Q3. Why 4-second segments? Apple's guidance says 6.
 
-*Asked by Pavitra, who read the HLS authoring specification on the bus.*
+*Pavitra asked this. She read Apple's HLS rules on the bus.*
 
-**Reasoning and trade-offs:** Request rate is inversely proportional to segment length. At 14,000 viewers, 4-second segments mean 3,500 requests a second; 2-second segments would mean 7,000, and 6-second segments about 2,333. Shorter segments start faster and switch rungs faster, because a player can change bitrate only at a segment boundary and needs a few segments buffered to start. Segments must start with an IDR frame, and Apple's specification suggests an IDR every 2 seconds, so the GOP must divide the segment length exactly: 4 seconds is two 2-second GOPs. Apple's specification recommends a 6-second target duration, and that is a good default for long-form viewing on TVs, where start time matters less than request overhead and encoding efficiency (longer segments compress slightly better). Chitra chose 4 for a mobile, short-video audience that abandons slow starts. The 6-second choice wins for TV apps and long-form catalogue, where viewers settle in and fewer, larger requests are cheaper.
+**Reasoning and trade-offs:** Shorter segments mean more requests. At 14,000 viewers:
+
+- 4-second segments mean 3,500 requests a second.
+- 2-second segments would mean 7,000.
+- 6-second segments about 2,333.
+
+Shorter segments start faster and change quality faster. A player can change quality only at the start of a segment, and it needs a few segments stored before it starts.
+
+Each segment must start with an IDR frame (a full picture). Apple's rules suggest an IDR every 2 seconds. So the segment length must be an exact multiple of the GOP: 4 seconds is two 2-second GOPs. Apple recommends 6 seconds. That is a good default for long videos on TVs, where start time matters less than the number of requests and good compression (longer segments compress a little better). Chitra chose 4 because its phone viewers, watching short videos, leave if the start is slow. 6 seconds is better for TV apps and long films, where viewers settle in and fewer, bigger requests are cheaper.
 
 ### Q4. Why not just add origin VMs? Three more and we'd have covered 29.8 Gbit/s.
 
-*Asked by Sharada, who knows how fast she can rent a VM.*
+*Sharada asked this. She knows how fast she can rent a VM.*
 
-**Reasoning and trade-offs:** At 70% utilisation, 29.8 Gbit/s needs five 10-Gbit nodes, three more than Chitra had. But capacity is not the only bill: every byte the origin sends is paid for as storage reads and origin egress, about $670 an hour (illustrative) at that rate, and growing with every new viewer. The cache fix costs nothing per byte and scales with the audience for free, because the 14,001st viewer of a hot segment is served from the edge. Extra origin capacity also does nothing for the 200 edge sites each fetching the same object, or for start time. Adding origin capacity is the right answer only when content is genuinely uncacheable: personalised responses, DRM licence requests, just-in-time packaging of rarely watched long-tail videos. Even then, you would shield it.
+**Reasoning and trade-offs:** If each server runs at 70%, 29.8 Gbit/s needs five 10-Gbit servers. That is three more than Chitra had. But capacity is not the only cost. You pay for every byte the origin sends, as storage reads and origin egress. That is about $670 an hour (illustrative) at this rate, and it grows with every new viewer.
+
+The cache fix costs nothing per byte and grows with the audience for free. The 14,001st viewer of a popular segment gets it from the edge. More origin servers also do nothing about 200 edge sites each asking for the same file, or about start time. More origin servers are the right answer only when content really cannot be cached: personal replies, DRM licence requests (DRM means copy protection), or building rarely watched videos at request time. Even then, you would add a shield.
 
 ## 7 · The cliffhanger
 
 **Sunday, 23:00. Three days after Onam.**
 
-The post-mortem is written, blameless and short: "A sensible CDN setting met a per-user token. The system had no hit-ratio indicator, no cache-key test and no review for edge configuration." Pavitra presented it herself. Vasanth sent a video message from Udupi: "Taste first, talk later. Now it tastes good."
+The post-mortem (incident review) is written. It is short and blames nobody: "A sensible CDN setting met a per-user token. The system had no hit-ratio measure, no cache-key test and no review for edge settings." Pavitra presented it herself. Vasanth sent a video message from Udupi: "Taste first, talk later. Now it tastes good."
 
-Murali, doing his Sunday-night review of every dashboard he owns, opens the one that the war room parked.
+On Sunday night, Murali checks every screen he owns. He opens the one that the war room left for later.
 
 ```plaintext
 transcode-jobs · Sunday 23:00
@@ -597,129 +674,182 @@ transcode-jobs · Sunday 23:00
   p99 job duration          41 min    (visibility timeout: 20 min)
 ```
 
-He reads it twice. Messages are being received almost twice for every one that is deleted. 412 jobs were started by more than one worker. And the slowest jobs take 41 minutes, while the queue hands a message to someone else after 20.
+He reads it twice. Each message is received almost twice for every one that is deleted. 412 jobs were started by more than one worker. The slowest jobs take 41 minutes. But the queue gives a job to another worker after 20 minutes.
 
-He opens a ticket: "Duplicate transcodes? received ÷ deleted 1.87." It goes on the backlog, labelled "after Utsav", because by Monday morning nobody is thinking about anything else.
+He opens a ticket: "Duplicate transcodes? received ÷ deleted 1.87." It goes on the to-do list, marked "after Utsav", because by Monday morning nobody is thinking about anything else.
 
-On Monday at 10:00, Gokul calls an all-hands in the flat. Nine people, on chairs, the sofa and the floor.
+On Monday at 10:00, Gokul calls everyone to a meeting in the flat. Nine people sit on chairs, the sofa and the floor.
 
-"We're doing a festival," he says. "**Chitra Utsav.** October next year. Three days. A short-film festival for creators: we expect 2,600 films, with a real jury, prizes, and an opening premiere that the whole country watches live on Chitra."
+"We're doing a festival," he says. "**Chitra Utsav.** October next year. Three days. A short-film festival for creators: we expect 2,600 films, with a real jury, prizes, and an opening premiere (first showing) that the whole country watches live on Chitra."
 
 Raghunath: "How many films in how many hours?"
 
 "Submissions close at six. Premiere at seven."
 
-Pavitra turns to a fresh page in her notebook and writes: *2,600 films. 4K? How long does a 4K film take to transcode?* Then, underneath, smaller: *20 minutes.*
+Pavitra opens a new page in her notebook and writes: *2,600 films. 4K? How long does a 4K film take to transcode?* Then, underneath, smaller: *20 minutes.*
 
 **→ Next: [Chapter 3 · Utsav, three times over](#sc-s2-c3)**
 
 ## The maths, step by step
 
-**1. Segment requests.** Each viewer fetches one segment every 4 seconds: 14,000 ÷ 4 = **3,500 segment requests/s**. Manifests: 70 starts/s × 2 (master plus one media playlist) = **140/s**. Edge total 3,500 + 140 = **3,640/s**; plus 950 app requests = **4,590/s**.
+**1. Segment requests.**
 
-**2. Segment sizes.** Size = bitrate × duration ÷ 8. 1080p: 5.0 × 4 ÷ 8 = **2.5 MB**. 720p: 3.0 × 4 ÷ 8 = **1.5 MB**. Average delivered: 2.2 × 4 ÷ 8 = **1.1 MB**.
+- Each viewer gets one segment every 4 seconds: 14,000 ÷ 4 = **3,500 segment requests/s**.
+- Manifests: 70 starts/s × 2 (master plus one media playlist) = **140/s**.
+- Edge total: 3,500 + 140 = **3,640/s**.
+- Add 950 app requests = **4,590/s**.
 
-**3. Edge egress.** 14,000 × 2.2 Mbit/s = 30,800 Mbit/s = **30.8 Gbit/s**. Cross-check: 3,500 segments/s × 1.1 MB × 8 = 30,800 Mbit/s. ✓
+**2. Segment sizes.** Size = bitrate × seconds ÷ 8.
 
-**4. Origin, as planned and as it was.**
+- 1080p: 5.0 × 4 ÷ 8 = **2.5 MB**.
+- 720p: 3.0 × 4 ÷ 8 = **1.5 MB**.
+- Average sent: 2.2 × 4 ÷ 8 = **1.1 MB**.
 
-- Planned at a 95% hit ratio: 30.8 × 0.05 = **1.54 Gbit/s**.
-- Actual at 3.2%: 30.8 × (1 − 0.032) = 30.8 × 0.968 = **29.8 Gbit/s**, against a ceiling of 2 × 10 = 20 Gbit/s.
-- Attribution: 28.9 + 0.6 + 0.3 = **29.8 Gbit/s**. ✓
+**3. Edge egress.** 14,000 × 2.2 Mbit/s = 30,800 Mbit/s = **30.8 Gbit/s**. Check: 3,500 segments/s × 1.1 MB × 8 = 30,800 Mbit/s. ✓
 
-**5. The origin NIC.** `txkB/s` 1,190,145 × 1,000 bytes × 8 = 9.52 Gbit/s per node, about 95% of 10 Gbit/s.
+**4. Origin, as planned and as it really was.**
 
-**6. The per-path log.** 9,412 distinct URLs out of 9,713 requests: misses = 9,412 (each first request of a distinct key), hits = 301, so the miss rate is 9,412 ÷ 9,713 = **96.9%**.
+- Planned, with a 95% hit ratio: 30.8 × 0.05 = **1.54 Gbit/s**.
+- Real, with 3.2%: 30.8 × (1 − 0.032) = 30.8 × 0.968 = **29.8 Gbit/s**. The maximum was 2 × 10 = 20 Gbit/s.
+- By source: 28.9 + 0.6 + 0.3 = **29.8 Gbit/s**. ✓
 
-**7. Cost per hour (illustrative).** 29.8 Gbit/s ÷ 8 = 3.725 GB/s × 3,600 s = **13,410 GB/hour**. At $0.05 per GB (illustrative): 13,410 × 0.05 = **$670.50 an hour** (illustrative). Over a 30-hour Onam weekend: 670 × 30 = **about $20,100** (illustrative). (The origin could only deliver about 19.2 Gbit/s, so the real bill was about two-thirds of that; the dashboard projected demand.)
+**5. The origin network card.** `txkB/s` 1,190,145 × 1,000 bytes × 8 = 9.52 Gbit/s per server. That is about 95% of 10 Gbit/s.
 
-**8. The sixteen quiet days (illustrative).** Suppose an average of 900 concurrent viewers before Onam: 900 × 2.2 = 1.98 Gbit/s at the edge. At a 4.1% hit ratio the origin carried 1.98 × 0.959 = 1.90 Gbit/s; the plan was 1.98 × 0.05 = 0.10 Gbit/s. The extra 1.8 Gbit/s = 0.225 GB/s × 1,382,400 s (16 days) = 311,040 GB, × $0.05 = **about $15,500** (illustrative) of avoidable egress before anyone noticed.
+**6. The log for one path.**
 
-**9. Origin nodes for the wrong design.** 29.8 Gbit/s ÷ (10 Gbit/s × 0.7) = 4.26, so **5 nodes**.
+- 9,713 requests had 9,412 different addresses.
+- Each first request of a new key is a miss, so misses = 9,412.
+- Hits = 301.
+- Miss rate = 9,412 ÷ 9,713 = **96.9%**.
 
-**10. After the fix.** At 97.8%: 30.8 × 0.022 = **0.68 Gbit/s**. Per hour: 0.68 ÷ 8 = 0.085 GB/s × 3,600 = **306 GB**, × $0.05 = **about $15 an hour** (illustrative): about 44 times cheaper than $670 (illustrative).
+**7. Cost per hour (illustrative).**
 
-**11. Storage.** Ladder total 5.0 + 3.0 + 1.4 + 0.8 + 0.4 = 10.6 Mbit/s. For a 9-minute video: 10.6 × 540 s = 5,724 Mbit = 715.5 MB; × 38,000 videos = **27.2 TB** of renditions. Originals of 21 TB ÷ 38,000 = 553 MB each, about 8.2 Mbit/s average source. Total **48 TB**.
+- 29.8 Gbit/s ÷ 8 = 3.725 GB/s.
+- × 3,600 s = **13,410 GB/hour**.
+- At $0.05 per GB (illustrative): 13,410 × 0.05 = **$670.50 an hour** (illustrative).
+- Over a 30-hour Onam weekend: 670 × 30 = **about $20,100** (illustrative).
 
-**12. Error budget.** 99.9% over 30 days: 0.001 × 30 × 24 × 60 = **43.2 minutes**. Eleven bad minutes = 11 ÷ 43.2 = **25%** of the month's budget.
+The origin could only send about 19.2 Gbit/s, so the real bill was about two-thirds of this. The screen showed the cost of the demand.
+
+**8. The sixteen quiet days (illustrative).**
+
+- Suppose 900 viewers at once on average before Onam.
+- At the edge: 900 × 2.2 = 1.98 Gbit/s.
+- At a 4.1% hit ratio, the origin sent 1.98 × 0.959 = 1.90 Gbit/s.
+- The plan was 1.98 × 0.05 = 0.10 Gbit/s.
+- The extra was 1.8 Gbit/s = 0.225 GB/s.
+- Over 16 days (1,382,400 s): 311,040 GB.
+- × $0.05 = **about $15,500** (illustrative) of data cost that could have been avoided, before anyone noticed.
+
+**9. Origin servers for the wrong design.** 29.8 Gbit/s ÷ (10 Gbit/s × 0.7) = 4.26, so **5 servers**.
+
+**10. After the fix.**
+
+- At 97.8%: 30.8 × 0.022 = **0.68 Gbit/s**.
+- Per hour: 0.68 ÷ 8 = 0.085 GB/s × 3,600 = **306 GB**.
+- × $0.05 = **about $15 an hour** (illustrative).
+- That is about 44 times cheaper than $670 (illustrative).
+
+**11. Storage.**
+
+- All quality levels together: 5.0 + 3.0 + 1.4 + 0.8 + 0.4 = 10.6 Mbit/s.
+- For a 9-minute video: 10.6 × 540 s = 5,724 Mbit = 715.5 MB.
+- × 38,000 videos = **27.2 TB** of converted copies.
+- Originals: 21 TB ÷ 38,000 = 553 MB each, about 8.2 Mbit/s source on average.
+- Total **48 TB**.
+
+**12. Error budget** (allowed failure time).
+
+- 99.9% over 30 days: 0.001 × 30 × 24 × 60 = **43.2 minutes**.
+- Eleven bad minutes = 11 ÷ 43.2 = **25%** of the month's budget.
 
 ## In plain English
 
-Think of Mumbai's dabbawalas. Every morning they carry thousands of tiffins from homes to offices, and the system works because tiffins are labelled by **destination**: a station code, an office building, a floor. Thirty tiffins for the same building share one carrier on one train.
+Think of Mumbai's dabbawalas (lunch box carriers). Every morning they carry thousands of tiffins (lunch boxes) from homes to offices. The system works because boxes are labelled by **where they go**: a station code, an office building, a floor. Thirty boxes for the same building travel with one carrier on one train.
 
-Now imagine a new rule: every tiffin must be labelled with its eater's **mobile number** instead, "for security". The tiffins are just as safe, but no two labels match, so no two tiffins can share a carrier. Every box makes its own trip from home. The trains fill up, the platforms jam, and lunch arrives at four. That is a per-user token in a cache key: perfectly good security, applied to the wrong label.
+Now imagine a new rule: every box must be labelled with the eater's **mobile number** instead, "for security". The boxes are just as safe. But no two labels match, so no two boxes can travel together. Every box makes its own trip from home. The trains fill up, the platforms are blocked, and lunch arrives at four.
 
-The fix is to check the eater's number at the office door and keep the destination on the label. Where the analogy breaks: a dabbawala can't check a label without reading it, and once read, he can't unread it. An edge server can: it reads the token, checks the signature, then deliberately ignores the token when deciding which cached copy to serve.
+That is a per-user token in a cache key: good security, put on the wrong label.
+
+The fix is to check the eater's number at the office door, and keep the place on the label. Where this example does not fit: a dabbawala cannot check a label without reading it, and after reading it he cannot forget it. An edge server can. It reads the token, checks the signature, and then ignores the token on purpose when it chooses which stored copy to send.
 
 ## Edge cases and exceptions
 
-- **Personalised responses must keep their variation in the key.** If a response genuinely differs by user (a resume position, a personalised master with ads), either keep that value in the cache key or, better, don't cache it at the edge. Stripping a parameter that changes the response serves one user's content to another.
-- **Low-traffic long-tail videos** still miss at most edge sites, because nobody else at that site has watched them. The shield helps; it cannot conjure a hit from a single viewer.
-- **A path-scoped token can be shared** for its lifetime. Someone can paste a cookie into a scraper and serve one video for six hours. Shorter expiry and session binding reduce this; nothing removes it entirely.
-- **Cookies don't reach every player.** Some embedded players, smart-TV stacks and native clients keep separate cookie stores, so they need the query-token fallback, and that path must also be stripped at the edge.
-- **Purges are not instant everywhere.** A takedown that must vanish in seconds needs the short master TTL and a token revocation list as well as a purge.
-- **The scraper's `Referer` block** is spoofable and will fail within a week; edge token validation is the real control.
-- **`dl.chitra.app` is untouched.** Progressive MP4 downloads and the old embed player still read straight from object storage, with no CDN, no shield and no hit-ratio alert. It is invisible because it is small today.
-- **The transcode queue is a separate problem.** Fixing the CDN did nothing for duplicate transcodes, and a hit-ratio alert will never fire for it.
+- **Personal replies must stay different in the key.** Sometimes a reply really is different for each user (where you stopped watching, a personal playlist with ads). Then keep that value in the cache key or, better, do not cache it at the edge. If you remove a value that changes the reply, one user gets another user's content.
+- **Rarely watched videos** still miss at most edge sites, because nobody else near that site has watched them. The shield helps, but one viewer cannot create a hit.
+- **A folder token can be shared** while it is valid. Someone can copy a cookie into a copycat tool and serve one video for six hours. A shorter end time and linking it to the session reduce this. Nothing removes it completely.
+- **Cookies do not work in every player.** Some embedded players, smart TVs and apps keep their own cookies. So they need the query token as a backup, and the edge must remove that too.
+- **Purges are not instant everywhere.** Something that must disappear in seconds needs the short master TTL, a list of cancelled tokens and a purge.
+- **The `Referer` block** on the copycat is easy to fake and will stop working within a week. Checking the token at the edge is the real control.
+- **`dl.chitra.app` has not changed.** MP4 downloads and the old embedded player still read straight from object storage, with no CDN, no shield and no hit-ratio alert. Nobody sees it because it is small today.
+- **The conversion queue is a separate problem.** Fixing the CDN did nothing about double conversions, and a hit-ratio alert will never fire for it.
 
 ## How to use this in an interview
 
-"Add a CDN" is where weak video designs stop. Strong candidates keep going: what is the cache key, how is access controlled without breaking it, what is the expected hit ratio, and what does a miss cost?
+Weak video designs stop at "add a CDN". Strong candidates continue: what is the cache key, how do you control access without breaking it, what hit ratio do you expect, and what does a miss cost?
 
 **Things to say:**
 
-1. "Segments are immutable at versioned paths, so they get a one-year TTL; playlists get short TTLs."
-2. "Access control happens at the edge: a path-scoped token or signed cookie, validated and then stripped, so the cache key is the path only."
-3. "I'd add an origin shield, so a hot segment costs one origin fetch, not one per edge site."
-4. "Hit ratio is an SLI with an alert, per route. Here's the arithmetic: 30.8 Gbit/s at 95% is 1.5 Gbit/s at the origin; at 3% it's 30."
+1. "Segments never change and have versioned paths, so they get a one-year TTL. Playlists get short TTLs."
+2. "Access is checked at the edge: a folder token or signed cookie, checked and then removed, so the cache key is the path only."
+3. "I would add an origin shield, so a popular segment costs one origin request, not one per edge site."
+4. "Hit ratio is an SLI with an alert, for each rule. The maths: 30.8 Gbit/s at 95% is 1.5 Gbit/s at the origin. At 3% it is 30."
 
 | Red flag | Strong answer |
 |---|---|
-| "Put a CDN in front and we're done." | "The CDN is only as good as its cache key. Segments are keyed by path, and I'd verify that two users' requests hit the same object." |
-| "Sign every segment URL per user for security." | "Signed per-user URLs give every viewer a private cache. I'd use a path-scoped token or signed cookie validated at the edge and stripped from the key." |
-| "We'll watch requests served and latency." | "Request and byte hit ratio per route, origin egress, and rebuffer ratio, each with an alert." |
+| "Put a CDN in front and we're done." | "A CDN is only as good as its cache key. Segments are keyed by path, and I would check that two users' requests hit the same stored copy." |
+| "Sign every segment URL per user for security." | "Signed per-user URLs give every viewer a private cache. I would use a folder token or signed cookie, checked at the edge and removed from the key." |
+| "We'll watch requests served and latency." | "Request and byte hit ratio for each rule, origin egress, and rebuffer ratio, each with an alert." |
 
-**Bar-raiser follow-up.** *"Your edge strips the token before the cache lookup. A premium video must only be viewable by subscribers. What stops a non-subscriber from getting a cached premium segment?"*
+**Bar-raiser follow-up** (a harder question to test you). *"Your edge removes the token before looking in the cache. A paid video must only be seen by subscribers. What stops a non-subscriber from getting a cached paid segment?"*
 
-**Answer:** The edge validates the token on every request, hits included, before it looks in the cache. Stripping happens only after validation succeeds, so a request without a valid token for that path prefix gets a 403 and never reaches the cache. The token itself is minted by `playback-api` only for entitled users, binds the video's path prefix, an expiry and a session, and is signed with a rotating key. For stronger protection on premium content, add DRM: the segments are encrypted, and the licence server, which is never cached, enforces entitlement. Caching encrypted segments is safe because the bytes are useless without a licence.
+**Answer:** The edge checks the token on every request, including cache hits, before it looks in the cache. It removes the token only after the check passes. So a request without a valid token for that folder gets a 403 and never reaches the cache. Only `playback-api` creates the token, and only for users who are allowed. The token holds the video folder, an end time and a session, and is signed with a key that changes regularly. For stronger protection of paid content, add DRM. The segments are encrypted, and the licence server (never cached) checks who is allowed. Caching encrypted segments is safe, because they are useless without a licence.
 
 ## Mini-challenges
 
-> **Mini-challenge:** At 20:01 on Uthradom, 14,000 viewers watch at an average of 2.2 Mbit/s and the CDN's request hit ratio is 3.2%. What is the origin's demand in Gbit/s? The origin is built from 10 Gbit/s nodes that you want to run at no more than 70% utilisation. How many nodes would the broken design need, and how many does Chitra have?
+> **Mini-challenge:** At 20:01 on Uthradom, 14,000 viewers watch at an average of 2.2 Mbit/s, and the CDN's request hit ratio is 3.2%. How much does the origin have to send, in Gbit/s? The origin uses 10 Gbit/s servers, which you want to run at no more than 70%. How many servers would the broken design need, and how many does Chitra have?
 
 <details><summary>Answer</summary>
 
-Edge egress is 14,000 × 2.2 Mbit/s = 30,800 Mbit/s = 30.8 Gbit/s. With a 3.2% hit ratio, 96.8% of it comes from the origin: 30.8 × 0.968 = 29.8 Gbit/s.
+Edge egress is 14,000 × 2.2 Mbit/s = 30,800 Mbit/s = 30.8 Gbit/s.
 
-At 70% utilisation, each 10 Gbit/s node carries 7 Gbit/s. 29.8 ÷ 7 = 4.26, so you need 5 nodes. Chitra has 2 (a 20 Gbit/s ceiling, about 19.2 in practice), which is why viewers rebuffered.
+With a 3.2% hit ratio, 96.8% comes from the origin: 30.8 × 0.968 = 29.8 Gbit/s.
 
-The better question is why you would need them at all. At the planned 95% hit ratio, the origin carries 30.8 × 0.05 = 1.54 Gbit/s, which one node handles at 15% utilisation. The cache key is worth three servers and a much smaller bill.
+At 70%, each 10 Gbit/s server carries 7 Gbit/s. 29.8 ÷ 7 = 4.26, so you need 5 servers. Chitra has 2 (20 Gbit/s maximum, about 19.2 in practice). That is why viewers saw buffering.
+
+The better question is why you would need them at all. With the planned 95% hit ratio, the origin sends 30.8 × 0.05 = 1.54 Gbit/s. One server does that at 15% load. The correct cache key saves three servers and a much bigger bill.
 
 </details>
 
-> **Mini-challenge:** After Phase B the rehearsal shows a 97.8% request hit ratio. Using the Onam peak of 30.8 Gbit/s at the edge, what is origin egress in Gbit/s, how many GB per hour is that, and what does an hour cost at $0.05 per GB (illustrative)? Compare it with the broken design's $670 an hour (illustrative).
+> **Mini-challenge:** After Phase B, the practice test shows a 97.8% request hit ratio. Use the Onam peak of 30.8 Gbit/s at the edge. What is origin egress in Gbit/s? How many GB per hour is that, and what does an hour cost at $0.05 per GB (illustrative)? Compare it with the broken design's $670 an hour (illustrative).
 
 <details><summary>Answer</summary>
 
 Misses are 100 − 97.8 = 2.2% of traffic: 30.8 × 0.022 = 0.68 Gbit/s (0.6776).
 
-Convert to bytes: 0.68 Gbit/s ÷ 8 = 0.085 GB/s. Over an hour: 0.085 × 3,600 = 306 GB.
+Change to bytes: 0.68 Gbit/s ÷ 8 = 0.085 GB/s.
+
+Over an hour: 0.085 × 3,600 = 306 GB.
 
 Cost: 306 × $0.05 = about $15.30 an hour (illustrative).
 
-The broken design moved 13,410 GB an hour for about $670 (illustrative), so the fix is roughly 44 times cheaper per hour at the same audience. Over a 30-hour festival weekend that is about $460 against about $20,100 (illustrative). And the origin now runs at under 4% of its 20 Gbit/s ceiling instead of past 100%.
+The broken design moved 13,410 GB an hour for about $670 (illustrative). So the fix is about 44 times cheaper per hour for the same audience. Over a 30-hour festival weekend, that is about $460 instead of about $20,100 (illustrative). The origin now runs under 4% of its 20 Gbit/s maximum instead of over 100%.
 
 </details>
 
-> **Mini-challenge:** Pavitra wonders whether 2-second segments would make starts faster. At the Onam peak of 14,000 concurrent viewers, how many segment requests per second would 2-second segments generate, compared with 4-second ones? The GOP stays at 2 seconds. What else must change in the encoding, if anything, and what would you measure before you switch the whole catalogue?
+> **Mini-challenge:** Pavitra asks whether 2-second segments would make videos start faster. At the Onam peak of 14,000 viewers, how many segment requests per second would 2-second segments create, compared with 4-second ones? The GOP stays at 2 seconds. What else must change in the video encoding, if anything? What would you measure before changing all videos?
 
 <details><summary>Answer</summary>
 
-Each viewer fetches one segment per segment duration. With 4-second segments: 14,000 ÷ 4 = 3,500 requests a second. With 2-second segments: 14,000 ÷ 2 = 7,000 requests a second, double the request rate for the same bytes.
+Each viewer gets one segment per segment length.
 
-Segments must start with an IDR frame, so the GOP must divide the segment length. With today's 2-second GOP, 2-second segments still work (one GOP per segment), but you cannot go shorter without shortening the GOP, which costs compression efficiency.
+With 4-second segments: 14,000 ÷ 4 = 3,500 requests a second.
 
-Before switching, check that start-time gains are real (measure start time p95 by rung), that the CDN's per-request cost and the origin's request rate on misses are acceptable at double the count, and that player buffer settings are tuned for shorter segments.
+With 2-second segments: 14,000 ÷ 2 = 7,000 requests a second. That is twice the requests for the same data.
+
+Each segment must start with an IDR frame, so the segment length must be a multiple of the GOP. With today's 2-second GOP, 2-second segments still work (one GOP per segment). To go shorter, you would need a shorter GOP, which makes compression worse.
+
+Before you change, check that videos really start faster (measure start time p95 for each quality level). Check that the CDN's price per request and the origin's requests on misses are acceptable at twice the number. And check that player buffer settings are adjusted for shorter segments.
 
 </details>
 
@@ -729,7 +859,7 @@ Before switching, check that start-time gains are real (measure start time p95 b
 
 <details><summary>Answer</summary>
 
-It caches each unique URL, including its query string, as a separate asset. Chitra's segment URLs carried a per-user, per-session token in the query string, so every viewer's request for the same segment was a different URL and a different cache object. The request hit ratio fell to 3.2%, and almost every segment request went to the origin.
+It caches every different address, including the query string, as a separate item. Chitra's segment addresses had a token for each user and session in the query string. So every viewer's request for the same segment was a different address and a different stored item. The request hit ratio fell to 3.2%, and almost every segment request went to the origin.
 
 </details>
 
@@ -737,7 +867,7 @@ It caches each unique URL, including its query string, as a separate asset. Chit
 
 <details><summary>Answer</summary>
 
-Each edge site keeps its own cache, so a new hot segment can miss once at every site and cause 200 origin fetches. A shield is a shared cache layer in front of the origin that consolidates those misses, so as few as one request per object reaches the origin. It matters most for viral or live content, where every site wants the same new object at once.
+Each edge site has its own cache. So a new popular segment can miss once at every site and cause 200 origin requests. A shield is a shared cache in front of the origin that joins those misses, so as few as one request per file reaches the origin. It matters most for viral or live content, where every site wants the same new file at once.
 
 </details>
 
@@ -745,7 +875,7 @@ Each edge site keeps its own cache, so a new hot segment can miss once at every 
 
 <details><summary>Answer</summary>
 
-Edges and players keep serving the old bytes for up to a year, and `immutable` tells clients not to revalidate. Some viewers might get old segments mixed with new playlists, producing glitches. That is why re-encodes must write a new `p2` path with a new master; only the master's 5-minute TTL decides when players switch. Overwriting in place requires a purge.
+Edges and players keep sending the old files for up to a year, and `immutable` tells clients not to check again. Some viewers might get old segments mixed with new playlists, and see glitches. That is why a new conversion must use a new `p2` path with a new master playlist. Only the master's 5-minute TTL decides when players switch. If you overwrite in place, you need a purge.
 
 </details>
 
@@ -753,7 +883,7 @@ Edges and players keep serving the old bytes for up to a year, and `immutable` t
 
 <details><summary>Answer</summary>
 
-The first viewer's personalised playlist is cached under the plain path and served to everyone else, so every later viewer receives segment URIs carrying the first viewer's token. Access control is broken: one person's token now authorises everyone, until it expires. Playlists must be identical for all viewers once the key ignores the token, which is why Phase B stops rewriting them.
+The first viewer's personal playlist is cached under the plain path and sent to everyone else. So every later viewer gets segment addresses with the first viewer's token. Access control is broken: one person's token now works for everyone until it ends. Once the cache key ignores the token, playlists must be the same for all viewers. That is why Phase B stops rewriting them.
 
 </details>
 
@@ -761,7 +891,7 @@ The first viewer's personalised playlist is cached under the plain path and serv
 
 <details><summary>Answer</summary>
 
-A signed URL. It is one file for one person, so there is nothing to share a cache with and no reason to cover a whole path prefix. A signed URL needs no cookie support from the editor's browser or download tool, works when pasted into any client, and can expire in a few hours. Signed cookies win when one credential must cover many files, like all of a video's segments.
+A signed URL. It is one file for one person. There is nothing to share in a cache and no reason to cover a whole folder. A signed URL needs no cookie support from the editor's browser or download tool. It works when pasted anywhere, and can end after a few hours. Signed cookies are better when one pass must cover many files, like all the segments of a video.
 
 </details>
 
@@ -769,7 +899,7 @@ A signed URL. It is one file for one person, so there is nothing to share a cach
 
 <details><summary>Answer</summary>
 
-Six seconds, Apple's recommended target duration. TV viewers settle in for long sessions, so start time and rung-switch speed matter less than request overhead and encoding efficiency. Six-second segments cut segment requests by a third compared with four (viewers ÷ 6 instead of ÷ 4) and compress slightly better. Four seconds suits short, mobile-first viewing, where fast starts keep people watching.
+Six seconds, which Apple recommends. TV viewers watch for a long time, so start time and quality changes matter less than the number of requests and good compression. 6-second segments need a third fewer segment requests than 4-second ones (viewers ÷ 6 instead of ÷ 4) and compress a little better. Four seconds suits short videos on phones, where a fast start keeps people watching.
 
 </details>
 
@@ -777,7 +907,11 @@ Six seconds, Apple's recommended target duration. TV viewers settle in for long 
 
 <details><summary>Answer</summary>
 
-Segment size = 3.0 Mbit/s × 4 s = 12 Mbit, and 12 ÷ 8 = 1.5 MB. A 9-minute video is 540 seconds, and 540 ÷ 4 = 135 segments per rung. Across five rungs that is 675 segment files, plus one init segment per rung and six playlists, all of which should share one path-scoped token.
+Segment size = 3.0 Mbit/s × 4 s = 12 Mbit, and 12 ÷ 8 = 1.5 MB.
+
+A 9-minute video is 540 seconds. 540 ÷ 4 = 135 segments per quality level.
+
+Across five levels that is 675 segment files, plus one init segment (a small setup file) per level and six playlists. All of them should use one folder token.
 
 </details>
 
@@ -785,31 +919,35 @@ Segment size = 3.0 Mbit/s × 4 s = 12 Mbit, and 12 ÷ 8 = 1.5 MB. A 9-minute vid
 
 <details><summary>Answer</summary>
 
-A 30-day month has 30 × 24 × 60 = 43,200 minutes. The budget is 0.1% of that: 43,200 × 0.001 = 43.2 minutes. Eleven bad minutes is 11 ÷ 43.2 = 25.5%, about a quarter of the month's budget in one evening, which justifies freezing risky changes to the playback path until the month resets.
+A 30-day month has 30 × 24 × 60 = 43,200 minutes.
+
+The budget is 0.1% of that: 43,200 × 0.001 = 43.2 minutes.
+
+Eleven bad minutes is 11 ÷ 43.2 = 25.5%. That is about a quarter of the month's budget in one evening. It is a good reason to stop risky changes to the playback path until the next month.
 
 </details>
 
 ## Key takeaways
 
-- **The cache key decides the bill.** It should contain exactly what changes the response, and nothing else.
-- **Authenticate at the edge, then strip the credential before the cache lookup.** Security and cache identity are separate questions.
-- **Use path-scoped tokens or signed cookies for HLS.** One credential covers every playlist and segment of a video; signed URLs suit single files.
-- **Shield the origin.** Each edge site caches on its own; a shield collapses their misses into one fetch.
-- **Make segments immutable at versioned paths.** A one-year TTL is safe when "fix" means "new URL".
-- **Hit ratio is an SLI.** Put it on the main dashboard with an alert, and test that two users' requests hit the same object.
-- **Edge configuration is code.** Review it, test it with more than three users, and roll it out in stages.
+- **The cache key decides the bill.** It should contain exactly what changes the reply, and nothing else.
+- **Check the token at the edge, then remove it before looking in the cache.** Security and cache identity are separate questions.
+- **Use folder tokens or signed cookies for HLS.** One pass covers every playlist and segment of a video. Signed URLs suit single files.
+- **Shield the origin.** Each edge site caches on its own. A shield turns their misses into one request.
+- **Never change a segment at a versioned path.** A one-year TTL is safe when "fix" means "new address".
+- **Hit ratio is an SLI.** Put it on the main screen with an alert, and test that two users' requests hit the same stored copy.
+- **Edge settings are code.** Review them, test them with more than three users, and release them in stages.
 
 ## What next?
 
-- **Next:** [Chapter 3 · Utsav, three times over](#sc-s2-c3): a festival of 2,600 films, a queue that hands every 4K job to three workers, and a view counter that locks the whole API.
+- **Next:** [Chapter 3 · Utsav, three times over](#sc-s2-c3): a festival of 2,600 films, a queue that gives every 4K job to three workers, and a view counter that locks the whole API.
 - **Deep dive:**
-  - [CDN delivery with Front Door](#sd-case-video/h-deep-dive-7-cdn-delivery-with-front-door): a full cache-rules table for video.
+  - [CDN delivery with Front Door](#sd-case-video/h-deep-dive-7-cdn-delivery-with-front-door): a full table of cache rules for video.
   - [Where to cache: the layers](#sd-caching/h-2-where-to-cache-the-layers): browser, edge, shield, application and database caches.
-  - [CDN cutover drops the image hit ratio to 40 percent](#perf-m10/h-q488-cdn-cutover-drops-the-image-hit-ratio-to-40-percent): the same class of bug, in a war room.
-  - [Worked estimate: video uploads, storage and egress](#sd-numbers/h-worked-estimate-2-video-uploads-storage-and-egress): the arithmetic behind section 1.
+  - [CDN cutover drops the image hit ratio to 40 percent](#perf-m10/h-q488-cdn-cutover-drops-the-image-hit-ratio-to-40-percent): the same kind of bug, in a war room.
+  - [Worked estimate: video uploads, storage and egress](#sd-numbers/h-worked-estimate-2-video-uploads-storage-and-egress): the maths behind section 1.
 - **Challenge the team:**
-  - Your hit ratio is 97.8%, but your bill is still dominated by the long tail of videos watched once per edge site. What would you change, and what would it cost?
-  - If a premium video's token leaks to a piracy site, how fast can you stop it at the edge without purging the cache for paying viewers?
+  - Your hit ratio is 97.8%, but most of your bill still comes from the many videos watched only once per edge site. What would you change, and what would it cost?
+  - If a token for a paid video is leaked to a piracy site, how fast can you stop it at the edge without clearing the cache for paying viewers?
 - **Jump to season:** [Season 1 · Haat](#sc-s1-c1) · [Season 3 · Sangam](#sc-s3-c1) · [Season 4 · Tvara Exchange](#sc-s4-c1) · [Season 5 · Kosh](#sc-s5-c1) · [Series map](#sc-story)
 
 ## Sources
