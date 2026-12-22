@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: Eighteen SRE scenarios at principal (very senior) level (Q39 to Q56). They cover workspace layout across regions, joining traces across regions, monitoring the monitoring, data residency, chaos programmes, failover drills, SLOs for dependencies, resilience scorecards, five rounds of finding the cause of live outages (including a hidden p99 bottleneck) and building an SRE team. Each answer has PulsePay diagrams, KQL, red flags and hard follow-up questions.
 ---
 
+This page has eighteen scenario questions at principal level. They cover several regions, chaos testing, live outage investigation and building an SRE team. Use it to practise explaining trade-offs, not just tools.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Design observability for several regions with data residency rules
+- Plan chaos experiments and a region failover drill
+- Find the cause of a live outage step by step
+- Set SLOs across dependencies and many services
+- Explain how you would build an SRE function and keep on-call healthy
+
 ## In short
 
 [Tier 1](#sre-interview-tier1) checked that you know what a span, an SLI and a `summarize` are. [Tier 2](#sre-interview-tier2) checked that you can choose a sampling method, write a burn-rate alert and run an incident. Tier 3 checks something harder: **can you be trusted with the reliability of a whole platform**, across regions, teams and budgets? And can you stay calm and fast when the dashboards give you a wrong picture?
@@ -69,6 +81,8 @@ Each question below has a **Short answer**, a **Full answer** with PulsePay diag
 ## Part A · Multi-region observability
 
 ### Q39. PulsePay is launching an EU stack in West Europe. Today all telemetry goes to one workspace in UK South. Design the observability topology for two regions, two DR regions and two data-residency zones.
+
+> **The idea:** Where data is stored and where you look at it are separate choices. Keep raw data in its own zone and join the views on top.
 
 **Short answer:** Separate **where data is kept** from **where you view it**.
 
@@ -169,6 +183,8 @@ union
 ---
 
 ### Q40. An EU shopper's checkout crosses Front Door, `checkout-api` in West Europe, `payments-svc` in UK South and then a payout through Service Bus. The trace arrives in two workspaces and is broken in the middle. How do you stitch cross-region traces?
+
+> **The idea:** A trace stays whole only if one trace ID and one sampling decision travel across every step, in every region.
 
 **Short answer:** Make sure one **trace ID** survives every step:
 
@@ -271,6 +287,8 @@ I would split the data by `AppRoleInstance` and by SDK version, which are in the
 ---
 
 ### Q41. How do you know your observability pipeline is working? Design the monitoring for the monitoring.
+
+> **The idea:** If your monitoring fails, silence can look like health. So the telemetry pipeline needs its own checks that don't depend on itself.
 
 **Short answer:** Treat the telemetry pipeline as a production service with its own SLOs:
 
@@ -375,6 +393,8 @@ Collector self-monitoring: the Collector offers its own metrics (accepted, refus
 ---
 
 ### Q42. EU and UK regulators, and your own DPO, care about personal data in telemetry. Design for data residency and privacy in PulsePay's observability.
+
+> **The idea:** Personal data you never collect can't leak. Add more filters further along as a safety net.
 
 **Short answer:** The cheapest personal data to protect is data you never collect.
 
@@ -492,6 +512,8 @@ The last one detects, it does not prevent. But it turns a silent leak into an in
 
 ### Q43. PulsePay has run one GameDay. Design a chaos engineering programme for 40 services, from here to continuous experiments in production.
 
+> **The idea:** Trust in chaos testing is earned in stages. Start small and in staging, and add safety controls before you go wider.
+
 **Short answer:** Grow it in stages, where each stage earns trust for the next:
 
 1. GameDays (practice failures) in staging;
@@ -578,6 +600,8 @@ timeline
 ---
 
 ### Q44. Run a region failover drill for PulsePay's UK checkout, UK South to UK West. How do you plan it, what do you watch, and how do you know it worked?
+
+> **The idea:** A failover drill is a planned change that you rehearse. Agree the order, the checks and how you'll measure success before you start.
 
 **Short answer:** A region drill is a practised runbook, not a fault injection. Plan it like a change:
 
@@ -707,6 +731,8 @@ The drill report is a postmortem, with the same template and action time limits.
 
 ### Q45. `checkout-api` depends on `fraud-svc`, `payments-svc`, Azure SQL, Redis and two external card networks. How do you set SLOs that account for dependency failures?
 
+> **The idea:** A service can't promise more than its required dependencies allow. First check the maths, then change the design so fewer failures matter.
+
 **Short answer:** First do the **composite availability maths** to see whether your target is even possible when every dependency is required; usually it is not. Then change the design:
 
 - make dependencies that are not critical **soft** (fallbacks, caches, background work);
@@ -803,6 +829,8 @@ That table, reviewed every month, decides where reliability money and time go.
 
 ### Q46. Design a resilience scorecard for PulsePay's 40 services. What goes on it, how is it measured, and how do you stop people gaming it?
 
+> **The idea:** A scorecard is only useful if it rests on evidence. Measure results too, so that ticking boxes isn't enough.
+
 **Short answer:** A small set of criteria **backed by evidence** for each service, in four groups: observe, protect, recover and prove.
 
 - Score them automatically from real systems (Resource Graph, Git, Azure Monitor, the postmortem tracker), not by self-assessment.
@@ -885,6 +913,8 @@ The four-box chart (quadrant) is the real result of the scorecard. It tells Shar
 In these rounds, the interviewer plays the system. They describe symptoms, you say what you would look at, and they tell you what you see. Speed and order matter as much as the final answer. Talk out loud, say what each step rules out, and reduce the harm as soon as you can, before you have fully explained the cause.
 
 ### Q47. Your p99 latency SLO is suddenly breaching, yet CPU, memory, and database DTUs are all below 30%, and error rate is 0%. Using OpenTelemetry traces and KQL, how do you find the hidden bottleneck in under 5 minutes?
+
+> **The idea:** Low resource use with high latency means requests are waiting. So look for where the time goes, not for what is busy.
 
 **Short answer:** Low CPU, low DTU and no errors with high latency means requests are **waiting, not working**. Waiting uses no CPU or DTU, and it does not fail until a timeout fires. So stop looking at how busy things are, and look at **where the time goes** inside slow traces. In five minutes:
 
@@ -1119,6 +1149,8 @@ I would check `http.client.request.time_in_queue` and `dns.lookup.duration` on t
 
 ### Q48. The slow leak: for three days, 2% of some checkouts failed, and nobody noticed. How could that happen with burn-rate alerting, and how do you find the slice?
 
+> **The idea:** A small group of users can fail badly while the overall number looks fine. You need to look at slices, not only the total.
+
 **Short answer:** It happens when the failures are all in one **slice** (part of the traffic) that is small compared with the total. Two percent errors in a slice with 5% of checkouts is 0.1% overall, exactly the allowed rate of the 99.9% SLO: a burn rate of 1. That never fires the fast paging windows (14.4 and 6). Only the 3-day ticket alert catches it, if it exists and someone reads tickets.
 
 To find slow leaks:
@@ -1202,6 +1234,8 @@ In PulsePay's case, the pattern was one card scheme through one acquirer. The ac
 ---
 
 ### Q49. A deploy adds a high-cardinality label and takes down your Prometheus pipeline. Walk me through the live response and the permanent fix.
+
+> **The idea:** Stop the damage first, then fix the cause. Remember that metric alerts may be blind while the system is failing.
 
 **Short answer:** First confirm it is cardinality (the number of series and ingestion limits jump, agent pods restart, dashboards and metric alerts go blank). **Find the metric and label** that cause it. Then stop the damage at the nearest point: drop the label at the scraper or Collector, or roll back the release. Tell the on-call engineer that metric-based alerts could not see during that time, and use log-based SLO alerts meanwhile.
 
@@ -1326,6 +1360,8 @@ Questions about single merchants go to logs and traces, or to exemplars that lin
 
 ### Q50. The missing traces mystery: a third of checkout traces have no `payments-svc` spans, and some have no root at all. Find out why.
 
+> **The idea:** Spans can go missing for different reasons. Work out which kind of loss you have before you try a fix.
+
 **Short answer:** Sort the loss by type before you fix it:
 
 - **never created** (no instrumentation, or a sampler said no);
@@ -1420,6 +1456,8 @@ The first caused missing child spans; the second caused missing first (root) spa
 ---
 
 ### Q51. During a real card-network outage, 300 alerts fire in 10 minutes across 25 services. The incident channel is unreadable and the on-call engineer can't see whether anything new is breaking. What do you do now, and what do you change afterwards?
+
+> **The idea:** In a storm of alerts, reduce noise without hiding new problems. Afterwards, fix why one cause produced so many pages.
 
 **Short answer:**
 
@@ -1534,6 +1572,8 @@ A view of budget use per dependency (Q45) helps too: the share of failures cause
 
 ### Q52. Sharad asks you to build PulsePay's SRE function from two people (you and Sayali). What do you build in the first year, and what do you refuse to become?
 
+> **The idea:** An SRE team should raise the standard for other teams, not take over running their services.
+
 **Short answer:** A small central SRE team that owns **reliability as a product**: the SLO framework, standards for the observability platform, the incident and postmortem process, and the checks for being ready for production. It works by a mix of **advising** and short periods **inside** service teams, plus a network of supporters ("champions") in teams. Teams keep running their own services ("you build it, you run it"); SRE raises the lowest standard and handles the hardest problems.
 
 What you refuse to become: an operations team with a new name that takes everyone's pager and toil. Protect this with a clear limit on operations work (the Google SRE books suggest at most 50%) and a production readiness standard before SRE shares any pager.
@@ -1605,6 +1645,8 @@ That last rule is what stops SRE becoming the operations team again.
 ---
 
 ### Q53. PulsePay has about 40 services. How do you roll out SLOs across all of them without drowning in dashboards and alerts?
+
+> **The idea:** Start from what users do, not from your list of services. A few journey SLOs are more useful than hundreds of charts.
 
 **Short answer:** Do not start with 40 services; start with **user journeys**.
 
@@ -1698,6 +1740,8 @@ The burn-rate pairs are the values the Google SRE Workbook advises for a 99.9% S
 
 ### Q54. Anjali is burnt out. Talk to me about the economics of on-call.
 
+> **The idea:** On-call costs people sleep and focus, and you can measure it. Treat it like a budget with targets.
+
 **Short answer:** On-call has real costs that can be measured: interrupted work, lost sleep, slower work the next day, and people leaving, which is the biggest cost of all. Manage it like any budget:
 
 - measure pages per shift, pages outside working hours, time to confirm (acknowledge) and the share of pages that needed action;
@@ -1772,6 +1816,8 @@ I would look at the data (pages by person, by service, by hour) and fix the syst
 ---
 
 ### Q55. Should PulsePay use AIOps or the Azure SRE Agent? What are the trade-offs?
+
+> **The idea:** AI help is safest where you can check the answer easily. Anything that changes production needs a person to approve it.
 
 **Short answer:** Use AI help where the result is cheap to check and slow for a person to do: summarising an incident, gathering information, writing and running read-only KQL, linking alerts with recent changes and suggesting runbook steps. Be careful where it acts: anything that changes production should need a person's approval, run under an identity with narrow permissions and be fully recorded. The **Azure SRE Agent** is generally available (announced March 2026, billed in Azure Agent Units, with a 30-day trial). Test it by replaying past incidents and measuring the time to the correct diagnosis and the rate of wrong suggestions, not with a demo.
 
@@ -1857,6 +1903,8 @@ Safety rules:
 ---
 
 ### Q56. Vidya wants daily releases. Chandrakant wants a deploy freeze. You're in the room. How do you negotiate reliability against velocity?
+
+> **The idea:** Agree the rule before the next incident, so that data decides instead of the loudest voice.
 
 **Short answer:** Turn the argument into an agreement made **before** the next incident: an **error budget policy**. The SLO says how much unreliability is acceptable. While budget remains, teams release as fast as they like. As the budget runs low, risky changes need more care. When it is used up, the team moves to reliability work until it recovers.
 
@@ -1972,6 +2020,14 @@ That is the pattern the DORA research has reported across thousands of organisat
 - For Q43, Q44 and Q46, read [Chapter 9, blameless postmortems and chaos engineering](#sre-postmortems-chaos).
 - Outside this track: the Azure track's [BCDR chapter](#az-bcdr), the System Design track's [multi-region chapter](#sd-multi-region), the Kubernetes track's [pod lifecycle chapter](#k8s-pod-lifecycle), and the Databases track's [concurrency chapter](#db-concurrency).
 - Then do [Tier 1](#sre-interview-tier1) and [Tier 2](#sre-interview-tier2) as rapid-fire practice, one minute per answer, and run Q47 as a live mock with a friend playing the system.
+
+## Summary
+
+- Keep raw telemetry where residency rules require, and join views on top.
+- Monitor the monitoring with signals that don't depend on it.
+- Low resource use and high latency means work is waiting.
+- Watch important slices of traffic, not only the total.
+- Error budgets and on-call targets turn arguments into agreed rules.
 
 ## Sources
 

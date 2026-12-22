@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: A hands-on KQL course built around PulsePay's month-5 live outage. It covers the workspace-based Application Insights tables and their classic names, filtering, percentiles, joins and their traps, parsing, mv-expand, make-series, anomaly detection, top-nested, materialize, correlation by OperationId, the slowest dependency per operation, a "what changed" query, and the dashboards for leaders and on-call engineers, built in Azure Workbooks and Azure Managed Grafana.
 ---
 
+This chapter teaches **KQL**, the language you use to ask questions about your data in Log Analytics. You'll learn it by solving a live problem step by step. It matters, because a good query replaces guessing during an outage.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Narrow a problem from the whole system to one request
+- Filter, group and calculate percentiles in KQL
+- Choose the right join kind and avoid wrong results
+- Count correctly when your data is sampled
+- Build dashboards for leaders and for on-call engineers
+
 ## In short
 
 **KQL** (Kusto Query Language) is the language you use to ask questions about your data in Log Analytics. All of PulsePay's telemetry (logs and traces) is stored there. In a live outage, KQL makes a big difference. Without it, fifteen people guess. With it, three people read the answer on a screen.
@@ -50,6 +62,8 @@ By the end you will be able to:
 | Canary | A new version tested on a small part of the traffic |
 
 ## The 3:00 AM outage
+
+This story is a live outage that you solve with queries. Notice how each answer tells you what to ask next.
 
 ### Month 5, Saturday 02:58: the ticket sale
 
@@ -134,6 +148,11 @@ So the month-5 results to deliver are:
 > - the release pipeline writes a deployment row, so "what changed" is a query, not a Slack search.
 
 ## How it works under the hood
+
+This section explains how a query runs and teaches the operators one at a time.
+
+> [!IMPORTANT]
+> In sampled data, use `sum(ItemCount)` to count requests. `count()` only counts the rows that were kept.
 
 ### Kusto in one picture: an assembly line with a very good warehouse
 
@@ -630,6 +649,11 @@ The funnel finds the **mitigation**, not the root cause. At 03:12, Sayali did no
 
 ## Boundaries, trade-offs and anti-patterns
 
+Here you learn when KQL is the right tool, when it isn't, and what its limits are.
+
+> [!CAUTION]
+> The default join kind is `innerunique`. It can give wrong numbers without any error.
+
 ### When to use it
 
 - **Live forensics.** "Which service, operation, dependency and version" is exactly what KQL over the four App tables answers fastest.
@@ -664,6 +688,8 @@ The funnel finds the **mitigation**, not the root cause. At 03:12, Sayali did no
 > **War story:** *The query that created its own bill.* A team correctly moved very detailed traces to the Basic plan. Then they put a dashboard tile on it that ran a 30-day `contains` search every five minutes. Within a month, the query charges were bigger than the savings on ingestion. **Lesson:** tables that are cheap to store are expensive to query often. Put dashboards on Analytics tables or on summarised data.
 
 ## Templates, formulas and queries
+
+These are queries you can copy and change. They follow the same search path, from wide to narrow.
 
 ### The query library
 
@@ -1408,6 +1434,8 @@ AppTraces
 
 ## Azure and code implementation
 
+This section turns queries into saved tools and dashboards in Azure.
+
 ### The dashboard architecture
 
 At the end of month 5, PulsePay has two boards for two groups of people, both reading the same data.
@@ -1715,11 +1743,15 @@ if (throttledPct > 1.0)
 
 ## War stories
 
+These short stories show how a query or an alert can mislead you. Read each lesson before you trust a result.
+
 > **War story:** *The join that halved the outage.* During a review, an engineer counted failed calls to the card acquirer with `AppDependencies | join (AppRequests | where Success == false) on OperationId`, and reported 400 failures. The real number was more than 9,000. The default `innerunique` kind kept one dependency per operation. The review almost decided the acquirer was not involved. **Lesson:** write the join kind every time. Check any joined count against a simple count of one side.
 
 > **War story:** *The anomaly that was Tuesday.* A team put `series_decompose_anomalies` into an alert with seven days of 5-minute data and the default threshold. It fired every Tuesday at 09:00, when a large merchant sent its weekly batch of payment links. Seven days held only one weekly cycle, so the model could not learn it. **Lesson:** give anomaly detection at least two or three full repeating cycles. Raise the threshold for alerts. Keep anomalies on tickets, not pages, until they have shown they are reliable.
 
 ## Interview corner
+
+Practise saying how you would investigate. Talk through your steps before you read the answer.
 
 **Q1. How do you correlate a request across services and telemetry types in Application Insights?**
 
@@ -1812,6 +1844,11 @@ A metric alert (or a Prometheus rule). It is cheaper and fires sooner. Keep KQL 
 6. **"What changed" is a query:** `diffpatterns`, deployments in a custom table, and the Activity log.
 7. **`make-series` with `series_decompose_anomalies`** finds slow leaks. Give it two or more repeating cycles and remove the partial bin.
 8. **Two boards, one library:** an exec workbook with six result tiles, and an on-call Grafana board laid out like the funnel. Both call saved functions kept in Git.
+
+## Next steps
+
+- [Chapter 8 · Calm incident command and on-call](#sre-incident-command)
+- [SRE and KQL cheat sheet](#sre-cheatsheet)
 
 ## Sources
 

@@ -5,20 +5,20 @@ date: 2026-12-02
 summary: The story, the people, the list of crises and the monitoring setup behind an observability and SRE course taught through one company, plus a map of where each service's monitoring topics are on this site and what this track explains in one place.
 ---
 
+This page tells the story behind the observability and reliability track. You'll meet PulsePay, its people and the problems each chapter solves. Read it first, because every later chapter uses this story.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Describe what went wrong in the PulsePay blackout and why nobody saw it
+- Recognise the people and systems that appear in later chapters
+- Find the chapter that covers the problem you have
+- Choose a reading path that fits your role
+
 ## In short
 
 This track teaches **observability and site reliability engineering (SRE)**. Observability means you can tell what a system is doing from the data it sends out. SRE means engineering work that keeps a service reliable.
-
-You will learn:
-
-- logs, metrics, traces and profiles;
-- OpenTelemetry, from the SDK to the Collector;
-- SLIs, SLOs and error budgets;
-- multi-window, multi-burn-rate alerting;
-- Azure Monitor architecture and its bill;
-- KQL (Azure's query language) to investigate live problems;
-- calm incident command;
-- blameless postmortems and chaos engineering.
 
 One story teaches all of it. You are the new principal SRE (a very senior one) at **PulsePay**, a payments company. It has just lost 45 minutes of checkouts, and every dashboard stayed green.
 
@@ -62,6 +62,11 @@ By the end, you can turn "the site feels slow" into a number, a trace and a name
 | Page | An alert that wakes a person up |
 
 ## Week 1: the blackout
+
+This is the night that starts the whole course. A one-line change stops about half of all checkouts, while every dashboard stays green.
+
+> [!IMPORTANT]
+> A service that is waiting uses almost no CPU. Calm resource graphs don't prove that users are fine.
 
 ### Thursday, 02:44: a one-line change
 
@@ -255,6 +260,8 @@ Only 4 out of 412. And on the night of the outage, not one alert in the channel 
 
 ## The premise
 
+This section describes PulsePay and its parts. It also says why the site teaches observability in one place.
+
 ### What PulsePay is
 
 PulsePay is a payment and checkout company for online shops in the UK and the EU.
@@ -307,6 +314,8 @@ The fix for both is the same. **Explain the signals, the SLO maths and the incid
 
 ## Meet the cast
 
+Each person has one fixed role across the track. Knowing who cares about what will help you follow their decisions.
+
 Each person has one fixed role on every page of this track.
 
 | Who | Role | Where you see them | What they care about |
@@ -334,6 +343,8 @@ These are the people outside PulsePay. They are named only by role:
 > **Watch out!** Anjali misses a real page in month 3. She is not shown as the person who failed. Four hundred alerts a night is a system that teaches people to ignore alerts. It worked exactly as it was designed. [Chapter 5](#sre-burn-rate) redesigns the system, not Anjali.
 
 ## The crisis map
+
+This table lists the problem that opens each chapter. Use it to jump to the topic you need.
 
 Every chapter starts with an outage, a near miss (a problem that almost happened) or a bill. Here is the whole list, in story order:
 
@@ -393,6 +404,8 @@ quadrantChart
 > **Aha!** The cheapest fixes had the biggest effect. A checkout SLI is one query. A deploy marker is one note on a graph. A status-page owner is one sentence. Most programmes start with the costly, interesting work. They leave the cheap, boring work, which would have made the outage night half an hour shorter.
 
 ## PulsePay's telemetry estate, before and after
+
+**Telemetry** is the data a system sends out about itself. This section compares PulsePay's setup after week 1 with the setup by month 8.
 
 This is the whiteboard from Friday of week 1, made tidy. Every warning mark on it becomes a chapter.
 
@@ -564,6 +577,8 @@ She still gets woken up. Being on call is never free. But in month 8, every page
 
 ## The 5-step loop
 
+Every chapter follows the same five steps. Once you know them, you can find what you need quickly.
+
 Every chapter is taught with the same five steps, in the same order:
 
 ```mermaid
@@ -636,6 +651,8 @@ If you count requests instead of minutes, the number is bigger: about 170,000 fa
 </details>
 
 ## The cross-link map
+
+Some topics are built in other tracks of this site. These tables show where the code is, and what this track explains.
 
 This track has one rule above all others: **explain reliability once, here, and link to the code where it is.** Sometimes a chapter touches something that another track already builds. Then it does three things:
 
@@ -748,6 +765,8 @@ The [Azure Services Field Guide](#azs-story) will link back here for monitoring 
 
 ## Master table of contents
 
+Here are all the pages of this track, with one line about each.
+
 | # | Page | One line |
 |---|---|---|
 | — | [The PulsePay story and cross-link map](#sre-story) | The story, people, list of crises, monitoring setup and every link out of this track (you are here) |
@@ -825,6 +844,8 @@ gantt
 The chart counts weeks from the outage. In the chapters, time is always counted from the start: week 1, month 3, month 8.
 
 ## Choose your reading path
+
+You don't have to read everything in order. Pick the row that matches your role.
 
 Start with what you need this month:
 
@@ -911,6 +932,8 @@ flowchart TB
 
 ## A promise before you begin
 
+This short section says how honest the track will be. It shows what each tool can prove and what a person must still judge.
+
 This track will not just tell you that reliability is everyone's job and stop there. It will show you exactly which number answers which question:
 
 - what the trace proves;
@@ -936,6 +959,40 @@ The goal is not to remember every Azure Monitor setting. It is to look at any sy
 Back to week 1. Forty-five minutes, fifteen engineers, every dashboard green. Let us start with why.
 
 **Next:** [Chapter 1 · Monitoring vs observability: logs, metrics, traces and profiles](#sre-pillars)
+
+## Check your knowledge
+
+**1. Why did every dashboard stay green during the outage?**
+
+<details><summary>Show answer</summary>
+
+The dashboards measured machines, not checkouts. Requests were waiting for a free connection, and waiting uses almost no CPU.
+
+</details>
+
+**2. What was the change that caused the outage?**
+
+<details><summary>Show answer</summary>
+
+A connection limit meant for the test profile also reached production. It cut each pod from 200 connections to the acquirer down to 4.
+
+</details>
+
+**3. What should a page mean, according to the four lines on the whiteboard?**
+
+<details><summary>Show answer</summary>
+
+A person must act now. Everything else becomes a ticket or a dashboard, or is deleted.
+
+</details>
+
+## Summary
+
+- The outage came from too little useful signal, not too little monitoring.
+- Measure what merchants feel, not what servers feel.
+- Follow one request with one trace from start to finish.
+- Fix the system with controls, and don't blame a person.
+- This track explains the why and the which. Other tracks hold much of the how.
 
 ## Sources
 

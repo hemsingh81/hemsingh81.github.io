@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: How trace context survives HTTP, gRPC, Azure Service Bus, Kafka and Event Hubs, outbox relays, batch consumers, scheduled jobs, database calls and the browser, when to use span links instead of parent-child, what silently breaks propagation, and how to test for it in CI and in production, told through PulsePay's missing payout.
 ---
 
+This chapter is about following one request when its work waits in a queue, a table or a schedule. You'll learn how trace context travels, where it gets lost, and how to test it. You need this, because a payment can disappear while every dashboard looks fine.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain how trace context crosses HTTP, gRPC, queues, tables and the browser
+- Choose between a parent-child link and a span link
+- Find what breaks propagation without any error
+- Test propagation in your build pipeline and in production
+
 ## In short
 
 A distributed trace (the record of one request across many services) is like a relay race.
@@ -50,6 +61,8 @@ The rules, in short:
 | Dead-letter | Move a failed message to a separate side queue |
 
 ## The 3:00 AM outage
+
+This story shows why the topic matters. PulsePay's books don't match, and one payout has no trail to follow. Read it to see how each gap in tracing slows the search.
 
 ### Month 1, Thursday 03:10: the ledger that doesn't balance
 
@@ -199,6 +212,11 @@ The goal for the rest of month 1 becomes one sentence. Sayali writes it on the w
 > **Aha!** "We have tracing" and "our traces are connected" are not the same. Most organisations that say the first have never measured the second. A trace that stops cleanly at a queue looks *complete* in every screen. The screen cannot show you spans that were never linked to it.
 
 ## How it works under the hood
+
+This section explains what trace context is and how each kind of connection carries it. It starts with a simple model, then goes through HTTP, messaging, background jobs, databases and the browser.
+
+> [!IMPORTANT]
+> Libraries usually carry the context over HTTP and gRPC for you. They rarely do it for your own tables and batch loops.
 
 ### The baton and the logbook: a model you can reason with
 
@@ -989,6 +1007,8 @@ flowchart LR
 
 ## Boundaries, trade-offs and anti-patterns
 
+Here you learn when these techniques help, when they don't, and what they cost. Use it to avoid adding tracing work that gives you nothing.
+
 ### When to use it
 
 - **Every synchronous call between your services**, always.
@@ -1034,6 +1054,11 @@ flowchart LR
 > </details>
 
 ## Templates, formulas and queries
+
+This section gives you things to reuse: a propagation contract, a message format, queries and a runbook. A **runbook** is a written list of steps to follow when something goes wrong.
+
+> [!CAUTION]
+> Broken propagation is silent. No request fails and no error appears, so you have to test for it and watch for it.
 
 ### Template 1: the propagation contract
 
@@ -1245,6 +1270,8 @@ The `decision_wait` is the problem for async flows. A consumer span that arrives
 6. **Fix it.** Then add the edge to the end-to-end test and the propagation contract table, and watch the orphan rate drop.
 
 ## Azure and code implementation
+
+Now you see the ideas as code for PulsePay's services. The examples show only the parts that pass the context along, in .NET, Python and the browser.
 
 PulsePay's services send OpenTelemetry data to the Collector on AKS (using OTLP). The Collector sends it to `appi-pulsepay`, which stores it in `law-pulsepay-prod`. The code below shows only the propagation parts. [Chapter 2](#sre-otel) covers the SDK, exporter and Collector set-up.
 
@@ -2064,6 +2091,8 @@ This is severity 3. It creates a ticket, not a page (an alert that calls a perso
 
 ## War stories
 
+These short stories show how tracing across queues can go wrong, sometimes because of a tidy-looking fix. Read each lesson before you design your own.
+
 > **War story:** *The retry that joined a three-day-old trace.* After the month-1 fixes, PulsePay's DLQ replay tool used each message's first context as the **parent** of the replayed process span. It looked neat. Then the latency dashboard, built on trace duration, showed a p99.9 of 71 hours, because replays stretched traces over days. The tail sampler waited 30 seconds for each trace, so it also dropped the replays. **Lesson:** work that happens long after the first work, or because a person pressed "replay", is a new trace with a **link**. Use parents for work that is part of the same story, still running.
 
 > **War story:** *The header that came back twice.* The `risk-events` records passed through a small service that adds extra data. It read a record, added fields and sent it again. It copied the incoming headers to the outgoing record, and then its own propagator injected too. So every record had **two** `traceparent` headers: the first one and the new service's. The Python consumer's getter returned the **first** value. So every later span attached to the first producer and skipped the new service completely. The trace looked connected but was wrong, and nobody noticed. A 900 ms delay in the new service was blamed on Kafka. **Lesson:** setters remove before they add. Getters take the last value. A unit test must check that the consumer's parent is the *nearest* producer, not just *a* producer.
@@ -2071,6 +2100,8 @@ This is severity 3. It creates a ticket, not a page (an alert that calls a perso
 > **War story:** *The preflight nobody saw.* An online shop team (not PulsePay) turned on browser tracing on a Friday afternoon. Their API's CORS policy did not allow `traceparent`. So every preflight failed, and the checkout button did nothing. Server dashboards stayed green, because the blocked requests never reached the server. Customers told them 40 minutes later. **Lesson:** browser telemetry changes the headers of every API call. Release CORS first, put propagation behind a feature flag (an on/off switch), and watch browser errors too. If server success is your only SLI, you cannot see this failure. [Chapter 4](#sre-slos) continues from here.
 
 ## Interview corner
+
+Practise saying these ideas aloud. Try to answer each question yourself before you read the model answer.
 
 **Q1. How does trace context cross an Azure Service Bus queue, and how does it get lost?**
 
@@ -2172,6 +2203,11 @@ Peek a message and look for `Diagnostic-Id` or `traceparent`. If it is missing, 
 5. **The browser and the database are part of the trace.** CORS must allow `traceparent`. The SQL session can carry the trace ID into blocking investigations.
 6. **Traces find problems; they do not count.** Sampling makes them unreliable for counting. Measure completion from business events. That is where [Chapter 4](#sre-slos) starts.
 7. **Test propagation like a contract,** and watch the orphan rate in production.
+
+## Next steps
+
+- [Chapter 4 · SLIs, SLOs, SLAs and error budgets](#sre-slos)
+- [Chapter 7 · KQL for production forensics](#sre-kql)
 
 ## Sources
 

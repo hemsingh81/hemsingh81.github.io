@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: How PulsePay's Log Analytics bill tripled and a critical alert went silent after a table moved to Auxiliary, and how to fix both by understanding Azure Monitor's moving parts (workspaces, the Azure Monitor workspace for Prometheus, workspace-based Application Insights, data collection rules and the Azure Monitor Agent), choosing table plans and retention deliberately, trimming data with DCR transformations, sampling in the right place, investigating cost with the Usage table, and putting guardrails around all of it.
 ---
 
+This chapter explains the parts of Azure Monitor and what each one costs. You'll learn where your logs and metrics are stored, and how to lower the bill safely. This matters, because a cheap change can switch off an important alert without telling anyone.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what each part of Azure Monitor does
+- Choose a table plan and retention for each table
+- Cut data before you store it with filtering, sampling and transformations
+- Find which tables make the bill grow
+- Add guardrails so that a cost change can't silence an alert
+
 ## In short
 
 Azure Monitor is not one product. It is a group of stores, collectors and rules that share one web portal. Most cost surprises and most silent failures happen because people do not know which part does what.
@@ -45,6 +57,8 @@ This chapter's main rule: **decide how much each table is worth before you choos
 | Guardrail | A check that stops a known mistake |
 
 ## The 3:00 AM outage
+
+This story starts with a bill that has grown and ends with an alert that did not fire. It shows why cost and reliability must be decided together.
 
 ### Month 4, Monday 08:05: one chart
 
@@ -166,6 +180,11 @@ What they found:
 > **Every table has an owner, a purpose and a plan chosen from that purpose. Data that nobody uses is dropped before storage. Data that feeds alerts stays on Analytics. Every plan change is checked against the alert rules that read the table. Ingestion is watched daily.**
 
 ## How it works under the hood
+
+This section names the parts one by one: the stores, the collectors and the rules. Once you know which part does what, the costs and failures make sense.
+
+> [!IMPORTANT]
+> Choose a table's plan by how the table is read. A table that has alerts on it needs the Analytics plan.
 
 ### The big picture: a sorting office
 
@@ -743,6 +762,8 @@ erDiagram
 
 ## Boundaries, trade-offs and anti-patterns
 
+Here you learn when each cost technique is a good idea and when it is a risk. It also lists the hard limits you can't work around.
+
 ### When to use it
 
 - **One production Log Analytics workspace** for application and platform data, unless residency, a separate SOC or a very different retention need forces a split.
@@ -792,6 +813,8 @@ erDiagram
 > </details>
 
 ## Templates, formulas and queries
+
+These are tools you can copy: a table register, cost formulas, a way to investigate cost and a checklist. A **guardrail** is a check that stops a harmful change.
 
 ### The table register
 
@@ -995,6 +1018,11 @@ PulsePay adds these guardrails in month 4. Each one prevents one failure from th
 > **Boundary check:** every guardrail here detects or blocks something, and each has a blind spot. The pre-change check finds alert rules that name the table directly. It misses a rule that reads it through a saved function or a cross-workspace query. Search the function bodies too, and keep the Activity log alert as a safety net behind the check.
 
 ## Azure and code implementation
+
+This section turns the design into Bicep, code and command-line steps. **Bicep** is a language for describing Azure resources in files.
+
+> [!CAUTION]
+> Resource property names and API versions change often. Check the current docs before you copy them.
 
 Everything below is stored in PulsePay's `observability` repository and released by the same pipeline as the services. Resource property names and API versions are **shape only — check the current docs** before you copy them, because Azure Monitor's resource providers change often.
 
@@ -1432,6 +1460,8 @@ Coverage went up while cost went down by about two thirds, because nothing that 
 
 ## War stories
 
+These stories show how monitoring choices can leave you without the data you need. Read each lesson before you set limits or move tables.
+
 > **War story:** *Blind at the worst moment.* A company set a daily cap on its production workspace to keep the bill predictable. One afternoon a dependency failed, and every service logged a full error trace for every request. Ingestion shot up, the cap was reached at 14:10, and collection stopped until the next day. The on-call team handled the rest of the incident with no new logs or traces, on the one day they needed them most. **Lesson:** a daily cap in production exchanges a cost surprise for losing your sight. Control cost with transformations and anomaly alerts, and keep caps for non-production.
 
 > **War story:** *The transformation that ate the errors.* A team added a DCR transformation to drop noisy retry warnings: `where not(Message has "timeout")`. It worked, and ingestion fell. Three weeks later, a service further along failed and produced thousands of real timeout errors. The alert on timeout errors never fired, because the transformation had silently dropped all of them before storage. **Lesson:** before you release a transformation, run every alert query that reads the table on a sample with the transformation applied. Filter by severity and source, not by words that also appear in real failures.
@@ -1439,6 +1469,8 @@ Coverage went up while cost went down by about two thirds, because nothing that 
 > **War story:** *The dashboard on the office screen.* To save money, a team moved a busy log table to a cheaper plan that bills for queries. Nobody remembered the operations dashboard on the office screen, whose panels queried that table every ten seconds, day and night. The next month, the query charges were bigger than the ingestion saving. **Lesson:** a cheaper ingestion plan is a bet that the table is rarely read. Check every reader, including the ones on the wall.
 
 ## Interview corner
+
+Use these questions to practise explaining cost decisions. Say your answer aloud before you read the model answer.
 
 **Q1. The Log Analytics bill has tripled. Walk me through the investigation.**
 
@@ -1540,6 +1572,11 @@ As early as you can make a good decision: log levels, probe filters and head sam
 5. **Investigate with `Usage` and `_BilledSize`**, then make every fix permanent with a guardrail.
 6. **Watch the things that watch:** a table register, a pre-change check, an Activity log alert on table writes, a daily ingestion anomaly alert and a budget.
 7. **Clean up first, commit second.** Move any Essential Grafana instance to Standard before 31 March 2027.
+
+## Next steps
+
+- [Chapter 5 · Multi-window, multi-burn-rate alerting](#sre-burn-rate)
+- [Chapter 7 · KQL for production forensics](#sre-kql)
 
 ## Sources
 

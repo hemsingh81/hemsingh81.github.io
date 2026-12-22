@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: How to turn "is it reliable?" into numbers both Product and Operations trust, by designing SLIs as good events over valid events, measuring latency with thresholds and histograms rather than averages, choosing request-based or window-based SLIs, pricing each extra nine, separating SLOs from SLAs, budgeting across dependencies, and running an error budget policy with freeze rules and release gates, computed in KQL and PromQL and kept as code, told through PulsePay's month-2 war between shipping and stability.
 ---
 
+This chapter turns "is it reliable?" into numbers that teams can agree on. You'll learn about SLIs, SLOs, SLAs and error budgets. It matters, because these numbers can settle the argument between shipping fast and staying stable.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain the difference between an SLI, an SLO, an SLA and an error budget
+- Design an SLI as good events over valid events
+- Choose between request-based and window-based measures
+- Work out what each extra nine costs
+- Write an error budget policy
+
 ## In short
 
 Arguments about reliability never end, because nobody has agreed what "reliable" means.
@@ -58,6 +70,8 @@ PulsePay's two most important SLOs are below. Every chapter in this track uses t
 | Toil | Boring manual work that repeats |
 
 ## The 3:00 AM outage
+
+This story shows two teams arguing with true numbers. Neither number shows what a shopper feels at the checkout.
 
 ### Month 2, Tuesday 03:00: the page that proved nothing
 
@@ -145,6 +159,11 @@ Vidya is not happy, because PulsePay is less reliable than she thought. Chandrak
 > **Aha!** The SLO does not end the argument by choosing a winner. It ends it by giving both sides a shared **money** to count in. Vidya can spend budget on speed. Chandrakant can demand reliability work when the budget is gone. Neither needs to win a debate in a meeting any more.
 
 ## How it works under the hood
+
+This section defines each term and then builds a real SLO. You'll see where to measure, how to count and what a target costs.
+
+> [!IMPORTANT]
+> Don't judge latency by the average. Count how many requests finish within a set time.
 
 ### A punctuality target, not a promise of perfection
 
@@ -878,6 +897,8 @@ mindmap
 
 ## Boundaries, trade-offs and anti-patterns
 
+Here you learn when SLOs help, when they don't, and what they cost you.
+
 ### When to use it
 
 - **Every user journey that people argue about.** Checkout, payouts, payment links, merchant sign-in. If Product and Operations disagree about whether it is reliable enough, it needs an SLO.
@@ -906,6 +927,8 @@ mindmap
 - **Error budget policies need support from leaders.** Without Sharad's signature, the first freeze becomes an argument and the policy dies.
 
 ## Templates, formulas and queries
+
+These are templates and queries you can reuse to define and calculate an SLO.
 
 ### Formula sheet
 
@@ -1129,6 +1152,8 @@ sum(increase(pulsepay_payouts_created_total[30d] offset 15m))
 A 30-day `increase()` over raw series is slow and expensive at query time. Calculate short-window ratios in advance with **recording rules** (next section), and build the 30-day figure from them.
 
 ## Azure and code implementation
+
+This section computes the numbers in KQL and PromQL, and keeps the SLO definitions as code.
 
 This is the SLI pipeline at PulsePay:
 
@@ -1447,6 +1472,11 @@ Sharad reads a version for leaders. It has only panels 1 and 2 for checkout and 
 
 ## War stories
 
+These short stories show how numbers and policies can look fine while users suffer or nobody acts. Read each lesson.
+
+> [!TIP]
+> Write down every event you exclude from an SLI, and review the list.
+
 > **War story:** *The SLO that was always green.* PulsePay's first draft SLI for checkout came from `checkout-api`'s own request telemetry. In month 3, a wrong Front Door rule sent 6% of EU checkout traffic to an old, retired server for 25 minutes. Shoppers saw errors. `checkout-api` saw nothing, because the requests never reached it, and its SLI stayed at 99.99%. The only alarm was Ashwini's support queue. **Lesson:** an SLI measured inside the service cannot see failures in front of it. Measure customer-facing SLOs at the edge. Keep a browser view to catch what even the edge cannot.
 
 > **War story:** *The average that hid a problem in a migration.* A company moved its search service to a new cluster. It compared average latency before and after: 95 ms against 92 ms, a success. A month later, they found a problem. The 1% of queries with complex filters, used mostly by the largest customers, had gone from 600 ms to 7 seconds. The average did not move, because the fast 99% had become a little faster. The biggest customer noticed first. **Lesson:** compare **distributions** (the whole spread), not averages: p50, p90, p99 and the share under your threshold, before and after every migration, if possible for each customer tier.
@@ -1454,6 +1484,8 @@ Sharad reads a version for leaders. It has only panels 1 and 2 for checkout and 
 > **War story:** *The freeze that nobody enforced.* Before PulsePay signed its policy, it had tried error budgets for one quarter. The budget ran out in week 2. One release was "too important to hold", then the next one was too. By week 6 nobody looked at the budget. The second time, the difference was in the mechanics. The gate is in the pipeline, the exceptions are written in advance, and the silver bullets are counted. **Lesson:** an error budget policy is only as strong as the step that enforces it automatically and the leader who signed it.
 
 ## Interview corner
+
+Practise explaining these terms in plain words. Then compare your answer with the model one.
 
 **Q1. What's the difference between an SLI, an SLO and an SLA?**
 
@@ -1570,6 +1602,11 @@ A lost payout never completes, so there is no completion event to count. Countin
 6. **Composite availability multiplies.** Share the budget across the hard path. Turn hard dependencies into soft ones, with fallbacks that you have really tested.
 7. **The error budget policy is the most important part.** Product, Operations and the CTO sign it, the pipeline enforces it, and exceptions are agreed in advance.
 8. **Count from the denominator.** For payouts, a missing completion is a failure after 15 minutes, not a mystery after 3 days.
+
+## Next steps
+
+- [Chapter 5 · Multi-window, multi-burn-rate alerting](#sre-burn-rate)
+- [Chapter 6 · Azure Monitor architecture and cost](#sre-azure-monitor)
 
 ## Sources
 

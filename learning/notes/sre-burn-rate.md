@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: How PulsePay went from 400 ignored alerts a night and a 2% error leak nobody noticed for three days to a handful of actionable pages a week, by alerting on symptoms rather than causes, measuring how fast the error budget burns, pairing a long window with a short one, handling low-traffic services, enforcing owners and runbooks on every page, and implementing it all with Azure Monitor log search alerts, managed Prometheus rules, Grafana alerting and Bicep.
 ---
 
+This chapter shows how to send fewer alerts that matter more. You'll learn about **burn rate**, which is how fast you are using up your allowed failures. It matters, because a team that gets hundreds of alerts will miss the important one.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why you should alert on symptoms rather than causes
+- Calculate a burn rate and its threshold from the error budget
+- Choose long and short windows for fast and slow problems
+- Handle services that have very little traffic
+- Give every page an owner and a runbook
+
 ## In short
 
 An alert has one job: to get the right person to do the right thing at the right time. Most alert systems fail at all three, four hundred times a night. Then, on the one night that matters, the real page (an alert that calls a person) is number 287 in a muted channel.
@@ -50,6 +62,8 @@ You will build the alerts in four ways at PulsePay:
 | Noise | Alerts that need no action |
 
 ## The 3:00 AM outage
+
+This story shows an alert system that everyone has stopped trusting. Hundreds of messages arrive, while a real problem goes unseen for days.
 
 ### Month 3, Tuesday 01:40: the mute button
 
@@ -193,6 +207,11 @@ flowchart LR
 *Every old rule went through this check in week 1 of the rebuild. Most ended up on a dashboard, a few became tickets, and the pages were built again from nothing.*
 
 ## How it works under the hood
+
+This section builds the method step by step. You start with symptoms and the error budget, then add burn rate, windows and good alert habits.
+
+> [!IMPORTANT]
+> Page a person only for symptoms that hurt users, measured against an SLO. Put causes on dashboards or in tickets.
 
 ### Symptoms vs causes
 
@@ -796,6 +815,8 @@ The number Sayali shows on the wall is **pages per on-call week**. The target is
 
 ## Boundaries, trade-offs and anti-patterns
 
+Here you learn where burn-rate alerting works well and where it doesn't. It also covers what the method costs you.
+
 ### When to use it
 
 - **Every user-facing service with an SLO and steady traffic.** At PulsePay this means `checkout-api` (availability and latency), `payments-svc` through the checkout SLO, and `payout-worker` through the payouts completion SLO.
@@ -831,6 +852,8 @@ The number Sayali shows on the wall is **pages per on-call week**. The target is
 > </details>
 
 ## Templates, formulas and queries
+
+These are ready-made formulas and documents you can reuse. They help you write alerts the same way every time.
 
 ### The formula card
 
@@ -1022,6 +1045,8 @@ Two notes.
 > **Watch out!** An SLI query can silently return zero rows. Causes include a renamed role, a table moved to a plan that alerts cannot query, or a broken data pipeline. Then most alert conditions say "fine". Add a second rule: "checkout-api had zero requests in the last 15 minutes" also pages. Silence on the busiest service is never good news.
 
 ## Azure and code implementation
+
+This section builds the alerts with Prometheus rules, log search alerts, Grafana and Bicep. It ends with the results before and after.
 
 ### The alerting architecture at a glance
 
@@ -1576,6 +1601,11 @@ The bigger change is in how people work. In release reviews, Vidya now asks "how
 
 ## War stories
 
+These stories show how alerts can fail you. One lesson to watch for is that a rule can stop receiving data.
+
+> [!CAUTION]
+> A query that returns no rows can look like "no errors". Treat missing data as a problem to check.
+
 > **War story:** *The alert that could not fire.* A shopping platform renamed its checkout service (its cloud role name) during a migration. The SLO alert's KQL still filtered on the old name. So for two weeks it returned zero rows, which the rule read as "no errors". The SLO dashboard showed a perfect 100% while a small incident went unnoticed. **Lesson:** treat an SLI query that returns nothing as a failure. Give every SLO rule a partner "no traffic" rule on the same filter. Show the request volume next to the success rate on the SLO dashboard.
 
 > **War story:** *The rollback of the good release.* A team ran burn-rate alerts with only a long window. A bad release paged. The on-call engineer undid it in ten minutes and the errors stopped. But the one-hour window kept the alert firing for forty more minutes. The engineer thought the rollback had failed, so they undid the release *before* it too. That brought back an old bug and started a second incident. **Lesson:** you must have the short window. It is what makes "the alert has resolved" mean "the problem has stopped".
@@ -1583,6 +1613,8 @@ The bigger change is in how people work. In release reviews, Vidya now asks "how
 > **War story:** *The ticket that nobody owned.* A company used the full Google table, but sent every ticket alert to one shared "SRE task list" board. Slow-burn tickets piled up, and each person thought someone else had it. On day 22 of the month, one service's budget hit zero. Its error budget policy froze releases. Then the product team found eleven unread slow-burn tickets about the same leak. **Lesson:** tickets need owners as much as pages do. Send each one to the owning team's task list with a time target for reply. Review open slow-burn tickets in the weekly alert review.
 
 ## Interview corner
+
+Practise explaining burn rate and thresholds in your own words. Read the model answer only after you try.
 
 **Q1. What is a burn rate, and why is 14.4 the usual threshold for the fast page?**
 
@@ -1683,6 +1715,11 @@ Managed Prometheus rule groups. The metrics are not sampled and arrive quickly. 
 5. **Low-traffic services need grouping, synthetic traffic or a minimum number of bad events.** Otherwise one failed request will wake someone.
 6. **Every page has an action, a runbook and an owner,** and a weekly alert review keeps it that way.
 7. **Alerts are code.** Create managed Prometheus rules, log search alerts and Grafana rules from one SLO definition. Release them with Bicep, and prove that they fire before you trust them.
+
+## Next steps
+
+- [Chapter 4 · SLIs, SLOs, SLAs and error budgets](#sre-slos)
+- [Chapter 8 · Calm incident command and on-call](#sre-incident-command)
 
 ## Sources
 

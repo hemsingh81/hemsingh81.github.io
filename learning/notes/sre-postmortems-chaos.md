@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: How PulsePay replaced a postmortem that blamed a person with a blameless review that finds contributing factors and fixes to the system. It tracks action items with their own SLOs, and then tests resilience on purpose with GameDays and Azure Chaos Studio experiments (added delay, killed AKS pods through Chaos Mesh, and zone and region failover practice), each with a hypothesis, a steady state, a small blast radius and conditions for stopping.
 ---
 
+This chapter is about learning from failure. You'll write reviews that fix the system instead of blaming people, and then test your system on purpose. It matters, because an incident you don't learn from can happen again.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why blame hides the facts
+- Find contributing factors instead of one root cause
+- Write action items that get finished
+- Plan a chaos experiment with a hypothesis, a small blast radius and stop rules
+- Run a GameDay with your team
+
 ## In short
 
 An incident is the most expensive lesson your system will ever give you. You have already paid for it with lost checkouts, angry merchants and a tired on-call engineer. A **postmortem** (a written review after an incident) is how you collect the lesson. A **blameless** postmortem (one that blames no person) is how you make sure the lesson is true.
@@ -43,6 +55,8 @@ This chapter ends PulsePay's story. In month 8, a draft that blames a person alm
 | Failover | Switching to a backup |
 
 ## The 3:00 AM outage
+
+This story shows a first review that blames a person, and what that costs. It is the reason for the rest of the chapter.
 
 ### Month 8, Tuesday 03:07: the fix nobody reported
 
@@ -128,6 +142,11 @@ You walk back to the team area with Sayali and write four lines on the whiteboar
 Chandrakant reads it and, to his credit, says: "Put my name next to item 2. If we're changing how this works, operations should own the process."
 
 ## How it works under the hood
+
+This section explains blameless reviews first, then chaos engineering. **Chaos engineering** means causing a controlled failure to learn how your system reacts.
+
+> [!IMPORTANT]
+> Treat "human error" as the start of the investigation. Ask why the action made sense at the time.
 
 ### Why blame makes systems less safe
 
@@ -916,6 +935,11 @@ Some details are important:
 
 ## Boundaries, trade-offs and anti-patterns
 
+Here you learn when these practices help and when they are risky or wasteful.
+
+> [!WARNING]
+> Never run a chaos experiment without a clear stop condition. A test that you can't stop can cause a real outage.
+
 ### When to use it
 
 **Blameless postmortems:**
@@ -955,6 +979,8 @@ Some details are important:
 - **Blameless has legal limits.** Regulated firms may have to keep certain records. Some incidents (fraud, security attacks) involve legal privilege or the police. Agree with lawyers how to handle postmortems for those incidents. The Security track's [secure SDLC and incident response chapter](#sec-devsecops) covers the security side.
 
 ## Templates, formulas and queries
+
+These are templates for reviews, actions and experiments that you can copy.
 
 ### The PulsePay week-1 blackout postmortem, complete
 
@@ -1384,6 +1410,8 @@ AzureDiagnostics
 ```
 
 ## Azure and code implementation
+
+This section runs experiments with Azure Chaos Studio and related tools.
 
 Everything below is for PulsePay's production cluster `aks-pulsepay-prod-uks` in UK South, with UK West as the disaster recovery region. API versions and fault names change often in Chaos Studio, and the service is moving to a new model. So treat every Bicep and REST example here as **shape only — check the current docs** before you deploy it.
 
@@ -1884,6 +1912,8 @@ Now every SLI panel shows a shaded area during an experiment. Nobody opens an in
 
 ## War stories
 
+These short stories show what failures can teach, and how a test can go wrong. Read the lesson after each one.
+
 > **War story:** *The typo that was not the cause.* In 2017, a large cloud storage service in one US region was down for several hours. An engineer followed a standard written procedure and ran a command to remove a few servers. A typing mistake in the input removed far more. The provider's public summary did not stop at the typo. It looked at the tool that allowed too much capacity to be removed too fast. It looked at parts of the system that had not been fully restarted for years and took much longer than expected to recover. And it looked at a status dashboard that itself depended on the failing service. The actions were safer tools and faster recovery, not retraining one person. **Lesson:** the best public postmortems treat the human action as the start of the story. (Source: AWS, *Summary of the Amazon S3 Service Disruption in the Northern Virginia (US-EAST-1) Region*, 2017.)
 
 > **War story:** *Five backup methods, and none of them working.* Also in 2017, a company that hosts code lost hours of data from its production database. An engineer was working late on a data copying problem under heavy load, and ran a delete command on the wrong server. The company showed its recovery live and published a detailed postmortem. The surprising finding was not the command. Several backup and copying methods had been failing silently or were set up wrongly, so the newest usable copy was hours old. **Lesson:** "where we got lucky" and "what we thought was protecting us" matter as much as the trigger. Recovery methods need their own tests: chaos experiments and restore practice. (Source: GitLab, *Postmortem of database outage of January 31*, 2017.)
@@ -1891,6 +1921,8 @@ Now every SLI panel shows a shaded area during an experiment. Nobody opens an in
 > **War story:** *The delay fault that lasted longer than its stop button.* A team ran an agent-based network delay fault on some VMs, with a length of 60 minutes "to be safe". The exclusion list did not include the address that the chaos agent used to talk to the control plane. The fault slowed the agent's own checks so much that the cancel command took many minutes to arrive. The team ended up restarting VMs by hand. **Lesson:** keep faults short (you can always run them again), exclude the agent's own traffic where the fault allows it, and test your abort path on a harmless experiment first.
 
 ## Interview corner
+
+Practise explaining blameless reviews and safe testing. Try your answer before you read the model.
 
 **Q1. What does "blameless" actually mean, and isn't it just avoiding accountability?**
 
@@ -1988,6 +2020,11 @@ The delay also applies to the pods' outgoing traffic, including the calls of `fr
 8. **Azure Chaos Studio isn't retiring, but it is changing.** Workspaces and Scenarios is now generally available; classic experiments get critical fixes only. Keep experiments as code.
 9. **Test zone and region failure for real,** including whether your telemetry survives the failover.
 10. **The best postmortem ends with an experiment** that proves the fix.
+
+## Next steps
+
+- [Chapter 8 · Calm incident command and on-call](#sre-incident-command)
+- [Chapter 4 · SLIs, SLOs, SLAs and error budgets](#sre-slos)
 
 ## Sources
 

@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: Sixteen basic observability and SRE questions. They cover monitoring vs observability, the three signals, structured logging and metric types, traces, spans, traceparent, the OpenTelemetry API, SDK and Collector, SLIs, SLOs and SLAs, percentiles, error budget maths, KQL basics, RED and USE, health checks, good alerts and incident severity. Each has a worked PulsePay answer and follow-up questions set at 3 a.m.
 ---
 
+This page has sixteen basic interview questions about observability and SRE. Each one has a short answer, a full answer and follow-up questions. Use it to check that you can explain the basics clearly.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain monitoring, observability and the three main signals
+- Describe traces, spans and OpenTelemetry
+- Explain SLIs, SLOs, SLAs and error budgets
+- Write simple KQL queries for error rate and latency
+- Describe good alerts and incident severity levels
+
 ## In short
 
 This is part 1 of the Observability and SRE interview question bank: **Q1–Q16, the basics**. Every SRE or platform interview starts here, and many candidates make mistakes here. The interviewer wants to know one thing: **when production breaks at 3 a.m., can you find out what is wrong from the outside, using signals that you designed on purpose?**
@@ -94,6 +106,8 @@ In week 1, a settings change by Mandar Bhagwat on `payments-svc` was released wi
 
 ### Q1. What is the difference between monitoring and observability?
 
+> **The idea:** Monitoring answers questions you prepared before anything broke. Observability is how well you can answer new questions from the data the system already sends, without new code.
+
 **Short answer:** **Monitoring** watches for failures that you expected. You decide the questions in advance (is CPU high? is the error rate over 5%?) and build dashboards and alerts for them. **Observability** is a property of the system: how well you can answer **new** questions about what is happening inside it from the data it sends out, without releasing new code. Monitoring handles problems you knew could happen. Observability handles problems you did not expect. You need both, and observability makes it cheap to add monitoring.
 
 **Full answer:**
@@ -154,6 +168,8 @@ If even that is missing, I look at the edge: Front Door logs by status and back 
 ---
 
 ### Q2. Compare logs, metrics and traces. When would you use each?
+
+> **The idea:** Each signal trades detail for cost in a different way. Metrics tell you something is wrong, traces show where, and logs help explain why.
 
 **Short answer:**
 
@@ -216,6 +232,8 @@ The fastest way to tell them apart is `AppDependencies` for that `OperationId`. 
 ---
 
 ### Q3. What is structured logging, and why does it matter?
+
+> **The idea:** A log is much more useful when each fact has its own named field. Then a query can filter and group by it, instead of searching sentences.
 
 **Short answer:** Structured logging writes each event as **named fields** (JSON or a typed record), not as a sentence of free text. You can filter, group and join `{"event":"payout.rejected","payoutId":"P-881","reason":"iban_checksum","merchantTier":"gold"}`. You can only search the text of `"Payout P-881 rejected for merchant 4411 because IBAN bad"`. In .NET you get structure with **message templates** (`"Payout {PayoutId} rejected: {Reason}"`), never string interpolation (building the text with the values inside). Every line should carry the trace and span IDs, the service name and version, and **no secrets or card data**.
 
@@ -291,6 +309,8 @@ The rules that PulsePay chose:
 
 ### Q4. What are the main metric types, and when do you use each?
 
+> **The idea:** The type depends on how the value behaves. Ask whether it only goes up, goes up and down, or needs a spread of values such as durations.
+
 **Short answer:**
 
 - **Counter**: a value that only goes up (requests served, payouts failed); you look at its **rate**.
@@ -345,6 +365,8 @@ flowchart LR
 ## Tracing and OpenTelemetry
 
 ### Q5. What is a trace, and what is a span?
+
+> **The idea:** A trace is the story of one request through your services. A span is one step in that story, with its own start and end time.
 
 **Short answer:** A **trace** is the full path of one request through a distributed system, identified by a 16-byte **trace ID**. It is made of **spans**. Each span is one piece of work (an HTTP handler, a SQL call, sending a message). It has a span ID, a parent span ID, a name, a **kind** (server, client, producer, consumer, internal), start and end times, attributes, events, links and a status. The parent links make the spans a tree, so you can see which step took the time and which one failed.
 
@@ -415,6 +437,8 @@ Fix the first with a rule that business failures set the span status and an `err
 ---
 ### Q6. What is the `traceparent` header, and what does each part mean?
 
+> **The idea:** Services need a common way to say "this call belongs to that trace". `traceparent` is that standard header, sent from one service to the next.
+
 **Short answer:** `traceparent` is the **W3C Trace Context** header that carries a trace from one service to the next. It has four parts separated by dashes: **version** (`00`), the 32-character hex **trace ID**, the 16-character hex **parent ID** (the caller's span ID) and the 2-character hex **trace flags**, where `01` means "sampled". Example: `00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01`. Its partner **`tracestate`** carries data for particular vendors, and the separate **`baggage`** header carries the application's own name-value pairs.
 
 **Full answer:**
@@ -479,6 +503,8 @@ In modern .NET versions, `System.Diagnostics.Activity` uses the W3C format by de
 ---
 
 ### Q7. Explain the OpenTelemetry API, the SDK and the Collector. Why are they separate?
+
+> **The idea:** Your code asks for telemetry through the API, the SDK does the real work, and the Collector handles data outside your app. Each part can change without rewriting the others.
 
 **Short answer:** The **API** is the small set of interfaces that your code and libraries call (`Tracer`, `Meter`, the log bridge). Without an SDK installed it does nothing, so libraries can safely depend on it. The **SDK** is the working part that your **application** installs. It creates the real spans and metrics and applies **samplers**, **processors**, **views** and **exporters**. The **Collector** is a separate process. It receives telemetry (OTLP and many other formats), processes it (batching, filtering, hiding data, tail sampling) and sends it to one or more back ends. Because they are separate, library authors add instrumentation once, app owners choose the back end, and platform teams change the routing without releasing 40 services again.
 
@@ -577,6 +603,8 @@ Do not "fix" it by setting sampling to 100% somewhere else. Afterwards, add an a
 
 ### Q8. What is the difference between an SLI, an SLO and an SLA?
 
+> **The idea:** The first is a measurement, the second is your internal target for it, and the third is a promise to a customer with a penalty. Keep the target stricter than the promise.
+
 **Short answer:**
 
 - An **SLI** (service level indicator) is a measure of what users experience, usually a ratio: good events divided by valid events. An example is "checkouts that succeeded in under 800 ms, divided by all valid checkout attempts".
@@ -634,6 +662,8 @@ flowchart LR
 ---
 
 ### Q9. Why do SREs use percentiles instead of averages for latency?
+
+> **The idea:** An average mixes fast and very slow requests into one number. A percentile shows what the slowest users really waited.
 
 **Short answer:** Averages hide the tail (the slowest requests). Latency is not spread evenly: most requests are fast and a few are very slow, and the slow ones are the users who leave checkout. PulsePay's **average was 120 ms, while p99 was about 4 seconds**. 1.5 in 100 shoppers waited about 4 seconds, and the average looked healthy. Percentiles tell you what the slowest X% experienced. Use p50 for the typical experience and p95 or p99 for the tail, and set SLOs on the tail.
 
@@ -697,6 +727,8 @@ In KQL, filter `AppRequests` to `DurationMs > 2000` and `summarize count() by` e
 
 ### Q10. Walk me through error budget maths for PulsePay's checkout SLO.
 
+> **The idea:** The budget is the share of failure the target allows. Turn that share into minutes or into a number of requests, then see how much an incident used.
+
 **Short answer:** The error budget is **1 − SLO**. For 99.9% over 30 days, that is 0.1% of the time: 30 × 24 × 60 × 0.001 = **43.2 minutes** of full outage. If the SLO counts requests, it is 0.1% of requests. With 30 million checkout requests in 30 days (illustrative, about 1 million a day), **30,000 failed checkouts** are allowed.
 
 Partial outages use budget in proportion: 30 minutes at 10% errors costs about 3 minutes of budget. The week 1 blackout (45 minutes, about half of checkout attempts failing) alone used **104%** of a month's budget when counted as bad minutes. Counted by requests it was much more: about 170,000 failed attempts against 30,000.
@@ -759,6 +791,8 @@ flowchart LR
 ## KQL basics
 
 ### Q11. Write a KQL query that shows the error rate for `checkout-api` over the last day in 5-minute bins. Explain each operator.
+
+> **The idea:** Work in order: keep the rows you need, group them into time slots, then divide failures by the total. Each step passes its result to the next.
 
 **Short answer:** Filter with `where` (time first), group and count with `summarize` `by bin(TimeGenerated, 5m)`, then calculate the ratio with `extend`:
 
@@ -841,6 +875,8 @@ For a chart, a simpler choice is `summarize ... by bin(TimeGenerated, 5m), Resul
 
 ---
 ### Q12. How do you calculate latency percentiles in KQL, and what are the pitfalls?
+
+> **The idea:** KQL has built-in percentile functions, so the syntax is easy. The hard part is knowing when the number can mislead, such as with sampled data or little traffic.
 
 **Short answer:** Use `percentile(DurationMs, 99)` for one value or `percentiles(DurationMs, 50, 95, 99)` for several, inside a `summarize`. KQL's percentile functions give **estimates** (based on a method called T-Digest), accurate enough for operations. The traps:
 
@@ -926,6 +962,8 @@ If it is a few unusual requests, make a ticket, not a page. If the 12 seconds is
 
 ### Q13. Explain the RED and USE methods. When do you use each?
 
+> **The idea:** One checklist looks at services that handle requests, and the other looks at resources under them. The first finds what users feel, and the second helps explain it.
+
 **Short answer:** **RED** (Rate, Errors, Duration) is for **request-driven services**: how many requests per second, how many fail, how long they take. It describes what users feel. **USE** (Utilisation, Saturation, Errors) is for **resources**: CPU, memory, disks, connection pools, queues. How busy is it, how much work is waiting, is it failing? Use RED on every service's front door to detect problems, and USE on the resources underneath to explain them. Google's **four golden signals** (latency, traffic, errors, saturation) are essentially RED plus saturation.
 
 **Short answer:**
@@ -993,6 +1031,8 @@ All of these make requests wait while the CPU does nothing. The trace waterfall 
 
 ### Q14. What is the difference between a health check and an SLI?
 
+> **The idea:** A health check tells a machine whether a process can serve. An SLI tells people whether users are really getting good results.
+
 **Short answer:** A **health check** is a yes-or-no test from inside ("can this process serve?"). **Machines** use it: Kubernetes liveness and readiness probes, load balancer probes, Front Door origin health. An **SLI** is a ratio of good user events to valid ones, measured from the user's side over time. **People** use it to judge how good the service is. A health check can be green while the SLI falls sharply. This is exactly what happened in PulsePay's week 1 blackout: every pod answered `/healthz` with 200, while every card checkout failed.
 
 **Full answer:**
@@ -1058,6 +1098,8 @@ Each light should link to the SLO view. A light based on health checks would hav
 
 ### Q15. What makes a good alert?
 
+> **The idea:** An alert interrupts a person, so it must be worth it. Someone should need to act now, because users are affected.
+
 **Short answer:** A good alert is:
 
 - **actionable**: someone must do something now;
@@ -1122,6 +1164,8 @@ After the clean-up, PulsePay went from 400 messages a night and 212 alert rules 
 ---
 
 ### Q16. How would you set up incident severity levels for PulsePay?
+
+> **The idea:** Severity is a shared label for how much harm is happening. Base it on the effect on customers and the business, and attach actions to each level.
 
 **Short answer:** Define three to five levels by the **harm to customers and the business**, not by the cause or by how frightening the logs look. For each level, say who is paged, who leads, how often you update the status page and who must be told. Declare a severity early, and change it freely as you learn more. A simple PulsePay scale:
 
@@ -1221,6 +1265,14 @@ Week 1's blackout had no severity scale. Fifteen engineers joined because nobody
 - [The PulsePay story](#sre-story) and [the SRE and KQL cheat sheet](#sre-cheatsheet).
 - Chapters: [monitoring vs observability](#sre-pillars), [OpenTelemetry end to end](#sre-otel), [tracing across async boundaries](#sre-async-tracing), [SLIs, SLOs and error budgets](#sre-slos), [burn-rate alerting](#sre-burn-rate), [Azure Monitor architecture and cost](#sre-azure-monitor), [KQL for production forensics](#sre-kql), [incident command](#sre-incident-command), [postmortems and chaos](#sre-postmortems-chaos).
 - Related tracks: [Services: observability and correlation IDs](#services-observability), [Kubernetes: pod lifecycle and probes](#k8s-pod-lifecycle), [Messaging: operations and 3 AM stories](#messaging-operations), [Azure: zones, BCDR and composite SLAs](#az-bcdr), [Design Patterns: resilience](#dp-resilience), [LLMOps: telemetry, tracing and drift](#llmops-telemetry).
+
+## Summary
+
+- Monitoring checks expected failures. Observability answers new questions.
+- Alert on metrics, locate with traces and explain with logs.
+- An SLI is measured, an SLO is a target and an SLA is a contract.
+- Use percentiles or thresholds for latency, not averages.
+- A good alert is urgent, actionable, owned and about users.
 
 ## Sources
 

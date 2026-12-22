@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: Why PulsePay's green dashboards hid a 45-minute checkout outage, how monitoring differs from observability, the data model, good points and weak points of structured logs, metrics, traces and continuous profiles, the series maths behind the MerchantId cardinality trap, RED and USE, wide events, and how trace IDs and exemplars join the signals into one investigation.
 ---
 
+This chapter explains the difference between monitoring and observability. You'll meet four signals: logs, metrics, traces and profiles. It matters, because green dashboards can hide a service that is failing for your users.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain how monitoring differs from observability
+- Choose the right signal for a question
+- Calculate how labels multiply the number of time series
+- Apply the RED and USE checklists
+- Follow one trace ID across logs, metrics and traces
+
 ## In short
 
 **Monitoring** tells you if the things you already thought of are healthy. **Observability** lets you ask a question you did not think of before. You get the answer from the data the system already sends out, without stepping through it with a debugger. Monitoring is like a set of warning lights. Observability is like a flight recorder plus a good investigator.
@@ -47,6 +59,8 @@ This chapter is about the signals themselves. [Chapter 2](#sre-otel) is about cr
 | Saturation | A resource is full, and work must wait |
 
 ## The 3:00 AM outage
+
+This story goes deeper into PulsePay's 45-minute outage. Watch for the questions that nobody on the call could answer.
 
 ### Week 1, Thursday 02:44: a small change
 
@@ -191,6 +205,11 @@ The rest of this chapter is how to get there:
 - how the signals join, so an engineer can go from an alert to the line of code.
 
 ## How it works under the hood
+
+This section looks at each signal in turn: what it stores, what it's good at and what it costs. Then it shows how to use them together.
+
+> [!IMPORTANT]
+> Metrics cost per series. Logs and traces cost per event. This difference drives many design choices.
 
 ### Monitoring vs observability: the warning light and the flight recorder
 
@@ -952,6 +971,11 @@ Add one more: **marks for deployment and config changes** on every graph. A "02:
 
 ## Boundaries, trade-offs and anti-patterns
 
+Here you learn which signal to use when, and which habits cause trouble. It also lists the limits and costs.
+
+> [!CAUTION]
+> Never put a merchant, user, order or trace ID on a metric label. Put those values on spans instead.
+
 ### When to use it
 
 - **Metrics** for anything you alert on, anything with an SLO, long-term trends and every limited resource. RED for every service, USE for every resource. They are the cheapest per question and are never sampled.
@@ -982,6 +1006,8 @@ Add one more: **marks for deployment and config changes** on every graph. A "02:
 > **How to choose:** detect with metrics (RED, USE, SLO burn), find the place with traces (exemplars, timelines), explain with logs and span events, and improve speed with profiles. Keep metric labels limited and put everything with no limit on spans. If you cannot get from an alert to a log line by trace ID in one minute, fix that before you add any new signal.
 
 ## Templates, formulas and queries
+
+These are things you can copy: a signal chooser, a label review, dashboard templates, queries and one formula.
 
 ### Template 1: the signal chooser
 
@@ -1150,6 +1176,8 @@ Use it in design reviews for every pool. Send the pool's use and wait time as me
 > </details>
 
 ## Azure and code implementation
+
+This section shows the ideas in .NET, Python and JavaScript, then in the Collector and Grafana. It ends with a checklist.
 
 The code uses the plain OpenTelemetry APIs and sends OTLP to the Collector on the same server (node), which [Chapter 2](#sre-otel) builds. Chapter 2 also explains which distro to set up.
 
@@ -1496,6 +1524,8 @@ curl -sS -X POST "$GRAFANA_URL/api/annotations" \
 
 ## War stories
 
+These short stories show how monitoring can hide a problem. Read the lesson after each one.
+
 > **War story:** *The dashboard that said "No data" for two weeks.* This is PulsePay's own. A `merchant_id` label added for the sales team turned 54,000 series into about 3.8 million. The checkout panel's query timed out, and the panel showed "No data". Because "No data" is not red, nobody noticed until the outage, when it was the one panel that would have shown the failure.
 >
 > **Lesson:** treat "No data" on an important panel as an alert of its own, and review metric labels as carefully as database changes.
@@ -1509,6 +1539,8 @@ curl -sS -X POST "$GRAFANA_URL/api/annotations" \
 > **Lesson:** never log each item inside a loop. Write one summary per batch, put the detail on the span as an event or attribute, and give every debug change an end date.
 
 ## Interview corner
+
+Practise explaining these ideas aloud. Try each answer yourself before you read the model.
 
 **Q1. What's the difference between monitoring and observability?**
 
@@ -1597,6 +1629,11 @@ Points that differed only by merchant become duplicates of the same series, and 
 5. **RED for services, USE for resources, and pools are resources.** Low CPU with high latency means something is waiting.
 6. **Add detail to one SERVER span per service as a wide event**, alert on metrics, and find causes with the events.
 7. **Trace IDs and exemplars join everything.** If you cannot get from an alert to a log line by trace ID in a minute, fix that first.
+
+## Next steps
+
+- [Chapter 2 · OpenTelemetry end to end: SDKs, the Collector and sampling](#sre-otel)
+- [Chapter 4 · SLIs, SLOs, SLAs and error budgets](#sre-slos)
 
 ## Sources
 

@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: One page to keep open on call and in interviews. It has choosers for signals and sampling, cardinality rules, the OpenTelemetry Collector pipeline, SLO and burn-rate tables, a Log Analytics plan chooser, more than thirty KQL queries by task, incident roles, a postmortem outline, a list of chaos faults and quick rules.
 ---
 
+This page is a quick reference for observability and SRE work. Keep it open while you're on call, designing a system or preparing for an interview. For the full explanation of any item, read the matching chapter.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Choose the right signal and sampling method for a question
+- Look up SLO, error budget and burn-rate numbers
+- Pick a Log Analytics table plan
+- Copy a KQL query for the task you have
+- Find the incident roles, postmortem outline and chaos faults
+
 ## In short
 
 PulsePay's on-call engineers keep this page open all the time. It does not teach; the chapters do that. It **helps you decide and gives answers**: which signal, which label, which sampling rule, which SLO target, which burn rate, which table plan, which query. Every section links to the chapter that explains why.

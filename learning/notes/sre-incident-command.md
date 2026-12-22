@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: How PulsePay turned a confused 76-minute SEV1 card-network slowdown into an incident practice it can repeat. It covers a SEV1 to SEV4 severity matrix, the Incident Commander, Tech Lead, Communications Lead and Scribe roles, the first 15 minutes, war-room rules, how often to update the status page and templates for it, escalation, handovers, on-call health and alert budgets, measuring and automating toil, runbook automation with Azure Automation, Logic Apps and Functions, and Azure SRE Agent as an assistant that a person supervises.
 ---
 
+This chapter shows how to run an incident calmly. You'll learn who does what, what happens in the first minutes and how to keep people informed. It matters, because many outages last long when nobody is in charge.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Choose a severity level for an incident
+- Explain the roles of the Incident Commander, Tech Lead, Communications Lead and Scribe
+- Follow the steps of the first 15 minutes
+- Write status updates and hand over to another person
+- Reduce toil and keep on-call healthy
+
 ## In short
 
 An incident (an urgent problem that harms customers) needs a small team that exists only for a short time, to stop the harm. Like any team, it fails without clear roles, one person who decides, and a regular rhythm of updates. Most long outages are not long because the problem was hard. They are long because nobody was in charge, everyone debugged at once, and people who needed news did not get it.
@@ -50,6 +62,8 @@ The second half of this chapter is about the people on call (the people who get 
 | Rota | The schedule that says who is on call and when |
 
 ## The 3:00 AM outage
+
+This story is a confused 76-minute slowdown with a card network. It shows what goes wrong without roles and regular updates.
 
 Not every 3 AM outage happens at 3 AM. This one started at 17:48 on payday Friday (the day people get their salary). At this hour, PulsePay's merchants take more card payments than at any other hour of the month.
 
@@ -138,6 +152,11 @@ pie title Where the 76 minutes went
 *A split from the review (illustrative). Less than a third of the outage was spent on the real problem.*
 
 ## How it works under the hood
+
+This section builds the incident practice: severity, roles, the first 15 minutes, updates, handovers and on-call health.
+
+> [!IMPORTANT]
+> The Incident Commander does not debug. Their job is to decide and to keep everyone organised.
 
 ### The analogy: a fire scene, not a debate
 
@@ -913,6 +932,8 @@ The decision: let it help on SEV1 and SEV2, read-only, with its summaries marked
 
 ## Boundaries, trade-offs and anti-patterns
 
+Here you learn when to use the full process, when not to, and what it costs.
+
 ### When to use it
 
 - **Full ICS roles for every SEV1 and SEV2**, even when one person could fix the technical problem. The roles cost a few minutes. Not having them cost PulsePay an hour on payday.
@@ -941,6 +962,8 @@ The decision: let it help on SEV1 and SEV2, read-only, with its summaries marked
 | Separate status page | Host the status page outside your own platform, or it goes down when you do. |
 
 ## Templates, formulas and queries
+
+These are documents you can copy, such as a severity table and status messages.
 
 ### Template 1: the PulsePay severity matrix
 
@@ -1155,6 +1178,11 @@ The survey matters as much as the numbers. A schedule can meet every target and 
 **Worked example: month 8 (illustrative).** Four weeks, 16 pages, 4 at night. That is 4 pages a week and 1 night page a week, and all needed action. p90 time to acknowledge was 3 minutes, toil about 28%, survey 3.9. Every row is green. So the review spends its time on the comments in the survey, where the next problem usually appears first.
 
 ## Azure and code implementation
+
+This section shows how to automate routine steps with Azure services, and how to use an AI assistant safely.
+
+> [!CAUTION]
+> Keep a person in charge of any assistant. It can collect evidence faster, but it doesn't replace the Incident Commander.
 
 The biggest engineering action from the payday review was the acquirer failover. A JSON document edited by hand became a switch that an alert starts, the IC approves, and the system checks and records. This section builds it, with the runbook that collects proof and the alert budget query.
 
@@ -1457,6 +1485,8 @@ The exact setup steps, permissions and price of Azure SRE Agent change faster th
 
 ## War stories
 
+These short stories show how incident handling and automation can go wrong. Read the lesson after each one.
+
 Supplier problems like the payday one are not unusual. In June 2018, a hardware failure in one of Visa's European data centres made card payments fail across Europe for hours. Visa later explained this in a letter to the Treasury Committee of the UK House of Commons. Every payments company one day finds that another company's outage becomes its own. The difference is how calmly they respond.
 
 > **War story:** *The IC who took the keyboard.* At an earlier company, an experienced IC saw a query that she knew was wrong. She took over the investigation "just for a minute". For the next 25 minutes nobody watched the time, nobody updated the status page, and two engineers made changes that conflicted. **Lesson:** if the IC must do hands-on work, they first hand over command out loud. Otherwise the IC's job is to ask "who's checking that?", not to check it.
@@ -1466,6 +1496,8 @@ Supplier problems like the payday one are not unusual. In June 2018, a hardware 
 > **War story:** *The healthiest service in the building.* A Function restarted a worker automatically whenever its memory passed 85%. The service's availability looked perfect for six weeks. Then a traffic peak made the leak grow faster than the restarts, and the worker kept crashing during the busiest hour of the quarter. The Function had run 1,900 times, and nobody had looked. **Lesson:** every automatic action records an event that someone reviews. An automatic fix that runs every day is a bug report.
 
 ## Interview corner
+
+Practise describing what you would do, in order. Then compare with the model answer.
 
 **Q1. You're paged for a SEV1 and you're the most experienced engineer on the bridge. Do you debug or take command?**
 
@@ -1556,6 +1588,11 @@ Automation that the IC approves, for now. It changes customer traffic, could mov
 6. **On-call health is engineering:** an alert budget, enough people to share the load, rest rules and fair pay. Use follow-the-sun only if you really have the offices.
 7. **Measure toil, remove it, then automate it in steps,** with managed identities, fixed lists, rate limits, approvals and audit records.
 8. **Azure SRE Agent can make proof collection faster.** Keep it read-only by default, behind the same approvals as people, and judge it like a new team member.
+
+## Next steps
+
+- [Chapter 9 · Blameless postmortems and chaos engineering](#sre-postmortems-chaos)
+- [Chapter 7 · KQL for production forensics](#sre-kql)
 
 ## Sources
 

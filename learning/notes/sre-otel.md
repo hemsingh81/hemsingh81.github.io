@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: How PulsePay went from three tracing SDKs, lost trace context and 100% sampling to one OpenTelemetry pipeline. Covers the API and SDK split, resources, W3C traceparent and tracestate explained hop by hop, baggage and its privacy traps, semantic conventions, the Collector's receivers, processors and exporters, agent, DaemonSet and gateway patterns on AKS and Container Apps, head vs tail sampling with the load-balancing exporter, a policy that keeps all errors and slow traces and 1% of healthy ones with the ingestion maths, and the Microsoft OpenTelemetry Distro vs the Azure Monitor Distro.
 ---
 
+This chapter is about **OpenTelemetry**, a standard way to produce logs, metrics and traces. You'll learn how data travels from your code to Azure, and which data to keep. It matters, because keeping everything can fill your limit and leave you with nothing.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain the difference between the OpenTelemetry API and the SDK
+- Describe how trace context passes from one service to the next
+- Choose where to run the Collector
+- Compare head sampling with tail sampling
+- Keep errors and slow traces while you lower ingestion
+
 ## In short
 
 **OpenTelemetry** (OTel) is the standard for producing telemetry (logs, metrics and traces) that works with any vendor. It gives one set of APIs, SDKs, a network format (OTLP) and naming rules, in every major language. You add the code once and send the data anywhere.
@@ -44,6 +56,11 @@ On Azure, Microsoft now guides new .NET, Node.js and Python apps to the **Micros
 | PII | Personal data, such as an email address |
 
 ## The 3:00 AM outage
+
+This story starts with a screen that shows no new data during a failure. It shows how a well-meant change to sampling caused that.
+
+> [!CAUTION]
+> A daily cap controls cost. When it acts, new data stops arriving, so you can't see what is happening.
 
 It is Wednesday of week 3, 03:12. Anjali Wagh has the Application Insights transaction search open on her laptop at the kitchen table. She scrolls to the newest row: 22:41 the night before. She refreshes. Still 22:41.
 
@@ -164,6 +181,8 @@ The target you agreed with Sharad:
 - **Metrics before sampling**, so RED and SLO numbers stay exact.
 
 ## How it works under the hood
+
+This section follows the data from your code to the back end. You'll meet the API, the SDK, context, the Collector and sampling, one at a time.
 
 ### The pipeline in one picture
 
@@ -870,6 +889,8 @@ PulsePay's order for moving over, one service at a time through the normal deplo
 
 ## Boundaries, trade-offs and anti-patterns
 
+Here you learn when to use OpenTelemetry features and when they hurt. It also lists the hard limits.
+
 ### When to use it
 
 - **OpenTelemetry for every new service**, through a supported distro or the plain SDK, sending OTLP.
@@ -904,6 +925,8 @@ PulsePay's order for moving over, one service at a time through the normal deplo
 > **How to choose:** instrument with OpenTelemetry through one supported distro per service. Pass context with W3C only, keep baggage to a short non-personal approved list, and send OTLP to a Collector on the same server. Put the rules in a central gateway: clean data, calculate span metrics, then tail-sample behind a load-balancing level (all errors, all requests slower than the SLO, a small share of the rest). Alert and report from metrics, never from counts of sampled traces.
 
 ## Templates, formulas and queries
+
+These are ready pieces: Collector settings, a sampling record, a test, formulas and queries to check your setup.
 
 ### Template 1: the full Collector configuration
 
@@ -1276,6 +1299,11 @@ If the share of errors among kept traces moves towards the real error rate, some
 
 ## Azure and code implementation
 
+This section shows the change service by service, in .NET, Python, JavaScript and Kubernetes.
+
+> [!IMPORTANT]
+> Treat baggage as data that other services can see. Approve its keys and keep personal data out.
+
 ### 1. .NET: `payments-svc` on the OpenTelemetry SDK, with a migration propagator
 
 ```csharp
@@ -1540,6 +1568,8 @@ The headers are removed in the `inbound` section, because that is what API Manag
 
 ## War stories
 
+These stories show what can go wrong in a tracing setup. Read each lesson before you change your own settings.
+
 > **War story:** *The cap that switched off the lights.* This is PulsePay's own week 3. Sampling was turned off with good intentions after the outage. Ingestion rose 4.6 times, and the workspace's daily cap stopped ingestion at 22:41. At 03:06, the one night it mattered, there were no traces at all.
 >
 > **Lesson:** a daily cap controls cost, but when it acts, you can no longer see. Control the amount with sampling and filtering, and alert on unusual ingestion (the cost side is in [Budgets, forecasts and anomaly alerts](#ea-finops/h-budgets-forecasts-and-anomaly-alerts)).
@@ -1553,6 +1583,8 @@ The headers are removed in the `inbound` section, because that is what API Manag
 > **Lesson:** baggage goes everywhere. Approve keys, remove them on the way out, and never copy all baggage into spans.
 
 ## Interview corner
+
+Practise these answers aloud. Interviewers often ask why the API and SDK are separate.
 
 **Q1. What's the difference between the OpenTelemetry API and the SDK, and why does it matter?**
 
@@ -1653,6 +1685,11 @@ Sampling plus an alert on unusual data volume. A daily cap works by switching ob
 7. **Tail-sample: all errors, all requests slower than the SLO, 1% of the rest**, behind a load-balancing level. You keep about 2.5% of traces and lose nothing important.
 8. **Never count requests from sampled traces**, and never protect a production workspace with a hard daily cap.
 9. **New .NET, Node.js and Python apps: the Microsoft OpenTelemetry Distro** (check its status). Existing Azure Monitor Distro users and Java: do not move.
+
+## Next steps
+
+- [Chapter 3 · Tracing across async boundaries](#sre-async-tracing)
+- [Chapter 6 · Azure Monitor architecture and cost](#sre-azure-monitor)
 
 ## Sources
 
