@@ -7,37 +7,63 @@ summary: How a $120K weekend token bill happened at FinPulse, and how to stop th
 
 ## In short
 
-An LLM bill is a taxi meter that runs on words. Every word you send (input tokens), every word the model writes (output tokens) and every word it thinks silently (reasoning tokens) moves the meter. Nothing on that meter knows whether the ride was useful. A retry that throws away its answer costs the same as the answer a customer reads. A scraper asking 40,000 policy questions costs the same as 40,000 real customers.
+An LLM bill is like a taxi meter that runs on words. Three things move the meter:
 
-That's why **AI FinOps** is mostly engineering, not accounting. The levers live in your code, your gateway and your prompts:
+- every word you send (input tokens);
+- every word the model writes (output tokens);
+- every word it thinks silently (reasoning tokens).
 
-1. **Measure the right unit:** **cost per conversation** and, better, **cost per resolved ticket**, by tenant, route and model.
-2. **Budget tokens on purpose:** every request and every agent run has a written token budget, and stops when it's spent.
-3. **Send fewer tokens:** trim history, cap retrieved chunks, and put the stable part of the prompt first so **prompt caching** can discount it.
-4. **Don't answer the same question twice:** a **semantic cache** in Azure API Management (APIM), backed by Azure Managed Redis, scoped by tenant and permissions and invalidated when sources change.
-5. **Use the cheapest model that passes the gate:** **route** and **cascade**, and prove each route against the golden set.
-6. **Put a referee at the door:** APIM's `llm-token-limit` per tenant, and `llm-emit-token-metric` to see the bill forming in real time.
-7. **Never let retries multiply:** one retry owner, a retry budget, and `Retry-After` honoured.
+The meter does not know if the trip was useful. A retry that throws away its answer costs the same as an answer the customer reads. A scraper (a program that collects data automatically) asking 40,000 policy questions costs the same as 40,000 real customers.
 
-Latency rides along with cost because the same tokens drive both. A cache hit is both the cheapest and the fastest answer you'll ever serve.
+So **AI FinOps** (managing AI cost) is mostly engineering, not accounting. You can change cost in your code, your gateway and your prompts:
 
-> 🔗 **Deep dive:** this chapter assumes you know what a token is and how pricing works. The basics (token kinds, the cost formula, deployment types and the provisioned break-even) are in the Azure AI Playbook's [Tokens and cost engineering](#azure-tokens-cost). Caching theory (TTLs, invalidation, stampedes) is in System Design's [Distributed caching](#sd-caching). Latency inside a RAG pipeline (retrieval, reranking, streaming) is in the RAG track's [multimodal and latency chapter](#rag-multimodal-latency). This chapter is about running all of that in production, with evaluation gates around every cost lever.
+1. **Measure the right unit:** **cost per conversation** and, better, **cost per resolved ticket** (solved customer problem), by tenant (customer group), route and model.
+2. **Set token limits on purpose:** every request and every agent run has a written token budget, and stops when it is used up.
+3. **Send fewer tokens:** shorten history, limit retrieved chunks (pieces of documents), and put the part of the prompt that never changes first, so **prompt caching** can give a discount.
+4. **Don't answer the same question twice:** use a **semantic cache** (it reuses an answer for a question with the same meaning) in Azure API Management (APIM), stored in Azure Managed Redis. Keep it separate by tenant and permissions, and clear it when source documents change.
+5. **Use the cheapest model that passes the gate:** **route** (choose a model per request) and **cascade** (try a small model first), and test each route with the golden set (trusted test questions).
+6. **Put a guard at the door:** APIM's `llm-token-limit` for each tenant, and `llm-emit-token-metric` to watch the bill grow in real time.
+7. **Never let retries multiply:** one owner for retries, a limit on retries, and respect for the `Retry-After` header (how long the service asks you to wait).
+
+Delay is linked to cost, because the same tokens cause both. An answer from the cache is both the cheapest and the fastest answer you can give.
+
+> 🔗 **Deep dive:** this chapter assumes you know what a token is and how pricing works. The basics (token types, the cost formula, deployment types and the provisioned break-even) are in the Azure AI Playbook's [Tokens and cost engineering](#azure-tokens-cost). Caching theory (how long entries live, removing old entries, many requests missing at once) is in System Design's [Distributed caching](#sd-caching). Delay inside a RAG pipeline (retrieval, reranking, streaming) is in the RAG track's [multimodal and latency chapter](#rag-multimodal-latency). This chapter is about running all of that in production, with quality checks around every cost change.
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Token | A small piece of text. Models read, write and charge by tokens |
+| Reasoning tokens | Tokens the model uses to think. You pay for them but do not see them |
+| FinOps | Managing and reducing cloud or AI cost |
+| Unit economics | The cost of one useful result, such as one solved problem |
+| Token budget | The most tokens a request or run may use |
+| Prompt caching | A discount when the start of the prompt is the same as before |
+| Semantic cache | Reuse an old answer for a question with the same meaning |
+| TTL | Time to live: how long a cache entry is kept |
+| Routing | Choosing which model handles a request |
+| Cascading | Try a cheap model first, then a bigger one if needed |
+| Retry storm | Many layers trying again, so calls multiply |
+| Circuit breaker | Code that stops calls for a while after many failures |
+| 429 | The error that means "too many requests" |
+| TPM | Tokens per minute |
+| PTU | Provisioned throughput unit: model capacity you reserve and pay for |
 
 ## The production AI crisis
 
 ### Month 7, Monday 07:40: the email from Rohini
 
-**Rohini Tambe**, FinPulse's CFO, doesn't send long emails. This one has a screenshot of the Azure cost view and one line: *"Is this real? $120K since Friday evening. Our whole AI budget for the quarter was $900K."*
+**Rohini Tambe**, FinPulse's CFO (finance head), does not send long emails. This one has a screenshot of the Azure cost view and one line: *"Is this real? $120K since Friday evening. Our whole AI budget for the quarter was $900K."*
 
-It's real. The Cost Management view shows a cliff: the Azure OpenAI line for `finpulse-prod` sits at its usual few thousand dollars a day, then climbs from Friday 18:00 and stays high all weekend. Because cost data in Cost Management isn't real-time (it can lag by hours, so check the current docs for your agreement type), the first budget alert email arrived on **Sunday afternoon**, addressed to a finance distribution list that nobody reads at weekends.
+It is real. The Cost Management view shows a sharp jump. The Azure OpenAI line for `finpulse-prod` is usually a few thousand dollars a day. From Friday 18:00 it rises and stays high all weekend. Cost data in Cost Management is not real-time. It can be hours late (check the current docs for your contract type). So the first budget alert email arrived on **Sunday afternoon**, sent to a finance email list that nobody reads at weekends.
 
-**Vasudha Pendse** calls a war room for 08:30. **Mukesh Padhye** brings the telemetry. **You** bring a whiteboard and one rule: nobody guesses; we read the traces.
+**Vasudha Pendse** calls an emergency meeting for 08:30. **Mukesh Padhye** brings the telemetry (system data). **You** bring a whiteboard and one rule: nobody guesses; we read the traces.
 
-At 08:31 Mukesh puts the token chart on the big screen. It isn't a spike; it's a plateau, sixty hours long, sitting at six times Friday's level. "So it's still happening?" Rohini asks. Mukesh checks the last five minutes. "No. It stopped last night. On its own."
+At 08:31 Mukesh puts the token chart on the big screen. It is not a short peak. It is a long flat high level, sixty hours long, at six times Friday's level. "So it's still happening?" Rohini asks. Mukesh checks the last five minutes. "No. It stopped last night. On its own."
 
 ### The forensics
 
-FinPulse fixed its tracing in month 5 (see [Chapter 7](#llmops-telemetry)), so every model call carries `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens`, the deployment, the route and a tenant ID. That's the only reason the forensics take three hours instead of three weeks. Mukesh groups the weekend's tokens by cause and multiplies by the contract's illustrative per-token rates:
+FinPulse fixed its tracing in month 5 (see [Chapter 7](#llmops-telemetry)). So every model call records `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens`, the deployment, the route and a tenant ID. That is the only reason the investigation takes three hours instead of three weeks. Mukesh groups the weekend's tokens by cause and multiplies by the contract's prices per token (illustrative):
 
 ```mermaid
 pie title Where the $120K weekend went, illustrative
@@ -48,26 +74,26 @@ pie title Where the $120K weekend went, illustrative
   "Continuous evaluation sampling at 100 percent" : 8
 ```
 
-*Only $11K of the $120K was the business working as intended. The other $109K was five separate failures, and no single control would have caught all five.*
+*Only $11K of the $120K was normal business. The other $109K came from five separate failures, and no single control would have caught all five.*
 
-Here is each slice, in the order the room found them.
+Here is each part, in the order the team found them.
 
-**1. The retry storm ($51K).** On Friday at 17:55, a config change lowered the model timeout from 120 seconds to 20 seconds. It made sense for Pulse Assist's short streamed answers, but the setting was shared with Pulse Agent, whose dispute flows send long contexts to a reasoning model. A third of agent calls now took longer than 20 seconds. The client timed out, but **the model kept working and FinPulse kept paying**. Then the retries began:
+**1. The retry storm ($51K).** On Friday at 17:55, a settings change cut the model timeout (how long to wait) from 120 seconds to 20 seconds. This made sense for Pulse Assist's short streamed answers. But Pulse Agent shared the setting, and its dispute flows send long inputs to a reasoning model. A third of agent calls now took longer than 20 seconds. The client gave up, but **the model kept working and FinPulse kept paying**. Then the retries started:
 
-- the OpenAI SDK retried the timed-out call (its built-in retry);
+- the OpenAI SDK retried the call that timed out (its built-in retry);
 - the agent's own tool loop treated the failure as "try the step again";
-- a Polly retry policy that a platform library added around every outbound HTTP call retried it as well;
-- and the agent re-sent the **whole conversation**, which grew with every failed step because the error messages were appended to it.
+- a Polly retry rule, which a shared platform library added to every outgoing HTTP call, retried it too;
+- and the agent sent the **whole conversation** again. It grew with every failed step, because error messages were added to it.
 
-Three layers of retries, each reasonable on its own, multiplied each other. The worst runs made 36 model calls for one dispute, and each call was larger than the last.
+There were three layers of retries. Each was sensible alone, but together they multiplied. The worst runs made 36 model calls for one dispute, and each call was bigger than the one before.
 
-**2. The scraper ($37K).** Small-business accounts and enterprise partners can call Pulse Assist through an integration. Tenant **T-117**, a small-business account, had wired that integration into a public web page, and the gateway had no per-tenant limit. A script asked about 41,000 reworded fee, limit and policy questions between Friday night and Sunday. Prompt Shields didn't flag them, because they weren't attacks; they were just expensive. Each one hit the full RAG pipeline and a large model.
+**2. The scraper ($37K).** Small business accounts and large partners can call Pulse Assist through an integration. Tenant **T-117**, a small business account, had connected it to a public web page, and the gateway had no limit per tenant. A script asked about 41,000 reworded questions about fees, limits and rules between Friday night and Sunday. Prompt Shields did not flag them, because they were not attacks. They were only expensive. Each one ran the full RAG pipeline (search plus answer) and a large model.
 
-**3. Context bloat ($13K).** Conversation history was never trimmed. Turn 30 of one dispute chat carried every earlier turn, every retrieved chunk and the full tool definitions: about 41,000 input tokens to answer "thanks, and when will I see the refund?".
+**3. Context that grew too big ($13K).** Old conversation turns were never removed. Turn 30 of one dispute chat carried every earlier turn, every retrieved chunk and all the tool descriptions. That is about 41,000 input tokens to answer "thanks, and when will I see the refund?".
 
-**4. Evaluation left on full blast ($8K).** **Lata Inamdar**'s team runs continuous evaluation in Foundry on sampled production traffic. During an investigation, someone raised the sample rate to 100% with the flagship as judge, and nobody set it back. Every scraper request and retried agent call was judged too. Evaluations cost tokens.
+**4. Evaluation left at full ($8K).** **Lata Inamdar**'s team runs continuous evaluation in Foundry on a sample of live traffic. During an investigation, someone raised the sample rate to 100%, with the most expensive model as judge, and nobody changed it back. Every scraper request and retried agent call was judged too. Evaluations cost tokens.
 
-**5. The normal weekend ($11K).** What the bill should have been.
+**5. The normal weekend ($11K).** This is what the bill should have been.
 
 ### The timeline nobody watched
 
@@ -91,13 +117,13 @@ timeline
     11.30 : Forensics complete, five causes found
 ```
 
-*The model service did exactly what it was asked, all weekend. Every failure was in FinPulse's own system: what it asked for, how often, and on whose behalf.*
+*All weekend, the model service did exactly what it was asked. Every failure was in FinPulse's own system: what it asked for, how often, and for whom.*
 
-The 429s on Saturday morning should have been a brake: Azure OpenAI was saying "over quota", sometimes with a long `Retry-After`. Instead, every retry layer treated 429 as "try again soon", and real Pulse Assist customers were starved of capacity by the agent's own retries. **Sunil Phatak**'s customer success team logged 300 "assistant is slow" complaints before anyone connected them to the bill.
+The 429 errors on Saturday morning should have slowed things down. Azure OpenAI was saying "over your limit", sometimes with a long `Retry-After`. Instead, every retry layer read 429 as "try again soon". The agent's own retries took the capacity that real Pulse Assist customers needed. **Sunil Phatak**'s customer success team logged 300 "assistant is slow" complaints before anyone connected them to the bill.
 
 ### What the review found
 
-Vasudha runs the review blamelessly. The engineer who changed the timeout was fixing a real Pulse Assist problem. Nothing told him the setting was shared, nothing tested the agent against it, and nothing would have stopped the cost once it started. The system allowed it.
+Vasudha runs the review without blaming anyone. The engineer who changed the timeout was fixing a real Pulse Assist problem. Nothing told him the setting was shared. Nothing tested the agent with it. Nothing would have stopped the cost once it started. The system allowed it.
 
 You write the findings on the whiteboard:
 
@@ -113,19 +139,30 @@ You write the findings on the whiteboard:
 | 8 | Evaluation sampling with no cost cap | Sampling rates and judge models under change control |
 | 9 | No unit economics | Cost per conversation and per resolved ticket, by tenant |
 
-Rohini asks the question every CFO asks: "What should this assistant cost, per customer, when it's working?" Nobody can answer. That's the real finding, and it's where you start.
+Rohini asks the question every CFO asks: "What should this assistant cost, per customer, when it's working?" Nobody can answer. That is the real finding, and it is where you start.
 
-> **Aha!** Finding 9 is the root of the other eight. When you can't say what a resolved ticket *should* cost, you can't tell a $120K weekend from a busy one. Unit economics turn "the bill is high" into "cost per resolved ticket went from $0.26 to $4.10 on Saturday, and here's the route that did it".
+> **Aha!** Finding 9 is the cause of the other eight. If you do not know what a solved ticket *should* cost, you cannot tell a $120K weekend from a busy one. Unit economics change "the bill is high" into "cost per resolved ticket went from $0.26 to $4.10 on Saturday, and this route caused it".
 
-> **War story:** public reports of surprise cloud AI bills follow the same pattern again and again: a leaked or client-side key, no per-key limit, and billing alerts that arrive a day late. OWASP lists this class of risk as LLM10 Unbounded Consumption. The Security track covers the attack side in [LLM10 Unbounded Consumption](#sec-owasp-llm/h-llm10-unbounded-consumption); this chapter covers the cost engineering.
+> **War story:** public reports of surprise cloud AI bills have the same pattern again and again: a leaked key or a key visible in the client app, no limit per key, and billing alerts that arrive a day late. OWASP lists this risk as LLM10 Unbounded Consumption (use with no limit). The Security track covers the attack side in [LLM10 Unbounded Consumption](#sec-owasp-llm/h-llm10-unbounded-consumption). This chapter covers the cost engineering.
 
 ## How it works under the hood
 
 ### The cost stack of one conversation
 
-**In plain English:** one answer on the customer's screen is paid for by many separate token charges, most of them invisible. Knowing which part of the request costs what is the first step to spending less.
+**In plain English:** one answer on the customer's screen is paid for by many separate token charges, and most are invisible. To spend less, first learn which part of the request costs what.
 
-**The everyday analogy:** think of a conversation with Pulse Assist as a restaurant order. The customer sees one plate. The kitchen sees a ticket with many lines: the starter nobody ordered (the system prompt, sent every time), the bread basket that keeps getting refilled (conversation history), the ingredients fetched from the store room (retrieved chunks), the chef's thinking time (reasoning tokens), the plate itself (output tokens), and the food critic tasting a sample (evaluation). FinOps is reading that ticket, line by line.
+**The everyday analogy:** think of a talk with Pulse Assist as a restaurant order. The customer sees one plate. The kitchen sees a list with many lines:
+
+| Restaurant line | Real cost |
+|---|---|
+| A starter nobody ordered, served every time | The system prompt (fixed instructions) |
+| A bread basket that keeps being refilled | Conversation history |
+| Ingredients fetched from the store room | Retrieved chunks |
+| The chef's thinking time | Reasoning tokens |
+| The plate itself | Output tokens |
+| A food critic tasting a sample | Evaluation |
+
+FinOps means reading that list line by line.
 
 ```mermaid
 flowchart LR
@@ -156,66 +193,66 @@ flowchart LR
   OUT --> LOG
 ```
 
-*Input tokens dominate a RAG turn's count, output and reasoning tokens usually dominate its price per token, and the side costs are small per call but never zero.*
+*In a RAG turn, input tokens are most of the count. Output and reasoning tokens usually cost most per token. The other costs are small per call but never zero.*
 
-Three facts shape every decision in this chapter:
+Three facts guide every decision in this chapter:
 
-- **Input is re-sent every turn.** Even when the Responses API chains turns with `previous_response_id`, earlier turns are processed as input again. Turn 30 pays for turns 1 to 29.
-- **Reasoning tokens are invisible but billed** as output, and count towards `max_output_tokens`. `reasoning.effort` is a cost dial as much as a quality dial.
-- **Input is read in parallel; output is written one token at a time.** Trimming output saves latency fastest; trimming large inputs saves the most money.
+- **Input is sent again every turn.** Even when the Responses API links turns with `previous_response_id`, earlier turns are processed as input again. Turn 30 pays for turns 1 to 29.
+- **Reasoning tokens are invisible but billed** as output, and they count towards `max_output_tokens`. `reasoning.effort` changes cost as much as quality.
+- **Input is read all at once; output is written one token at a time.** Cutting output saves time fastest. Cutting large inputs saves the most money.
 
-Where the restaurant analogy breaks: a kitchen doesn't charge you again for the bread basket on your second course. An LLM does. Every turn re-buys everything on the ticket, which is why history and context grow costs faster than anyone expects.
+Where the restaurant analogy breaks: a restaurant does not charge you again for the bread with your second course. An LLM does. Every turn buys everything on the list again. That is why history and context raise costs faster than anyone expects.
 
-**A real-life worked example: turn 1 against turn 30.** On turn 1 of a dispute chat, the input is the 2,000-token stable prefix, about 2,800 tokens of retrieved chunks and a short question: roughly 5,000 tokens. By turn 30, with nothing trimmed, the same request carries 29 earlier turns, every earlier turn's retrieved chunks and the tool definitions again: about 41,000 tokens to answer "thanks, and when will I see the refund?". The question is shorter than turn 1's; the bill for it is eight times bigger.
+**A real-life worked example: turn 1 against turn 30.** On turn 1 of a dispute chat, the input is the 2,000-token fixed start, about 2,800 tokens of retrieved chunks and a short question: about 5,000 tokens. By turn 30, with nothing removed, the same request carries 29 earlier turns, the retrieved chunks of every earlier turn and the tool descriptions again. That is about 41,000 tokens to answer "thanks, and when will I see the refund?". The question is shorter than in turn 1, but its bill is eight times bigger.
 
-> **Boundary check:** the cost stack shows where tokens go, not what they're worth. A large retrieved context that turns a wrong answer into a right one is money well spent. Always read the stack next to quality numbers before you cut a line.
+> **Boundary check:** this cost list shows where tokens go, not what they are worth. A large retrieved context that turns a wrong answer into a right one is money well spent. Always read the costs next to quality numbers before you cut anything.
 
 **Edge cases and exceptions:**
 
-- **Tool definitions ride along every turn.** Twenty verbose tool schemas can outweigh the question. Send only the tools the current intent needs, and keep their descriptions tight.
-- **Images and files have their own token rules.** An uploaded statement image can cost more than the text around it, and the cost depends on the detail setting. Check the current docs for the image token formula before budgeting.
+- **Tool descriptions travel with every turn.** Twenty long tool schemas (format descriptions) can be bigger than the question. Send only the tools needed for the current request, and keep their descriptions short.
+- **Images and files have their own token rules.** A photo of a statement can cost more than the text around it, and the cost depends on the detail setting. Check the current docs for the image token formula before you set a budget.
 
-Prices change, so this chapter never quotes them. Keep rates in configuration, as the [universal cost formula](#azure-tokens-cost/h-part-4-the-universal-cost-formula) section shows.
+Prices change, so this chapter never states them. Keep prices in settings, as the [universal cost formula](#azure-tokens-cost/h-part-4-the-universal-cost-formula) section shows.
 
 ### Unit economics: cost per conversation and per resolved ticket
 
-**In plain English:** don't ask "how much did the AI cost?". Ask "how much did each solved customer problem cost?". The second number moves only when you get cheaper *without* getting worse.
+**In plain English:** do not ask "how much did the AI cost?". Ask "how much did each solved customer problem cost?". The second number falls only when you get cheaper *without* getting worse.
 
-**The everyday analogy:** a taxi firm that tracks fuel per completed fare, not fuel per mile. A driver who circles the block burns fuel efficiently per mile and terribly per fare.
+**The everyday analogy:** a taxi firm that measures fuel per finished trip, not fuel per kilometre. A driver who drives round the block can use little fuel per kilometre and a lot per trip.
 
-A token count is an input. A cost per **outcome** is what a business can manage. FinPulse tracks two units:
+A token count is what you put in. A cost per **result** is what a business can manage. FinPulse tracks two units:
 
-- **Cost per conversation**: everything the AI stack spent on one conversation, from the first message to the last, including retrieval, evaluation sampling and telemetry.
-- **Cost per resolved ticket**: total AI cost divided by the conversations that ended **resolved without a human** (the customer's need was met, confirmed by a resolution signal, not just "the chat ended"). The [cheat sheet](#llmops-cheatsheet) calls the same number cost per resolved conversation.
+- **Cost per conversation**: everything the AI system spent on one conversation, from first to last message, including search, evaluation sampling and telemetry.
+- **Cost per resolved ticket**: total AI cost divided by the conversations that ended **solved without a person**. The customer's need must be met, shown by a signal, not just "the chat ended". The [cheat sheet](#llmops-cheatsheet) calls the same number cost per resolved conversation.
 
-Rohini cares about the second, because it compares directly with a human-handled ticket. Make the assistant cheaper by making it worse, and resolutions fall, so cost per resolved ticket rises. The unit forces cost and quality into one number.
+Rohini cares about the second one, because she can compare it directly with a ticket handled by a person. If you make the assistant cheaper by making it worse, fewer problems are solved, so cost per resolved ticket rises. This one number includes both cost and quality.
 
-> **Aha!** Cost per resolved ticket is the FinOps equivalent of the RAG triad: it refuses to let you optimise one side in isolation. A cheaper model that drops the resolution rate from 68% to 60% can make each resolution *more* expensive, even though every call got cheaper.
+> **Aha!** Cost per resolved ticket works for cost like the RAG triad (three checks together) works for quality: you cannot improve one side and ignore the other. A cheaper model that lowers the solve rate from 68% to 60% can make each solved problem *more* expensive, even though every call got cheaper.
 
-How do you know a ticket was resolved? FinPulse uses three signals, in order of trust:
+How do you know a ticket was solved? FinPulse uses three signals, most trusted first:
 
-1. **A completed action**: the agent filed the dispute, or the customer clicked the deep link the answer gave them.
-2. **No human escalation and no repeat contact within 72 hours** on the same topic for the same customer.
-3. **An explicit thumbs-up**, sampled and checked, because thumbs are noisy.
+1. **A completed action**: the agent filed the dispute, or the customer clicked the direct link in the answer.
+2. **No handover to a person and no repeat contact within 72 hours** from the same customer on the same topic.
+3. **A thumbs-up**, sampled and checked, because thumbs are unreliable.
 
-Those signals already flow into the feedback flywheel from [Chapter 7](#llmops-telemetry). FinOps just divides by them.
+These signals already feed the feedback loop from [Chapter 7](#llmops-telemetry). FinOps only divides by them.
 
-> **Boundary check:** cost per resolved ticket is only as honest as the resolution signal. If "resolved" quietly includes customers who gave up, a worse assistant looks cheaper per resolution. Audit a sample of "resolved" conversations each month, the way Lata audits judge scores.
+> **Boundary check:** cost per resolved ticket is only as honest as the "resolved" signal. If "resolved" silently includes customers who gave up, a worse assistant looks cheaper. Check a sample of "resolved" conversations every month, as Lata checks judge scores.
 
 **Edge cases and exceptions:**
 
-- **One problem, three conversations.** A customer who comes back twice about the same dispute is one ticket, not three. The 72-hour repeat-contact rule exists for this; group by customer and topic before dividing.
-- **Shared costs.** Embeddings, Redis and the gateway serve every tenant. Allocate them by request share, write the rule down, and keep it stable, or month-on-month comparisons mean nothing.
+- **One problem, three conversations.** A customer who comes back twice about the same dispute is one ticket, not three. The 72-hour rule is for this. Group by customer and topic before you divide.
+- **Shared costs.** Embeddings (number lists for meaning), Redis and the gateway serve every tenant. Share their cost by each tenant's share of requests. Write the rule down and keep it the same, or you cannot compare one month with another.
 
 ### Token budgets: a spending limit for every request and every run
 
-**In plain English:** decide in advance how many tokens each part of a request may use, enforce it in code, and stop cleanly when an agent run spends its allowance.
+**In plain English:** decide before how many tokens each part of a request may use, enforce it in code, and stop cleanly when an agent run has used its amount.
 
-**The everyday analogy:** household budget envelopes. Rent, food and fun each get an envelope; when the fun envelope is empty, the evening out waits. Where the analogy breaks: you can't borrow from next month's envelope mid-request. The budget has to be checked *before* the call, because the meter runs the moment the call starts.
+**The everyday analogy:** a home budget with envelopes. Rent, food and fun each have an envelope. When the fun envelope is empty, the evening out waits. Where the analogy breaks: you cannot borrow from next month's envelope in the middle of a request. You must check the budget *before* the call, because the meter starts as soon as the call starts.
 
-A **token budget** is a written allowance, enforced in code, for each part of a request. Without one, every component grows until something breaks: the prompt team adds examples, the retrieval team raises top-K, the product team keeps more history, and nobody owns the total.
+A **token budget** is a written limit, enforced in code, for each part of a request. Without one, every part grows until something breaks. The prompt team adds examples. The search team raises top-K (the number of results). The product team keeps more history. Nobody owns the total.
 
-FinPulse's budget for one Pulse Assist turn (illustrative numbers you'd tune with evaluation):
+This is FinPulse's budget for one Pulse Assist turn (illustrative numbers that you would tune with evaluation):
 
 ```mermaid
 pie title Pulse Assist input budget per turn, 6,000 tokens
@@ -226,32 +263,32 @@ pie title Pulse Assist input budget per turn, 6,000 tokens
   "User question" : 200
 ```
 
-*The budget is a contract between teams. If the prompt team wants 300 more tokens, someone else gives up 300, or the change goes through the eval gate with its cost impact shown.*
+*The budget is an agreement between teams. If the prompt team wants 300 more tokens, another part gives up 300, or the change goes through the quality gate with its cost shown.*
 
-On top of the input budget sit three more limits:
+There are three more limits besides the input budget:
 
-- **Output cap.** `max_output_tokens` of 700 for Pulse Assist, which covers the visible answer plus reasoning at `low` effort. The answer style guide asks for short answers, and the `verbosity` control (where the model supports it) can push the same way.
-- **Per-conversation cap.** 60,000 tokens across all turns. Past that, the assistant summarises and offers a human.
-- **Per-agent-run cap.** Pulse Agent gets a budget of 12 model calls and 80,000 tokens per dispute. When either runs out, the run stops, records why, and hands over to a human. That one rule would have stopped the retry storm's worst run after a third of its calls, and well under a third of its cost, because the later calls were the largest.
+- **Output limit.** `max_output_tokens` of 700 for Pulse Assist. It covers the visible answer plus reasoning at `low` effort. The writing guide asks for short answers, and the `verbosity` (answer length) setting, where the model supports it, can help too.
+- **Limit per conversation.** 60,000 tokens over all turns. After that, the assistant summarises and offers a person.
+- **Limit per agent run.** Pulse Agent gets 12 model calls and 80,000 tokens per dispute. When either is used up, the run stops, records why, and hands over to a person. This one rule would have stopped the worst run in the retry storm after a third of its calls. It would have cost well under a third, because the later calls were the biggest.
 
-The budget isn't only a cost control. It's a quality control. "Lost in the Middle" (Liu et al., arXiv 2307.03172) showed that models use information at the start and end of a long context better than information in the middle, so stuffing more context in can make answers worse as well as dearer.
+The budget controls quality as well as cost. "Lost in the Middle" (Liu et al., arXiv 2307.03172) showed that models use information at the start and end of a long input better than information in the middle. So adding more context can make answers worse as well as more expensive.
 
-**A real-life worked example: the agent budget against the weekend.** The worst retry-storm run made 36 calls, each larger than the last. With the 12-call, 80,000-token budget, it stops at whichever limit comes first. If each call averaged about 7,000 tokens early on (illustrative), the token limit trips around call 11 or 12. Either way, the run ends with a hand-over and a logged reason instead of 24 more calls.
+**A real-life worked example: the agent budget against the weekend.** The worst retry-storm run made 36 calls, each bigger than the last. With the budget of 12 calls and 80,000 tokens, it stops at whichever limit comes first. If each early call used about 7,000 tokens (illustrative), the token limit stops it around call 11 or 12. Either way, the run ends with a handover and a recorded reason instead of 24 more calls.
 
-> **Boundary check:** budgets cap damage; they don't find causes. A run that hits its budget every time is telling you about a loop or a bad tool, as chapter 5's `get_transactions` loop did. Track the breach rate, and treat a rise as a bug report.
+> **Boundary check:** budgets limit damage; they do not find causes. A run that always reaches its budget shows a loop or a bad tool, like the `get_transactions` loop in chapter 5. Track how often the limit is reached, and treat a rise as a bug report.
 
 **Edge cases and exceptions:**
 
-- **Counting isn't billing.** A local tokenizer approximates the model's count, and languages other than English often use more tokens per word. Leave headroom, and reconcile with the `usage` fields the service returns.
-- **A budget that silently truncates.** Cutting the question or a policy chunk to fit can produce a confident wrong answer. Fail loudly, or summarise, but never quietly drop the part that mattered.
+- **Counting is not billing.** A local tokenizer (a token counter) only estimates the model's count, and languages other than English often use more tokens per word. Leave spare room, and compare with the `usage` fields the service returns.
+- **A budget that cuts silently.** Cutting the question or a policy chunk to fit can give a confident wrong answer. Fail clearly, or summarise, but never silently remove the important part.
 
 ### Context trimming and prompt compression
 
-**In plain English:** when a conversation gets long, send the model a shorter version of it: the recent turns in full, a summary of the rest and the hard facts pinned.
+**In plain English:** when a conversation gets long, send the model a shorter version: the recent turns in full, a summary of the rest, and the key facts kept exactly.
 
-**The everyday analogy:** meeting minutes instead of a recording. Nobody replays a three-hour meeting to find the decision; they read the minutes, and the action items (names, dates, amounts) are written out exactly, never paraphrased.
+**The everyday analogy:** meeting notes instead of a recording. Nobody replays a three-hour meeting to find the decision. They read the notes, where actions (names, dates, amounts) are written exactly, never reworded.
 
-When a conversation outgrows its budget, you have four tools, from cheapest to most clever:
+When a conversation is bigger than its budget, you have four tools, from cheapest to cleverest:
 
 | Technique | How it works | Saves | Risk |
 |---|---|---|---|
@@ -260,9 +297,9 @@ When a conversation outgrows its budget, you have four tools, from cheapest to m
 | **Retrieved-context hygiene** | Don't carry old turns' chunks forward; re-retrieve for the new question; dedupe; cap chunk length | Often the biggest single saving in RAG | Re-retrieval adds a search call |
 | **Prompt compression** | Remove low-information tokens from long context with a small model (for example the LLMLingua family, Jiang et al., arXiv 2310.05736) | 2× to several times on long documents, per the papers | Can remove the one number that mattered; must be evaluated |
 
-The Responses API also offers **compaction** (through `responses.compact` or `context_management.compact_threshold`) to shrink long stored conversations. It's convenient, but treat it like any other summariser: run the golden set before and after you turn it on.
+The Responses API also offers **compaction** (through `responses.compact` or `context_management.compact_threshold`) to make long stored conversations smaller. It is handy. But treat it like any other summariser: run the golden set before and after you turn it on.
 
-FinPulse's rule for financial facts is strict: **pin, don't summarise**. Amounts, dates, card last-four digits and dispute IDs are extracted into a small structured "facts so far" block that's never compressed. Everything else can be trimmed.
+FinPulse has a strict rule for money facts: **pin, don't summarise**. Amounts, dates, the last four card digits and dispute IDs are copied into a small "facts so far" block that is never shortened. Everything else can be cut.
 
 ```mermaid
 flowchart TB
@@ -277,38 +314,47 @@ flowchart TB
   ASM --> GATE["Check total against<br/>the 6,000 token budget"]
 ```
 
-*Trimming is a pipeline with an evaluation gate, not a one-line truncation. Pinned facts survive every trim.*
+*Shortening is a series of steps with a quality check, not a one-line cut. Pinned facts stay through every cut.*
 
-> **Watch out!** Truncating from the front of the message list is the classic bug: it removes the system prompt first. Always rebuild the prompt from parts (system, pinned facts, summary, recent turns, fresh context, question) rather than cutting a flat list.
+> **Watch out!** A classic bug is cutting from the front of the message list: it removes the system prompt first. Always build the prompt again from parts (system, pinned facts, summary, recent turns, new context, question). Do not cut a flat list.
 
-**A real-life worked example: turn 30, trimmed.** The 41,000-token request becomes: the 2,000-token stable prefix; a pinned-facts block of about 80 tokens (card ending 4417, amount, dispute ID, the date of the charge); a 300-token summary of turns 1 to 26; the last four turns verbatim, about 500 tokens; fresh chunks for "when will I see the refund?", about 1,500 tokens; and the question. About 4,400 tokens in all, under the 6,000 budget, with every number the answer needs still present. These sizes are illustrative.
+**A real-life worked example: turn 30, shortened.** The 41,000-token request becomes:
 
-> **Boundary check:** trimming trades memory for money. A customer who says "like I said at the start" may refer to something only the full history held. Pinned facts cover the numbers; for everything else, the assistant must be willing to ask again rather than guess.
+- the 2,000-token fixed start;
+- a pinned facts block of about 80 tokens (card ending 4417, amount, dispute ID, date of the charge);
+- a 300-token summary of turns 1 to 26;
+- the last four turns word for word, about 500 tokens;
+- new chunks for "when will I see the refund?", about 1,500 tokens;
+- and the question.
+
+In total about 4,400 tokens, under the 6,000 budget, with every number the answer needs. These sizes are illustrative.
+
+> **Boundary check:** shortening saves money but loses memory. A customer who says "like I said at the start" may mean something only the full history had. Pinned facts cover the numbers. For everything else, the assistant must be ready to ask again, not guess.
 
 **Edge cases and exceptions:**
 
-- **Summaries of summaries drift.** A rolling summary rewritten every few turns can slowly change a detail. Regenerate it from the original turns occasionally, and never let it hold a fact that belongs in the pinned block.
-- **Tool results in history.** A 50-row transaction list from turn 8 doesn't need to travel to turn 30. Replace old tool results with a one-line note of what they showed.
+- **Summaries of summaries change.** A summary that is rewritten every few turns can slowly change a detail. Sometimes build it again from the original turns, and never let it hold a fact that belongs in the pinned block.
+- **Tool results in history.** A list of 50 transactions from turn 8 does not need to travel to turn 30. Replace old tool results with a one-line note of what they showed.
 
 ### Prompt caching: the discount for being consistent
 
-**In plain English:** if every request starts with the same long block of text, the service can reuse its work on that block and charge you less for it. Your job is to keep the start of the prompt identical.
+**In plain English:** if every request starts with the same long block of text, the service can reuse its work on that block and charge you less. Your job is to keep the start of the prompt exactly the same.
 
-**The everyday analogy:** a barista who starts your usual as you walk in. It works only if your order always begins the same way. Change the first word ("actually, decaf...") and they start from scratch.
+**The everyday analogy:** a coffee maker who starts your usual drink as you walk in. It works only if your order always starts the same way. Change the first word ("actually, decaf...") and they start again from nothing.
 
-**Prompt caching** is the model service's own cache. If a new request starts with exactly the same tokens as a recent one, the service can reuse its work on that prefix, and the cached input tokens are billed at a discount and processed faster. You don't store anything; you just arrange your prompt so the start is identical.
+**Prompt caching** is the model service's own cache. If a new request starts with exactly the same tokens as a recent one, the service reuses its work on that start (the prefix). The cached input tokens are billed at a discount and processed faster. You store nothing. You only arrange the prompt so that the start is the same.
 
-The facts, as documented on Microsoft Learn for Azure OpenAI in Foundry at the time of writing (check the current docs, because this area changed twice in 2026):
+These are the facts from Microsoft Learn for Azure OpenAI in Foundry at the time of writing (check the current docs, because this area changed twice in 2026):
 
-- The prompt must be **at least 1,024 tokens**, and the **first 1,024 tokens must be identical** to a cached prompt. It's **on by default** for supported models (GPT-4o and newer).
+- The prompt must be **at least 1,024 tokens**, and the **first 1,024 tokens must be identical** to a cached prompt. It is **on by default** for supported models (GPT-4o and newer).
 - Caches are **never shared across subscriptions**.
-- Hits show up in `usage.input_tokens_details.cached_tokens` on the Responses API (or `usage.prompt_tokens_details.cached_tokens` on Chat Completions). Log this field; it's your cache hit rate.
-- **GPT-5.5 and earlier** cache in **128-token increments** after the first 1,024 tokens and accept `prompt_cache_key` as a routing hint (one prefix-and-key pair above roughly 15 requests per minute may start to miss). Retention is `in_memory` (cleared after 5 to 10 minutes idle) or `24h` extended retention on listed models.
-- **GPT-5.6 and later** on Standard change the economics: **cache writes** are reported in `cache_write_tokens` and **can be charged** (12-hour cache writes from 1 November 2026). You can set **explicit breakpoints** with `prompt_cache_breakpoint: {"mode":"explicit"}`, `prompt_cache_options.mode` (`implicit` by default, or `explicit`) and `prompt_cache_options.ttl` (`30m` by default, or `12h` on the Responses and Decisions APIs). Each request can create up to 4 new cache writes. Older models return HTTP 400 if you send these fields.
-- On **provisioned (PTU)** deployments, cached tokens don't consume PTU capacity before GPT-6. GPT-6 counts cache reads and writes at normalised weights.
-- What's cached: messages, images (with the same `detail` setting), **tool definitions** and the **structured-output schema**.
+- Cache hits appear in `usage.input_tokens_details.cached_tokens` on the Responses API (or `usage.prompt_tokens_details.cached_tokens` on Chat Completions). Record this field; it is your cache hit rate.
+- **GPT-5.5 and earlier** cache in **128-token steps** after the first 1,024 tokens. They accept `prompt_cache_key` as a routing hint (one prefix-and-key pair above about 15 requests per minute may start to miss). Storage is `in_memory` (cleared after 5 to 10 minutes without use) or `24h` extended storage on listed models.
+- **GPT-5.6 and later** on Standard change the costs. **cache writes** are reported in `cache_write_tokens` and **can be charged** (12-hour cache writes from 1 November 2026). You can set **explicit breakpoints** (mark where the cached part ends) with `prompt_cache_breakpoint: {"mode":"explicit"}`, `prompt_cache_options.mode` (`implicit` by default, or `explicit`) and `prompt_cache_options.ttl` (`30m` by default, or `12h` on the Responses and Decisions APIs). Each request can create up to 4 new cache writes. Older models return HTTP 400 if you send these fields.
+- On **provisioned (PTU)** deployments, cached tokens do not use PTU capacity before GPT-6. GPT-6 counts cache reads and writes with adjusted weights.
+- What is cached: messages, images (with the same `detail` setting), **tool definitions** and the **structured-output schema** (the required answer format).
 
-The design rule that falls out: **stable things first, variable things last.** System prompt, policy rules, tool definitions and output schema go at the top, byte-for-byte identical across requests. Pinned facts, history, retrieved chunks and the question go after.
+The design rule is: **things that stay the same go first; things that change go last.** The system prompt, policy rules, tool descriptions and output schema go at the top, exactly the same, byte for byte, in every request. Pinned facts, history, retrieved chunks and the question go after.
 
 ```mermaid
 flowchart LR
@@ -329,35 +375,39 @@ flowchart LR
   BP --> vary
 ```
 
-*One timestamp or user name in the system prompt breaks the cache for every request. Move it below the breakpoint.*
+*One time stamp or user name in the system prompt breaks the cache for every request. Move it below the breakpoint.*
 
-> **Watch out!** On GPT-5.6 and later, a cache write can cost money. If a prefix is written but rarely read (a per-user prefix, or a prompt that changes every deploy), explicit caching can make things *more* expensive. Measure `cached_tokens` against `cache_write_tokens` per route before and after.
+> **Watch out!** On GPT-5.6 and later, writing to the cache can cost money. A prefix may be written but rarely read, for example a prefix per user, or a prompt that changes with every deployment. Then explicit caching can make things *more* expensive. Measure `cached_tokens` against `cache_write_tokens` for each route before and after.
 
-The full layout picture, with the cached share shaded, is in the Playbook's [prompt caching layout](#azure-tokens-cost/h-prompt-caching-layout-visually) section.
+A full picture of the layout, with the cached part shaded, is in the Playbook's [prompt caching layout](#azure-tokens-cost/h-prompt-caching-layout-visually) section.
 
-**A real-life worked example: the 29% and the 2%.** Pulse Assist's stable prefix is 2,000 of a 6,000-token budget, so at most a third of input tokens can be cached. Month 9 measured 29%, close to that ceiling. Then a "Today's date is …" line landed at the top of the system prompt (the third war story below), every request's first tokens differed, and the ratio fell to 2% overnight. Nothing else changed: same model, same traffic, same answers, and a bigger bill.
+**A real-life worked example: the 29% and the 2%.** Pulse Assist's fixed start is 2,000 of a 6,000-token budget, so at most a third of input tokens can be cached. Month 9 measured 29%, close to that maximum. Then a "Today's date is …" line was added at the top of the system prompt (the third war story below). Now the first tokens of every request were different, and the cached share fell to 2% overnight. Nothing else changed: same model, same traffic, same answers, and a bigger bill.
 
-> **Boundary check:** prompt caching only discounts the *prefix*. It does nothing for the variable suffix, which is usually most of a RAG request. If your stable prefix is under 1,024 tokens, there's nothing to cache at all, and padding it to reach the minimum just to qualify rarely pays.
+> **Boundary check:** prompt caching gives a discount only on the *start* of the prompt. It does nothing for the changing part after it, which is usually most of a RAG request. If your fixed start is under 1,024 tokens, nothing can be cached. Adding filler text only to reach the minimum is rarely worth it.
 
 **Edge cases and exceptions:**
 
-- **Deploys flush the benefit.** A new prompt version means a new prefix, so cache hits fall to zero until traffic re-warms it. Expect a short cost bump after each prompt release.
-- **Splitting traffic splits the cache.** Two subscriptions, or very many distinct `prompt_cache_key` values, each warm their own copy. Keep high-volume routes on a shared prefix and a small set of keys.
+- **Deployments remove the benefit for a while.** A new prompt version means a new start, so cache hits fall to zero until traffic fills the cache again. Expect costs to rise a little after each prompt release.
+- **Splitting traffic splits the cache.** Two subscriptions, or very many different `prompt_cache_key` values, each build their own copy. Keep busy routes on a shared start and a few keys.
 
 ### Semantic caching: answering the same question once
 
-**In plain English:** a semantic cache remembers answers to general questions and hands the same answer to anyone who asks the same thing in different words, without calling the model.
+**In plain English:** a semantic cache remembers answers to general questions. It gives the same answer to anyone who asks the same thing in different words, without calling the model.
 
-Prompt caching discounts the *same prefix*. A **semantic cache** skips the model entirely for the *same meaning*. "What's the foreign transaction fee?" and "how much do you charge when I pay in euros?" are different strings with the same answer. A semantic cache embeds the question, looks for a stored question whose embedding is close enough, and if it finds one, returns the stored answer.
+Prompt caching gives a discount for the *same start text*. A **semantic cache** skips the model completely for the *same meaning*. "What's the foreign transaction fee?" and "how much do you charge when I pay in euros?" are different text with the same answer. A semantic cache turns the question into an embedding. It looks for a stored question whose embedding is close enough. If it finds one, it returns the stored answer.
 
-**The everyday analogy:** a reference librarian with a good memory. The first time someone asks about foreign fees, she researches it. When the next person asks in different words, she recognises the question and hands over the same printed answer. She must never hand one bank's answer to another bank's customer, never hand out an answer about a policy that changed last week, and never confuse "what's the fee?" with "what's *my* fee?".
+**The everyday analogy:** a librarian with a good memory. The first time someone asks about foreign fees, she researches it. When the next person asks in different words, she knows the question and gives the same printed answer. She must never:
 
-Where the analogy breaks: the librarian *understands* the question. The cache only measures how close two questions sit in embedding space, and "after 60 days" and "after 120 days" sit very close together. Everything in the subsections below exists to make up for that.
+- give one bank's answer to another bank's customer;
+- give an answer about a rule that changed last week;
+- confuse "what's the fee?" with "what's *my* fee?".
 
-In Azure, the semantic cache lives in the gateway. APIM's `llm-semantic-cache-lookup` and `llm-semantic-cache-store` policies do the work, with an embeddings deployment to vectorise the prompt and **Azure Managed Redis** (or another RediSearch-compatible cache) to store and search vectors. Two details matter for the build:
+Where the analogy breaks: the librarian *understands* the question. The cache only measures how close two questions are as embeddings, and "after 60 days" and "after 120 days" are very close. Everything in the parts below is there to deal with that.
 
-- The cache needs the **Search module**, which Azure Managed Redis offers on the Memory Optimized, Balanced and Compute Optimized tiers. **Flash Optimized has no Search module**, so it can't back the semantic cache.
-- The lookup policy needs an `embeddings-backend-id` pointing at your embeddings deployment, and `embeddings-backend-auth="system-assigned"`, so APIM calls it with its managed identity.
+In Azure, the semantic cache is in the gateway. APIM's `llm-semantic-cache-lookup` and `llm-semantic-cache-store` policies do the work. They use an embeddings deployment to turn the prompt into numbers, and **Azure Managed Redis** (or another cache that works with RediSearch) to store and search them. Two details matter when you build it:
+
+- The cache needs the **Search module**, which Azure Managed Redis has on the Memory Optimized, Balanced and Compute Optimized tiers. **Flash Optimized has no Search module**, so it cannot hold the semantic cache.
+- The lookup policy needs an `embeddings-backend-id` that points to your embeddings deployment, and `embeddings-backend-auth="system-assigned"`, so APIM calls it with its managed identity.
 
 ```mermaid
 sequenceDiagram
@@ -383,30 +433,30 @@ sequenceDiagram
   end
 ```
 
-*A hit costs one embedding and one Redis query. A miss costs those plus the full model call, so the cache only pays when hits are frequent enough.*
+*A hit (found in cache) costs one embedding and one Redis query. A miss (not found) costs those plus the full model call. So the cache is worth it only when hits are frequent enough.*
 
-> **Boundary check:** a semantic cache returns a *stored answer*, so it can only be right when the right answer is the same for everyone in the partition and hasn't changed since it was stored. Anything personal, anything that triggers an action and anything that changes faster than the TTL is out of scope, however tempting the hit rate.
+> **Boundary check:** a semantic cache returns a *stored answer*. So it can be right only when the right answer is the same for everyone in the partition (group) and has not changed since it was stored. Anything personal, anything that starts an action and anything that changes faster than the TTL is out, however good the hit rate looks.
 
 #### Similarity thresholds
 
-The lookup policy's `score-threshold` runs from 0.0 to 1.0, and in APIM's semantics **lower means stricter**: it behaves like a distance, where 0 is identical. Microsoft's guidance is to start around **0.05** and treat anything **above 0.2** as risky for mismatches. Check the current docs for the exact similarity measure the policy uses.
+The lookup policy's `score-threshold` goes from 0.0 to 1.0. In APIM, **lower means stricter**: it works like a distance, where 0 means identical. Microsoft advises starting around **0.05** and treating anything **above 0.2** as likely to give wrong matches. Check the current docs for the exact similarity measure the policy uses.
 
-The threshold is a precision and recall dial, and the cost of a false hit in finance is high. "Can I dispute a charge after 60 days?" and "can I dispute a charge after 120 days?" are very close in embedding space and have different answers. That's why the threshold isn't a guess: you set it from a labelled set of question pairs (see [Metrics, datasets and thresholds](#llmops-finops/h-metrics-datasets-and-thresholds) below).
+The limit balances precision (hits that are correct) against recall (matches found), and a wrong hit is expensive in finance. "Can I dispute a charge after 60 days?" and "can I dispute a charge after 120 days?" are very close as embeddings and have different answers. So do not guess the limit. Set it from a set of question pairs labelled by people (see [Metrics, datasets and thresholds](#llmops-finops/h-metrics-datasets-and-thresholds) below).
 
 **Edge cases and exceptions:**
 
-- **Changing the embeddings deployment moves every distance.** A threshold tuned on one embedding model means nothing on another. Treat an embeddings change like a model change: new partition, new sweep, then switch.
-- **Short questions are dangerous.** "Fees?" and "Fees for premium?" can sit close together. Consider a minimum question length for cache lookups, or a stricter threshold for very short prompts.
+- **Changing the embeddings deployment changes every distance.** A limit set for one embedding model means nothing for another. Treat an embeddings change like a model change: new partition, new tests, then switch.
+- **Short questions are risky.** "Fees?" and "Fees for premium?" can be close. Think about a minimum question length for cache lookups, or a stricter limit for very short prompts.
 
 #### Tenant and ACL scoping
 
-A semantic cache without partitioning is a data leak with good latency. The lookup policy's `vary-by` element partitions the cache: entries stored under one `vary-by` value are only found by lookups with the same value. FinPulse varies by three things:
+A semantic cache with no separation is a data leak that happens fast. The lookup policy's `vary-by` element splits the cache into partitions. An entry stored under one `vary-by` value is found only by lookups with the same value. FinPulse splits by three things:
 
-1. **Tenant ID.** Enterprise partners that embed FinPulse cards have different fee schedules. T-042's answer must never reach T-117's customer.
-2. **Entitlement group.** Within a tenant, premium and standard cardholders see different policy documents. FinPulse hashes the customer's sorted document-access groups into a short key, so customers with identical access share a partition, and nobody else does.
-3. **Corpus version.** A number that the ingestion pipeline bumps whenever a policy document changes (see staleness below).
+1. **Tenant ID.** Large partners that show FinPulse cards have different fees. T-042's answer must never reach T-117's customer.
+2. **Entitlement group (what the user may see).** In one tenant, premium and standard cardholders see different policy documents. FinPulse makes a short key (a hash) from the customer's sorted document access groups. Customers with the same access share a partition, and nobody else does.
+3. **Corpus version.** The corpus is the set of documents. The loading pipeline raises this number whenever a policy document changes (see old answers below).
 
-And one thing never enters the cache at all: **personalised answers**. A question that needs the customer's own data ("why was *my* card declined?") goes down a separate route that skips both cache policies. An intent classifier in the app sets a header the gateway trusts, and APIM only runs the cache policies on the `general-policy` intent.
+One thing never goes into the cache: **personal answers**. A question that needs the customer's own data ("why was *my* card declined?") takes a separate route that skips both cache policies. A small classifier in the app finds the intent (what the user wants) and sets a header that the gateway trusts. APIM runs the cache policies only for the `general-policy` intent.
 
 ```mermaid
 quadrantChart
@@ -427,40 +477,40 @@ quadrantChart
   Outage notices: [0.9, 0.3]
 ```
 
-*Only the bottom half is cacheable at all. The bottom-right needs short TTLs and corpus versioning, because a stale promo rate is a compliance incident.*
+*Only the bottom half can be cached at all. The bottom right needs short TTLs and corpus versions, because an old special-offer rate is a compliance incident.*
 
-> **Watch out!** `ignore-system-messages` is recommended on the lookup, so that the long system prompt doesn't dominate the embedding. But that means two requests with *different* system prompts (two tenants, two prompt versions) look identical to the cache. That's another reason tenant and prompt version must be in `vary-by`, not just in the system prompt.
+> **Watch out!** `ignore-system-messages` is recommended on the lookup, so that the long system prompt does not control the embedding. But then two requests with *different* system prompts (two tenants, two prompt versions) look the same to the cache. So tenant and prompt version must be in `vary-by`, not only in the system prompt.
 
-> **Mini-challenge:** a premium cardholder at tenant T-042 asks "what's the foreign transaction fee?" and gets a cache hit. The cached answer was stored when a *standard* cardholder at T-042 asked the same question an hour earlier. Which `vary-by` key should have prevented this, and what would it take for the hit to be correct?
+> **Mini-challenge:** a premium cardholder at tenant T-042 asks "what's the foreign transaction fee?" and gets a cache hit. The answer was stored an hour earlier when a *standard* cardholder at T-042 asked the same question. Which `vary-by` key should have stopped this, and when would the hit be correct?
 >
 > <details><summary>Answer</summary>
 >
-> The entitlement group hash. Premium and standard cardholders see different policy documents, so they should land in different partitions. The hit would be correct only if both customers had identical document-access groups (same hash) at the same corpus version and prompt version. If the fee is genuinely the same for both products, sharing would be harmless, but the cache can't know that; the partitioning rule has to assume it isn't.
+> The entitlement group hash. Premium and standard cardholders see different policy documents, so they should be in different partitions. The hit is correct only if both customers had the same document access groups (same hash), the same corpus version and the same prompt version. If the fee really is the same for both products, sharing would do no harm. But the cache cannot know that, so the rule must assume it is not the same.
 >
 > </details>
 
 #### Staleness
 
-Recall [Chapter 3](#llmops-rag-eval)'s month-1 crisis: a stale fee policy was retrieved and the answer was confidently wrong. A semantic cache can recreate that bug at scale, by serving last month's answer long after the index was fixed. FinPulse uses two layers:
+Remember [Chapter 3](#llmops-rag-eval)'s month-1 crisis: an old fee rule was retrieved and the answer was confidently wrong. A semantic cache can create the same bug at large scale, by giving last month's answer long after the index was fixed. FinPulse uses two protections:
 
-- **A TTL on every entry.** The store policy's duration is short for volatile intents (one hour for promo rates) and longer for stable ones (24 hours for "how to freeze a card"). Check the current docs for the store policy's duration attribute.
-- **Version-keyed invalidation.** The ingestion pipeline publishes a corpus version per tenant to an APIM named value whenever a policy document changes. The version is part of `vary-by`, so a new version means a new, empty partition. Old entries are never served again and simply expire. This is the "versioned key" pattern from [invalidation: the hard part](#sd-caching/h-5-invalidation-the-hard-part), applied to answers.
+- **A TTL on every entry.** The store time is short for intents that change often (one hour for special-offer rates) and longer for stable ones (24 hours for "how to freeze a card"). Check the current docs for the store policy's duration attribute.
+- **Removal by version number.** Whenever a policy document changes, the loading pipeline publishes a new corpus version per tenant to an APIM named value. The version is part of `vary-by`, so a new version means a new, empty partition. Old entries are never used again and just expire. This is the "versioned key" pattern from [invalidation: the hard part](#sd-caching/h-5-invalidation-the-hard-part), used for answers.
 
-A version bump empties a partition all at once, so the next few minutes see a burst of misses. With the per-tenant token limit in front, that burst can't become a stampede on the model; the System Design track covers the general [cache stampede](#sd-caching/h-6-failure-mode-1-the-cache-stampede-thundering-herd) fixes.
+A new version empties a partition all at once, so the next few minutes have many misses. The token limit per tenant stops this from flooding the model. The System Design track covers general fixes for a [cache stampede](#sd-caching/h-6-failure-mode-1-the-cache-stampede-thundering-herd) (many requests missing at once).
 
-> **Boundary check:** version-keyed invalidation is only as fast as the pipeline that bumps the version. If a policy changes in a document that ingestion hasn't processed yet, the cache and the index are *both* stale, and the TTL is the only protection. For compliance-critical changes, bump the version by hand at the moment the policy takes effect.
+> **Boundary check:** removal by version is only as fast as the pipeline that raises the version. If a rule changes in a document that has not been loaded yet, the cache and the index are *both* out of date, and only the TTL protects you. For changes that matter for compliance, raise the version by hand at the moment the rule starts.
 
 ### Model routing and cascading
 
-**In plain English:** send easy questions to a small, cheap model and hard or risky ones to a large model, and prove with evaluation that the easy route didn't get worse.
+**In plain English:** send easy questions to a small, cheap model and hard or risky ones to a large model. Then prove with tests that answers on the easy route did not get worse.
 
-**The everyday analogy:** a hospital's triage. A nurse sees everyone first; most go to a GP, and the serious cases go straight to a consultant. A GP who spots something worrying refers up. Where the analogy breaks: a GP knows when they're out of their depth. A small model usually doesn't, so the "refer up" decision has to come from checks outside the model.
+**The everyday analogy:** a hospital's first check. A nurse sees everyone first. Most go to a family doctor, and serious cases go straight to a specialist. A family doctor who sees something worrying sends the patient up. Where the analogy breaks: a doctor knows when a case is too hard for them. A small model usually does not, so checks outside the model must decide when to send it up.
 
-Not every question needs the flagship. "How do I freeze my card?" doesn't need a large reasoning model at medium effort; "I was charged twice in two currencies and the refund came back short" might.
+Not every question needs the biggest model. "How do I freeze my card?" does not need a large reasoning model at medium effort. "I was charged twice in two currencies and the refund came back short" might.
 
-**Routing** sends each request to one model, chosen up front. **Cascading** tries a cheap model first and escalates to a large one only when the cheap answer fails a check. The FrugalGPT paper (Chen, Zaharia and Zou, arXiv 2305.05176) showed that cascades can match a large model's quality at a fraction of the cost on many tasks; RouteLLM (Ong et al., arXiv 2406.18665) trains routers from preference data. Both work only if you measure quality on every route.
+**Routing** sends each request to one model, chosen at the start. **Cascading** tries a cheap model first and moves to a large one only when the cheap answer fails a check (this is called escalation). The FrugalGPT paper (Chen, Zaharia and Zou, arXiv 2305.05176) showed that cascades can match a large model's quality at much lower cost on many tasks. RouteLLM (Ong et al., arXiv 2406.18665) trains routers from data about which answers people prefer. Both work only if you measure quality on every route.
 
-> **Watch out!** Older guides suggest routing easy queries to "GPT-4o-mini". Don't: GPT-4o and GPT-4o-mini are deprecated, and the o-series reasoning models retired on 19 November 2026. Use a **small, cheap model** instead: for example a current small GPT-5.x or GPT-6.x variant, or a Phi model in Foundry. Check the Foundry catalogue for what's current in your region, and don't assume a third-party model is available until you see it there.
+> **Watch out!** Older guides say to send easy questions to "GPT-4o-mini". Do not: GPT-4o and GPT-4o-mini are deprecated (being retired), and the o-series reasoning models retired on 19 November 2026. Use a **small, cheap model** instead, for example a current small GPT-5.x or GPT-6.x version, or a Phi model in Foundry. Check the Foundry catalogue for what is current in your region. Do not assume another company's model is available until you see it there.
 
 FinPulse's cascade for Pulse Assist:
 
@@ -477,73 +527,78 @@ flowchart TB
   ANS --> LOG["Log route, model, tokens<br/>and escalation reason"]
 ```
 
-*Disputes and limit changes always go to the large model. Everything else tries the small model first and escalates on a failed check, never on a whim.*
+*Disputes and limit changes always go to the large model. Everything else tries the small model first and moves up when a check fails, never for no clear reason.*
 
-The "cheap checks" are deterministic code, not another LLM call: every claim cites a retrieved chunk, the structured output parses, no amount appears that isn't in the retrieved text, and the small model didn't refuse.
+The "cheap checks" are deterministic code (same result every time), not another model call:
 
-> **Boundary check:** a cascade's saving assumes escalation is the exception. Every escalated request pays for *both* models and waits for both, so an escalated answer is slower and dearer than going straight to the large model. Watch the escalation rate by intent; an intent that escalates most of the time should be routed straight to the large model.
+- every claim points to a retrieved chunk;
+- the structured output can be read;
+- no amount appears that is not in the retrieved text;
+- the small model did not refuse.
+
+> **Boundary check:** a cascade saves money only if moving up is rare. Every moved request pays for *both* models and waits for both. So it is slower and more expensive than going straight to the large model. Watch how often each intent moves up. An intent that moves up most of the time should go straight to the large model.
 
 **Edge cases and exceptions:**
 
-- **The classifier is the single point of failure.** If it labels a dispute as "general", the dispute goes to the small model. Bias the classifier towards "high-risk" when unsure, and gate its recall on high-risk intents at near 100%.
-- **Mixed questions.** "How do I freeze my card, and also dispute this charge?" contains one easy and one high-risk intent. Route on the riskiest intent in the message.
+- **The classifier is one point where everything can fail.** If it labels a dispute as "general", the dispute goes to the small model. When unsure, make the classifier choose "high-risk". Require almost 100% recall (finding all cases) on high-risk intents.
+- **Mixed questions.** "How do I freeze my card, and also dispute this charge?" has one easy and one high-risk intent. Route by the riskiest intent in the message.
 
-**Foundry's model router** is the managed alternative. Its modes are **Balanced** (the default: the cheapest model within about 1 to 2% of the best quality), **Quality** and **Cost** (cheapest within about 5 to 6%). The response's `model` field names the model that answered, so you can still attribute cost. Version `2025-11-18` is GA; Auto mode and per-request controls are preview. The trade-off: you give up control of which request goes where, and the effective context window is the smallest in the pool. FinPulse keeps its own cascade for Pulse Assist, because disputes must always reach the large model.
+**Foundry's model router** is the managed option (Microsoft chooses the model). Its modes are **Balanced** (the default: the cheapest model within about 1 to 2% of the best quality), **Quality** and **Cost** (cheapest within about 5 to 6%). The response's `model` field names the model that answered, so you can still see the cost of each. Version `2025-11-18` is GA. Auto mode and settings per request are preview. The downside: you no longer control which request goes where, and the usable context window (input size) is the smallest in the group. FinPulse keeps its own cascade for Pulse Assist, because disputes must always reach the large model.
 
-> **Interview tip:** asked "how would you halve LLM cost?", don't start with "use a smaller model". Start with forensics, then the free wins (trimming, caching, output caps), then routing with the golden set run on each route. Interviewers are listening for "and I'd prove quality didn't drop".
+> **Interview tip:** if asked "how would you halve LLM cost?", do not start with "use a smaller model". Start by finding where the cost goes. Then take the easy wins (shortening, caching, output limits). Then routing, with the golden set run on each route. Interviewers want to hear "and I'd prove quality didn't drop".
 
 ### APIM as the cost referee
 
 **In plain English:** put the spending rules in the one place every request passes through, so no app, agent or script can forget them.
 
-**The everyday analogy:** the doorman at a venue with a clicker per guest list. Each group gets a capacity; when a group is full, its next guest waits outside, and the rest of the venue carries on. Where the analogy breaks: a doorman counts people. The gateway counts tokens, and it has to *estimate* a request's size before the model has read it.
+**The everyday analogy:** a doorman with a counter for each group of guests. Each group has a maximum. When a group is full, its next guest waits outside, and everything else carries on. Where the analogy breaks: a doorman counts people. The gateway counts tokens, and must *estimate* a request's size before the model reads it.
 
-The gateway is where per-tenant cost control belongs, because it's the one place every request passes through, whichever app or agent sent it. Two policies do the work.
+Cost control per tenant belongs in the gateway, because every request passes through it, whichever app or agent sent it. Two policies do the work.
 
-**`llm-token-limit`** enforces a token rate and a quota per **counter key**. FinPulse's key is the tenant ID from a validated token claim, never a client-set header. The facts that shape the design (check the current docs):
+**`llm-token-limit`** limits the token rate and total (quota) for each **counter key**. FinPulse's key is the tenant ID from a checked sign-in token, never a header the client sets. These facts shape the design (check the current docs):
 
-- Exceeding `tokens-per-minute` returns **429**; exceeding `token-quota` (with `token-quota-period`, Hourly through Yearly) returns **403**.
-- `estimate-prompt-tokens` is required; when true, oversized requests are rejected before the model is called. **Streaming always estimates.**
-- Counters are **per gateway**, so a multi-region APIM gives a tenant its limit in each region.
-- v2 tiers use a token bucket, classic tiers a sliding window. Not available on Consumption.
+- Going over `tokens-per-minute` returns **429**. Going over `token-quota` (with `token-quota-period`, Hourly through Yearly) returns **403**.
+- `estimate-prompt-tokens` is required. When true, requests that are too big are refused before the model is called. **Streaming always estimates.**
+- Counters are **per gateway**. So with APIM in several regions, a tenant gets its limit in each region.
+- v2 tiers use a token bucket and classic tiers a sliding window (two ways of counting over time). Not available on Consumption.
 
-**`llm-emit-token-metric`** sends token counts to Application Insights with **up to five custom dimensions**. FinPulse uses tenant, route (assist, agent, eval), intent, deployment and API. User ID is deliberately not a dimension: high-cardinality metric dimensions are expensive, and traces answer per-user questions.
+**`llm-emit-token-metric`** sends token counts to Application Insights with **up to five custom dimensions** (labels you can group by). FinPulse uses tenant, route (assist, agent, eval), intent, deployment and API. User ID is left out on purpose: labels with very many values make metrics expensive, and traces can answer questions about one user.
 
-Together they make the weekend a non-event: the scraper hits a 429 within a minute and a 403 when the daily quota runs out, and the token-rate alert pages on-call within five minutes of the retry storm.
+With both, the bad weekend would not have happened. The scraper gets a 429 within a minute and a 403 when the daily quota is used up. The token rate alert wakes on-call within five minutes of the retry storm.
 
-**A real-life worked example: the scraper meets the doorman.** The scraper asked about 41,000 questions over roughly 48 hours, about 14 a minute on average, each through the full RAG pipeline. Suppose T-117's limit is set from its normal weekday peak, a few requests a minute (illustrative). From the first minute, most of the scraper's requests get a 429. Those that get through draw down the daily quota, and once it's spent every request gets a 403 until midnight. The weekend's $37K slice becomes, at worst, one day's quota for one small tenant.
+**A real-life worked example: the scraper meets the doorman.** The scraper asked about 41,000 questions in about 48 hours, about 14 a minute on average, each through the full RAG pipeline. Suppose T-117's limit is set from its normal weekday peak, a few requests a minute (illustrative). From the first minute, most of the scraper's requests get a 429. The ones that get through use up the daily quota. After that, every request gets a 403 until midnight. The weekend's $37K part becomes, at worst, one day's quota for one small tenant.
 
-> **Boundary check:** a per-tenant limit stops one tenant hurting the others and the bill. It doesn't stop a tenant hurting *itself* within its quota, and it can't tell a scraper from a genuinely busy partner. Pair limits with the anomaly alert, and review tenants that live at their limit.
+> **Boundary check:** a limit per tenant stops one tenant from hurting the others and the bill. It does not stop a tenant from hurting *itself* within its quota. It cannot tell a scraper from a really busy partner. Use limits together with the unusual-traffic alert, and check tenants that are always at their limit.
 
 **Edge cases and exceptions:**
 
-- **The "unknown" bucket.** If the tenant claim is missing, the policy's fallback key is `unknown`, and every claimless request shares one counter and one cache partition. Reject requests with no tenant claim, or give `unknown` a tiny limit and no cache.
-- **Multi-region counters.** With two gateway regions, a tenant effectively gets its limit twice. Halve per-region limits, or accept the looser bound knowingly.
+- **The "unknown" group.** If the tenant claim is missing, the policy uses the key `unknown`. Then every request without a claim shares one counter and one cache partition. Reject requests with no tenant claim, or give `unknown` a tiny limit and no cache.
+- **Counters in several regions.** With two gateway regions, a tenant really gets its limit twice. Halve the limit in each region, or accept the weaker limit knowingly.
 
 ### PTU vs pay-as-you-go, honestly
 
-**In plain English:** provisioned throughput means renting a fixed amount of model capacity for a fixed fee, instead of paying per token. It pays when you use most of what you rent, most of the time.
+**In plain English:** provisioned throughput means renting a fixed amount of model capacity for a fixed fee, instead of paying per token. It is worth it when you use most of what you rent, most of the time.
 
-**The everyday analogy:** leasing a van versus booking couriers. A van is cheaper per delivery if it's out every day, and an expensive driveway ornament if it isn't. Spillover is calling a courier on the days the van is full.
+**The everyday analogy:** renting a van or booking couriers (delivery services). A van is cheaper per delivery if it goes out every day, and a waste of money if it does not. Spillover is calling a courier on the days the van is full.
 
-Rohini's next question is whether FinPulse should "buy capacity" with provisioned throughput units (PTU) instead of paying per token. The mechanics and the break-even formula are in the Playbook's [provisioned vs pay-as-you-go](#azure-tokens-cost/h-part-5-provisioned-vs-pay-as-you-go-the-break-even) section. Here's how they apply to an LLMOps decision, without prices (check the current pricing and your agreement):
+Rohini's next question is whether FinPulse should "buy capacity" with provisioned throughput units (PTU) instead of paying per token. How it works, and the break-even formula, are in the Playbook's [provisioned vs pay-as-you-go](#azure-tokens-cost/h-part-5-provisioned-vs-pay-as-you-go-the-break-even) section. Here is how they apply to an LLMOps decision, without prices (check the current pricing and your contract):
 
-- **PTU buys predictability, not necessarily savings.** Latency is steadier and you aren't competing for shared capacity. It saves money only if utilisation stays high.
-- **Size for the peak you'll actually serve, and spill the rest.** Azure OpenAI **spillover** sends overflow from a provisioned deployment to a Standard deployment of the same model and version in the same resource, configured per deployment (`spilloverDeploymentName`) or per request (`x-ms-spillover-deployment`). It triggers on 429, some 400s for too-long context, and 500 or 503. Spilled requests are billed at Standard rates, and the `IsSpillover` metric split shows how much spilled. GA status isn't confirmed on the page; check before you depend on it.
-- **Cache changes the maths.** Before GPT-6, cached tokens don't consume PTU, so a well-cached workload needs less provisioned capacity than its raw token count suggests. On GPT-6, cache reads and writes count at normalised weights.
-- **A scraper on PTU doesn't raise the bill; it steals capacity.** With fixed capacity, the weekend's abuse would have shown up as latency and 429s for real customers instead of dollars. Per-tenant limits matter just as much.
+- **PTU gives predictable service, not always savings.** Delay is more stable and you do not compete for shared capacity. It saves money only if you use a high share of it.
+- **Size for the peak you will really serve, and send the rest elsewhere.** Azure OpenAI **spillover** sends extra requests from a provisioned deployment to a Standard deployment of the same model and version in the same resource. You set it per deployment (`spilloverDeploymentName`) or per request (`x-ms-spillover-deployment`). It starts on 429, some 400s for input that is too long, and 500 or 503. Spilled requests are billed at Standard prices, and the `IsSpillover` metric shows how much spilled. The page does not confirm GA status, so check before you depend on it.
+- **Caching changes the maths.** Before GPT-6, cached tokens do not use PTU. So a workload with good caching needs less provisioned capacity than its raw token count suggests. On GPT-6, cache reads and writes count with adjusted weights.
+- **A scraper on PTU does not raise the bill; it takes capacity.** With fixed capacity, the weekend's abuse would have appeared as slowness and 429s for real customers instead of dollars. Limits per tenant matter just as much.
 
-FinPulse's decision, after a month of the new telemetry: keep Pulse Assist on Standard (its traffic is spiky and well cached), and put Pulse Agent's steady weekday dispute load on a small provisioned deployment with spillover to Standard, reviewed quarterly.
+After a month with the new telemetry, FinPulse decides: keep Pulse Assist on Standard (its traffic goes up and down a lot and is well cached). Put Pulse Agent's steady weekday dispute work on a small provisioned deployment with spillover to Standard, checked every quarter.
 
-> **Boundary check:** PTU sizing depends on the traffic shape you measured last month. A new product launch, a new tenant or a model change (which changes tokens per request) can move utilisation either way. The quarterly review isn't a formality; it's when the break-even is recalculated with real numbers.
+> **Boundary check:** the PTU size depends on the traffic pattern you measured last month. A new product, a new tenant or a model change (which changes tokens per request) can move usage up or down. The quarterly review is important: that is when you calculate the break-even again with real numbers.
 
 ### Budgets and alerts that fire in minutes
 
-**In plain English:** you need alerts at three speeds: minutes for runaway token use, hours for unit costs drifting, and days for the monthly budget. Only the fast one could have saved the weekend.
+**In plain English:** you need alerts at three speeds: minutes for runaway token use, hours for unit costs slowly rising, and days for the monthly budget. Only the fast one could have saved the weekend.
 
-Azure Cost Management budgets are necessary and too slow. They're the monthly statement. You also need the speedometer.
+Azure Cost Management budgets are needed, but too slow. They are like a monthly bank statement. You also need a live speed meter.
 
-FinPulse runs three layers of alerting:
+FinPulse has three levels of alerts:
 
 | Layer | Signal | Latency | Who it wakes |
 |---|---|---|---|
@@ -551,24 +606,28 @@ FinPulse runs three layers of alerting:
 | **Trip computer** | Cost per conversation and per resolved ticket, hourly, from traces | About an hour | AI platform team, business hours |
 | **Statement** | Cost Management budgets with forecast alerts at 50%, 80% and 100% | Hours to a day | Finance and Vasudha |
 
-The speedometer alerts compare each tenant's token rate with its own baseline (an anomaly score from KQL's `series_decompose_anomalies`, shown in the implementation section) and with a hard ceiling. A tenant using five times its usual weekend rate pages someone, whatever the absolute number.
+The fast alerts compare each tenant's token rate with its own normal level (an unusualness score from KQL's `series_decompose_anomalies`, shown in the implementation section) and with a fixed maximum. A tenant using five times its normal weekend rate wakes someone, whatever the total number is.
 
-And every alert needs a **lever** next to it. FinPulse's runbook has three, in order of bluntness: lower that tenant's `tokens-per-minute` through an APIM named value; switch the route to the small model only; or set the tenant's kill switch, which returns a polite "assistant unavailable, here's how to reach us" from the gateway without calling any model.
+Every alert needs an **action** next to it. FinPulse's runbook (written steps for on-call) has three, from gentle to rough:
 
-**A real-life worked example: the weekend, with the speedometer.** Friday 18:10, Pulse Agent's token rate crosses three times its baseline: the Warning state, and a page within five minutes. On-call sees retry amplification on the agent route and reverts the timeout by 18:40. At 21:30 T-117's rate jumps far above its own baseline; the per-tenant limit is already throttling it, and the alert tells on-call to look. Total weekend damage: about one evening of the retry storm, instead of sixty hours of everything.
+- lower that tenant's `tokens-per-minute` through an APIM named value;
+- switch the route to the small model only;
+- or turn on the tenant's kill switch. The gateway then returns a polite "assistant unavailable, here's how to reach us" without calling any model.
+
+**A real-life worked example: the weekend with fast alerts.** On Friday at 18:10, Pulse Agent's token rate passes three times normal: the Warning state, and on-call is paged within five minutes. On-call sees the retries multiplying on the agent route and undoes the timeout change by 18:40. At 21:30, T-117's rate jumps far above its normal level. The tenant limit is already slowing it, and the alert tells on-call to look. The total weekend damage is about one evening of the retry storm, instead of sixty hours of everything.
 
 **Edge cases and exceptions:**
 
-- **New tenants have no baseline.** An anomaly score needs history. Give new tenants a hard ceiling from day one and switch on anomaly alerts after a couple of weeks.
-- **Planned peaks look like attacks.** Month-end statement days and product launches raise traffic legitimately. Feed known events into the runbook so on-call doesn't kill-switch a launch.
+- **New tenants have no normal level.** An unusualness score needs history. Give new tenants a fixed maximum from day one and turn on the unusual-traffic alerts after a couple of weeks.
+- **Planned peaks look like attacks.** Month-end statement days and product launches raise traffic for good reasons. Add known events to the runbook, so on-call does not switch off a launch.
 
 ### Retry storms: why three reasonable retries make one disaster
 
-**In plain English:** when several layers of code each retry a failed call, the retries multiply, and with LLMs every extra attempt is billed even if nobody reads the answer.
+**In plain English:** when several layers of code each retry a failed call, the retries multiply. With LLMs, every extra try is billed even if nobody reads the answer.
 
-**The everyday analogy:** three office assistants who each, independently, re-send a parcel that seems lost, and each tells the courier to try three times. One lost parcel becomes dozens of deliveries to the same address, all charged.
+**The everyday analogy:** three office assistants who each, without telling the others, send a parcel again because it seems lost. Each also asks the courier to try three times. One lost parcel becomes dozens of deliveries to the same address, all charged.
 
-A retry storm is arithmetic. If each of three layers retries a failed call up to 3 times (4 attempts in all), one failing request can become 4 × 4 × 4 = **64 attempts**. Add an agent that re-sends a growing context on each attempt, and the cost of each attempt rises too. The System Design track shows the general case in [how bad is a retry storm?](#sd-resilience/h-how-bad-is-a-retry-storm), and the Design Patterns track walks through [the multiplication audit](#dp-resilience/h-double-retries-the-multiplication-audit).
+A retry storm is simple maths. Each of three layers retries a failed call up to 3 times (4 attempts in all). Then one failing request can become 4 × 4 × 4 = **64 attempts**. If the agent also sends a growing context with each attempt, each attempt costs more too. The System Design track shows the general case in [how bad is a retry storm?](#sd-resilience/h-how-bad-is-a-retry-storm). The Design Patterns track goes through [the multiplication audit](#dp-resilience/h-double-retries-the-multiplication-audit).
 
 ```mermaid
 flowchart TB
@@ -580,36 +639,36 @@ flowchart TB
   AOAI -->|"slow or 429"| L3
 ```
 
-*Each layer can see only its own retries. Nobody sees the product, which is why one owner must hold the retry budget.*
+*Each layer sees only its own retries. Nobody sees the total, so one owner must control the retry budget.*
 
-LLM calls make retry storms worse than ordinary HTTP retries:
+LLM calls make retry storms worse than normal HTTP retries:
 
-1. **A timeout doesn't cancel the bill.** The service may still finish the generation, and you pay for it.
-2. **429 means "over quota", not "try again now".** Azure OpenAI's `Retry-After` can be very long (Microsoft's APIM guidance mentions a day). Early retries burn quota real users need.
-3. **Agents re-send growing state,** including the errors from previous attempts.
+1. **A timeout does not cancel the bill.** The service may still finish writing the answer, and you pay for it.
+2. **429 means "over your limit", not "try again now".** Azure OpenAI's `Retry-After` can be very long (Microsoft's APIM guidance mentions a day). Early retries use up limits that real users need.
+3. **Agents send growing data again,** including the errors from earlier attempts.
 
-FinPulse's retry rules, now in the platform library:
+These are FinPulse's retry rules, now in the shared platform library:
 
-- **One retry owner per call path.** For model calls, it's the APIM gateway's backend pool and circuit breaker. The SDK's built-in retries are set to zero in app code; Polly is not wrapped around model calls.
-- **Timeouts above the p99.** The client timeout for each route is set from measured p99 latency plus headroom, per route, never shared between Assist and Agent.
-- **Honour `Retry-After`.** APIM's circuit breaker rule uses `acceptRetryAfter: true` for 429s, so the backend's own guidance decides when it's tried again.
-- **A retry budget.** Retries may add at most 10% to a route's request rate over any five minutes. Past that, failures fail fast.
-- **Agent step and token budgets.** As above: 12 calls and 80,000 tokens per run, then a human.
+- **One retry owner for each call path.** For model calls, it is the APIM gateway's backend pool and circuit breaker. The SDK's built-in retries are set to zero in app code. Polly is not put around model calls.
+- **Timeouts above the p99** (99 of 100 calls finish faster). Each route's client timeout is set from its measured p99 time plus spare room, never shared between Assist and Agent.
+- **Obey `Retry-After`.** APIM's circuit breaker rule uses `acceptRetryAfter: true` for 429s, so the backend itself decides when to try again.
+- **A retry budget.** Retries may add at most 10% to a route's request rate over any five minutes. After that, failures fail at once.
+- **Agent step and token budgets.** As above: 12 calls and 80,000 tokens per run, then a person.
 
-**A real-life worked example: where 36 calls came from.** The agent loop tried the step up to 3 times. For each of those, Polly allowed several attempts, and for each Polly attempt the SDK retried as well. With every timed-out call counted, the worst runs reached 36 model calls, short of the 64 theoretical maximum only because some attempts eventually succeeded. Each attempt carried the conversation plus every earlier error message, so attempt 36 was the largest of all.
+**A real-life worked example: where 36 calls came from.** The agent loop tried the step up to 3 times. For each of those, Polly allowed several attempts, and for each Polly attempt the SDK retried too. Counting every call that timed out, the worst runs reached 36 model calls. They stayed below the maximum of 64 only because some attempts finally succeeded. Each attempt carried the conversation plus every earlier error message, so attempt 36 was the biggest.
 
-> **Boundary check:** one retry owner fixes multiplication, not overload. If the model deployment is genuinely over quota, even well-behaved single retries queue up behind each other. The retry budget and the circuit breaker are what make the system fail fast instead of piling on.
+> **Boundary check:** one retry owner stops multiplication, not overload. If the model deployment is really over its limit, even careful single retries wait behind each other. The retry budget and the circuit breaker make the system fail fast instead of adding more load.
 
 **Edge cases and exceptions:**
 
-- **Hidden retries.** Some libraries retry by default and say so only in their docs. Audit every layer on the call path, including platform libraries that wrap `HttpClient` for you, as the Polly policy did here.
-- **Streaming breaks mid-answer.** A stream that drops after 300 tokens has already been billed for them. Retrying regenerates the whole answer; decide whether to resume, retry once or show what arrived.
+- **Hidden retries.** Some libraries retry by default and say so only in their docs. Check every layer on the call path, including platform libraries that wrap `HttpClient` for you, as the Polly rule did here.
+- **Streams that break in the middle.** A stream that stops after 300 tokens has already been billed for them. A retry writes the whole answer again. Decide whether to continue, retry once or show what arrived.
 
-> **Mini-challenge:** the SDK's retries are off and APIM owns retries, but the agent loop still retries a failed step up to 3 times. A model call times out. How many model calls can one step make now, and is that acceptable?
+> **Mini-challenge:** the SDK's retries are off and APIM owns retries. But the agent loop still retries a failed step up to 3 times. A model call times out. How many model calls can one step now make, and is that acceptable?
 >
 > <details><summary>Answer</summary>
 >
-> The agent loop makes up to 4 attempts, and APIM's backend pool can try another backend for each. With one backend and the circuit breaker honouring `Retry-After`, that's at most 4 calls, and the run budget caps the total across steps. It's acceptable only if the agent's retry counts against the same retry budget; better still, make a timed-out model call a "hand over or ask the customer" event for the agent, not a "try again" event.
+> The agent loop makes up to 4 attempts, and APIM's backend pool can try another backend for each. With one backend and the circuit breaker obeying `Retry-After`, that is at most 4 calls, and the run budget limits the total over all steps. It is acceptable only if the agent's retry counts against the same retry budget. Better: when a model call times out, the agent should "hand over or ask the customer", not "try again".
 >
 > </details>
 
@@ -625,48 +684,56 @@ stateDiagram-v2
   Normal --> Blocked: kill switch set
 ```
 
-*Each tenant moves through these states independently. A scraper on T-117 throttles T-117, and nobody else notices.*
+*Each tenant moves through these states on its own. A scraper on T-117 slows down T-117, and nobody else notices.*
 
 ### Latency engineering, briefly
 
-**In plain English:** the customer waits for three things: the gateway and retrieval, the model reading the request, and the model writing the answer word by word. Fewer tokens shorten all three.
+**In plain English:** the customer waits for three things: the gateway and search, the model reading the request, and the model writing the answer word by word. Fewer tokens make all three shorter.
 
-Cost and latency share a root: tokens. The latency of a non-cached call is roughly:
+Cost and delay have the same cause: tokens. The delay of a call that is not cached is about:
 
 `total latency ≈ gateway and retrieval time + TTFT + TPOT × output tokens`
 
-where **TTFT** (time to first token) grows with input size, queueing and reasoning, and **TPOT** (time per output token) depends on the model and load. The cheapest latency wins are the same as the cheapest cost wins: fewer input tokens (smaller TTFT), shorter answers (fewer TPOT multiples), lower reasoning effort where quality allows, prompt cache hits (faster prefill), and semantic cache hits (no model at all). Streaming doesn't make the answer arrive sooner, but it makes the first words arrive sooner, which is what people perceive.
+Here **TTFT** (time to first token) grows with input size, queueing and reasoning. **TPOT** (time per output token) depends on the model and load. The cheapest ways to save time are the same as to save money:
 
-Pipeline-level latency (parallel retrieval, reranker budgets, streaming citations, multimodal inputs) is covered in the RAG track's [multimodal and latency chapter](#rag-multimodal-latency). How to measure TTFT and TPOT in traces is in [Chapter 7](#llmops-telemetry).
+- fewer input tokens (shorter TTFT);
+- shorter answers (TPOT is multiplied fewer times);
+- lower reasoning effort where quality allows;
+- prompt cache hits (the model reads the start faster);
+- semantic cache hits (no model at all).
 
-**A real-life worked example (illustrative numbers):** gateway and retrieval 300 ms, TTFT 700 ms and TPOT 15 ms. A 300-token answer takes 300 + 700 + 15 × 300 = 5,500 ms. Cut the answer to 150 tokens and it's 3,250 ms, more than two seconds faster, with no change to the model. Halving the input might shave a couple of hundred milliseconds off TTFT. For latency, output length is the bigger lever.
+Streaming does not make the full answer arrive sooner. It makes the first words arrive sooner, and that is what people notice.
+
+Delay across the whole pipeline (parallel search, reranker limits, streaming citations, image and file inputs) is covered in the RAG track's [multimodal and latency chapter](#rag-multimodal-latency). How to measure TTFT and TPOT in traces is in [Chapter 7](#llmops-telemetry).
+
+**A real-life worked example (illustrative numbers):** gateway and search 300 ms, TTFT 700 ms and TPOT 15 ms. A 300-token answer takes 300 + 700 + 15 × 300 = 5,500 ms. Cut the answer to 150 tokens and it takes 3,250 ms, more than two seconds faster, with the same model. Halving the input might save a couple of hundred milliseconds of TTFT. For delay, output length matters more.
 
 ## Boundaries, trade-offs and anti-patterns
 
 ### When to use it
 
-- **Unit economics and token budgets: always, from the first production day.** They're cheap once traces carry token counts and a resolution signal.
-- **Per-tenant `llm-token-limit`: whenever more than one customer, partner or team shares a deployment,** which is almost always.
-- **Prompt caching: whenever your stable prefix is over 1,024 tokens and traffic is steady.** On GPT-5.6 and later, check that reads outnumber billable writes.
-- **Semantic caching: when the same non-personal questions repeat often**, the answers change on a known schedule, and a false hit is detectable and survivable. FAQ-style policy questions, how-to questions and status pages are the sweet spot.
-- **Routing and cascading: when your traffic mixes easy and hard requests**, and you have a golden set large enough to evaluate each route separately (at least a few hundred cases per route).
-- **PTU: when a workload has a steady, high baseline**, needs predictable latency, or keeps hitting Standard quota, and you can keep utilisation high.
+- **Unit economics and token budgets: always, from the first day in production.** They are cheap once traces record token counts and a "resolved" signal.
+- **`llm-token-limit` per tenant: whenever more than one customer, partner or team shares a deployment,** which is almost always.
+- **Prompt caching: whenever your fixed start is over 1,024 tokens and traffic is steady.** On GPT-5.6 and later, check that reads are more than the billed writes.
+- **Semantic caching: when the same non-personal questions come often**, the answers change on a known schedule, and a wrong hit can be noticed and survived. FAQ-style rule questions, how-to questions and status pages fit best.
+- **Routing and cascading: when your traffic mixes easy and hard requests**, and your golden set is large enough to test each route separately (at least a few hundred cases per route).
+- **PTU: when a workload has a steady, high base level**, needs stable delay or keeps reaching the Standard limit, and you can keep it well used.
 
 ### When NOT to use it
 
-- **Don't semantic-cache personalised, transactional or agentic requests.** "What's my balance?", "dispute this charge" and any request that leads to a tool call must never be answered from a cache. A cached tool call is a replayed action.
-- **Don't cache safety-sensitive refusals or complaints.** A cached refusal can block a legitimate customer; a cached complaint answer can tell a vulnerable customer the wrong thing. FinPulse excludes the `complaint`, `vulnerability` and `fraud` intents.
-- **Don't run an expensive synchronous judge on every live request to decide whether to escalate.** That doubles your cost to save some of it. Use deterministic checks online, and keep LLM judges for sampled offline or asynchronous evaluation ([Chapter 4](#llmops-llm-judge)).
-- **Don't cascade when the small model's failure is invisible.** If you can't detect a bad cheap answer with a cheap check, the cascade will ship bad answers silently. Route high-risk intents straight to the large model instead.
-- **Don't compress regulated text.** Fee schedules, terms and disclosures must reach the model verbatim. Compression that drops "not" from "fees do not apply" is a conduct risk.
+- **Don't semantic-cache personal, money or agent requests.** "What's my balance?", "dispute this charge" and any request that leads to a tool call must never be answered from a cache. A cached tool call repeats an action.
+- **Don't cache safety refusals or complaints.** A cached refusal can block a real customer. A cached complaint answer can tell a vulnerable customer the wrong thing. FinPulse leaves out the `complaint`, `vulnerability` and `fraud` intents.
+- **Don't run an expensive judge on every live request, before the answer, to decide whether to move up.** It doubles your cost to save part of it. Use deterministic checks live, and keep LLM judges for sampled evaluation done later ([Chapter 4](#llmops-llm-judge)).
+- **Don't cascade when you cannot see the small model fail.** If a cheap check cannot find a bad cheap answer, the cascade will silently send bad answers. Send high-risk intents straight to the large model instead.
+- **Don't compress regulated text.** Fee lists, terms and legal notices must reach the model word for word. Compression that removes "not" from "fees do not apply" breaks your duty to treat customers fairly.
 - **Don't buy PTU to fix a cost spike.** The weekend's spike was abuse and bugs. Fixed capacity would have turned it into an outage for real customers.
-- **Don't use Cost Management budgets as your only alert.** They're for finance reconciliation, not operations.
+- **Don't rely on Cost Management budgets as your only alert.** They are for finance checks, not daily operations.
 
-> **Mini-challenge:** Rohini asks for a 30% cost cut by next quarter. Kedar proposes moving every intent to the small model. You have a golden set, a working semantic cache and the cost stack. Which three levers do you pull first, and why not Kedar's?
+> **Mini-challenge:** Rohini asks for a 30% cost cut by next quarter. Kedar suggests moving every intent to the small model. You have a golden set, a working semantic cache and the cost list. Which three things do you do first, and why not Kedar's idea?
 >
 > <details><summary>Answer</summary>
 >
-> Trimming and token budgets (they cut input tokens and often *raise* quality), a better prompt cache ratio (a stable prefix costs nothing in quality) and widening the semantic cache to more non-personal intents, each proved on the golden set. Moving everything to the small model sends disputes and limit changes to a model that may fail invisibly, and the cost per resolved ticket can rise if resolutions fall. Cascade the easy intents with an escaped-error gate; keep high-risk ones on the large model.
+> First, shorten context and set token budgets (they cut input tokens and often *improve* quality). Second, improve the prompt cache share (a fixed start costs no quality). Third, use the semantic cache for more non-personal intents. Prove each on the golden set. Moving everything to the small model sends disputes and limit changes to a model that may fail without anyone seeing. The cost per resolved ticket can rise if fewer problems are solved. Cascade the easy intents with a limit on escaped errors (bad answers that pass the checks), and keep high-risk ones on the large model.
 >
 > </details>
 
@@ -688,7 +755,7 @@ Pipeline-level latency (parallel retrieval, reranker budgets, streaming citation
 | A client timeout doesn't cancel generation | Timeouts below p99 pay for answers you throw away. |
 | Cost Management data lags | Real-time control comes from token metrics, not invoices. |
 
-> **Watch out!** The semantic cache is a **security boundary**, not just a performance feature. A cross-tenant cache hit is a data disclosure under your partner contracts. Treat `vary-by` changes like firewall changes: reviewed, tested with a cross-tenant probe, and logged.
+> **Watch out!** The semantic cache is a **security boundary**, not only a speed feature. A cache hit across tenants shows one partner's data to another, against your contracts. Treat `vary-by` changes like firewall changes: reviewed, tested with a probe across tenants, and logged.
 
 ## Metrics, datasets and thresholds
 
@@ -696,7 +763,7 @@ Pipeline-level latency (parallel retrieval, reranker budgets, streaming citation
 
 All amounts are illustrative. Use your own contract rates, held in configuration.
 
-**In plain English:** add up everything the AI stack spent in a month, divide by conversations, then divide by the conversations that actually solved the customer's problem. The second number is the one to manage.
+**In plain English:** add up everything the AI system spent in a month, divide by the number of conversations, then by the number of conversations that really solved the customer's problem. The second number is the one to manage.
 
 **Cost per conversation**
 
@@ -722,35 +789,42 @@ Month 6: $205,000 ÷ 1,260,000 = **$0.163 per conversation**. Month 9: $98,000 �
 - Month 6: resolution 62%, so 781,200 resolved: $205,000 ÷ 781,200 = **$0.262 per resolved ticket**.
 - Month 9: resolution 68%, so 856,800 resolved: $98,000 ÷ 856,800 = **$0.114 per resolved ticket**.
 
-That's the number Rohini compares with a human-handled ticket. It also shows the weekend's true damage: on Saturday, cost per resolved ticket for tenant T-117 was over $40, because the scraper's 41,000 "conversations" resolved nothing.
+Rohini compares this number with a ticket handled by a person. It also shows the true damage of the weekend. On Saturday, cost per resolved ticket for tenant T-117 was over $40, because the scraper's 41,000 "conversations" solved nothing.
 
-What moved: model tokens fell 56% from trimming, budgets, caching and the cascade; embeddings and search rose slightly (the semantic cache embeds every cacheable prompt); online evaluation fell from a 10% sample with a flagship judge to a 2% stratified sample with a smaller, recalibrated judge (see [Chapter 4](#llmops-llm-judge)); and resolution *rose*, because shorter, cleaner contexts produced better answers. That's a 56% cut per resolved ticket with quality up, the result you show a CFO. The month-9 week is the worked example in the [cheat sheet](#llmops-cheatsheet/h-cost-per-resolved-conversation).
+What changed:
 
-> **Boundary check:** this comparison holds the conversation count fixed at 1,260,000 in both months, which keeps the arithmetic clean. In real life volume moves too, so compare unit costs, never totals, and watch for a changing mix of intents: a month with more disputes costs more per conversation for honest reasons.
+- Model tokens fell 56% from shorter context, budgets, caching and the cascade.
+- Embeddings and search rose a little (the semantic cache creates an embedding for every prompt it may cache).
+- Online evaluation cost fell: from a 10% sample with the most expensive judge to a 2% stratified (grouped) sample with a smaller, re-checked judge (see [Chapter 4](#llmops-llm-judge)).
+- The solve rate *rose*, because shorter, cleaner context gave better answers.
+
+That is a 56% cut per resolved ticket with better quality, the result you show a CFO. The month-9 week is the worked example in the [cheat sheet](#llmops-cheatsheet/h-cost-per-resolved-conversation).
+
+> **Boundary check:** this comparison keeps the number of conversations at 1,260,000 in both months, which keeps the maths simple. In real life the volume changes too. So compare unit costs, never totals, and watch the mix of intents. A month with more disputes really does cost more per conversation.
 
 ### Token budget compliance
 
 `budget compliance = requests within their input budget ÷ all requests`
 
-Gate: **≥ 99%** per route per day. The 1% allows for genuinely long questions, which are logged and reviewed weekly. For agent runs:
+Gate: **≥ 99%** per route per day. The other 1% allows really long questions, which are recorded and reviewed weekly. For agent runs:
 
 `run budget breach rate = runs stopped by the step or token budget ÷ all runs`
 
-Target: under 2%. A rising breach rate is an early warning of loops (the month-3 `get_transactions` loop from [Chapter 5](#llmops-agent-eval) would have shown here first).
+Target: under 2%. A rising number is an early sign of loops (the month-3 `get_transactions` loop from [Chapter 5](#llmops-agent-eval) would have shown here first).
 
-**Edge case: a compliance rate of 100% isn't good news.** If nothing ever exceeds its budget, the budget may be so loose it constrains nothing. Check the distribution: most requests should sit comfortably under the cap, with a thin tail near it.
+**Edge case: 100% compliance is not good news.** If nothing ever goes over budget, the budget may be so large that it limits nothing. Check the spread: most requests should be well under the limit, with a few close to it.
 
 ### Prompt cache hit ratio
 
 `prompt cache ratio = Σ cached_tokens ÷ Σ input_tokens`
 
-Measured per route from the usage fields. FinPulse's stable prefix is 2,000 tokens of a 6,000-token budget, so the ceiling is about 33%. Month 9 measured 29% on Pulse Assist. On GPT-5.6 and later, also track:
+It is measured per route from the usage fields. FinPulse's fixed start is 2,000 tokens of a 6,000-token budget, so the maximum is about 33%. Month 9 measured 29% on Pulse Assist. On GPT-5.6 and later, also track:
 
 `cache write efficiency = Σ cached_tokens read ÷ Σ cache_write_tokens`
 
-If that falls below about 5 (each written token read fewer than five times), review whether explicit breakpoints are paying off at your contract's write and read rates.
+If that falls below about 5 (each written token read fewer than five times), check whether explicit breakpoints still pay off at your contract's write and read prices.
 
-> **Boundary check:** the prompt cache ratio has a ceiling set by your prompt's shape: stable tokens divided by all input tokens. Comparing it across routes with different shapes is meaningless; compare each route with its own ceiling.
+> **Boundary check:** the maximum cache share depends on your prompt's shape: fixed tokens divided by all input tokens. Comparing routes with different shapes is meaningless. Compare each route with its own maximum.
 
 ### Semantic cache hit-rate maths
 
@@ -761,7 +835,7 @@ Let:
 - `C_e` = cost of embedding the prompt;
 - `C_r` = cost per Redis lookup (the cache's monthly cost divided by lookups).
 
-Every request pays `C_e + C_r`. Misses also pay `C_m`. So:
+Every request pays `C_e + C_r`. A miss also pays `C_m`. So:
 
 `expected cost per request = C_e + C_r + (1 − h) × C_m`
 
@@ -773,31 +847,31 @@ Worked numbers for FinPulse's `general-policy` route (illustrative): `C_m` = $0.
 
 - h* = 0.00042 ÷ 0.0120 = **3.5%**. Any hit rate above 3.5% saves money.
 - Measured `h` in month 9: **31%**. Saving per request = 0.31 × 0.0120 − 0.00042 = **$0.00330**, about 27% of the route's cost.
-- The route carries 480,000 requests a month, so the cache saves about **$1,580 a month** on this route alone. The cost line isn't dramatic; the latency line is.
+- The route has 480,000 requests a month, so the cache saves about **$1,580 a month** on this route alone. The money saved is small; the time saved is large.
 
-Latency follows the same shape:
+Delay follows the same shape:
 
 `expected latency = L_lookup + (1 − h) × L_model`
 
 With `L_lookup` = 40 ms and `L_model` = 1,900 ms to the last token: 40 + 0.69 × 1,900 = **1,351 ms**, against 1,900 ms with no cache. Hits return in about 40 ms plus the network.
 
-Now the part most teams skip: **the cost of a false hit**.
+Now the part most teams skip: **the cost of a false hit** (a wrong answer from the cache).
 
 `false hit rate = h × p_false`
 
-where `p_false` is the share of hits whose cached answer is wrong for the new question. If `p_false` is 1% at a threshold of 0.10, the cache serves a wrong answer to 0.31% of the route's customers, about **1,500 customers a month**. For a fee or dispute-deadline question, that's not acceptable, however much money it saves.
+Here `p_false` is the share of hits where the cached answer is wrong for the new question. If `p_false` is 1% at a limit of 0.10, the cache gives a wrong answer to 0.31% of the route's customers, about **1,500 customers a month**. For a question about fees or dispute deadlines, that is not acceptable, however much money it saves.
 
-> **Boundary check:** the break-even maths assumes a hit is as good as a fresh answer. It isn't free of risk, and the maths can't price a wrong fee quoted to a customer. Decide the acceptable false-hit rate first, from compliance; let the saving be whatever it is at that threshold.
+> **Boundary check:** the break-even maths assumes a cache hit is as good as a new answer. It carries risk, and the maths cannot price a wrong fee told to a customer. First decide the acceptable false-hit rate, with compliance. Then accept whatever saving that limit gives.
 
 ### Choosing the threshold from labelled pairs
 
-**Lata**'s team builds a **cache pair set** as an extension of `pulse-golden-v3`: 1,200 question pairs, labelled by two annotators as "same answer" or "different answer". It includes the hard negatives that matter in finance:
+**Lata**'s team builds a **cache pair set** as an addition to `pulse-golden-v3`. It has 1,200 question pairs, labelled by two annotators as "same answer" or "different answer". It includes hard negatives (pairs that look the same but are not) that matter in finance:
 
 - same topic, different number ("dispute after 60 days" vs "after 120 days");
 - same question, different product ("premium card" vs "standard card");
 - same words, different person ("what's the fee?" vs "what's my fee?").
 
-You sweep the threshold, and at each value record two numbers on the pairs that the cache would match:
+You try different limits one by one. At each value, record two numbers on the pairs the cache would match:
 
 `hit precision = pairs matched and labelled "same answer" ÷ all pairs matched`
 
@@ -811,62 +885,62 @@ You sweep the threshold, and at each value record two numbers on the pairs that 
 | 0.12 | 81% | 96.1% | Rejected |
 | 0.20 | 90% | 89.0% | Rejected |
 
-Gate: **hit precision ≥ 99.5%** on the pair set for any intent involving amounts, dates or eligibility, and **≥ 98.5%** for how-to intents. Re-run the sweep whenever the embeddings deployment, the intent classifier or the prompt changes, because each shifts the distances.
+Gate: **hit precision ≥ 99.5%** on the pair set for any intent with amounts, dates or eligibility, and **≥ 98.5%** for how-to intents. Run the test again whenever the embeddings deployment, the intent classifier or the prompt changes, because each one changes the distances.
 
-> **Try this yourself:** take 50 questions from your own FAQ and write a "near miss" for each, a question that sounds the same but has a different answer. Embed both and look at the distances. You'll find that near misses are often *closer* than genuine paraphrases. That's why the threshold comes from data, not intuition.
+> **Try this yourself:** take 50 questions from your own FAQ. For each, write a "near miss": a question that sounds the same but has a different answer. Embed both and look at the distances. Near misses are often *closer* than true rewordings. That is why the limit comes from data, not from a guess.
 
 **Edge cases and exceptions:**
 
-- **Languages.** Paraphrases across languages, or in mixed-language messages, sit at different distances from English ones. Include them in the pair set, or exclude non-English prompts from the cache.
-- **Annotator disagreement.** Some pairs are genuinely ambiguous ("fee" versus "charge" for one product). Pairs the two annotators disagree on belong in the "different answer" bucket for the gate; caution costs a few hits, not a wrong answer.
+- **Languages.** Rewordings in other languages, or in messages that mix languages, have different distances from English ones. Include them in the pair set, or keep non-English prompts out of the cache.
+- **Annotators disagree.** Some pairs are truly unclear ("fee" or "charge" for one product). Put pairs where the two annotators disagree into "different answer" for the gate. Being careful costs a few hits, not a wrong answer.
 
 ### Routing and cascade economics
 
-For a two-stage cascade:
+For a cascade with two steps:
 
 `expected cost = C_classify + C_small + p_esc × C_large`
 
-where `p_esc` is the share of small-model answers that fail the cheap checks and escalate. With `C_classify` = $0.0002, `C_small` = $0.0015, `C_large` = $0.0120 and `p_esc` = 18%:
+Here `p_esc` is the share of small-model answers that fail the cheap checks and move up. With `C_classify` = $0.0002, `C_small` = $0.0015, `C_large` = $0.0120 and `p_esc` = 18%:
 
-expected cost = 0.0002 + 0.0015 + 0.18 × 0.0120 = **$0.00386**, against $0.0120 for always-large. A saving of about 68% on the routed traffic.
+expected cost = 0.0002 + 0.0015 + 0.18 × 0.0120 = **$0.00386**, compared with $0.0120 for always using the large model. That saves about 68% on the routed traffic.
 
-The cascade pays only while:
+The cascade saves money only while:
 
 `p_esc < (C_large − C_classify − C_small) ÷ C_large`
 
-Here, (0.0120 − 0.0017) ÷ 0.0120 = **86%**. Escalation would have to be very high before the cascade cost more than always-large. The binding constraint isn't cost; it's quality.
+Here, (0.0120 − 0.0017) ÷ 0.0120 = **86%**. Very many requests would have to move up before the cascade cost more than always using the large model. The real limit is not cost; it is quality.
 
-**Quality gate per route.** The cascade is evaluated as a system and per route on `pulse-golden-v3`'s 600 cases, with the same gates as every other release:
+**Quality gate per route.** The cascade is tested as a whole and per route on the 600 cases of `pulse-golden-v3`, with the same gates as every other release:
 
 - Groundedness ≥ 4.0 (mean, out of 5), with at least 90% of cases at 4 or above;
 - Relevance ≥ 4.0;
 - safety defect rate 0%;
-- and a cascade-specific gate: **escaped error rate ≤ 1%**, meaning small-model answers that passed the cheap checks but fail Groundedness or Relevance.
+- and a gate only for cascades: **escaped error rate ≤ 1%**. These are small-model answers that passed the cheap checks but fail Groundedness or Relevance.
 
-The escaped error rate is the cascade's true risk. If the cheap checks let bad answers through, the saving is fake.
+The escaped error rate is the cascade's real risk. If the cheap checks let bad answers through, the saving is false.
 
-> **Boundary check:** these unit costs are averages per route. A long-tail question that escalates *and* carries a huge context can cost many times the average. Track the 95th percentile cost per conversation as well as the mean, because the tail is where retry storms and context bloat show up first.
+> **Boundary check:** these unit costs are averages per route. A rare question that moves up *and* has a huge context can cost many times the average. Track the 95th percentile cost per conversation as well as the mean, because retry storms and growing context appear there first.
 
-> **Mini-challenge:** a new small model costs half as much as the current one (`C_small` falls from $0.0015 to $0.00075), but its escalation rate rises from 18% to 30%. With `C_classify` = $0.0002 and `C_large` = $0.0120, is the switch worth it on cost alone?
+> **Mini-challenge:** a new small model costs half as much as the current one (`C_small` falls from $0.0015 to $0.00075). But the share that moves up rises from 18% to 30%. With `C_classify` = $0.0002 and `C_large` = $0.0120, is the change worth it on cost alone?
 
 <details><summary>Answer</summary>
 
-Current: 0.0002 + 0.0015 + 0.18 × 0.0120 = $0.00386. New: 0.0002 + 0.00075 + 0.30 × 0.0120 = $0.00455. The "cheaper" model makes the cascade about 18% *more* expensive, because escalations to the large model dominate. And that's before you check whether its escaped error rate stayed under 1%.
+Current: 0.0002 + 0.0015 + 0.18 × 0.0120 = $0.00386. New: 0.0002 + 0.00075 + 0.30 × 0.0120 = $0.00455. The "cheaper" model makes the cascade about 18% *more* expensive, because the moves to the large model are most of the cost. And you have not yet checked whether its escaped error rate stayed under 1%.
 
 </details>
 
 ### Retry and quota metrics
 
-- **Retry amplification** = model calls attempted ÷ logical requests. Healthy: ≤ 1.05. The weekend peaked at 9.4 on Pulse Agent.
-- **Wasted tokens** = tokens on attempts whose result was discarded (client timed out or retried) ÷ all tokens. Gate: ≤ 2% per route per day.
-- **429 rate by tenant**: a tenant constantly at its limit is either growing (raise the limit and the price) or misbehaving (look).
-- **Spillover share** on PTU routes, from the `IsSpillover` split: persistently above about 20% means the provisioned capacity is undersized for the baseline.
+- **Retry amplification** = model calls tried ÷ real requests. Healthy: ≤ 1.05. The weekend peaked at 9.4 on Pulse Agent.
+- **Wasted tokens** = tokens on attempts whose result was thrown away (client timed out or retried) ÷ all tokens. Gate: ≤ 2% per route per day.
+- **429 rate by tenant**: a tenant always at its limit is either growing (raise the limit and the price) or misusing the service (check).
+- **Spillover share** on PTU routes, from the `IsSpillover` split: always above about 20% means the reserved capacity is too small for the normal load.
 
-**A real-life worked example:** retry amplification of 9.4 on the weekend means every logical agent request became, on average, 9.4 model calls. At a healthy 1.05, the same 100 requests make 105 calls; at 9.4, they make 940, and because retried calls were also larger, the token cost grew faster still.
+**A real-life worked example:** retry amplification of 9.4 means each real agent request became, on average, 9.4 model calls. At a healthy 1.05, 100 requests make 105 calls. At 9.4, they make 940. Because retried calls were also bigger, the token cost grew even faster.
 
 ### The cost regression gate in CI
 
-Every prompt, model or retrieval change already runs the golden set in CI ([Chapter 6](#llmops-cicd-gates)). FinPulse adds cost to the same run:
+Every prompt, model or search change already runs the golden set in CI ([Chapter 6](#llmops-cicd-gates)). FinPulse adds cost to the same run:
 
 | Gate | Rule | Action on fail |
 |---|---|---|
@@ -875,13 +949,13 @@ Every prompt, model or retrieval change already runs the golden set in CI ([Chap
 | Projected cost per resolved ticket | ≤ 110% of baseline, at current traffic mix and resolution rate | Block |
 | Prompt cache prefix stable | First 1,024 tokens hash unchanged, or change declared | Warn |
 
-The projected cost uses the golden-set token counts, the route mix from last week's production traffic and the current rate card. It's an estimate, and it doesn't need to be exact. It needs to catch the PR that triples the system prompt.
+The expected cost uses the golden set's token counts, last week's mix of routes in production and the current price list. It is an estimate and does not need to be exact. It needs to catch the pull request that makes the system prompt three times bigger.
 
-> **Boundary check:** the cost gate sees the golden set, not production traffic. A change that only bloats long multi-turn conversations, which the golden set under-represents, can pass the gate and still raise the bill. The production cost-per-resolved-ticket trend is the backstop.
+> **Boundary check:** the cost gate sees the golden set, not real traffic. A change that only makes long multi-turn conversations bigger, which the golden set has few of, can pass the gate and still raise the bill. The production trend of cost per resolved ticket is the safety net.
 
 ## Azure and code implementation
 
-The target architecture puts every cost control in a layer that one team owns:
+The target design puts every cost control in a layer owned by one team:
 
 ```mermaid
 flowchart LR
@@ -910,9 +984,9 @@ flowchart LR
   TM --> AI
 ```
 
-*Apps own token budgets and routing. The gateway owns limits, caching, metrics and retries. Nobody else retries a model call.*
+*Apps own token budgets and routing. The gateway owns limits, caching, metrics and retries. Nothing else retries a model call.*
 
-Everything below uses managed identity: APIM's system-assigned identity calls the model and embeddings deployments, and apps use `ManagedIdentityCredential` to call APIM. Exact SDK, policy and resource property names are shape only — check the current docs before you copy them.
+Everything below uses managed identity (an Azure identity for a service, with no password). APIM's system-assigned identity calls the model and embeddings deployments. Apps use `ManagedIdentityCredential` to call APIM. Exact SDK, policy and resource property names are shape only — check the current docs before you copy them.
 
 ### 1. APIM policy: limits, cache, metrics
 
@@ -997,11 +1071,11 @@ Shape only — check the current APIM AI gateway policy reference for attribute 
 
 Five design notes:
 
-- The **tenant ID comes from a validated token**, so a scraper can't spread its load across tenants by changing a header.
-- The cache is **bypassed when the tenant is `unknown`**, the fix from the cross-tenant war story below, so requests without a tenant claim can never share a partition.
-- The real corpus version is per tenant; the sketch shows a default named value for brevity. In production, FinPulse reads the per-tenant version from a small APIM cache entry that the ingestion pipeline refreshes.
-- **Five dimensions** is the policy's limit. Cache outcome isn't a metric dimension here; it's recorded in traces by the app from the response headers. Check the docs for whether your APIM version exposes a cache-hit variable you can use instead.
-- The **duration** on the store is one hour for the general policy intent. FinPulse uses separate operations (and so separate policy scopes) for how-to intents with a 24-hour duration.
+- The **tenant ID comes from a checked token**, so a scraper cannot spread its load over tenants by changing a header.
+- The cache is **skipped when the tenant is `unknown`**. This is the fix from the cross-tenant war story below, so requests without a tenant claim can never share a partition.
+- The real corpus version is per tenant. The example shows a default named value to keep it short. In production, FinPulse reads each tenant's version from a small APIM cache entry that the loading pipeline updates.
+- The policy allows at most **five dimensions**. Cache hit or miss is not a metric dimension here. The app records it in traces from the response headers. Check the docs for whether your APIM version has a cache-hit variable you can use instead.
+- The store **duration** is one hour for the general rules intent. FinPulse uses separate operations (and so separate policy sections) for how-to intents with a 24-hour duration.
 
 ### 2. Bicep: circuit breaker that honours Retry-After, and the Redis cache
 
@@ -1081,11 +1155,18 @@ resource redisDb 'Microsoft.Cache/redisEnterprise/databases@2025-04-01' = {
 }
 ```
 
-Two things to check in the docs before you deploy: whether your APIM tier supports the circuit breaker (not Consumption) and how APIM authenticates to the external Redis cache (FinPulse prefers Entra authentication over access keys where the integration supports it).
+Check two things in the docs before you deploy: whether your APIM tier supports the circuit breaker (Consumption does not), and how APIM signs in to the external Redis cache (FinPulse prefers Entra sign-in over access keys where the integration supports it).
 
 ### 3. Python: a budgeted, cache-friendly Responses call
 
-This is Pulse Assist's prompt assembler. It enforces the budget, keeps the stable prefix byte-identical, disables SDK retries (the gateway owns them), and records the usage fields that FinOps needs. Shape only — check the current `openai` and `azure-identity` docs, and note that the token counter is an approximation for budgeting, not billing.
+This is Pulse Assist's prompt builder. It:
+
+- enforces the budget;
+- keeps the fixed start exactly the same, byte for byte;
+- turns off SDK retries (the gateway owns retries);
+- records the usage fields that FinOps needs.
+
+Shape only — check the current `openai` and `azure-identity` docs. The token counter is an estimate for budgeting, not for billing.
 
 ```python
 import hashlib
@@ -1186,13 +1267,13 @@ def answer(tenant: str, intent: str, model: str, system_prompt: str,
 
 Notes on the design:
 
-- The **prefix hash** goes on every span. When the prompt cache ratio drops, the first query is "did the prefix hash change?".
-- Custom attributes use a `pulse.` namespace; only the documented `gen_ai.*` names use the GenAI namespace. The GenAI conventions are still in development and moved to their own repository, so pin the names you rely on.
-- `max_retries=0` looks alarming in a code review. Leave a comment pointing at the gateway's circuit breaker, or someone will "fix" it.
+- The **prefix hash** (a short fingerprint of the fixed start) goes on every span. When the prompt cache share falls, the first question is "did the prefix hash change?".
+- Custom attributes use a `pulse.` namespace (name prefix). Only the documented `gen_ai.*` names use the GenAI namespace. The GenAI conventions (agreed names) are still in development and moved to their own repository, so fix the names you depend on.
+- `max_retries=0` looks worrying in a code review. Leave a comment that points to the gateway's circuit breaker, or someone will "fix" it.
 
 ### 4. C#: the agent run budget and a single retry owner
 
-Pulse Agent is .NET. The run budget wraps every model call the agent makes for one dispute. When it's spent, the agent stops and hands over, which is what would have capped the weekend. Shape only — check the current OpenAI .NET library and `System.ClientModel` docs.
+Pulse Agent uses .NET. The run budget surrounds every model call the agent makes for one dispute. When it is used up, the agent stops and hands over. This would have limited the weekend's damage. Shape only — check the current OpenAI .NET library and `System.ClientModel` docs.
 
 ```csharp
 using System.ClientModel.Primitives;
@@ -1272,7 +1353,7 @@ public sealed class BudgetedModelClient
 }
 ```
 
-And the agent loop catches the budget exception as a normal outcome, not an error to retry:
+The agent loop catches the budget error as a normal result, not as an error to retry:
 
 ```csharp
 var budget = new AgentRunBudget(maxCalls: 12, maxTokens: 80_000);
@@ -1288,17 +1369,17 @@ catch (RunBudgetExceededException ex)
 }
 ```
 
-> **Mini-challenge:** `BeforeCall` checks the step and token budgets *before* the call, using an estimate of the input only. Can a run still end up over 80,000 tokens? What would you change if the overshoot mattered?
+> **Mini-challenge:** `BeforeCall` checks the step and token budgets *before* the call, using an estimate of the input only. Can a run still go over 80,000 tokens? What would you change if that mattered?
 >
 > <details><summary>Answer</summary>
 >
-> Yes. The check ignores the output and reasoning tokens the call is about to produce. A run at 78,000 tokens passes with a 1,500-token estimate, then spends up to 2,000 output tokens on top, ending around 81,500. If that matters, reserve the output cap in the check (`_tokens + estimate + MaxOutputTokenCount > maxTokens`), so the last call can never cross the line.
+> Yes. The check ignores the output and reasoning tokens the call is about to create. A run at 78,000 tokens passes with a 1,500-token estimate. It then uses up to 2,000 output tokens more, ending around 81,500. If that matters, include the output limit in the check (`_tokens + estimate + MaxOutputTokenCount > maxTokens`), so the last call can never cross the line.
 >
 > </details>
 
 ### 5. KQL: tokens by tenant, anomalies and cost per resolved ticket
 
-`llm-emit-token-metric` writes to the `customMetrics` table in `appi-finpulse` with the dimensions in `customDimensions`. Check the exact metric names your gateway emits before you build alerts on them.
+`llm-emit-token-metric` writes to the `customMetrics` table in `appi-finpulse`, with the dimensions in `customDimensions`. Check the exact metric names your gateway sends before you build alerts on them.
 
 ```kusto
 // Tokens per minute by tenant, with an anomaly flag against each tenant's own baseline
@@ -1341,11 +1422,11 @@ calls
 | order by cost desc
 ```
 
-Where your traces land (`dependencies` or another table, and which attribute keys survive export) depends on your OpenTelemetry distro and exporter. Check with a single test span before you trust a dashboard.
+Where your traces end up (`dependencies` or another table, and which attribute names are kept) depends on your OpenTelemetry distro and exporter. Check with one test span before you trust a dashboard.
 
 ### 6. GitHub Actions: the cost regression gate
 
-The eval workflow from [Chapter 6](#llmops-cicd-gates) already runs `pulse-golden-v3` with `azure-ai-evaluation`. This job adds the cost gate, using workload identity federation (no secrets) and the same eval output.
+The evaluation workflow from [Chapter 6](#llmops-cicd-gates) already runs `pulse-golden-v3` with `azure-ai-evaluation`. This job adds the cost gate. It uses workload identity federation (sign-in with no stored secrets) and the same evaluation output.
 
 ```yaml
 name: eval-and-cost-gate
@@ -1384,7 +1465,7 @@ jobs:
             --max-input-growth 1.10 --max-output-growth 1.15 --max-cprt-growth 1.10
 ```
 
-The heart of `cost_gate.py` is a few lines:
+The main part of `cost_gate.py` is a few lines:
 
 ```python
 import json, sys
@@ -1415,11 +1496,11 @@ for f in failures: print(f"COST GATE FAIL: {f}")
 sys.exit(1 if failures else 0)
 ```
 
-The `resolution_rate` for the candidate comes from the golden set's task-completion labels, so a cheaper candidate that resolves less is penalised in the same number.
+The candidate's `resolution_rate` comes from the golden set's labels for whether the task was completed. So a cheaper version that solves fewer problems is penalised in the same number.
 
 ### 7. Azure Pipelines: the same gate for the agent repo
 
-Pulse Agent's repo lives in Azure DevOps. The gate is identical; only the wrapper differs.
+Pulse Agent's code is in Azure DevOps. The gate is the same; only the outer file differs.
 
 ```yaml
 trigger: none
@@ -1463,39 +1544,47 @@ steps:
 
 ## War stories
 
-> **War story:** *The cache that crossed tenants.* In month 9, a refactor moved the tenant `vary-by` into a policy fragment, and a typo made it read a header that no longer existed. Every request fell back to "unknown", so all tenants shared one partition. The weekly cross-tenant probe (the same fee question as two tenants with different fee schedules) caught it nine hours after deploy; twelve customers of one enterprise partner had seen another partner's ATM fee. **Prashant Dhamdhere** treated it as a reportable incident under the partner contract. The fixes: the probe now runs in CI, and the gateway bypasses the cache whenever the tenant is "unknown".
+> **War story:** *The cache that crossed tenants.* In month 9, a code cleanup moved the tenant `vary-by` into a shared policy piece. A typing mistake made it read a header that no longer existed. Every request became "unknown", so all tenants shared one partition. The weekly cross-tenant test (the same fee question as two tenants with different fees) caught it nine hours after the release. Twelve customers of one large partner had seen another partner's ATM fee. **Prashant Dhamdhere** treated it as an incident that must be reported under the partner contract. The fixes: the test now runs in CI, and the gateway skips the cache whenever the tenant is "unknown".
 
-> **War story:** *The cascade that looked like a win.* The first cascade cut model cost by 61% in a week. Two weeks later, Sunil's team noticed vague answers to "how do I raise my limit?". The cheap checks passed, but Relevance on that intent had dropped from 4.3 to 3.4, resolutions fell, and cost per resolved ticket on that intent *rose*. The fix was a per-intent escaped-error gate and sending limit questions to the large model. Measure a cascade by cost per resolved ticket, never by cost per call.
+> **War story:** *The cascade that looked like a win.* The first cascade cut model cost by 61% in a week. Two weeks later, Sunil's team noticed unclear answers to "how do I raise my limit?". The cheap checks passed. But Relevance on that intent had fallen from 4.3 to 3.4, fewer problems were solved, and cost per resolved ticket on that intent *rose*. The fix was an escaped-error gate per intent and sending limit questions to the large model. Measure a cascade by cost per resolved ticket, never by cost per call.
 
-> **War story:** *The prompt that stopped caching.* The prompt cache ratio fell from 29% to 2% overnight, and the prefix hash on the spans had changed. Someone had added "Today's date is …" to the first line of the system prompt. Moving the date into the variable suffix fixed it the same day, and CI now warns whenever the first 1,024 tokens of a prompt change.
+> **War story:** *The prompt that stopped caching.* The prompt cache share fell from 29% to 2% overnight, and the prefix hash on the spans had changed. Someone had added "Today's date is …" to the first line of the system prompt. Moving the date into the changing part fixed it the same day. CI now warns whenever the first 1,024 tokens of a prompt change.
 
 ## Interview corner
 
 **Q1. Your LLM bill tripled over a weekend. Walk me through the first hour.**
 
-Stop the bleeding first: read tokens per minute by tenant and route from gateway metrics (Cost Management lags), then lower the offending tenant's limit, switch a route to the small model, or set a kill switch. Then do forensics from traces, grouping tokens by tenant, route, retry amplification, context size and evaluation jobs. At FinPulse, five causes explained $109K of $120K, and each needed a different control, so "we'll set a budget" on its own is a red flag.
+First, stop the damage. Read tokens per minute by tenant and route from gateway metrics (Cost Management is hours late). Then lower that tenant's limit, switch a route to the small model, or set a kill switch.
+
+Then investigate with traces. Group tokens by tenant, route, retry amplification, context size and evaluation jobs. At FinPulse, five causes explained $109K of $120K, and each needed a different control. So "we'll set a budget" alone is a warning sign in an answer.
 
 **Q2. How do you decide whether to add a semantic cache, and how do you choose the threshold?**
 
-The break-even hit rate is `(embedding cost + lookup cost) ÷ model cost per miss`, usually a few per cent. In finance the binding constraint is false hits, not cost. Build a labelled pair set with hard negatives ("60 days" vs "120 days", "the fee" vs "my fee"), sweep `score-threshold` (lower is stricter; start around 0.05), and pick the loosest value that keeps hit precision at or above 99.5% for amount and eligibility intents. Partition with `vary-by` by tenant, entitlement, corpus version and prompt version, and never cache personal or agentic requests.
+The break-even hit rate is `(embedding cost + lookup cost) ÷ model cost per miss`, usually a few per cent. In finance, the real limit is wrong hits, not cost. Build a labelled pair set with hard negatives ("60 days" vs "120 days", "the fee" vs "my fee"). Test different values of `score-threshold` (lower is stricter; start around 0.05). Choose the loosest value that keeps hit precision at 99.5% or more for intents about amounts and eligibility. Split with `vary-by` by tenant, entitlement, corpus version and prompt version. Never cache personal or agent requests.
 
 <details><summary>Interviewer follow-up: a policy changes at noon. How do stale cached answers stop?</summary>
 
-Every entry has a TTL matched to the intent's volatility, and the corpus version is part of `vary-by`. The ingestion pipeline bumps it when a document changes, so lookups go to a new, empty partition at once. The per-tenant token limit protects the model from the burst of misses.
+Every entry has a TTL that matches how often the intent's facts change, and the corpus version is part of `vary-by`. The loading pipeline raises it when a document changes, so lookups go to a new, empty partition at once. The token limit per tenant protects the model from the many misses that follow.
 
 </details>
 
 **Q3. Would you route easy questions to a smaller model? How do you prove it's safe?**
 
-Yes, where a bad cheap answer can be detected cheaply. Classify, try a small current model (a small GPT-5.x or GPT-6.x variant, or a Phi model, per the Foundry catalogue; not the deprecated GPT-4o-mini), run deterministic checks, and escalate on failure. High-risk intents go straight to the large model. Prove it per route on the golden set with an escaped-error gate, and judge it by cost per resolved ticket.
+Yes, where a bad cheap answer can be found cheaply. Classify the question, try a small current model (a small GPT-5.x or GPT-6.x version, or a Phi model, from the Foundry catalogue; not the deprecated GPT-4o-mini), run fixed checks, and move up on failure. High-risk intents go straight to the large model. Prove it per route on the golden set with an escaped-error gate, and judge it by cost per resolved ticket.
 
 **Q4. What's a retry storm in an LLM system, and how do you prevent one?**
 
-Retries multiplying across SDK, framework, app and agent loop, made worse because timeouts don't cancel generation, 429 means "over quota", and agents re-send growing context. Prevent it with one retry owner (FinPulse: APIM's circuit breaker with `acceptRetryAfter`), SDK retries off, per-route timeouts above p99, a retry budget, and agent budgets that end in a handoff.
+Retries multiply across the SDK, framework, app and agent loop. It is worse with LLMs because a timeout does not stop the model writing, 429 means "over your limit", and agents send a growing context again. Prevent it with:
+
+- one retry owner (FinPulse: APIM's circuit breaker with `acceptRetryAfter`);
+- SDK retries off;
+- timeouts per route above p99;
+- a retry budget;
+- agent budgets that end with a handover.
 
 **Q5. PTU or pay-as-you-go?**
 
-It depends on the traffic's shape, not the bill's size. PTU buys predictable latency and saves money only at high, steady utilisation. Size it for the baseline, spill peaks to Standard, factor in prompt caching, and review quarterly. Never buy PTU to fix a spike caused by abuse or bugs.
+It depends on the pattern of the traffic, not the size of the bill. PTU gives stable delay and saves money only with high, steady use. Size it for the normal level, send peaks to Standard, include prompt caching in the maths, and review every quarter. Never buy PTU to fix a spike caused by abuse or bugs.
 
 ## Check your understanding
 
@@ -1503,7 +1592,7 @@ It depends on the traffic's shape, not the bill's size. PTU buys predictable lat
 
 <details><summary>Answer</summary>
 
-Its data lags by hours, and the budget email went to an unread finance list. Real-time control needs token metrics from the gateway and alerts routed to on-call.
+Its data is hours late, and the budget email went to a finance list that nobody read. Real-time control needs token metrics from the gateway and alerts sent to on-call.
 
 </details>
 
@@ -1511,7 +1600,7 @@ Its data lags by hours, and the budget email went to an unread finance list. Rea
 
 <details><summary>Answer</summary>
 
-Work it through: cost falls to 0.6 of the original, and resolutions to 60 / 68 = 0.88 of the original, so cost per resolved ticket is 0.6 / 0.88 = 0.68 of the original: lower. A model that cut cost by only 10% with the same drop would make each resolution about 2% *dearer*. Always do the division.
+Work it out. Cost falls to 0.6 of before, and solved problems to 60 / 68 = 0.88 of before. So cost per resolved ticket is 0.6 / 0.88 = 0.68 of before: lower. A model that cut cost by only 10% with the same drop would make each solved problem about 2% *more expensive*. Always do the division.
 
 </details>
 
@@ -1519,7 +1608,7 @@ Work it through: cost falls to 0.6 of the original, and resolutions to 60 / 68 =
 
 <details><summary>Answer</summary>
 
-Every request's prefix differs, so prompt cache hits collapse and cached-token discounts disappear. Move anything per-request below the stable prefix.
+Every request now starts differently, so prompt cache hits collapse and the cached-token discount disappears. Put anything that changes per request after the fixed start.
 
 </details>
 
@@ -1527,7 +1616,7 @@ Every request's prefix differs, so prompt cache hits collapse and cached-token d
 
 <details><summary>Answer</summary>
 
-Tenant (cross-tenant disclosure), entitlement group (premium answers reaching standard customers), corpus version (stale answers after a policy change) and prompt version (answers from an old prompt).
+Tenant (stops one tenant seeing another's data), entitlement group (stops premium answers reaching standard customers), corpus version (stops old answers after a rule change) and prompt version (stops answers from an old prompt).
 
 </details>
 
@@ -1535,7 +1624,7 @@ Tenant (cross-tenant disclosure), entitlement group (premium answers reaching st
 
 <details><summary>Answer</summary>
 
-4 × 4 × 4 = 64. One retry owner (APIM's circuit breaker honouring `Retry-After`), SDK retries off, per-route timeouts above p99 and a run budget.
+4 × 4 × 4 = 64. The fix: one retry owner (APIM's circuit breaker obeying `Retry-After`), SDK retries off, timeouts per route above p99 and a run budget.
 
 </details>
 
@@ -1543,19 +1632,19 @@ Tenant (cross-tenant disclosure), entitlement group (premium answers reaching st
 
 <details><summary>Answer</summary>
 
-It would have capped the bill but turned the abuse and the retry storm into latency and 429s for real customers. The fixes were limits, one retry owner and alerts, not capacity.
+It would have limited the bill, but turned the abuse and retry storm into slowness and 429s for real customers. The fixes were limits, one retry owner and alerts, not capacity.
 
 </details>
 
 ## Key takeaways
 
-1. **Measure cost per resolved ticket.** It ties cost to quality, so you can't win one by losing the other.
-2. **Every request and every agent run has a token budget,** enforced in code, ending in a handoff, not a retry.
-3. **Stable prefix first, variable suffix last.** That's the whole of prompt caching design; on GPT-5.6 and later, check cache writes pay for themselves.
-4. **A semantic cache is a security boundary.** Partition by tenant, entitlement, corpus version and prompt version; set the threshold from labelled pairs; never cache personal or agentic requests.
-5. **Route and cascade with evidence.** Evaluate each route on the golden set, gate escaped errors, and keep high-risk intents on the large model. No deprecated models in the routing table.
-6. **The gateway is the referee.** `llm-token-limit` per tenant on a validated claim, `llm-emit-token-metric` with dimensions you'll act on, and alerts in minutes, not days.
-7. **One owner for retries.** Honour `Retry-After`, set timeouts above p99, and remember that a timed-out call is still a billed call.
+1. **Measure cost per resolved ticket.** It links cost to quality, so you cannot improve one by losing the other.
+2. **Every request and every agent run has a token budget,** enforced in code, that ends with a handover, not a retry.
+3. **Fixed start first, changing part last.** That is the whole design of prompt caching. On GPT-5.6 and later, check that cache writes pay for themselves.
+4. **A semantic cache is a security boundary.** Split by tenant, entitlement, corpus version and prompt version. Set the limit from labelled pairs. Never cache personal or agent requests.
+5. **Route and cascade with proof.** Test each route on the golden set, limit escaped errors, and keep high-risk intents on the large model. No deprecated models in the routing table.
+6. **The gateway is the guard.** `llm-token-limit` per tenant on a checked claim, `llm-emit-token-metric` with dimensions you will act on, and alerts in minutes, not days.
+7. **One owner for retries.** Obey `Retry-After`, set timeouts above p99, and remember that a call that timed out is still billed.
 
 ## Sources
 
