@@ -2,47 +2,74 @@
 title: Chapter 8 · Data contracts, data quality, governance and data FinOps
 track: Data Engineering and Data Platforms
 date: 2026-12-02
-summary: How a silent change from dollars to cents in one upstream column broke dashboards, search filters and loyalty points in a single night, and how to stop it happening again with Bitol Open Data Contract Standard contracts, schema drift rules, quality gates in Lakeflow pipelines, GX Core, Soda and dbt, quarantine tables and freshness SLOs; plus lineage with Unity Catalog, OpenLineage and the Fabric OneLake catalog, what the Purview data governance retirement means and where to move, and the data FinOps levers that walk a $60K monthly compute bill down to target.
+summary: How one upstream column silently changed from dollars to cents and broke dashboards, search filters and loyalty points in one night. Then how to stop it happening again with Bitol Open Data Contract Standard contracts, schema drift rules, quality gates in Lakeflow pipelines, GX Core, Soda and dbt, quarantine tables and freshness SLOs. Plus lineage with Unity Catalog, OpenLineage and the Fabric OneLake catalog, what the Purview data governance retirement means and where to move, and the data FinOps actions that bring a $60K monthly compute bill down to target.
 ---
 
 ## In short
 
-Every table you publish is an **API**. Other teams call it with SQL instead of HTTP, but they depend on its shape, meaning and timing just as an app depends on a REST endpoint. An API without a specification, tests and versioning breaks its callers; data teams usually learn that at 6:00 AM.
+Every table you publish is an **API**. Other teams call it with SQL, not HTTP. But they depend on its shape, meaning and timing, just as an app depends on a REST endpoint. An API with no written rules, tests or versions breaks the programs that use it. Data teams usually learn that at 6:00 AM.
 
-This chapter covers the four disciplines that turn a lakehouse from "it usually works" into something a business can run on:
+This chapter covers four disciplines. They turn a lakehouse from "it usually works" into something a business can run on:
 
-1. **Data contracts.** A versioned, machine-readable agreement between the producer of a dataset and its consumers: schema, meaning, units, quality rules, freshness, owner and support. The open format is the **Bitol Open Data Contract Standard (ODCS)**, at **v3.2.0** (released 2026-09-08).
-2. **Data quality gates.** Checks that run where data moves and **stop bad data** instead of reporting it afterwards: Lakeflow pipeline expectations, GX Core, Soda, dbt tests and model contracts, plus quarantine tables so good rows keep flowing while bad ones wait for a human.
-3. **Governance and lineage.** Knowing who owns what, who reads what and what breaks if something changes. Unity Catalog captures lineage automatically, OpenLineage carries it across tools, and the Fabric **OneLake catalog** is where Microsoft is consolidating governance, because **Microsoft Purview's Unified Catalog and Data Map governance are retiring, with end of support on 2027-11-12**.
-4. **Data FinOps.** Making every dollar of compute visible, owned and justified: job compute instead of all-purpose clusters, spot capacity, Photon where it pays, serverless for spiky work, warehouse auto-suspend, Fabric capacity discipline and chargeback tags.
+1. **Data contracts.** A versioned agreement, readable by machines, between the team that produces a dataset and the teams that use it. It covers schema, meaning, units, quality rules, freshness, owner and support. The open format is the **Bitol Open Data Contract Standard (ODCS)**, at **v3.2.0** (released 2026-09-08).
+2. **Data quality gates.** Checks that run where data moves. They **stop bad data**, not only report it later. Tools: Lakeflow pipeline expectations, GX Core, Soda, dbt tests and model contracts. Quarantine tables (holding areas) let good rows keep flowing while bad ones wait for a person.
+3. **Governance and lineage.** Lineage means where data comes from and where it goes. This is about knowing who owns what, who reads what and what breaks if something changes. Unity Catalog records lineage automatically. OpenLineage carries it across tools. Microsoft is moving governance into the Fabric **OneLake catalog**, because **Microsoft Purview's Unified Catalog and Data Map governance are retiring, with end of support on 2027-11-12**.
+4. **Data FinOps** (managing cloud cost). Every dollar of compute should be visible, owned and justified. Actions: job compute instead of all-purpose clusters, spot capacity (cheap spare machines), Photon (a faster engine) where it pays off, serverless for uneven work, warehouse auto-suspend, careful use of Fabric capacity and chargeback tags.
 
-Key facts to anchor on (as of December 2026):
+Key facts to remember (as of December 2026):
 
-- **dbt v2** (the Rust engine formerly called Fusion) went **GA on 2026-09-16** as "dbt" (free, proprietary licence) and "dbt OSS" (Apache 2.0). **dbt Core 1.12.8** is still maintained. The **Fivetran and dbt Labs merger completed on 2026-06-01**. The v2 adapter list does **not** include Microsoft Fabric.
-- **GX Core** (the open-source Great Expectations library) is at **1.25.0**. **Soda Core v4** verifies YAML data contracts and is licensed under the Elastic License 2.0; v3 and SodaCL are legacy.
-- **Purview data governance retirement:** announced 2026-11-12, no new governance accounts, maintenance mode until **end of support on 2027-11-12**. Purview's data security and compliance features (sensitivity labels, DLP, audit) are not affected.
+- **dbt v2** (the Rust engine, earlier called Fusion) became **GA on 2026-09-16** as "dbt" (free, proprietary licence) and "dbt OSS" (Apache 2.0). **dbt Core 1.12.8** is still maintained. The **Fivetran and dbt Labs merger completed on 2026-06-01**. The v2 adapter list does **not** include Microsoft Fabric.
+- **GX Core** (the open-source Great Expectations library) is at **1.25.0**. **Soda Core v4** checks YAML data contracts and uses the Elastic License 2.0. v3 and SodaCL are old versions.
+- **Purview data governance retirement:** announced 2026-11-12. No new governance accounts. It is in maintenance mode until **end of support on 2027-11-12**. Purview's data security and compliance features (sensitivity labels, DLP, audit) do not change.
 
-> 🔗 **Deep dive:** the *why* of data governance, ownership, data products and data mesh is in the Enterprise Architecture track's [Data and AI governance](#ea-data-ai) chapter, including [Data contracts: an API for data](#ea-data-ai/h-data-contracts-an-api-for-data). The *why* of FinOps, showback and chargeback is in [FinOps and cloud economics on Azure](#ea-finops) and [Cost optimisation architecture](#az-cost). This chapter is the engineering: the files, the gates, the queries and the numbers. The one-page version of contract fields, check types and FinOps levers is in the [cheat sheet](#de-cheatsheet).
+> 🔗 **Deep dive:** for the *why*, see these:
+>
+> - Data governance, ownership, data products and data mesh: the Enterprise Architecture track's [Data and AI governance](#ea-data-ai) chapter, including [Data contracts: an API for data](#ea-data-ai/h-data-contracts-an-api-for-data).
+> - FinOps, showback and chargeback: [FinOps and cloud economics on Azure](#ea-finops) and [Cost optimisation architecture](#az-cost).
+>
+> This chapter is the engineering: the files, the gates, the queries and the numbers. A one-page list of contract fields, check types and FinOps actions is in the [cheat sheet](#de-cheatsheet).
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Data contract | A written, checkable promise about what a dataset contains |
+| Producer | The team that writes the data |
+| Consumer | A team or system that reads the data |
+| Schema | The columns of a table and their types |
+| Schema drift | Data changing shape or meaning without warning |
+| Quality gate | A check that stops bad data before others see it |
+| Quarantine table | A place where bad rows wait for a person |
+| Lineage | The map of where data comes from and who reads it |
+| Breaking change | A change that can stop an existing reader working correctly |
+| Minor units | The small money unit, such as cents or pence |
+| CI | Automatic tests that run before code is merged |
+| SLO | A target for how good or fresh something must be |
+| Chargeback | Billing cloud cost back to the team that used it |
+| Spot capacity | Cheap spare machines that Azure can take back |
+
 
 ## The 6:00 AM pipeline failure
 
 ### Month 7, Tuesday 6:00 AM: Home and Garden is up 9,900%
 
-Tea going cold beside her laptop, Shubhangi does what she has done every weekday for two years: she opens the 7:00 AM executive dashboard an hour early and walks round it like a pilot round an aircraft.
+Shubhangi does what she has done every weekday for two years. She opens the 7:00 AM executive dashboard an hour early and checks every part of it, as a pilot checks a plane before flying. Her tea goes cold beside the laptop.
 
-At 6:00 AM, an hour before the executive dashboard is due, **Shubhangi Nerurkar** opens her pre-flight check. Everything is green: every pipeline succeeded, every table refreshed on time, every row count is within its normal band. Then she looks at the numbers. "Revenue at list price" for the Home and Garden category is up **9,900%** on the previous Tuesday. The average list price of a garden hose is $2,499.
+At 6:00 AM, one hour before the executive dashboard is due, **Shubhangi Nerurkar** does her morning check. Everything is green. Every pipeline succeeded, every table refreshed on time, and every row count is in its normal range. Then she looks at the numbers. "Revenue at list price" for the Home and Garden category is up **9,900%** compared with last Tuesday. The average list price of a garden hose is $2,499.
 
-"Either we've started selling hoses made of gold," she says to the empty kitchen, "or every green light on this board is lying to me."
+"Either we've started selling hoses made of gold," she says to the empty kitchen, "or every green light on this board is wrong."
 
-She pages the on-call data engineer, who finds nothing wrong: no failed jobs, no schema change, no errors in any log. She messages you at 6:20: "Dashboard is green. Numbers are insane." In 40 minutes the chief financial officer opens that dashboard, and whatever it shows becomes the morning's truth.
+She pages the on-call data engineer, who finds nothing wrong: no failed jobs, no schema change, no errors in any log. At 6:20 she messages you: "Dashboard is green. Numbers are insane." In 40 minutes the chief financial officer opens that dashboard. Whatever it shows becomes the truth for that morning.
 
-By 7:30 you have the cause. At 11:00 PM on Monday, the pricing team switched the Home and Garden category to a new pricing engine. The new engine stores prices in **minor units** (cents and pence), the way most payment systems do, so it wrote `2499.00` where the old engine wrote `24.99`. It wrote them into the same column, `dbo.ProductPrices.price`, with the same type, `DECIMAL(10,2)`. The developer who made the change did everything their team's process asked: code review, tests, a staged rollout to one category. Nothing in that process told them that eleven downstream systems read the column, or that every one of them assumed dollars.
+By 7:30 you know the cause. At 11:00 PM on Monday, the pricing team moved the Home and Garden category to a new pricing engine. The new engine saves prices in **minor units** (cents and pence), as most payment systems do. So it wrote `2499.00` where the old engine wrote `24.99`. It wrote into the same column, `dbo.ProductPrices.price`, with the same type, `DECIMAL(10,2)`.
 
-> **Aha!** The schema did not change. The column name, type, nullability and constraints were identical before and after. Every schema check in the platform passed, because the break was in the **meaning** of the numbers, not their shape.
+The developer did everything the team's process asked: code review, tests and a step-by-step release to one category. Nothing in that process told them that eleven other systems read the column, or that all of them expected dollars.
+
+> **Aha!** The schema did not change. The column name, type, null rule and constraints were the same before and after. Every schema check in the platform passed. What broke was the **meaning** of the numbers, not their shape.
 
 ### 7:30 AM: how far did it travel?
 
-The answer is: further and faster than anything in the platform's history, partly because of last month's success.
+It went further and faster than anything before in this platform. Part of the reason was last month's success.
 
 ```mermaid
 timeline
@@ -62,35 +89,35 @@ timeline
     11.00 : Corrections run, 3,100 members flagged for points reversal
 ```
 
-*The freshness fix from Chapter 7 worked exactly as designed. It delivered wrong prices to the chatbot in four minutes instead of a day.*
+*The freshness fix from Chapter 7 worked exactly as designed. It delivered wrong prices to the chatbot in four minutes, not a day.*
 
-The damage, in the story's illustrative numbers:
+The damage, with the story's illustrative numbers:
 
-- **Executive dashboard:** wrong for one morning. Shubhangi caught it before it went out, but only by eye.
-- **Search and chatbot:** for seven hours, filters like "under $50" excluded every Home and Garden product. Customers were told that items in stock did not exist.
-- **Loyalty points:** the nightly bonus-points job, which reads silver prices and writes to the loyalty database in PostgreSQL, credited **3,100 members** with 100 times their promotion points. Reversing points members can already see is a customer-relations problem, not a SQL problem.
-- **Finance extract:** the margin feed to the finance team's Snowflake account carried the bad prices into a month-end draft.
+- **Executive dashboard:** wrong for one morning. Shubhangi caught it before it was sent out, but only because she looked.
+- **Search and chatbot:** for seven hours, filters such as "under $50" removed every Home and Garden product. Customers were told that items in stock did not exist.
+- **Loyalty points:** a nightly bonus-points job reads silver prices and writes to the loyalty database in PostgreSQL. It gave **3,100 members** 100 times their promotion points. Taking back points that members can already see is a customer problem, not a SQL problem.
+- **Finance extract:** the margin data sent to the finance team's Snowflake account carried the bad prices into a month-end draft.
 
 ### What the review found
 
-You run the review with the pricing team's lead, **Vrushali Dandekar** (platform), **Kalpana Bhonsle** (governance), **Abhay Kolhatkar** (chatbot), **Shubhangi** and **Swati Mhatre** (FinOps). You open it: "The pricing team made a reasonable change through a reasonable process. Our platform had no way to tell them it would break us, and no way to stop it when it did."
+You run the review with the pricing team's lead, **Vrushali Dandekar** (platform), **Kalpana Bhonsle** (governance), **Abhay Kolhatkar** (chatbot), **Shubhangi** and **Swati Mhatre** (FinOps). You start: "The pricing team made a reasonable change through a reasonable process. Our platform had no way to tell them it would break us, and no way to stop it when it did."
 
 The findings:
 
-- **No contract.** `ProductPrices` had no written definition of `price`. "Dollars" was tribal knowledge. The producer had never been told who consumed the column.
-- **Schema checks only.** The ingestion layer checked column names and types. Nothing checked **values**: ranges, distributions or units.
-- **No gate between bronze and silver.** Bad rows flowed straight into the tables eleven consumers read. There was nowhere to put suspicious data except "published".
-- **Lineage took four hours.** To list every consumer of `price`, Kalpana combined Unity Catalog lineage, a Purview scan that had not run for weeks, and asking around in chat. The loyalty job and the finance extract were found last.
-- **The governance tool is retiring.** The same month, Microsoft announced the retirement of Purview's Unified Catalog and Data Map governance, which held OmniRetail's business glossary and its "critical data elements" list. `price` was on it. Nobody had wired that list to any check.
-- **Freshness had an SLA; correctness did not.** Every dashboard tile showed "updated 06:12". None showed "passed checks".
+- **No contract.** `ProductPrices` had no written meaning for `price`. That it was "dollars" was only known by some people. The producer was never told who used the column.
+- **Only schema checks.** The loading layer checked column names and types. Nothing checked **values**: ranges, spread of values or units.
+- **No gate between bronze and silver.** Bad rows went straight into the tables that eleven consumers read. Suspicious data had only one place to go: "published".
+- **Finding the lineage took four hours.** To list every user of `price`, Kalpana used Unity Catalog lineage, a Purview scan that had not run for weeks, and questions in chat. The loyalty job and the finance extract were found last.
+- **The governance tool is retiring.** In the same month, Microsoft announced the end of Purview's Unified Catalog and Data Map governance. It held OmniRetail's business glossary and its "critical data elements" list (the most important fields). `price` was on that list. Nobody had connected the list to any check.
+- **Freshness had a promise; correctness did not.** Every dashboard tile showed "updated 06:12". None showed "passed checks".
 
-And one finding that was not about prices. While the review was running, Swati forwarded finance's monthly request: **"Which team owns which part of the $60K?"** Chapter 6 had cut some waste, but more than a third of the Databricks and Fabric spend still carried no owner tag, so nobody could answer.
+One more finding was not about prices. During the review, Swati forwarded finance's monthly question: **"Which team owns which part of the $60K?"** Chapter 6 had removed some waste. But more than a third of the Databricks and Fabric spend still had no owner tag, so nobody could answer.
 
 ### Why "be more careful" is the wrong fix
 
-The first suggestion is a process: "All changes to shared tables must be announced in the data channel." Kalpana points out that the pricing team did not know `ProductPrices` was shared; it was their own table, in their own database. A process that depends on the producer knowing every consumer fails exactly when it matters.
+The first suggestion is a process rule: "All changes to shared tables must be announced in the data channel." Kalpana points out that the pricing team did not know `ProductPrices` was shared. It was their own table, in their own database. A process that needs the producer to know every consumer fails exactly when it matters.
 
-The fixes have to be structural:
+The fixes must be built into the system:
 
 ```mermaid
 flowchart LR
@@ -104,7 +131,7 @@ flowchart LR
   Silver --> Lin["Lineage tells you<br/>every consumer"]
 ```
 
-*Three lines of defence: stop the break at the producer, stop the bad data at the gate, and know instantly who is affected when something slips through.*
+*Three lines of defence: stop the break at the producer, stop bad data at the gate, and know at once who is affected when something gets through.*
 
 The goals for month 7:
 
@@ -122,7 +149,7 @@ The goals for month 7:
 
 <details><summary>Answer</summary>
 
-The engine was rolled back at 7:30, so the next batch arrives in dollars and the patch turns a $24.99 hose into 25 cents. Even had it stayed, the patch hides the producer's private knowledge in one consumer, and the next category to switch breaks again. The real fix is a producer that states each row's unit, under a checkable contract.
+The engine was rolled back at 7:30. So the next batch arrives in dollars, and the patch turns a $24.99 hose into 25 cents. Even without the rollback, the patch hides something only the producer knows inside one consumer. The next category that moves to the new engine breaks again. The real fix: the producer states the unit of each row, under a contract that can be checked.
 
 </details>
 
@@ -130,45 +157,45 @@ The engine was rolled back at 7:30, so the next batch arrives in dollars and the
 
 ### A data contract is a supplier specification
 
-**In plain English:** a data contract is a written, checkable promise from the team that produces a table to the teams that read it: what each column means, which values are allowed, how fresh it is, who to call, and how much notice you get before it changes.
+**In plain English:** a data contract is a written promise, which can be checked, from the team that produces a table to the teams that read it. It says what each column means, which values are allowed, how fresh it is, who to call, and how much warning you get before it changes.
 
-**The everyday analogy:** a restaurant does not accept "some tomatoes" from a supplier. It has a specification: variety, size, ripeness, delivery window, what happens to a crate that fails inspection, and who to call. The supplier knows the spec before they ship, the kitchen checks deliveries against it at the back door, and changing the spec is a conversation with notice, not a surprise on Tuesday.
+**An everyday example:** a restaurant does not accept "some tomatoes" from a supplier. It has a written specification: type, size, ripeness, delivery time, what happens to a box that fails inspection, and who to call. The supplier knows it before they send anything. The kitchen checks each delivery at the back door. Changing it means talking first and giving notice, not a surprise on Tuesday.
 
-Where the analogy breaks: a chef can see a bad tomato at the back door, but `2499.00` looks exactly like a good decimal. And `ProductPrices` didn't have one kitchen; it had eleven, most of which the producer had never met.
+Where this comparison fails: a chef can see a bad tomato, but `2499.00` looks exactly like a good number. And `ProductPrices` did not serve one kitchen. It served eleven, and the producer had never met most of them.
 
-A **data contract** is that specification for a dataset. It answers the questions every consumer silently assumes:
+A **data contract** is that specification for a dataset. It answers the questions every consumer quietly assumes:
 
-- **Shape:** columns, types, keys, nullability.
-- **Meaning:** what each column represents, in which **units**, and what it must never be used for.
+- **Shape:** columns, types, keys, whether empty (null) is allowed.
+- **Meaning:** what each column stands for, in which **units**, and what it must never be used for.
 - **Quality:** the rules the data must pass, and what happens when it does not.
-- **Service levels:** how fresh, how often, how long it is retained, how quickly incidents are answered.
-- **Ownership:** who produces it, who approves changes, how to get support.
-- **Version:** which version consumers are reading, and what counts as a breaking change.
+- **Service levels:** how fresh, how often, how long it is kept, and how fast problems are answered.
+- **Ownership:** who produces it, who approves changes, how to get help.
+- **Version:** which version consumers read, and what counts as a breaking change.
 
-The contract lives in Git next to the producer's code, is reviewed like code, and is **executed**: CI compares the producer's schema with it, pipelines turn its rules into checks, and catalogues display it. A contract that only lives on a wiki page is documentation, and documentation does not stop a deploy.
+The contract lives in Git next to the producer's code. It is reviewed like code, and it is **run**: CI compares the producer's schema with it, pipelines turn its rules into checks, and catalogues show it. A contract that is only a wiki page is just documentation, and documentation does not stop a release.
 
 #### Worked example: Monday night, replayed with a contract
 
-The pull request switches the writer to minor units, but the contract beside it still says `unit: major_currency_unit`, so the contract test fails. Changing the unit is flagged as breaking and refused without a major version. The quiet 11 PM deploy becomes a daytime conversation with Kalpana and the consumers, and the outcome is v2.0.0 with 60 days of dual publication, instead of 3,100 surprised loyalty members.
+The pull request changes the writer to minor units. The contract next to it still says `unit: major_currency_unit`, so the contract test fails. A unit change is marked as breaking and refused without a major version. So the quiet 11 PM release becomes a daytime talk with Kalpana and the consumers. The result is v2.0.0 with 60 days of publishing both forms, not 3,100 surprised loyalty members.
 
-> **Boundary check:** a contract promises what the producer **publishes**, not how consumers use it, and it can't vouch for data merely passed through, such as a supplier feed. One nobody executes rots faster than a wiki page, because people trust it more.
+> **Boundary check:** a contract promises what the producer **publishes**, not how consumers use it. It cannot guarantee data that only passes through, such as a supplier's file. A contract that nobody runs goes out of date faster than a wiki page, because people trust it more.
 
 **Edge cases and exceptions:**
 
-- **The producer is a SaaS vendor that won't sign anything.** Write a consumer-side contract, enforced at your own back door; a breach opens a vendor ticket.
-- **The data already breaks the contract on day one.** Say some prices are `0.00` placeholders. Record that reality in v1 and tighten later with notice: someone may rely on `0.00` meaning "not priced yet".
+- **The producer is a SaaS vendor (online software company) that will not sign anything.** Write a contract on your side and check it at your own entry point. If it is broken, open a ticket with the vendor.
+- **The data already breaks the contract on day one.** Say some prices are `0.00` as placeholders. Record that in v1 and make it stricter later, with notice. Someone may depend on `0.00` meaning "not priced yet".
 
 ### The Bitol Open Data Contract Standard
 
-**In plain English:** ODCS is a shared template for data contracts. Every team fills in the same fields in the same YAML shape that any tool can read.
+**In plain English:** ODCS is a shared template for data contracts. Every team fills in the same fields in the same YAML shape, which any tool can read.
 
-**The everyday analogy:** the shipping container. The contents vary wildly, but every crane, ship and lorry can lift the box because its size and corner fittings are standard. Where the analogy breaks: a container standard guarantees the box fits the crane. ODCS guarantees the contract is **readable**, not that its contents are true or its rules sensible.
+**An everyday example:** the shipping container. What is inside differs a lot. But every crane, ship and truck can lift the box, because its size and corners are standard. Where this comparison fails: a container standard guarantees the box fits the crane. ODCS only guarantees the contract can be **read**. It does not guarantee the contents are true or the rules are sensible.
 
-You could invent your own YAML. You should not, for the same reason you use OpenAPI rather than a home-made REST description: tools, validators and other teams already speak the standard.
+You could invent your own YAML. Do not, for the same reason you use OpenAPI and not your own way to describe a REST API: tools, validators and other teams already understand the standard.
 
-The **Open Data Contract Standard (ODCS)** is maintained by **Bitol**, a graduated project of the Linux Foundation AI & Data, under Apache 2.0. The current version is **v3.2.0, released on 2026-09-08**; v3.1.0 came out on 2025-12-08 and v3.0.0 on 2024-10-20. Its sibling, the **Open Data Product Standard (ODPS)**, is at v1.1.0 and describes a data product (a bundle of datasets, ports and contracts) rather than one dataset.
+The **Open Data Contract Standard (ODCS)** is looked after by **Bitol**, a graduated (mature) project of the Linux Foundation AI & Data, under Apache 2.0. The current version is **v3.2.0, released on 2026-09-08**. v3.1.0 came out on 2025-12-08 and v3.0.0 on 2024-10-20. A related standard, the **Open Data Product Standard (ODPS)**, is at v1.1.0. It describes a data product (a bundle of datasets, ports and contracts), not one dataset.
 
-An ODCS document has a small number of top-level sections:
+An ODCS document has a few top-level sections:
 
 ```mermaid
 mindmap
@@ -200,43 +227,43 @@ mindmap
       anything else, such as units
 ```
 
-*The full example appears in the code section. The fields are deliberately boring; the value is that every team writes the same boring fields.*
+*The full example is in the code section. The fields are plain on purpose. The value is that every team writes the same plain fields.*
 
 Three ODCS ideas matter most in practice:
 
-- **Logical and physical types are separate.** `price` is logically a `number` and physically `decimal(10,2)` in Azure SQL and in Delta. Consumers reason about the logical type; producers can change the physical one without breaking anyone, as long as the logical type holds.
-- **Quality rules live next to the column they protect**, and can be simple metrics (`nullValues`, `duplicateValues`, `rowCount`), SQL queries with a threshold, or references to a library rule. Tools translate them into checks.
-- **The version is semantic.** A patch is a typo in a description. A minor version adds an optional column. A **major** version is anything that can break a reader: removing or renaming a column, narrowing a type, changing units or meaning, or tightening a key.
+- **Logical and physical types are separate.** `price` is logically a `number` and physically `decimal(10,2)` in Azure SQL and Delta. Consumers think about the logical type. Producers can change the physical type without breaking anyone, if the logical type stays the same.
+- **Quality rules sit next to the column they protect.** They can be simple measures (`nullValues`, `duplicateValues`, `rowCount`), SQL queries with a limit, or links to a shared rule. Tools turn them into checks.
+- **Versions have meaning** (semantic versioning). A patch fixes a typo in a description. A minor version adds an optional column. A **major** version is anything that can break a reader: removing or renaming a column, making a type smaller, changing units or meaning, or making a key stricter.
 
-Under ODCS, the dollars-to-cents change is unambiguously a **major** version: the logical meaning of `price` changed. The contract would have forced that conversation before the code merged.
+Under ODCS, the change from dollars to cents is clearly a **major** version, because the meaning of `price` changed. The contract would have forced that talk before the code was merged.
 
 #### Worked example: four changes, four version numbers
 
-Kalpana's review classifies the pricing team's next proposals. The dangerous one looks harmless:
+Kalpana's review sorts the pricing team's next proposals. The dangerous one looks harmless:
 
 | Proposed change | Version | Why |
 |---|---|---|
 | Fix a typo in `purpose` | Patch | No query can notice |
 | Add an optional `promo_code` column | Minor | Old queries ignore it |
-| Allow a new market, `IE`, in the `market` pattern | **Major** | Every consumer with "US means USD, otherwise GBP" logic now prices Irish products in pounds |
+| Allow a new market, `IE`, in the `market` pattern | **Major** | Every consumer that uses "US means USD, otherwise GBP" now prices Irish products in pounds |
 | Store minor units in `price` | **Major** | Same column, same type, new meaning |
 
-Widening allowed values feels additive, but any consumer that handles values exhaustively meets one it has never seen. (Ireland is hypothetical here.)
+Allowing more values feels like only adding something. But a consumer that handles each value by name will now see one it does not know. (Ireland is only an example here.)
 
-> **Boundary check:** ODCS is a **format**, not an engine. It runs no checks, and the version is only semantic if your CI makes it so: which changes count as major is a policy you must write down and encode.
+> **Boundary check:** ODCS is a **format**, not a program that runs checks. A version only means something if your CI enforces it. You must write down which changes count as major, and build that rule into CI.
 
 **Edge cases and exceptions:**
 
-- **Free-form custom properties.** One team writing `cents` instead of `minor_currency_unit` defeats the CI check. Keep a controlled vocabulary in the glossary file.
-- **Retiring the deprecated column is its own major version.** Dropping `price` is v3.0.0, with its own notice, even though "everyone was told".
+- **Free-text custom properties.** One team that writes `cents` instead of `minor_currency_unit` defeats the CI check. Keep a fixed list of allowed words in the glossary file.
+- **Removing the old column is its own major version.** Dropping `price` is v3.0.0, with its own notice, even though "everyone was told".
 
 ### Where a contract is enforced
 
-**In plain English:** a contract matters only where something checks it. There are four natural checkpoints between the producer's code and a dashboard, and each sees a kind of break the others are blind to.
+**In plain English:** a contract matters only where something checks it. There are four natural checkpoints between the producer's code and a dashboard. Each one can see a kind of break that the others cannot.
 
-**The everyday analogy:** an airport. Check-in, bag drop, security and the gate each look for something different, and nobody thinks security makes check-in pointless. Where the analogy breaks: airport layers share one rulebook, while data checkpoints belong to different teams and tools, so their rules drift unless generated from one contract.
+**An everyday example:** an airport. Check-in, bag drop, security and the gate each look for something different. Nobody says security makes check-in useless. Where this comparison fails: all airport checkpoints follow one rule book. Data checkpoints belong to different teams and tools, so their rules drift apart unless they are all created from one contract.
 
-A contract with no enforcement point is a promise. OmniRetail enforces at four points, each catching a different failure:
+A contract with no checkpoint is only a promise. OmniRetail checks at four points, and each catches a different failure:
 
 | Point | Who runs it | What it catches | What it misses |
 |---|---|---|---|
@@ -245,7 +272,7 @@ A contract with no enforcement point is a promise. OmniRetail enforces at four p
 | **Quality gate** | Lakeflow pipeline expectations, GX or Soda between bronze and silver | invalid rows, out-of-range values, distribution shifts, duplicates | problems in columns nobody wrote a rule for |
 | **Publication** | dbt model contracts and tests on gold | gold models drifting from what dashboards expect | upstream problems already absorbed into aggregates |
 
-The pricing change would have been caught at the **first** point, because the producer's migration script changed how `price` was written and the contract test (described in the code section) compares a sample of new values with the contract's declared range and unit. It would certainly have been caught at the **third**, because a 100x jump in a category's median price is not subtle.
+The pricing change would have been caught at the **first** point. The producer's migration script changed how `price` was written. The contract test (in the code section) compares a sample of new values with the range and unit declared in the contract. It would certainly have been caught at the **third** point, because a 100x jump in a category's middle price (median) is very easy to see.
 
 ```mermaid
 stateDiagram-v2
@@ -260,13 +287,13 @@ stateDiagram-v2
   Retired --> [*]
 ```
 
-*A breaking change becomes a period of dual publication, not a Tuesday-morning surprise. Lineage tells you when "all known consumers" is true.*
+*A breaking change becomes a period where both versions are published, not a surprise on Tuesday morning. Lineage tells you when "all known consumers" is true.*
 
-For the pricing team, contract v2.0.0 of `product_prices` adds `price_minor` (integer, minor units) and `price_unit`, while v1's `price` (major units) keeps being published for a 60-day notice period. Consumers migrate one by one; lineage shows who is still reading `price`; then v1 is retired.
+For the pricing team, contract v2.0.0 of `product_prices` adds `price_minor` (integer, minor units) and `price_unit`. v1's `price` (major units) is still published for a 60-day notice period. Consumers move one by one. Lineage shows who still reads `price`. Then v1 is removed.
 
 #### Worked example: sixty days of dual publication
 
-Kalpana posts the lineage count of `price` readers every Monday. The tail is slow (illustrative): seven of eleven moved in two weeks; finance moved on day 58, after an escalation.
+Every Monday, Kalpana posts the number of `price` readers from lineage. The last ones are slow (illustrative). Seven of eleven moved in two weeks. Finance moved on day 58, after the problem was raised to managers.
 
 ```mermaid
 sequenceDiagram
@@ -285,28 +312,28 @@ sequenceDiagram
   Lin-->>Kal: Day 60, zero readers of price
 ```
 
-> **Boundary check:** each checkpoint sees only what it is shown. Producer CI tests a **sample**: with no Home and Garden products in test data, the unit check has nothing to compare. Dual publication costs too: two columns kept consistent and a deadline someone must enforce.
+> **Boundary check:** each checkpoint only sees what it is given. Producer CI tests a **sample**. If the test data has no Home and Garden products, the unit check has nothing to compare. Publishing both forms also costs something: two columns to keep the same, and a deadline someone must enforce.
 
 **Edge cases and exceptions:**
 
-- **A consumer that never migrates.** Extend once, with a named owner and a new date, or retire on schedule and accept that one break. "Deprecated forever" means two contracts forever.
-- **A reader too rare for the window.** A 90-day query misses the once-a-year stock valuation. Query the full **395 days** of lineage and check read grants before retiring anything.
+- **A consumer that never moves.** Extend once, with a named owner and a new date. Or remove the column on time and accept that one consumer breaks. "Deprecated forever" means two contracts forever.
+- **A reader that runs too rarely to show up.** A 90-day query misses a stock valuation that runs once a year. Query the full **395 days** of lineage, and check who has read access, before you remove anything.
 
-> **Mini-challenge:** Three months later another category moves to the new engine, this time by a configuration flag flipped in production at 11 PM, with no code change. The engine writes minor units into the deprecated `price` column, while `price_minor` stays correct. Which enforcement points fire?
+> **Mini-challenge:** Three months later another category moves to the new engine. This time someone turns on a setting in production at 11 PM, with no code change. The engine writes minor units into the old `price` column, while `price_minor` stays correct. Which checkpoints fire?
 
 <details><summary>Answer</summary>
 
-Not **producer CI** (no pull request), not **ingestion** (same schema), and not even the **batch rule**, which measures `price_minor`. The humble row rule `legacy_price_consistent` saves you: every affected row fails, goes to quarantine and trips the rate alarm. A distribution rule protects only the column it measures; when two columns carry one fact, check them against each other.
+Not **producer CI** (no pull request). Not **ingestion** (same schema). Not even the **batch rule**, which measures `price_minor`. The simple row rule `legacy_price_consistent` saves you: every affected row fails, goes to quarantine and raises the rate alarm. A rule on the spread of values protects only the column it measures. When two columns hold the same fact, check them against each other.
 
 </details>
 
 ### Schema drift: three kinds, three responses
 
-**In plain English:** schema drift is the data changing shape or meaning without anyone asking you first.
+**In plain English:** schema drift means the data changes shape or meaning without anyone asking you first.
 
-**The everyday analogy:** a family recipe card passed between cooks. One adds "optional: a pinch of chilli" at the bottom (additive). Another tears off the line that says "two eggs", and the cake collapses (breaking structural). A third copies it perfectly, but their "cup" is a mug where the original meant a teacup (semantic). Where the analogy breaks: a cook can taste the batter; a pipeline tastes only through rules someone wrote.
+**An everyday example:** a recipe card passed between cooks. One cook adds "optional: a pinch of chilli" at the bottom (additive). Another tears off the line "two eggs", and the cake fails (breaking structural). A third copies it perfectly, but their "cup" is a mug, and the first cook meant a small teacup (semantic). Where this comparison fails: a cook can taste the mix. A pipeline can only "taste" through rules that someone wrote.
 
-"Schema drift" covers three very different things, and treating them alike is how platforms end up either brittle or blind.
+"Schema drift" means three very different things. If you treat them the same, your platform either breaks easily or cannot see problems.
 
 | Kind | Example | Safe default |
 |---|---|---|
@@ -314,37 +341,37 @@ Not **producer CI** (no pull request), not **ingestion** (same schema), and not 
 | **Breaking structural** | column dropped, renamed or narrowed; key changed | stop at ingestion; the producer must publish a major version |
 | **Semantic** | same column, same type, new meaning or unit | only value checks can see it: ranges, distributions, reference comparisons |
 
-On Databricks, the structural cases have built-in levers (Delta's own mechanics are in [Chapter 5](#de-delta-streaming)):
+On Databricks, the structure cases have built-in controls (how Delta works is in [Chapter 5](#de-delta-streaming)):
 
-- **Auto Loader** infers and evolves schemas for files. Its schema evolution mode decides what a new column does: add it, rescue it into the `_rescued_data` column, fail the stream, or ignore it. Rescuing is the safe default for bronze: nothing is lost, and nothing unexpected reaches silver.
-- **Delta schema enforcement** rejects writes whose columns do not match the table, unless you opt in to `mergeSchema`. In silver and gold, keep enforcement on and let the contract drive deliberate `ALTER TABLE` changes.
-- **Type widening** in Delta 4.x lets a column widen (for example `INT` to `BIGINT`) without rewriting files, and from Delta 4.1 the automatic mode defaults to `always`. Widening is compatible for readers that use the logical type, but it is still a contract change you should see in review, not discover.
-- **Spark 4's ANSI mode**, on by default, turns invalid casts and overflows into errors instead of silent nulls. That is a gift for data quality, and it is why a bronze-to-silver cast of a malformed price now fails loudly instead of becoming `NULL`.
+- **Auto Loader** (Databricks' file loader) works out and updates the schema of files. Its schema evolution mode decides what happens to a new column: add it, save it in the `_rescued_data` column, fail the stream, or ignore it. Saving it (rescue) is the safe default for bronze: nothing is lost, and nothing unexpected reaches silver.
+- **Delta schema enforcement** rejects writes whose columns do not match the table, unless you turn on `mergeSchema`. In silver and gold, keep enforcement on. Let the contract drive planned `ALTER TABLE` changes.
+- **Type widening** in Delta 4.x lets a column grow (for example `INT` to `BIGINT`) without rewriting files. From Delta 4.1 the automatic mode defaults to `always`. Readers that use the logical type are not broken. But it is still a contract change, and you should see it in review, not discover it later.
+- **Spark 4's ANSI mode** (strict SQL rules), on by default, turns invalid type changes and overflows into errors, not silent nulls. This helps data quality a lot. A bad price in the bronze-to-silver step now fails clearly, and does not become `NULL`.
 
-Semantic drift gets no help from any of these. The cents change was perfectly valid `DECIMAL(10,2)`. Only a rule that knows what a sensible price looks like could stop it.
+None of these help with a change of meaning. The cents change was perfectly valid `DECIMAL(10,2)`. Only a rule that knows what a normal price looks like could stop it.
 
 #### Worked example: week 1's supplier file, replayed
 
-In week 1 ([the story](#de-story)), a marketplace supplier inserted `loyalty_points` between `discount_amount` and `tax_amount`, and a loader reading by **position** scrambled ninety days of discounts and tax. On the month-7 platform:
+In week 1 ([the story](#de-story)), a marketplace supplier added `loyalty_points` between `discount_amount` and `tax_amount`. The loader read columns by **position**, so ninety days of discounts and tax got mixed up. On the month-7 platform:
 
-1. Auto Loader matches columns by header **name**, so discount and tax land correctly.
-2. Rescue mode puts the unknown `loyalty_points` in `_rescued_data`, and an alert on the rescued share fires. Silver is untouched.
-3. The consumer-side contract gets a minor version adding the column, and silver picks it up on purpose.
+1. Auto Loader matches columns by header **name**, so discount and tax go to the right places.
+2. Rescue mode puts the unknown `loyalty_points` in `_rescued_data`, and an alert on the rescued share fires. Silver does not change.
+3. The consumer-side contract gets a minor version that adds the column. Then silver takes it on purpose.
 
-> **Boundary check:** rescue mode only helps if someone alerts on `_rescued_data`. Enforcement and ANSI mode catch **invalid** values, never valid-but-wrong ones, and none of these levers knows what a number means.
+> **Boundary check:** rescue mode only helps if someone has an alert on `_rescued_data`. Enforcement and ANSI mode catch **invalid** values, never valid but wrong ones. None of these controls knows what a number means.
 
 **Edge cases and exceptions:**
 
-- **Files without a header row.** Positional reading turns an inserted column into silent semantic drift in every later column. Make headers a contract term; if you can't, check the column count and a value rule per column.
-- **`mergeSchema` "just for this backfill".** Enabled on a silver write and never removed, it lets every later surprise into silver. Keep evolution options in bronze.
+- **Files without a header row.** If you read by position, one inserted column silently changes the meaning of every later column. Make headers part of the contract. If you cannot, check the column count and one value rule per column.
+- **`mergeSchema` "just for this backfill".** If you turn it on for a silver write and never remove it, every later surprise gets into silver. Keep schema evolution settings in bronze.
 
 ### Quality checks: six families of question
 
 **In plain English:** a quality check is a question you ask the data before you trust it.
 
-**The everyday analogy:** a hospital ward. A nurse checks each chart: is this temperature plausible? That is a row check. Swap the thermometers overnight for Fahrenheit ones, with a chart rule of "under 110", and every reading passes. Only the ward sister scanning the whole board sees every patient at 98 when last night they were all near 37. Where the analogy breaks: prices, unlike patients, legitimately move together in a clearance sale, so batch rules need the business calendar.
+**An everyday example:** a hospital ward. A nurse checks each chart: is this temperature possible? That is a row check. Now say someone swaps the thermometers for Fahrenheit ones at night, and the chart rule is "under 110". Every reading passes. Only the head nurse, looking at the whole board, sees every patient at 98, when last night all were near 37. Where this comparison fails: in a clearance sale, prices really do all move together. So batch rules need the business calendar.
 
-Quality rules are easier to write, and easier to cover completely, when you sort them by the question they answer:
+Quality rules are easier to write, and you miss fewer, if you group them by the question they answer:
 
 ```mermaid
 mindmap
@@ -373,18 +400,18 @@ mindmap
       category mix stable
 ```
 
-*Row-level rules cover the first four families. Freshness and distribution are batch-level questions, and they caught nothing at OmniRetail because nobody had asked them.*
+*Row-level rules cover the first four groups. Freshness and distribution (the spread of values) are questions about a whole batch. They caught nothing at OmniRetail because nobody had asked them.*
 
-The distinction between **row-level** and **batch-level** checks decides where a rule can run:
+**Row-level** and **batch-level** checks run in different places:
 
-- A **row-level** rule ("price between 0.01 and 10,000") is evaluated per record. It can drop or quarantine individual rows and let the rest through. Lakeflow expectations, dbt column tests and most GX and Soda checks are this kind.
-- A **batch-level** rule ("this batch's median price per category is within 3x of the trailing 28-day median") needs the whole batch. It cannot drop one row; it can only pass or **stop** the batch. This is the rule that catches unit changes, double-loads and half-loads.
+- A **row-level** rule ("price between 0.01 and 10,000") checks one record at a time. It can drop or quarantine single rows and let the rest through. Lakeflow expectations, dbt column tests and most GX and Soda checks are this kind.
+- A **batch-level** rule ("this batch's median price per category is within 3x of the median of the last 28 days") needs the whole batch. It cannot drop one row. It can only pass the batch or **stop** it. This rule catches unit changes, double loads and half loads.
 
-The cents change would have passed the row-level range rule for most products (a $24.99 hose at 2,499 is still under 10,000). It would have failed the batch-level distribution rule instantly. You need both kinds.
+For most products, the cents change would have passed the row range rule (a $24.99 hose at 2,499 is still under 10,000). It would have failed the batch rule at once. You need both kinds.
 
 #### Worked example: one batch, both kinds of rule
 
-Run the 23:05 micro-batch through each rule on its own:
+Run the 23:05 micro-batch through each rule separately:
 
 | | Row rule only: price 0.01 to 10,000 | Batch rule: median within 3x of 28 days |
 |---|---|---|
@@ -392,49 +419,49 @@ Run the 23:05 micro-batch through each rule on its own:
 | Patio set, 249.00 becomes 24,900.00 | Fails, quarantined | Same |
 | Silver afterwards | Cheap items at 100x, expensive items missing | Unchanged: last good prices |
 
-The row rule alone is **worse** than none: a partial catch of a systematic problem, with a healthy-looking pass rate. Systematic problems need a batch rule.
+The row rule alone is **worse** than no rule. It catches only part of a problem that affects everything, and the pass rate still looks healthy. Problems that affect everything need a batch rule.
 
-> **Boundary check:** a distribution rule detects **change**, not **wrongness**. Data wrong from day one passes forever, and bad data that outlives the baseline window gets **adopted** by the trailing median. Keep a frozen reference for tier-1 columns.
+> **Boundary check:** a distribution rule finds **change**, not **mistakes**. Data that was wrong from day one passes for ever. Bad data that stays longer than the baseline period gets **accepted** as normal by the moving median. Keep a fixed reference value for tier-1 (most important) columns.
 
 **Edge cases and exceptions:**
 
-- **The median hides a partial change.** If only 40% of a category switches to cents, the median barely moves. Add a rule on the share of rows whose value changed more than 10x since their previous version.
-- **Small groups.** The gate ignores groups under 50 rows, so a product-by-product migration is never checked. The same "changed more than 10x" rule covers it.
+- **The median hides a partial change.** If only 40% of a category moves to cents, the median hardly moves. Add a rule on the share of rows whose value changed more than 10x since their last version.
+- **Small groups.** The gate skips groups under 50 rows. So a move done one product at a time is never checked. The same "changed more than 10x" rule covers this.
 
 > **Mini-challenge:** A retry bug loads Monday's sales file into bronze twice. Which of the six families fire?
 
 <details><summary>Answer</summary>
 
-**Uniqueness** fires: every key appears twice. **Completeness** fires only if your row-count rule has a **ceiling** as well as a floor. **Consistency** fires if you reconcile totals with the source. **Distribution** stays silent: doubling every row leaves every median unchanged. Give row counts a ceiling.
+**Uniqueness** fires, because every key appears twice. **Completeness** fires only if your row-count rule has a **maximum** as well as a minimum. **Consistency** fires if you compare totals with the source. **Distribution** says nothing: doubling every row leaves every median the same. Give row counts a maximum.
 
 </details>
 
 ### The tools, and what changed in 2026
 
-**In plain English:** four families of tool can run your rules. They differ in **where** they run and **what they can do** on failure; match each rule to a place that can act.
+**In plain English:** four families of tool can run your rules. They differ in **where** they run and **what they can do** when a rule fails. Put each rule in a place that can act.
 
-**The everyday analogy:** a car factory. Sensors on the line reject a bad part as it is fitted (pipeline expectations). A roaming inspector visits any line (GX Core). A signed spec sheet is checked at the gate (Soda). The road test checks the finished car (dbt on gold). Where the analogy breaks: a dbt data test runs **after** the model is written, so the table already holds the bad rows; the failure stops the models built on top.
+**An everyday example:** a car factory. Sensors on the line reject a bad part as it is fitted (pipeline expectations). A travelling inspector can visit any line (GX Core). A signed specification sheet is checked at the gate (Soda). A road test checks the finished car (dbt on gold). Where this comparison fails: a dbt data test runs **after** the model is written. The table already has the bad rows. The failure stops the models built on top of it.
 
-**Lakeflow pipeline expectations.** In Lakeflow Spark Declarative Pipelines (formerly Delta Live Tables), `@dp.expect` records violations and keeps rows, `@dp.expect_or_drop` drops them and `@dp.expect_or_fail` fails the update; `expect_all` forms take a dictionary of rules. In SQL they are `CONSTRAINT ... EXPECT (...)` with `ON VIOLATION DROP ROW` or `FAIL UPDATE`. Pass rates land in the event log. This is OmniRetail's default for row rules between bronze and silver.
+**Lakeflow pipeline expectations.** Lakeflow Spark Declarative Pipelines (earlier called Delta Live Tables) have three options. `@dp.expect` records broken rules and keeps the rows. `@dp.expect_or_drop` drops them. `@dp.expect_or_fail` fails the update. The `expect_all` forms take a dictionary of rules. In SQL they are `CONSTRAINT ... EXPECT (...)` with `ON VIOLATION DROP ROW` or `FAIL UPDATE`. Pass rates go to the event log. This is OmniRetail's default for row rules between bronze and silver.
 
-**Databricks data quality monitoring** (formerly Lakehouse Monitoring) adds two things expectations do not: **anomaly detection** on freshness and completeness at schema or catalog level, which learns when a table normally updates and how many rows it normally gets, and **data profiling** of a table over time. Use it as the smoke detector across hundreds of tables, not as the gate on a critical one.
+**Databricks data quality monitoring** (earlier called Lakehouse Monitoring) adds two things that expectations do not have. **Anomaly detection** (spotting unusual behaviour) on freshness and completeness, for a whole schema or catalog. It learns when a table normally updates and how many rows it normally gets. And **data profiling** of a table over time. Use it as a smoke alarm across hundreds of tables, not as the gate on an important one.
 
-**GX Core** is the open-source Great Expectations library, at **1.25.0** (Python 3.10 to 3.14, Apache 2.0): expectation suites validated against batch definitions, runnable anywhere Python runs. GX Cloud is the hosted product on top.
+**GX Core** is the open-source Great Expectations library, at **1.25.0** (Python 3.10 to 3.14, Apache 2.0). You write sets of rules ("expectation suites") and run them on defined batches, anywhere Python runs. GX Cloud is the hosted product built on it.
 
-**Soda Core v4** reworked Soda around **data contracts**: YAML contracts verified with `soda contract verify`. The v4 line is licensed under the **Elastic License 2.0**, while the legacy v3 line (with the SodaCL checks language) stays Apache 2.0, last released as 3.5.6. Check that licence change with your legal team before you build on v4 inside a commercial platform.
+**Soda Core v4** rebuilt Soda around **data contracts**: YAML contracts checked with `soda contract verify`. The v4 line uses the **Elastic License 2.0**. The old v3 line (with the SodaCL check language) stays Apache 2.0, and its last release was 3.5.6. Ask your legal team about that licence change before you build on v4 inside a commercial platform.
 
-**dbt tests and contracts.** dbt brings three different things, and teams often confuse them:
+**dbt tests and contracts.** dbt gives you three different things, and teams often mix them up:
 
-- **Data tests** (`not_null`, `unique`, `accepted_values`, `relationships`, plus your own SQL) run **after** a model builds, against the data.
-- **Model contracts** (since dbt 1.5) check column names and data types **before** the model builds, and declare constraints that the platform may or may not enforce (`not_null` usually is; primary and foreign keys often are not). They work on table, incremental and (without constraints) view materialisations, not on Python models, materialized views or ephemeral models.
-- **Unit tests** (since dbt 1.8) feed fixed input rows to a SQL model and compare its output with expected rows. They test **your logic**, not the data, and dbt Labs recommends running them only in development and CI.
+- **Data tests** (`not_null`, `unique`, `accepted_values`, `relationships`, plus your own SQL) run **after** a model is built, against the data.
+- **Model contracts** (since dbt 1.5) check column names and data types **before** the model is built. They also declare constraints, which the platform may or may not enforce (`not_null` usually is; primary and foreign keys often are not). They work on table, incremental and (without constraints) view materialisations (ways of building a model). They do not work on Python models, materialized views or ephemeral models.
+- **Unit tests** (since dbt 1.8) give fixed input rows to a SQL model and compare the output with expected rows. They test **your logic**, not the data. dbt Labs advises running them only in development and CI.
 
-The 2026 dbt landscape matters for planning:
+Changes to dbt in 2026 matter for planning:
 
-- **dbt v2 is GA (2026-09-16).** The Rust engine that was called Fusion is now just "dbt" (free to use, proprietary licence), and an open-source distribution, "dbt OSS", is Apache 2.0. Install one or the other, not both, in the same environment; adapters download on demand.
-- **dbt Core 1.12.8** is the maintained Python 1.x line. dbt Labs' suggested path is to upgrade to 1.12, check parsing with the v2 parser, then move.
-- **Fivetran and dbt Labs completed their merger on 2026-06-01.** The practical question is commercial (platform pricing and roadmap); the open-source engine is unaffected.
-- **Fabric is not on the v2 adapter list.** OmniRetail's gold models run on Databricks SQL, where `dbt-databricks` is GA on v2. Teams on Fabric Warehouse stay on dbt Core 1.x with the Microsoft-maintained `dbt-fabric` adapter, or use Fabric's own dbt job (GA since September 2026), until Fabric support appears in v2. Check the adapter list before you plan a v2 move.
+- **dbt v2 is GA (2026-09-16).** The Rust engine called Fusion is now just "dbt" (free to use, proprietary licence). An open-source version, "dbt OSS", is Apache 2.0. In one environment, install one or the other, not both. Adapters (database connectors) download when needed.
+- **dbt Core 1.12.8** is the maintained Python 1.x line. dbt Labs suggests: upgrade to 1.12, check that your project reads correctly with the v2 parser, then move.
+- **Fivetran and dbt Labs completed their merger on 2026-06-01.** The real question is commercial (platform pricing and plans). The open-source engine is not affected.
+- **Fabric is not on the v2 adapter list.** OmniRetail's gold models run on Databricks SQL, where `dbt-databricks` is GA on v2. Teams on Fabric Warehouse should stay on dbt Core 1.x with the `dbt-fabric` adapter that Microsoft maintains. Or they can use Fabric's own dbt job (GA since September 2026). Do this until v2 supports Fabric. Check the adapter list before you plan a move to v2.
 
 #### Worked example: one home per rule
 
@@ -445,22 +472,22 @@ The 2026 dbt landscape matters for planning:
 | Finance extract median margin | GX Core in the extract job | Extract not sent |
 | `fct_sales` names and types | dbt model contract | Model doesn't build |
 
-> **Boundary check:** expectations exist only inside Lakeflow pipelines. GX reports, but acting is your code's job: forget the `raise` and you have a beautifully documented failure.
+> **Boundary check:** expectations work only inside Lakeflow pipelines. GX reports results, but your code must act on them. If you forget the `raise`, you have a very well documented failure and nothing else.
 
 **Edge cases and exceptions:**
 
-- **Warn-only expectations nobody reads.** Without an alert on each rule's pass rate, `@dp.expect` is a smoke detector with the battery out.
-- **Keys that look enforced.** A dbt `primary_key` is often informational on a lakehouse; pair it with a `unique` test.
+- **Warn-only expectations that nobody reads.** Without an alert on each rule's pass rate, `@dp.expect` is like a smoke alarm with no battery.
+- **Keys that only look enforced.** On a lakehouse, a dbt `primary_key` is often only information. Add a `unique` test as well.
 
 ### Quarantine: let good data flow, hold bad data for a human
 
-**In plain English:** when a few rows fail, set them aside with a note saying why, let the rest carry on, and make a named person deal with them before they go stale.
+**In plain English:** when a few rows fail, put them to one side with a note saying why. Let the rest continue. Make a named person deal with them before they get old.
 
-**The everyday analogy:** a sorting office. A parcel with a smudged postcode goes on the "needs attention" shelf and the van leaves on time; a whole sack addressed to the wrong city makes the van wait. Where the analogy breaks: a parcel on a shelf changes nobody's view of the world, but consumers see a world **without** the held row, so a held stock row makes a product look unavailable.
+**An everyday example:** a post sorting office. A parcel with an unclear postcode goes on the "needs attention" shelf, and the van leaves on time. A whole sack addressed to the wrong city makes the van wait. Where this comparison fails: a parcel on a shelf changes nothing for anyone else. But consumers see a world **without** the held row. So a held stock row makes a product look unavailable.
 
-Dropping bad rows silently (`expect_or_drop` with nobody watching the metric) is how you lose 4% of the UK's orders without noticing. Failing the whole pipeline on one bad row is how a single malformed SaaS record blocks the 7:00 AM dashboard. **Quarantine** is the middle path: rows that fail go to a separate table with the reason, and an alert fires; rows that pass carry on.
+If you drop bad rows silently (`expect_or_drop` with nobody watching the number), you can lose 4% of the UK's orders without noticing. If you fail the whole pipeline on one bad row, one broken SaaS record can block the 7:00 AM dashboard. **Quarantine** is the middle way. Rows that fail go to a separate table with the reason, and an alert fires. Rows that pass continue.
 
-A good quarantine table records, for every held row: the original payload, the rules it failed, the contract version in force, the source batch and commit version, and when it arrived. Then the row can be **fixed and replayed** through the same pipeline, which keeps silver idempotent.
+A good quarantine table records this for every held row: the original data, the rules it failed, the contract version at the time, the source batch and commit version, and when it arrived. Then you can **fix it and run it again** through the same pipeline, so silver stays idempotent.
 
 ```mermaid
 sequenceDiagram
@@ -482,18 +509,18 @@ sequenceDiagram
   end
 ```
 
-*Row failures are quarantined and the rest flows. A batch failure stops the line, because a 100x shift in a whole category is never a few bad rows.*
+*Failed rows are quarantined and the rest continues. A failed batch stops everything, because a 100x jump in a whole category is never just a few bad rows.*
 
-Two thresholds turn quarantine from a dumping ground into a control:
+Two limits make quarantine a real control, not a rubbish bin:
 
-- **A quarantine-rate alarm.** If more than 0.5% of a batch is quarantined, something systematic is wrong; page the owner even though most data flowed.
-- **An age limit.** Quarantined rows older than 24 hours escalate. A quarantine table nobody reads is just a slower way of dropping data.
+- **An alarm on the quarantine rate.** If more than 0.5% of a batch is quarantined, something is wrong across the board. Page the owner, even though most data went through.
+- **An age limit.** Rows in quarantine for more than 24 hours are raised to a higher level. A quarantine table that nobody reads is only a slower way to drop data.
 
-For the price feed, OmniRetail chose to **stop the line** on batch failures and keep serving the last good prices. Stale-but-right beats fresh-but-wrong for prices. For a clickstream feed, the same team chose the opposite: quarantine and continue, because a few minutes of missing clicks hurts nobody.
+For the price feed, OmniRetail chose to **stop everything** on batch failures and keep showing the last good prices. For prices, old but right is better than new but wrong. For a clickstream (website click) feed, the same team chose the opposite: quarantine and continue, because a few minutes of missing clicks harms nobody.
 
 #### Worked example: one held row's round trip
 
-Of the 41,200 rows above, 37 failed row rules: about 0.09%, under the 0.5% alarm, so nobody is paged. Follow one (illustrative):
+Of the 41,200 rows above, 37 failed row rules. That is about 0.09%, under the 0.5% alarm, so nobody is paged. Follow one of them (illustrative):
 
 | Time | UK product 81234 |
 |---|---|
@@ -501,67 +528,67 @@ Of the 41,200 rows above, 37 failed row rules: about 0.09%, under the 0.5% alarm
 | Tue 08:00 | The quarantine report reaches the pricing team: 37 rows, one rule, one new import screen |
 | Tue 10:30 | Screen fixed, products re-saved; corrected rows pass and merge; held rows marked resolved |
 
-The fix came from the **source**, through the same rules.
+The fix came from the **source**, and went through the same rules.
 
-> **Boundary check:** quarantine is a **deferral**, not a fix. Consumers see gaps, invisible unless the dataset says "37 rows held". And it copies data, so access control, retention and privacy erasure must cover it too.
+> **Boundary check:** quarantine **delays** the problem; it does not fix it. Consumers see gaps, and they cannot know unless the dataset says "37 rows held". It also copies data. So access control, retention and privacy erasure must cover it too.
 
 **Edge cases and exceptions:**
 
-- **A replay that travels back in time.** A Monday price replayed on Wednesday must not overwrite Tuesday's newer price. The merge condition `s.effective_from >= t.effective_from` in the code section is that guard.
-- **Everything fails one row rule.** If 100% of a batch fails because the source now sends `usd` in lower case, that is one systematic change: treat it as a batch failure.
+- **A replay that goes back in time.** A Monday price run again on Wednesday must not overwrite Tuesday's newer price. The merge condition `s.effective_from >= t.effective_from` in the code section stops this.
+- **Everything fails one row rule.** Say 100% of a batch fails because the source now sends `usd` in lower case. That is one change affecting everything, so treat it as a batch failure.
 
 > **Mini-challenge:** A small supplier sends 2,000 rows a day, and every day for a month 9 of them (0.45%) are quarantined for an unknown store code. The rate alarm is 0.5%. Does anyone find out?
 
 <details><summary>Answer</summary>
 
-The rate alarm never fires; the **24-hour age limit** escalates day one's rows on day two. But a small, **persistent** failure is as systematic as a spike, and it is how the "quarantine nobody read" war story began. Add a third trigger: the same rule failing for the same source three days running pages the owner, whatever the rate.
+The rate alarm never fires. The **24-hour age limit** raises day one's rows on day two. But a small failure that **keeps happening** is as serious as a sudden jump. It is how the "quarantine nobody read" war story started. Add a third alarm: if the same rule fails for the same source three days in a row, page the owner, whatever the rate.
 
 </details>
 
-> **Interview tip:** When asked about data quality, name the *action* for each failure, not just the tool. "Rows quarantine with reasons, batches stop the line, and every quarantine has a rate alarm and an age limit" is a principal's answer; "we use Great Expectations" is not.
+> **Interview tip:** When asked about data quality, name the *action* for each failure, not only the tool. A strong answer: "Rows go to quarantine with reasons, batches stop everything, and every quarantine has a rate alarm and an age limit". A weak answer: "we use Great Expectations".
 
 ### Freshness and correctness: SLAs, SLOs and error budgets
 
-**In plain English:** decide how fresh and trustworthy each key dataset must be, measure it constantly, and agree in advance how many misses are acceptable.
+**In plain English:** decide how fresh and trustworthy each important dataset must be. Measure it all the time. Agree in advance how many misses are acceptable.
 
-**The everyday analogy:** a railway punctuality target. A train that arrives on time at the wrong station shouldn't count as punctual, and a freshness SLI that counts unchecked data is that train. Where the analogy breaks: passengers notice a late train. Nobody notices stale data unless the screen shows its age.
+**An everyday example:** a railway's on-time target. A train that arrives on time at the wrong station should not count as on time. A freshness measure that counts unchecked data is that train. Where this comparison fails: passengers notice a late train. Nobody notices old data unless the screen shows its age.
 
-[Chapter 7](#de-vector-pipelines) promised freshness per attribute for the vector index. The same vocabulary applies to every dataset:
+[Chapter 7](#de-vector-pipelines) promised freshness for each kind of field in the vector index. The same words work for every dataset:
 
 - A **service level indicator (SLI)** is a measurement: "minutes between now and the latest commit to `gold.fact_sales` that **passed all checks**".
-- A **service level objective (SLO)** is a target for that measurement over a window: "yesterday's sales are complete and checked by 06:30 on 99% of days in a quarter". That allows about one late morning a quarter: the **error budget**.
-- A **service level agreement (SLA)** is the promise to a consumer, with consequences, usually looser than the internal SLO so you have room to recover.
+- A **service level objective (SLO)** is a target for that measurement over a period: "yesterday's sales are complete and checked by 06:30 on 99% of days in a quarter". That allows about one late morning a quarter. This allowed amount of failure is the **error budget**.
+- A **service level agreement (SLA)** is the promise to a consumer, with results if broken. It is usually easier than the internal SLO, so you have time to recover.
 
-The word that matters in the SLI is **checked**. The month-7 dashboard was fresh: it updated at 06:12. It was not correct. A freshness SLO that counts unchecked data as fresh rewards publishing garbage on time. OmniRetail's tiles now show the time of the last **checked** commit, and a failed gate makes the tile amber rather than silently showing old numbers as if they were new.
+The important word in the SLI is **checked**. The month-7 dashboard was fresh: it updated at 06:12. It was not correct. If a freshness SLO counts unchecked data as fresh, it rewards you for publishing rubbish on time. OmniRetail's tiles now show the time of the last **checked** commit. A failed gate turns the tile amber (yellow warning). It does not silently show old numbers as new ones.
 
-Measure freshness and completeness centrally (the code section has a small SLI table and query), and use anomaly detection to watch the long tail of tables that have no explicit SLO yet. Orchestrators help too ([Chapter 3](#de-adf-orchestration) compares them): Airflow 3 removed task SLAs and replaced them with **Deadline Alerts**, and Lakeflow Jobs can alert on run duration and failure. Alerting on the job is not the same as an SLO on the data, though: a job can succeed on time and publish nothing.
+Measure freshness and completeness in one central place (the code section has a small SLI table and query). Use anomaly detection to watch the many tables that have no SLO yet. Orchestrators (job schedulers) help too ([Chapter 3](#de-adf-orchestration) compares them). Airflow 3 removed task SLAs and replaced them with **Deadline Alerts**. Lakeflow Jobs can alert on run time and failure. But an alert on the job is not an SLO on the data: a job can succeed on time and publish nothing.
 
 #### Worked example: spending the error budget on purpose
 
-"Checked by 06:30 on 99% of days in a quarter" gives 1% of about 91 days: **0.91 days**, roughly one late morning a quarter. In week 2 (illustrative), a gate holds the morning's `fact_sales` build at 06:05 for a suspected scale shift: a genuine clearance event missing from the calendar. The owner approves at 06:50, and the tile stays amber until then. The budget is spent, and rightly: a late, correct dashboard costs one amber morning; a punctual, wrong one cost month 7. The policy mechanics are in [Error budgets: a spending allowance](#sre-slos/h-error-budgets-a-spending-allowance).
+"Checked by 06:30 on 99% of days in a quarter" allows 1% of about 91 days: **0.91 days**, about one late morning a quarter. In week 2 (illustrative), a gate holds the morning's `fact_sales` build at 06:05 because prices may have changed scale. In fact it is a real clearance sale that was missing from the calendar. The owner approves at 06:50, and the tile stays amber until then. The budget is used up, and that is right. A late, correct dashboard costs one amber morning. An on-time, wrong one cost month 7. How the policy works is in [Error budgets: a spending allowance](#sre-slos/h-error-budgets-a-spending-allowance).
 
-> **Boundary check:** "checked" is only as good as the checks, and fresh-and-checked against weak rules is still garbage on time.
+> **Boundary check:** "checked" is only as good as the checks. Data that is fresh and checked with weak rules is still rubbish on time.
 
 **Edge cases and exceptions:**
 
-- **Two markets, two clocks.** 06:30 in London is 01:30 in New York. State the time zone.
-- **Daily tables and a rolling lag.** "Minutes since the last checked commit" suits tables that update all day. For a once-a-day table it grows past the target every afternoon, so measure it once, at the deadline (see the note under the SLI code).
+- **Two markets, two clocks.** 06:30 in London is 01:30 in New York. Always state the time zone.
+- **Daily tables and a growing delay.** "Minutes since the last checked commit" suits tables that update all day. For a once-a-day table, it grows past the target every afternoon. So measure it once, at the deadline (see the note under the SLI code).
 
 ### Lineage: the family tree of every column
 
-**In plain English:** lineage is a map of where each table and column gets its data and where that data goes next: upstream for debugging, downstream for safe change.
+**In plain English:** lineage is a map of where each table and column gets its data, and where that data goes next. Upstream (where it came from) helps you find faults. Downstream (who uses it) helps you change things safely.
 
-**The everyday analogy:** the plumbing in an old block of flats. Before turning off the water, you need to know who shares the pipe. Unity Catalog draws the pipes inside the building; the ones leaving for next door (PostgreSQL, Snowflake, Fabric) nobody drew, and they flood someone else's kitchen. Where the analogy breaks: pipes are drawn from plans, but lineage is **observed** from what actually ran, so a job that hasn't run inside the window isn't on the map.
+**An everyday example:** the water pipes in an old block of flats. Before you turn off the water, you need to know who shares the pipe. Unity Catalog draws the pipes inside the building. Nobody drew the pipes going next door (PostgreSQL, Snowflake, Fabric), so they flood someone else's kitchen. Where this comparison fails: pipes are drawn from plans, but lineage is recorded from what **really ran**. A job that has not run in the period is not on the map.
 
-Lineage answers two questions: **"where did this number come from?"** (upstream, for debugging) and **"what breaks if I change this?"** (downstream, for impact). In month 7, the second question took four hours. It should take one query.
+Lineage answers two questions: **"where did this number come from?"** (upstream, to find faults) and **"what breaks if I change this?"** (downstream, to see the effect). In month 7, the second question took four hours. It should take one query.
 
-There are three ways to get lineage, and a platform of OmniRetail's shape needs all three:
+There are three ways to get lineage, and a platform like OmniRetail's needs all three:
 
-- **Captured by the engine.** **Unity Catalog** records lineage automatically, down to **column level**, for Spark DataFrame and SQL workloads, across every workspace attached to the metastore. It covers notebooks, jobs, Lakeflow pipelines, dashboards and model serving, and you can query it in the system tables `system.access.table_lineage` and `system.access.column_lineage`, which keep a rolling **395 days**. Limits to know: lineage is not kept across table renames, RDD-based code is not captured, and UDFs get table-level lineage only. Impact analysis in the UI is Beta (November 2026).
-- **Emitted by tools, in an open format.** **OpenLineage** is an LF AI & Data graduated standard (latest release 1.55.0) that describes lineage as **runs** of **jobs** reading and writing **datasets**, extended with facets for schema, quality results and more. Airflow emits it through the `apache-airflow-providers-openlineage` provider; open-source Spark emits it through `OpenLineageSparkListener`; dbt and many other tools have integrations. Events go to any compatible backend. Marquez, the reference implementation, has not had a release since 0.50.0 in October 2024, so treat it as a development tool, not your production catalogue.
-- **Captured by the SaaS platform.** **Microsoft Fabric** shows item-level lineage for workspaces (which pipeline feeds which lakehouse feeds which semantic model) in the **OneLake catalog**, alongside domains, endorsement and governance insights.
+- **Recorded by the engine.** **Unity Catalog** records lineage automatically, down to each column, for Spark DataFrame and SQL work, across every workspace linked to the metastore. It covers notebooks, jobs, Lakeflow pipelines, dashboards and model serving. You can query it in the system tables `system.access.table_lineage` and `system.access.column_lineage`, which keep the last **395 days**. Limits: lineage is lost when a table is renamed, RDD-based code is not recorded, and UDFs (your own functions) get table-level lineage only. Impact analysis on screen is in Beta (November 2026).
+- **Sent by tools, in an open format.** **OpenLineage** is a graduated LF AI & Data standard (latest release 1.55.0). It describes lineage as **runs** of **jobs** that read and write **datasets**, with extra parts for schema, quality results and more. Airflow sends it through the `apache-airflow-providers-openlineage` provider. Open-source Spark sends it through `OpenLineageSparkListener`. dbt and many other tools can send it too. The events can go to any compatible system. Marquez, the reference version, has had no release since 0.50.0 in October 2024. So use it for development, not as your production catalogue.
+- **Recorded by the SaaS platform.** **Microsoft Fabric** shows lineage between items in workspaces (which pipeline feeds which lakehouse, which feeds which semantic model) in the **OneLake catalog**. It also shows domains, endorsement (trusted labels) and governance information.
 
-Lineage breaks where the worlds meet. OmniRetail's gaps were all at the edges: the loyalty job writing to PostgreSQL, the finance extract to Snowflake and the semantic models in Fabric. Unity Catalog's **external lineage** API (Public Preview) registers edges to systems Databricks does not run. Databricks' docs do not cover the OpenLineage Spark listener, so use Unity Catalog's native lineage there and OpenLineage around it.
+Lineage breaks where these worlds meet. All of OmniRetail's gaps were at the edges: the loyalty job writing to PostgreSQL, the finance extract to Snowflake, and the semantic models in Fabric. Unity Catalog's **external lineage** API (Public Preview) records links to systems that Databricks does not run. Databricks' docs do not cover the OpenLineage Spark listener. So use Unity Catalog's own lineage inside Databricks, and OpenLineage around it.
 
 ```mermaid
 flowchart LR
@@ -587,13 +614,13 @@ flowchart LR
   SM --> Cat
 ```
 
-*Unity Catalog sees everything inside the Databricks box automatically. The edges that leave the box are the ones you must register, or a change will surprise you there first.*
+*Unity Catalog sees everything inside the Databricks box automatically. You must register the links that leave the box, or a change will surprise you there first.*
 
-The month-7 question, "who reads `silver.product_prices.price`?", is now a column-lineage query (shown in the code section) plus the registered external edges. It returns eleven consumers in under a second.
+The month-7 question, "who reads `silver.product_prices.price`?", is now a column-lineage query (in the code section) plus the registered external links. It returns eleven consumers in under a second.
 
 #### Worked example: how the eleven were found
 
-In month 8 the "who reads `price`?" query returns eleven consumers, found three ways (illustrative split):
+In month 8 the "who reads `price`?" query returns eleven consumers, found in three ways (illustrative split):
 
 | Found by | Count | Examples |
 |---|---|---|
@@ -601,35 +628,35 @@ In month 8 the "who reads `price`?" query returns eleven consumers, found three 
 | Table lineage only | 2 | A promotion notebook using a Python UDF; an ad hoc analyst notebook |
 | Registered external edges | 2 | The loyalty job into PostgreSQL, the finance extract into Snowflake |
 
-In month 7 the last row took hours of asking around; the middle row is the UDF limit at work.
+In month 7, the last row took hours of asking people. The middle row is the UDF limit.
 
-> **Boundary check:** lineage records what **ran**, not what was **meant**. A `SELECT *` into a staging table creates edges to every column and overstates the blast radius.
+> **Boundary check:** lineage records what **ran**, not what was **intended**. A `SELECT *` into a staging table creates links to every column, so the number of affected things looks bigger than it is.
 
 **Edge cases and exceptions:**
 
-- **Renames break the chain.** Lineage isn't kept across table renames, so a renamed tier-1 table looks brand new with no consumers. Don't rename tier-1 tables; put views in front if you must.
-- **Shares and exports.** Delta Sharing recipients and BI extracts take a copy out of sight. Register each one as a consumer with an owner.
+- **Renames break the chain.** Lineage is lost when a table is renamed. So a renamed tier-1 table looks brand new, with no consumers. Do not rename tier-1 tables. If you must, put views in front.
+- **Shares and exports.** Delta Sharing receivers and BI extracts take a copy out of sight. Register each one as a consumer with an owner.
 
-> **Try this yourself:** Pick your most important silver table and run the column-lineage query from the code section for its most critical column. Then ask its owner to list consumers from memory. The difference between the two lists is your lineage gap.
+> **Try this yourself:** Pick your most important silver table. Run the column-lineage query from the code section for its most important column. Then ask its owner to list the consumers from memory. The difference between the two lists is your lineage gap.
 
 ### Purview data governance is retiring: what it means and where to move
 
-**In plain English:** Microsoft is retiring the governance half of Purview (catalogue, data map, glossary tooling) and keeping the security half (labels, DLP, audit). Whatever lives in the governance half needs a new home before 2027-11-12.
+**In plain English:** Microsoft is retiring the governance half of Purview (catalogue, data map, glossary tools) and keeping the security half (labels, DLP, audit). Whatever is in the governance half needs a new home before 2027-11-12.
 
-**The everyday analogy:** your bank is closing your local branch. The cash machine stays, but the safe-deposit boxes must be emptied by a date, and nobody will carry them for you. Where the analogy breaks: the bank knows which boxes are yours. Purview's inventory lists what is **stored**, not what anyone **uses**, so the real work is finding what still matters.
+**An everyday example:** your bank is closing your local branch. The cash machine stays. But you must empty your safe-deposit box by a set date, and nobody will carry it for you. Where this comparison fails: the bank knows which box is yours. Purview's list shows what is **stored**, not what anyone **uses**. So the real work is to find what still matters.
 
-On **2026-11-12**, Microsoft announced the retirement of **Microsoft Purview data governance**: the **Unified Catalog**, the **Data Map**, workflows and classic Azure Purview governance. The terms:
+On **2026-11-12**, Microsoft announced the retirement of **Microsoft Purview data governance**: the **Unified Catalog**, the **Data Map**, workflows and the classic Azure Purview governance. The terms:
 
-- **No new Purview data governance accounts** can be created.
-- Existing capabilities are in **maintenance mode** until **end of support on 2027-11-12**. Expect fixes, not features.
-- Microsoft is consolidating data governance in **Microsoft Fabric**, with the **OneLake catalog** as the foundation.
-- **Purview's data security and compliance features are not affected**: sensitivity labels, classification for protection, data loss prevention, audit and compliance tooling stay.
+- You **cannot create new Purview data governance accounts**.
+- Current features are in **maintenance mode** until **end of support on 2027-11-12**. Expect fixes, not new features.
+- Microsoft is moving data governance into **Microsoft Fabric**, with the **OneLake catalog** as the base.
+- **Purview's data security and compliance features do not change**: sensitivity labels, classification for protection, data loss prevention, audit and compliance tools stay.
 
-In practice, "retiring" means three things for a data platform:
+For a data platform, "retiring" means three things:
 
-1. **Stop investing.** No new sources, glossary hierarchies or processes in the Unified Catalog or Data Map; every hour there is migration work later.
-2. **Inventory what you have.** OmniRetail's Purview held scans, a 380-term glossary, 40 critical data elements, 14 data products, some quality rules and lineage pushed from Azure Data Factory. Each needs a new home or a decision to drop it.
-3. **Move by capability, not by tool.** No single product replaces all of it, and each capability has a natural owner close to the data.
+1. **Stop investing.** Add no new sources, glossary trees or processes to the Unified Catalog or Data Map. Every hour spent there must be moved later.
+2. **List what you have.** OmniRetail's Purview had scans, a glossary of 380 terms, 40 critical data elements, 14 data products, some quality rules and lineage sent from Azure Data Factory. Each needs a new home, or a decision to drop it.
+3. **Move by capability (what it does), not by tool.** No single product replaces everything. Each capability has a natural owner close to the data.
 
 | Purview capability | OmniRetail's new home | Notes |
 |---|---|---|
@@ -663,11 +690,11 @@ gantt
   End of support                          :milestone, m3, 2027-11-12, 0d
 ```
 
-*Nine months of work with a ten-week buffer before end of support. The buffer is for the surprise you have not found yet.*
+*Nine months of work, with ten weeks spare before end of support. The spare time is for surprises you have not found yet.*
 
 #### Worked example: Kalpana's inventory triage
 
-Kalpana sorts every Purview asset with one test: **has anyone made a decision with this in the last year?** (Splits illustrative.)
+Kalpana sorts every Purview item with one test: **has anyone made a decision with this in the last year?** (Splits illustrative.)
 
 | Asset | Decision | New home |
 |---|---|---|
@@ -675,24 +702,30 @@ Kalpana sorts every Purview asset with one test: **has anyone made a decision wi
 | 40 critical data elements | Keep all | `criticalDataElement: true` in each ODCS contract |
 | Lineage pushed from Azure Data Factory | Regenerate | External lineage edges generated from `etl.ingestion_control` |
 
-The last row is the elegant one: since [Chapter 3](#de-adf-orchestration), all 500 source tables load from `etl.ingestion_control`, so the source-to-bronze edges already exist as rows. A small job registers each as an external lineage edge (a Public Preview API: check its current shape).
+The last row is the neat one. Since [Chapter 3](#de-adf-orchestration), all 500 source tables load from `etl.ingestion_control`. So the links from source to bronze already exist as rows. A small job registers each one as an external lineage link (a Public Preview API: check its current shape).
 
-> **Boundary check:** the retirement covers **governance**, not **security**: don't rip out labels, DLP or audit in the rush. Maintenance mode means the tools keep working until end of support, so switch nothing off before its replacement has run in parallel; just build nothing new there.
+> **Boundary check:** the retirement covers **governance**, not **security**. Do not remove labels, DLP or audit in a hurry. Maintenance mode means the tools keep working until end of support. So turn nothing off until its replacement has run next to it. Just build nothing new there.
 
 **Edge cases and exceptions:**
 
-- **Hidden dependencies.** If any labelling of Azure data sources relies on Data Map scans, confirm with Microsoft what happens to it.
-- **Audit evidence.** If auditors accepted Purview screens as evidence of a control, export dated snapshots before decommissioning.
+- **Hidden dependencies.** If any labelling of Azure data sources depends on Data Map scans, ask Microsoft what happens to it.
+- **Audit evidence.** If auditors accepted Purview screens as proof of a control, export copies with dates before you shut it down.
 
-> **Watch out!** "We'll move everything to the OneLake catalog" is not a plan for a platform that is mostly Databricks. The OneLake catalog governs Fabric items; Unity Catalog governs Databricks assets. OmniRetail's answer is both, joined by OpenLineage and by contracts in Git that neither tool owns. The Enterprise Architecture track's [Classification and lineage: labels and the family tree](#ea-data-ai/h-classification-and-lineage-labels-and-the-family-tree) explains why that separation is healthy.
+> **Watch out!** "We'll move everything to the OneLake catalog" is not a plan for a platform that is mostly Databricks. The OneLake catalog governs Fabric items. Unity Catalog governs Databricks assets. OmniRetail's answer is to use both, joined by OpenLineage and by contracts in Git that neither tool owns. The Enterprise Architecture track's [Classification and lineage: labels and the family tree](#ea-data-ai/h-classification-and-lineage-labels-and-the-family-tree) explains why keeping them separate is healthy.
 
 ### Data FinOps: where the $60K goes
 
-**In plain English:** data FinOps means every unit of compute has an owner, a purpose and a guard that stops waste growing back.
+**In plain English:** data FinOps means every piece of compute has an owner, a purpose, and a guard (a check) that stops waste coming back.
 
-**The everyday analogy:** a shared house with one electricity meter and a doubled bill. Fit a meter per room (tags), timers on the heaters (auto-stop), and wash on the cheap night tariff (spot). Where the analogy breaks: a cheap tariff doesn't cut your power mid-wash, but spot capacity can be taken back at short notice.
+**An everyday example:** a shared house with one electricity meter, and the bill has doubled. You put a meter in each room (tags), timers on the heaters (auto-stop), and wash clothes on the cheap night price (spot). Where this comparison fails: a cheap night price does not cut your power in the middle of a wash. Spot capacity can be taken back with little warning.
 
-[Chapter 6](#de-warehouse-showdown) found the three biggest leaks behind OmniRetail's $60K monthly compute bill: a Snowflake X-Large warehouse left running, full scans because pruning failed, and all-purpose clusters running scheduled jobs. This chapter turns those findings, and the rest of the bill, into a plan with owners. Swati's breakdown of the month-5 baseline uses Chapter 6's six slices (illustrative). The "planned work" slice includes the $6.5K a month of nightly re-embedding that [Chapter 7](#de-vector-pipelines) later replaces:
+[Chapter 6](#de-warehouse-showdown) found the three biggest leaks in OmniRetail's $60K monthly compute bill:
+
+- a Snowflake X-Large warehouse left running,
+- full scans because pruning (skipping data) failed,
+- all-purpose clusters running scheduled jobs.
+
+This chapter turns those findings, and the rest of the bill, into a plan with owners. Swati splits the month-5 starting bill into Chapter 6's six parts (illustrative). The "planned work" part includes the $6.5K a month of nightly re-embedding that [Chapter 7](#de-vector-pipelines) later replaces:
 
 ```mermaid
 pie title The month-5 compute bill of 60K dollars, by cause
@@ -704,68 +737,81 @@ pie title The month-5 compute bill of 60K dollars, by cause
   "Planned work, incl. 6.5K nightly re-embedding" : 7
 ```
 
-*Every slice is a decision someone made once and nobody revisited. FinOps is the habit of revisiting.*
+*Every part is a decision someone made once and nobody looked at again. FinOps is the habit of looking again.*
 
-Data FinOps has its own levers, on top of the general Azure ones (reservations, savings plans, right-sizing) covered in [Cost optimisation architecture](#az-cost).
+Data FinOps has its own actions, on top of the general Azure ones (reservations, savings plans, right-sizing) in [Cost optimisation architecture](#az-cost).
 
-**Job compute, not all-purpose compute.** An all-purpose cluster is for people: interactive and kept warm. A jobs cluster lives for one run, and jobs compute is billed at a lower rate than all-purpose (check the pricing page). A scheduled job on an all-purpose cluster pays the interactive rate and usually the idle time too. A **cluster policy** allowing only job clusters for scheduled work closes the leak.
+**Job compute, not all-purpose compute.** An all-purpose cluster is for people: you work on it live, and it stays on. A jobs cluster lives for one run. Jobs compute costs less per hour than all-purpose (check the pricing page). A scheduled job on an all-purpose cluster pays the higher rate, and usually the idle time too. A **cluster policy** (a rule on which clusters can be created) that allows only job clusters for scheduled work closes this leak.
 
-**Spot capacity for fault-tolerant batch.** Azure Spot VMs are discounted spare capacity that can be evicted at short notice. Spark survives losing **workers** (it recomputes partitions) but not the **driver**, so use an on-demand driver and spot workers with fallback. Avoid spot for latency-critical streaming and for jobs with one huge final stage.
+**Spot capacity for batch that can survive failure.** Azure Spot VMs are cheaper spare machines that can be taken away with little warning. Spark survives losing **workers** (it calculates their parts again) but not the **driver** (the main machine). So use an on-demand (normal price) driver and spot workers with a fallback. Do not use spot for streaming that needs fast results, or for jobs with one very large last step.
 
-**Photon where it pays.** Photon is Databricks' vectorised C++ engine. It is always on for serverless compute and SQL warehouses; on classic compute it is on by default in the UI, but through the API you must set `runtime_engine` to `PHOTON` yourself. Photon speeds up scan-, join- and aggregation-heavy SQL and DataFrame work. It does nothing for Python UDFs, RDD code or stateful streaming (it falls back to Spark), and it brings no gain for queries under about two seconds. Photon compute is billed differently from standard compute, so check the pricing page and **measure**: enable it per job, compare cost per successful run for a week, keep it where the run is cheaper, not just faster.
+**Photon where it pays off.** Photon is Databricks' fast engine, written in C++, that works on many values at once. It is always on for serverless compute and SQL warehouses. On classic compute it is on by default on screen, but through the API you must set `runtime_engine` to `PHOTON` yourself. Photon speeds up SQL and DataFrame work with many scans, joins and totals. It does nothing for Python UDFs, RDD code or stateful streaming (it goes back to Spark). It does not help queries under about two seconds. Photon compute is billed differently, so check the pricing page and **measure**. Turn it on per job, compare the cost per successful run for a week, and keep it only where the run is cheaper, not just faster.
 
-**Serverless for spiky and short work.** Serverless jobs, notebooks and SQL warehouses start in seconds and stop when idle. You give up control (no custom VM types or spot), and costs appear as serverless usage, tagged through the platform's usage and budget policies (check the current names). Serverless notebooks default to a 2.5-hour timeout. Long, steady batch is often cheaper on tuned job clusters with spot.
+**Serverless for uneven and short work.** Serverless jobs, notebooks and SQL warehouses start in seconds and stop when idle. You lose some control (no custom machine types and no spot). The cost appears as serverless usage, tagged through the platform's usage and budget policies (check the current names). Serverless notebooks stop by default after 2.5 hours. Long, steady batch work is often cheaper on tuned job clusters with spot.
 
-**Snowflake warehouse policies.** The finance team's Snowflake account follows the same logic with different names: a warehouse should **auto-suspend** after a short idle period and auto-resume on demand, be sized for its workload rather than for the worst query, have **statement timeouts**, and sit under a **resource monitor** that notifies and then suspends at a credit quota. Exact parameter names and defaults are in the Snowflake docs; check them before you copy the sample in the code section.
+**Snowflake warehouse policies.** The finance team's Snowflake account follows the same ideas with different names. A warehouse should:
 
-**Fabric capacity discipline.** A Fabric F SKU is a pool of capacity units (CUs), from F2 up to **F8192**, billed per second with a one-minute minimum and **pausable**. Two mechanics change how you plan it:
+- **auto-suspend** (stop itself) after a short idle time, and start again when needed,
+- be sized for its normal work, not for the worst query,
+- have **statement timeouts** (a time limit per query),
+- have a **resource monitor** that warns, and then stops it at a credit limit.
 
-- **Bursting and smoothing.** An operation can use more than the SKU provides for a short time; its usage is then smoothed over future 30-second timepoints. Interactive operations are smoothed over 5 to 64 minutes, **background operations over 24 hours**, and almost all Warehouse operations count as background.
-- **Throttling by overage.** Up to 10 minutes of future capacity used up: no throttling. 10 to 60 minutes: new interactive jobs are delayed 20 seconds. 60 minutes to 24 hours: new interactive jobs are rejected. Over 24 hours: all new requests are rejected. Running jobs are never throttled, and pausing a capacity bills the accumulated overage immediately.
+The exact setting names and defaults are in the Snowflake docs. Check them before you copy the sample in the code section.
 
-A capacity sized for the peak idles all day; one sized for the average throttles at 7:00 AM. OmniRetail runs **separate production and development capacities**, pauses development out of hours, moves background refreshes away from the dashboard window and watches carryforward before scaling. On-demand billing and F0 capacity are **preview**: evaluate, do not plan production on them.
+**Fabric capacity control.** A Fabric F SKU (size) is a pool of capacity units (CUs), from F2 up to **F8192**. It is billed per second, with a one-minute minimum, and you can **pause** it. Two things change how you plan it:
 
-**Chargeback tagging: no owner, no compute.** None of the levers above sticks unless someone owns each line of the bill. OmniRetail's tag standard has four required keys: `cost_center`, `owner_team`, `data_product` and `env`. They are enforced, not requested:
+- **Bursting and smoothing.** For a short time, an operation can use more than the SKU gives. That use is then spread over future 30-second periods. Interactive operations (a person waiting) are spread over 5 to 64 minutes. **Background operations are spread over 24 hours.** Almost all Warehouse operations count as background.
+- **Throttling by overuse.** It depends on how much future capacity is already used up:
+  - up to 10 minutes: no throttling,
+  - 10 to 60 minutes: new interactive jobs wait 20 seconds,
+  - 60 minutes to 24 hours: new interactive jobs are rejected,
+  - over 24 hours: all new requests are rejected.
 
-- Databricks **cluster policies** make the tags mandatory on every classic cluster and job; serverless usage is tagged through the platform's usage and budget policies. Tags flow into `system.billing.usage`, which is the source for chargeback.
-- Azure Policy requires the same tags on resource groups and inherits them onto resources, as described in [Tagging and cost allocation](#ea-finops/h-tagging-and-cost-allocation-walls-first-sticky-notes-second).
-- Fabric capacities are assigned per environment and domain, so capacity cost maps to owners by workspace.
-- Snowflake warehouses are per team, with query tags for finer attribution.
+  Running jobs are never throttled. Pausing a capacity bills the built-up overuse at once.
 
-Start with **showback** (each team sees its own bill) for two months, then move to **chargeback** once the numbers are trusted. [Showback vs chargeback](#ea-finops/h-showback-vs-chargeback-and-the-chargeback-wars) covers the organisational side; the target here is concrete: **untagged spend under 5%**.
+A capacity sized for the busiest time sits idle all day. One sized for the average throttles at 7:00 AM. OmniRetail runs **separate production and development capacities**. It pauses development outside working hours, moves background refreshes away from the dashboard time, and watches carryforward (overuse not yet paid off) before making it bigger. On-demand billing and F0 capacity are **preview**: try them, but do not plan production on them.
+
+**Chargeback tagging: no owner, no compute.** None of these actions lasts unless someone owns each line of the bill. OmniRetail's tag standard has four required keys: `cost_center`, `owner_team`, `data_product` and `env`. The system forces them; it does not just ask:
+
+- Databricks **cluster policies** make the tags required on every classic cluster and job. Serverless usage is tagged through the platform's usage and budget policies. Tags go into `system.billing.usage`, which is the source for chargeback.
+- Azure Policy requires the same tags on resource groups and copies them to resources, as in [Tagging and cost allocation](#ea-finops/h-tagging-and-cost-allocation-walls-first-sticky-notes-second).
+- Fabric capacities are set up per environment and domain, so workspaces link capacity cost to owners.
+- Snowflake warehouses are per team, with query tags for more detail.
+
+Start with **showback** (each team sees its own bill) for two months. Move to **chargeback** once people trust the numbers. [Showback vs chargeback](#ea-finops/h-showback-vs-chargeback-and-the-chargeback-wars) covers the people side. The target here is clear: **untagged spend under 5%**.
 
 #### Worked example: how a 05:00 load slows a 07:00 dashboard
 
-Fabric smoothing is the most misread lever. Before the month-5 review, on `fcomnibiprod` at F64 (timings illustrative):
+Fabric smoothing is the action people misunderstand most. Before the month-5 review, on `fcomnibiprod` at F64 (timings illustrative):
 
-1. A 04:30 Warehouse load bursts well above F64. Warehouse work is **background**, so it is smoothed over the next **24 hours**: the capacity looks fine at 05:30, but the cost has only been spread forward.
-2. The next load starts while yesterday's is still being paid off, and the 7:00 AM dashboard's interactive queries land on top.
-3. Past **10 minutes** of future capacity used, new interactive jobs wait 20 seconds; past **60 minutes**, they are rejected.
-4. Scaling to F128 hid the problem at twice the capacity. The real fix was moving background loads out of the dashboard window and watching carryforward: line 4 of the walk-down.
+1. A Warehouse load at 04:30 uses far more than F64. Warehouse work is **background**, so it is spread over the next **24 hours**. The capacity looks fine at 05:30, but the cost has only moved into the future.
+2. The next load starts while yesterday's is still being paid off. The 7:00 AM dashboard's interactive queries arrive on top.
+3. After **10 minutes** of future capacity is used, new interactive jobs wait 20 seconds. After **60 minutes**, they are rejected.
+4. Moving to F128 hid the problem with twice the capacity. The real fix was to move background loads out of the dashboard time and watch carryforward: line 4 of the walk-down.
 
-> **Boundary check:** FinOps removes **waste**, not necessary cost. The cheapest compute is the job you stop running: Chapter 7's incremental pipeline saved more than spot, Photon and serverless together.
+> **Boundary check:** FinOps removes **waste**, not cost you need. The cheapest compute is a job you stop running. Chapter 7's incremental pipeline saved more than spot, Photon and serverless together.
 
 **Edge cases and exceptions:**
 
-- **Spot eviction at the worst moment.** Losing workers in a huge final shuffle forces recomputation; such jobs opt out of spot.
-- **Tags with typos.** `finance`, `Finance` and `fin` are three cost centres to a billing query. Allowlist `cost_center` from a master list, as the policy already does for `env`.
+- **Spot machines taken at the worst time.** Losing workers during a huge last shuffle means doing the work again. Such jobs do not use spot.
+- **Tags with spelling mistakes.** To a billing query, `finance`, `Finance` and `fin` are three cost centres. Allow only `cost_center` values from a master list, as the policy already does for `env`.
 
-> **Mini-challenge:** At 4:00 PM the development Fabric capacity starts rejecting interactive queries. An engineer suggests pausing and resuming it "to clear the backlog". What happens?
+> **Mini-challenge:** At 4:00 PM the development Fabric capacity starts rejecting interactive queries. An engineer suggests pausing and starting it again "to clear the queue". What happens?
 
 <details><summary>Answer</summary>
 
-Pausing bills the accumulated overage immediately and stops anything running (check the current docs for the exact behaviour). It treats the symptom. Find what built the overage, usually a large background job smoothed across the day, and move or shrink it; if development genuinely needs more, that is a sizing request, not a pause button.
+Pausing bills the built-up overuse at once and stops anything that is running (check the current docs for the exact behaviour). It only treats the effect. Find what created the overuse, usually a large background job spread across the day, and move it or make it smaller. If development really needs more, ask for a bigger size. Do not use the pause button.
 
 </details>
 
 
 ### The $60K walk-down
 
-**In plain English:** a walk-down is a ledger from today's bill to a target: one line per change, each with an owner, an effect and a guard.
+**In plain English:** a walk-down is a list that goes from today's bill to a target. Each line is one change, with an owner, an effect and a guard.
 
-**The everyday analogy:** "I'll lose ten kilos" is a wish; "I stop buying biscuits" is a plan with a guard, because the empty cupboard enforces it when willpower doesn't. Where the analogy breaks: the business adds workloads mid-walk-down, which is why growth gets its own line.
+**An everyday example:** "I'll lose ten kilos" is a wish. "I stop buying biscuits" is a plan with a guard: the empty cupboard stops you when your will does not. Where this comparison fails: the business adds new work during the walk-down. That is why growth has its own line.
 
-With owners and tags in place, Swati and Vrushali build the walk-down. Every lever maps to one of Chapter 6's slices. Lines 1 to 5 are Chapter 6's quick wins and policies, which took the run rate to about $27K; lines 6 to 10 come later. Every number is illustrative, and every line has an owner and a check that proves it held:
+With owners and tags in place, Swati and Vrushali build the walk-down. Every action belongs to one of Chapter 6's parts. Lines 1 to 5 are Chapter 6's quick wins and policies, which took the monthly cost to about $27K. Lines 6 to 10 come later. Every number is illustrative. Every line has an owner and a check that proves the saving stayed:
 
 | # | Lever | Chapter 6 slice | Owner | Monthly effect | How it is held |
 |---|---|---|---|---|---|
@@ -784,13 +830,21 @@ With owners and tags in place, Swati and Vrushali build the walk-down. Every lev
 | | Growth against forecast: new Fabric workloads and a second chatbot | | product owners | +$6.0K | forecast reviewed monthly |
 | | **Target** | | | **$24.0K** | |
 
-*Levers total −$42.0K and growth adds $6.0K: $60.0K − $42.0K + $6.0K = $24.0K. What is left by slice: Snowflake $3.0K for the UK close, jobs $6.1K, scans $3.0K, Fabric $4.0K at F64, dev warehouses $1.0K, planned work $0.9K, plus $6.0K of growth.*
+*The actions total −$42.0K and growth adds $6.0K: $60.0K − $42.0K + $6.0K = $24.0K. What remains, by part:*
 
-Two rules keep a walk-down honest. First, **count savings against a forecast, not just last month**: the business added Fabric workloads and a second chatbot during the same quarter, and those are growth, not failure, which is why they get their own line. Second, **put a guard on every line**. A saving without a guard is a one-off clean-up that grows back in a quarter.
+- *Snowflake $3.0K for the UK month-end close,*
+- *jobs $6.1K,*
+- *scans $3.0K,*
+- *Fabric $4.0K at F64,*
+- *dev warehouses $1.0K,*
+- *planned work $0.9K,*
+- *plus $6.0K of growth.*
+
+Two rules keep a walk-down honest. First, **count savings against a forecast, not only against last month**. The business added Fabric work and a second chatbot in the same quarter. That is growth, not failure, so it has its own line. Second, **put a guard on every line**. A saving without a guard is a one-time clean-up that grows back in a quarter.
 
 #### Worked example: five levers, one slice, no double counting
 
-Five lines attack the $17K all-purpose slice, and each is measured against the bill **after** the one before:
+Five lines work on the $17K all-purpose part. Each is measured against the bill **after** the line before it:
 
 | Lever | Slice afterwards |
 |---|---|
@@ -801,43 +855,43 @@ Five lines attack the $17K all-purpose slice, and each is measured against the b
 | Line 9, serverless, net | $6.8K |
 | Line 10, zombies switched off | **$6.1K** |
 
-Spot saves only $1.5K because it applies to what line 2 left, and only to workers. Savings on one slice compound; measure them in order, or five teams claim the same dollar.
+Spot saves only $1.5K because it works on what line 2 left, and only on workers. Savings on the same part build on each other. Measure them in order, or five teams will claim the same dollar.
 
-> **Boundary check:** the numbers are illustrative and at list price. A walk-down measures the bill, not the value: cutting a job finance relied on "saves" money until the month-end close fails.
+> **Boundary check:** the numbers are illustrative and at list price. A walk-down measures the bill, not the value. Cutting a job that finance needed "saves" money only until the month-end close fails.
 
 **Edge cases and exceptions:**
 
-- **Savings that just move.** Ad hoc work moved to serverless grows the serverless line, which is why line 9 is "net". Always count the receiving line.
-- **Growth that hides savings.** The total can rise while every guard holds. Report unit costs, such as compute per million orders, next to the total.
+- **Savings that only move.** Ad hoc (one-off) work moved to serverless makes the serverless line bigger. That is why line 9 is "net" (after subtracting). Always count the line that receives the work.
+- **Growth that hides savings.** The total can go up while every guard works. Show unit costs, such as compute per million orders, next to the total.
 
 ## Boundaries, trade-offs and anti-patterns
 
 ### When to use it
 
-- **Contracts:** for every dataset that crosses a team boundary and that someone would page about. Start with tier-1 sources (prices, orders, customers, inventory) and the gold tables behind executive reporting. OmniRetail started with 40 tables, not 4,000.
-- **Quality gates with quarantine:** between bronze and silver for every source you do not control, and on gold tables that feed money decisions, customers or regulators.
-- **Batch-level distribution checks:** on any numeric column whose unit or scale could change upstream (prices, quantities, weights, currencies, percentages) and on row counts of every feed.
-- **Lineage at column level:** wherever a change could be breaking and consumers are many, which in practice means silver and gold.
-- **FinOps tagging and chargeback:** as soon as more than one team spends from the same platform. Showback first.
+- **Contracts:** for every dataset that crosses a team boundary and that someone would be paged about. Start with tier-1 sources (prices, orders, customers, inventory) and the gold tables behind executive reports. OmniRetail started with 40 tables, not 4,000.
+- **Quality gates with quarantine:** between bronze and silver for every source you do not control, and on gold tables that drive money decisions, customers or regulators.
+- **Batch distribution checks:** on any number column whose unit or scale could change upstream (prices, quantities, weights, currencies, percentages), and on the row count of every feed.
+- **Column-level lineage:** wherever a change could break things and there are many consumers. In practice, that means silver and gold.
+- **FinOps tags and chargeback:** as soon as more than one team spends from the same platform. Start with showback.
 
 ### When NOT to use it
 
-- **Contracts on exploratory or team-private data.** Contracts cost maintenance; spend it where a break hurts someone else.
-- **Gates that duplicate each other.** The same null check in the producer's CI, in Lakeflow, in GX and in dbt is four places to update and four alerts for one problem. Assign each rule to one enforcement point.
-- **`expect_or_fail` on noisy, low-value feeds.** Failing the clickstream pipeline because 0.1% of events lack a user agent stops data everyone needs to protect a field nobody uses. Quarantine or warn instead.
-- **Chargeback before the numbers are trusted.** Charging teams for an allocation they believe is wrong creates arguments, not savings. Showback until disputes stop.
-- **Spot for latency-critical streaming**, and **Photon by default without measuring**.
+- **Contracts on exploration data or data only one team uses.** Contracts take effort to maintain. Spend it where a break hurts someone else.
+- **Gates that repeat each other.** The same null check in the producer's CI, Lakeflow, GX and dbt means four places to update and four alerts for one problem. Give each rule one enforcement point.
+- **`expect_or_fail` on noisy, low-value feeds.** Say you fail the clickstream pipeline because 0.1% of events have no user agent (browser name). You stop data everyone needs to protect a field nobody uses. Quarantine or warn instead.
+- **Chargeback before the numbers are trusted.** If teams believe their share is wrong, charging them creates arguments, not savings. Use showback until the arguments stop.
+- **Spot for streaming that needs fast results**, and **Photon by default without measuring**.
 
 ### Hard boundaries and costs
 
-- **Schema checks cannot see meaning.** Only value and distribution rules catch unit and semantic changes, and only if someone wrote them. Contracts make the meaning explicit; they do not enforce it by themselves.
-- **Batch gates add latency and need history.** A distribution check needs a baseline (OmniRetail uses a trailing 28 days) and adds seconds to each micro-batch. A new feed has no baseline for its first weeks; use static ranges until it does.
-- **Thresholds drift into noise.** A rule that fires daily gets muted; review alert volumes monthly.
-- **Lineage has edges it cannot see.** Unity Catalog does not keep lineage across renames or capture RDD code, its system tables keep 395 days, and anything outside the platform appears only if someone registers it. Treat lineage as very good evidence, not proof.
-- **dbt constraints may not be enforced.** Model contracts check names and types before a build; `primary_key` and `foreign_key` constraints are often informational on lakehouse platforms. Test them as well.
-- **Licences changed in 2025–2026.** Soda Core v4 is under Elastic License 2.0; the full dbt v2 binary is proprietary (free) while dbt OSS is Apache 2.0. Check both with legal before you embed them in a product you sell.
-- **Purview governance has a hard date.** End of support is 2027-11-12, and no new governance accounts can be created now. Anything you build there before you leave is migration work.
-- **Fabric throttling is delayed, not immediate.** Smoothing hides overuse until carryforward accumulates, and then interactive work is delayed or rejected. Pausing a capacity bills the accumulated overage at once.
+- **Schema checks cannot see meaning.** Only value and distribution rules catch unit and meaning changes, and only if someone wrote them. Contracts state the meaning clearly; they do not enforce it by themselves.
+- **Batch gates add delay and need history.** A distribution check needs a baseline (OmniRetail uses the last 28 days) and adds seconds to each micro-batch. A new feed has no baseline for its first weeks, so use fixed ranges until then.
+- **Limits turn into noise.** A rule that fires every day gets switched to silent. Review the number of alerts every month.
+- **Lineage has parts it cannot see.** Unity Catalog does not keep lineage across renames or record RDD code. Its system tables keep 395 days. Anything outside the platform appears only if someone registers it. Treat lineage as very good evidence, not proof.
+- **dbt constraints may not be enforced.** Model contracts check names and types before a build. On lakehouse platforms, `primary_key` and `foreign_key` constraints are often only information. Test them as well.
+- **Licences changed in 2025–2026.** Soda Core v4 uses Elastic License 2.0. The full dbt v2 program is proprietary (free), while dbt OSS is Apache 2.0. Ask legal about both before you put them inside a product you sell.
+- **Purview governance has a fixed date.** End of support is 2027-11-12, and new governance accounts cannot be created now. Anything you build there before you leave must be moved later.
+- **Fabric throttling comes later, not at once.** Smoothing hides overuse until carryforward builds up. Then interactive work is delayed or rejected. Pausing a capacity bills the built-up overuse at once.
 
 | Anti-pattern | What it looks like | The fix |
 |---|---|---|
@@ -849,11 +903,11 @@ Spot saves only $1.5K because it applies to what line 2 left, and only to worker
 | Catalogue as the gate | quality rules live only in the governance tool | rules live in contracts and run in pipelines; catalogues display results |
 | Tag by request | "please tag your clusters" | cluster policies and Azure Policy make tags mandatory |
 
-> **Mini-challenge:** A nervous team proposes "defence in depth": every rule in the `product_prices` contract runs in producer CI, Lakeflow, GX and dbt, and any failure anywhere fails everything. Which anti-patterns is that?
+> **Mini-challenge:** A nervous team proposes "defence in depth": every rule in the `product_prices` contract runs in producer CI, Lakeflow, GX and dbt, and any failure anywhere fails everything. Which anti-patterns (bad habits) is that?
 
 <details><summary>Answer</summary>
 
-**Gates that duplicate each other** plus **fail on everything**. Four copies drift apart, one bad value raises four alerts, and any noisy copy blocks the 7:00 AM dashboard. Real defence in depth uses **different** checks at different layers. Layers should overlap in what they **protect**, not in what they **check**.
+**Gates that repeat each other** plus **fail on everything**. Four copies drift apart, one bad value raises four alerts, and any noisy copy blocks the 7:00 AM dashboard. Real defence in depth uses **different** checks at different layers. Layers should overlap in what they **protect**, not in what they **check**.
 
 </details>
 
@@ -888,7 +942,7 @@ quadrantChart
   Data quality monitoring: [0.15, 0.2]
 ```
 
-*There is no single winner. Pick one tool per enforcement point and generate its rules from the ODCS contract where you can.*
+*There is no single best tool. Pick one tool per enforcement point, and create its rules from the ODCS contract where you can.*
 
 ### Lineage and catalogue options
 
@@ -926,23 +980,23 @@ flowchart TD
   P -->|"no, Python UDFs"| NoPh["Standard engine"]
 ```
 
-*Every path ends with a tag policy. Compute without an owner is not an option on the menu.*
+*Every path ends with a tag policy. Compute without an owner is never an option.*
 
-> **Mini-challenge:** a new SaaS returns feed lands through Auto Loader in a Lakeflow pipeline. The rule: a refund never exceeds its original order line. Which tool, and what action on failure?
+> **Mini-challenge:** a new SaaS returns feed arrives through Auto Loader in a Lakeflow pipeline. The rule: a refund is never more than its original order line. Which tool, and what action on failure?
 
 <details><summary>Answer</summary>
 
-A row-level consistency rule that joins to silver orders, so a Lakeflow expectation with quarantine. The trap is timing: a return can arrive before its order. Quarantine "order not yet seen" under its own reason and replay it automatically when the order lands; only refunds that exceed a known order go to the owner.
+Use a row-level consistency rule that joins to silver orders: a Lakeflow expectation with quarantine. The trap is timing. A return can arrive before its order. Quarantine "order not yet seen" with its own reason, and run it again automatically when the order arrives. Only refunds larger than a known order go to the owner.
 
 </details>
 
 ## Production code and pipeline blueprints
 
-Everything below runs with managed identities: Lakeflow pipelines and jobs use Unity Catalog permissions and the workspace's access connector, and nothing stores a password ([Managed identities and Key Vault](#sec-managed-identity)).
+Everything below runs with managed identities. Lakeflow pipelines and jobs use Unity Catalog permissions and the workspace's access connector. Nothing stores a password ([Managed identities and Key Vault](#sec-managed-identity)).
 
 ### 1. The ODCS contract for product_prices (v2.0.0)
 
-This is the contract the pricing team publishes after the incident, in its repository next to the pricing engine's code. Field names follow ODCS v3; shape only — check the v3.2.0 JSON schema for exact spellings before you validate against it.
+This is the contract the pricing team publishes after the incident. It lives in their repository, next to the pricing engine's code. Field names follow ODCS v3. It shows the shape only: check the v3.2.0 JSON schema for exact spellings before you validate against it.
 
 ```yaml
 apiVersion: v3.2.0
@@ -1086,11 +1140,11 @@ support:
 contractCreatedTs: "2026-12-02T09:00:00Z"
 ```
 
-The contract states the unit twice on purpose: in the description, for people, and in `customProperties`, for tools. The batch-level median rule is the one that would have stopped the month-7 incident.
+The contract states the unit twice on purpose: in the description, for people, and in `customProperties`, for tools. The batch median rule is the one that would have stopped the month-7 incident.
 
 ### 2. Producer CI: fail the pull request on a breaking change
 
-A small check in the pricing team's pipeline compares the contract in the pull request with the one on the main branch and with a sample of real output from the test environment. Shape only — any ODCS-aware tool can do the comparison; this shows the logic.
+A small check in the pricing team's pipeline compares two things with the contract in the pull request: the contract on the main branch, and a sample of real output from the test environment. It shows the shape only. Any tool that understands ODCS can do the comparison; this shows the logic.
 
 ```python
 import sys, yaml
@@ -1127,13 +1181,13 @@ if breaking and major(new["version"]) <= major(old["version"]):
 print(f"Contract check passed ({len(breaking)} breaking changes, version {new['version']})")
 ```
 
-A second step runs the contract's value rules (ranges, the unit) against the test environment's output after the integration tests. That is the step that compares "2499.00" with a declared maximum and a declared unit, and fails.
+A second step runs the contract's value rules (ranges, the unit) against the test environment's output after the integration tests. This step compares "2499.00" with the declared maximum and unit, and fails.
 
-> **Watch out!** `required` cuts both ways. A column that **stops** being required breaks **readers**, who suddenly get nulls; one that **becomes** required breaks **writers**, such as a backfill of old data. That's why the check above flags both directions.
+> **Watch out!** `required` can break things in both directions. A column that **stops** being required breaks **readers**, who suddenly get nulls. A column that **becomes** required breaks **writers**, such as a backfill (reload) of old data. That is why the check above flags both.
 
 ### 3. Lakeflow pipeline: row rules, quarantine and a batch gate
 
-Row-level rules from the contract become expectations; failing rows go to a quarantine table instead of disappearing. Syntax follows the `dp` module; shape only for decorator arguments you have not used before — check the current Lakeflow docs.
+Row rules from the contract become expectations. Failing rows go to a quarantine table and do not disappear. The syntax follows the `dp` module. For decorator arguments you have not used before, it shows the shape only: check the current Lakeflow docs.
 
 ```python
 from pyspark import pipelines as dp
@@ -1171,7 +1225,7 @@ def product_prices_quarantine():
             .withColumn("quarantined_at", F.current_timestamp()))
 ```
 
-The batch-level gate cannot drop individual rows, so it runs as a **write-audit-publish** step in a small streaming job: each micro-batch of candidates is audited as a whole and merged into the real silver table only if it passes.
+The batch gate cannot drop single rows. So it runs as **write-audit-publish** (write, check, then publish) in a small streaming job. Each micro-batch of candidate rows is checked as a whole. It is merged into the real silver table only if it passes.
 
 ```python
 from delta.tables import DeltaTable
@@ -1222,13 +1276,13 @@ def audit_and_publish(batch_df, batch_id):
     .start())
 ```
 
-Raising inside `foreachBatch` stops the stream without committing the batch, so the checkpoint does not advance: once the owner has fixed or approved the data, restarting the stream re-audits the same batch. Consumers keep reading the last good prices meanwhile. That is "stop the line" in code.
+An error raised inside `foreachBatch` stops the stream without committing the batch, so the checkpoint does not move. When the owner has fixed or approved the data, restart the stream, and it checks the same batch again. Until then, consumers keep reading the last good prices. That is "stop the line" in code.
 
-> **Watch out!** `foreachBatch` is at-least-once: after a restart the same `batch_id` runs again. The `MERGE` is idempotent by itself, but plain appends are not, which is why `append_once` deletes that `batch_id`'s earlier rows before appending. Without it, every held batch you re-audit appears twice in `price_median_ratio` and the batch quarantine.
+> **Watch out!** `foreachBatch` is at-least-once: after a restart, the same `batch_id` runs again. The `MERGE` is idempotent by itself, but simple appends are not. That is why `append_once` deletes the earlier rows for that `batch_id` before appending. Without it, every held batch you check again appears twice in `price_median_ratio` and in the batch quarantine.
 
 ### 4. GX Core: the same batch rule outside Lakeflow
 
-The finance extract runs in a plain Databricks job, not a pipeline, so its checks use GX Core. GX 1.x API; shape only — check the GX Core docs for your version.
+The finance extract runs in a normal Databricks job, not a pipeline, so it uses GX Core for checks. This is the GX 1.x API. It shows the shape only: check the GX Core docs for your version.
 
 ```python
 import great_expectations as gx
@@ -1256,7 +1310,7 @@ if not result.success:
 
 ### 5. Soda Core v4: a contract verified from the CLI (shape only)
 
-Soda v4 contracts are YAML files checked with `soda contract verify`. The structure below shows the idea; check the Soda v4 contract language reference for exact keys before using it, and review the Elastic License 2.0 terms.
+Soda v4 contracts are YAML files checked with `soda contract verify`. The structure below shows the idea. Check the Soda v4 contract language reference for exact keys before you use it, and read the Elastic License 2.0 terms.
 
 ```yaml
 # product_prices.soda.yml (shape only)
@@ -1284,7 +1338,7 @@ checks:
 
 ### 6. dbt: a model contract, data tests and a unit test
 
-The gold layer is built with dbt on Databricks SQL. The model contract stops `fct_sales` from building if its columns or types drift; the unit test proves the staging model converts both units correctly while the old and new pricing engines coexist.
+The gold layer is built with dbt on Databricks SQL. The model contract stops `fct_sales` from building if its columns or types change. The unit test proves the staging model converts both units correctly while the old and new pricing engines both run.
 
 ```yaml
 # models/gold/fct_sales.yml
@@ -1357,11 +1411,11 @@ from this_week t join last_week l using (category)
 where t.m > 3 * l.m or l.m > 3 * t.m
 ```
 
-Run unit tests in CI only (`dbt build --exclude-resource-type unit_test` in production), and data tests in every run.
+Run unit tests only in CI (`dbt build --exclude-resource-type unit_test` in production). Run data tests in every run.
 
 ### 7. Freshness and correctness SLIs
 
-A small job records, every five minutes, when each tier-1 table last received a commit that **passed its checks**, and a view turns that into SLO compliance.
+A small job records, every five minutes, when each tier-1 table last got a commit that **passed its checks**. A view turns this into SLO results.
 
 ```python
 from datetime import datetime, timezone
@@ -1404,9 +1458,9 @@ WHERE measured_at >= current_timestamp() - INTERVAL 28 DAYS
 GROUP BY dataset;
 ```
 
-Writers set the commit tag with the Delta option `userMetadata` (or `spark.databricks.delta.commitInfo.userMetadata`) only after their gate passes, which is what lets the SLI distinguish "fresh" from "fresh and checked". The `fact_sales` SLO of 390 minutes encodes "yesterday's data, checked, by 06:30".
+Writers set the commit tag with the Delta option `userMetadata` (or `spark.databricks.delta.commitInfo.userMetadata`) only after their gate passes. This lets the SLI tell "fresh" apart from "fresh and checked". The `fact_sales` SLO of 390 minutes means "yesterday's data, checked, by 06:30".
 
-> **Watch out!** Don't judge a once-a-day table on every sample. `fact_sales` is loaded overnight, so by mid-afternoon its last checked commit is always more than 390 minutes old, even on a perfect day; averaging five-minute samples would report it failing most of the time. That's why the view counts only the 06:30 sample for daily tables, which makes compliance "the share of days we were on time", exactly what the SLO promises.
+> **Watch out!** Do not judge a once-a-day table on every sample. `fact_sales` is loaded at night. So by mid-afternoon its last checked commit is always more than 390 minutes old, even on a perfect day. An average of five-minute samples would say it fails most of the time. That is why the view counts only the 06:30 sample for daily tables. Then compliance means "the share of days we were on time", which is exactly what the SLO promises.
 
 ### 8. Lineage: who reads this column?
 
@@ -1428,14 +1482,14 @@ GROUP BY entity_type, entity_id
 ORDER BY last_read DESC;
 ```
 
-For tools outside Databricks, emit OpenLineage. For Airflow 3 with the OpenLineage provider, configuration is environment variables (shape only — check the provider docs for your version):
+For tools outside Databricks, send OpenLineage events. For Airflow 3 with the OpenLineage provider, you set it up with environment variables (shape only: check the provider docs for your version):
 
 ```bash
 AIRFLOW__OPENLINEAGE__NAMESPACE=omni-airflow
 AIRFLOW__OPENLINEAGE__TRANSPORT='{"type": "http", "url": "https://lineage.omni.internal", "endpoint": "api/v1/lineage"}'
 ```
 
-For open-source Spark outside Databricks (for example a Spark job in Fabric or on AKS), the listener is configured on the session:
+For open-source Spark outside Databricks (for example a Spark job in Fabric or on AKS), you set up the listener on the session:
 
 ```properties
 spark.extraListeners=io.openlineage.spark.agent.OpenLineageSparkListener
@@ -1461,7 +1515,7 @@ spark.openlineage.namespace=omni-spark
 }
 ```
 
-`first_on_demand: 1` keeps the driver on an on-demand VM; the workers use spot with fallback. Photon is allowed but not default, because it is kept only where the per-job comparison shows a lower cost per run. A second policy for interactive clusters requires the same tags and a short auto-termination.
+`first_on_demand: 1` keeps the driver on an on-demand machine. The workers use spot with a fallback. Photon is allowed but not the default, because it is kept only where the per-job comparison shows a lower cost per run. A second policy for interactive clusters needs the same tags and a short auto-termination (automatic shutdown).
 
 ### 10. Chargeback from system tables
 
@@ -1483,7 +1537,7 @@ GROUP BY ALL
 ORDER BY list_cost DESC;
 ```
 
-The `UNTAGGED` row is the FinOps health metric: OmniRetail alerts when it passes 5% of the month's total. Azure VM and storage costs for the same clusters arrive through Cost Management with the same tags.
+The `UNTAGGED` row is the health measure for FinOps: OmniRetail alerts when it is more than 5% of the month's total. Azure VM and storage costs for the same clusters come through Cost Management with the same tags.
 
 ### 11. Snowflake: warehouse policy and resource monitor (shape only)
 
@@ -1535,38 +1589,38 @@ resource devCapacity 'Microsoft.Fabric/capacities@2023-11-01' = {
 }
 ```
 
-A scheduled automation (an Azure Automation runbook or a Logic App with a managed identity that has Contributor on the capacity only) suspends `fcomnidev` at 20:00 and resumes it at 07:00 on weekdays. Production capacity is never paused on a schedule; it is right-sized from the capacity metrics.
+A scheduled automation suspends `fcomnidev` at 20:00 and starts it again at 07:00 on weekdays. It is an Azure Automation runbook or a Logic App, with a managed identity that has Contributor on the capacity only. The production capacity is never paused on a schedule. Its size is set from the capacity metrics.
 
 ### Production checklist
 
 - [ ] Every tier-1 dataset has an **ODCS contract in Git**, owned by the producer, with units in `customProperties` and a semantic version.
-- [ ] Producer CI **fails breaking changes** unless the major version is bumped and a deprecation plan exists.
-- [ ] Breaking changes go through **dual publication** with a notice period; lineage shows when consumers have migrated.
-- [ ] Bronze **rescues** unexpected columns; silver and gold keep **schema enforcement** on.
-- [ ] Every critical numeric column has **range** rules and a **batch-level distribution** rule against a trailing baseline.
-- [ ] Row failures go to a **quarantine table** with reasons, contract version and batch, and can be replayed.
-- [ ] A **quarantine-rate alarm** (0.5%) and an **age escalation** (24 hours) exist for every quarantine table.
-- [ ] Batch failures **stop the line** for feeds where stale-but-right beats fresh-but-wrong.
+- [ ] Producer CI **fails breaking changes** unless the major version goes up and there is a plan to retire the old one.
+- [ ] Breaking changes use **dual publication** (old and new together) with a notice period. Lineage shows when consumers have moved.
+- [ ] Bronze **saves** unexpected columns in the rescue column. Silver and gold keep **schema enforcement** on.
+- [ ] Every important number column has **range** rules and a **batch distribution** rule against a recent baseline.
+- [ ] Failed rows go to a **quarantine table** with reasons, contract version and batch, and can be run again.
+- [ ] Every quarantine table has a **quarantine-rate alarm** (0.5%) and an **age alert** (24 hours).
+- [ ] Batch failures **stop everything** for feeds where old but right is better than new but wrong.
 - [ ] Each rule has **one** enforcement point: Lakeflow, GX, Soda or dbt, not all four.
-- [ ] dbt gold models have **enforced contracts**; unit tests run in **CI only**.
-- [ ] Freshness SLIs measure the last **checked** commit; SLOs and error budgets are reviewed monthly.
-- [ ] Column-level **lineage** answers "who reads this column?" in one query, with external edges registered.
-- [ ] Non-Databricks tools emit **OpenLineage**.
-- [ ] A dated **Purview exit plan** finishes well before **2027-11-12**; no new governance work in Purview.
-- [ ] Scheduled jobs **cannot** run on all-purpose clusters; batch uses **spot workers** with an on-demand driver.
-- [ ] **Photon** is enabled per job only where cost per run fell.
-- [ ] Warehouses **auto-stop**; Snowflake warehouses have **resource monitors**.
-- [ ] Fabric **dev capacity pauses** out of hours; production is sized from capacity metrics.
-- [ ] Four **mandatory tags** enforced by policy; **untagged spend under 5%**.
+- [ ] dbt gold models have **enforced contracts**. Unit tests run in **CI only**.
+- [ ] Freshness SLIs measure the last **checked** commit. SLOs and error budgets are reviewed every month.
+- [ ] Column-level **lineage** answers "who reads this column?" in one query, with external links registered.
+- [ ] Non-Databricks tools send **OpenLineage**.
+- [ ] A dated **Purview exit plan** finishes well before **2027-11-12**. No new governance work in Purview.
+- [ ] Scheduled jobs **cannot** run on all-purpose clusters. Batch uses **spot workers** with an on-demand driver.
+- [ ] **Photon** is on for a job only where the cost per run fell.
+- [ ] Warehouses **auto-stop**. Snowflake warehouses have **resource monitors**.
+- [ ] Fabric **dev capacity pauses** outside working hours. Production is sized from capacity metrics.
+- [ ] Policy forces four **required tags**, and **untagged spend is under 5%**.
 - [ ] Every line of the walk-down has an **owner** and a **guard**.
 
 ## War stories
 
-> **War story:** *The gate that cried wolf.* In the first week of the price gate, the batch distribution rule held three batches, all false alarms: a clearance event legitimately halved the median price of winter coats. The merchandising team started asking for the rule to be switched off. Instead, the rule gained a **planned-event calendar**: promotions above a threshold are registered in advance with an expected direction and size, and the gate widens its band for those categories and days. **Lesson:** a quality rule that ignores how the business really works gets muted, and a muted rule is worse than none because everyone believes it is there.
+> **War story:** *The gate that cried wolf.* (It gave too many false alarms.) In the first week of the price gate, the batch distribution rule held three batches, and all were false alarms. A clearance sale really did halve the middle price of winter coats. The merchandising team started asking to turn the rule off. Instead, the rule got a **calendar of planned events**. Big promotions are registered before they happen, with the expected direction and size. The gate then allows a wider range for those categories and days. **Lesson:** a quality rule that ignores how the business really works gets switched off. A switched-off rule is worse than none, because everyone believes it is working.
 
-> **War story:** *The quarantine nobody read.* A SaaS supplier feed had been quarantining about 2% of its rows for five weeks before anyone noticed. The rows were all from one new warehouse, whose code was missing from the reference table, so that warehouse's stock never reached silver and the chatbot told customers its items were unavailable. The quarantine table had no rate alarm and no age escalation. **Lesson:** quarantine without an owner and an escalation clock is just a slower way of dropping data. Every quarantine table now has both, and a weekly "oldest quarantined row" report goes to the source owner.
+> **War story:** *The quarantine nobody read.* A SaaS supplier feed had quarantined about 2% of its rows for five weeks before anyone noticed. All the rows were from one new warehouse whose code was missing from the reference table. So that warehouse's stock never reached silver, and the chatbot told customers its items were not available. The quarantine table had no rate alarm and no age alert. **Lesson:** quarantine with no owner and no time limit is only a slower way to drop data. Every quarantine table now has both. The source owner also gets a weekly "oldest quarantined row" report.
 
-> **War story:** *The tag that found a zombie, and the gap that hid one.* When cluster policies made tags mandatory, untagged spend fell from 38% to 6% in a month, and the newly visible lines exposed a forgotten job cluster still running a retired forecasting job every hour: line 10 of the walk-down, switched off in an afternoon. A month later, the untagged line was back to 11%. A team had discovered that serverless notebooks were not covered by the classic cluster policy. **Lesson:** enforce tags on every compute type you allow, including serverless and SQL warehouses, and alert on the untagged share, not just on the total.
+> **War story:** *The tag that found a zombie, and the gap that hid one.* (A zombie is a job that still runs but nobody needs.) When cluster policies made tags required, untagged spend fell from 38% to 6% in a month. The newly visible lines showed a forgotten job cluster that still ran an old forecasting job every hour. That is line 10 of the walk-down, turned off in one afternoon. A month later, the untagged line was back to 11%. A team had found that serverless notebooks were not covered by the classic cluster policy. **Lesson:** require tags on every compute type you allow, including serverless and SQL warehouses. Alert on the untagged share, not only on the total.
 
 ## Interview corner
 
@@ -1574,19 +1628,47 @@ More scenarios on contracts, platform trade-offs and FinOps are in [Interview ba
 
 **Q1. A producer changes a column from dollars to cents without changing its type. How should your platform have caught it?**
 
-At three points. First, the producer's CI: an ODCS contract declares the column's unit and range, so a change in meaning is a major version, and a contract test against the producer's test output fails the pull request. Second, the quality gate between bronze and silver: row rules for ranges, and above all a batch-level rule comparing each category's median with a trailing baseline, which stops the whole batch on a 100x shift and keeps consumers on the last good data. Third, lineage: column-level lineage lists every consumer in seconds so the blast radius is known. Schema checks alone would never catch it, because the schema did not change.
+At three points:
+
+1. **The producer's CI.** An ODCS contract states the column's unit and range. So a change of meaning is a major version, and a contract test on the producer's test output fails the pull request.
+2. **The quality gate between bronze and silver.** Row rules check ranges. Most important is a batch rule that compares each category's median with a recent baseline. It stops the whole batch on a 100x jump, and consumers keep the last good data.
+3. **Lineage.** Column-level lineage lists every consumer in seconds, so you know how far the damage can reach.
+
+Schema checks alone would never catch it, because the schema did not change.
 
 **Q2. Quarantine, drop or fail: how do you choose?**
 
-By the cost of each failure mode for that feed. Row-level problems in a feed where partial data is useful go to quarantine with reasons and replay, with a quarantine-rate alarm and an age escalation, so good rows keep flowing. Batch-level problems (scale shifts, half-loads, duplicates of a whole file) stop the line, because publishing them corrupts every downstream aggregate. Dropping silently is almost never right. For prices I stop the line, because stale-but-right is better than fresh-but-wrong; for clickstream I quarantine and continue.
+Choose by what each kind of failure costs for that feed:
+
+- **Quarantine** row problems in a feed where part of the data is still useful. Keep the reasons and run the rows again later, with a quarantine-rate alarm and an age alert. Good rows keep flowing.
+- **Stop everything** for batch problems (scale jumps, half loads, a whole file loaded twice). Publishing them damages every total built on them.
+- **Drop silently**: almost never right.
+
+For prices I stop, because old but right is better than new but wrong. For clickstream I quarantine and continue.
 
 **Q3. Purview's data governance features are retiring. What do you tell the CDO?**
 
-That nothing breaks today, but investment must stop now. Microsoft announced on 2026-11-12 that Unified Catalog, Data Map and classic governance are retiring, with no new accounts and end of support on 2027-11-12, while Purview's security and compliance features (labels, DLP, audit) stay. I would inventory what we hold there, then move by capability: Databricks metadata and lineage to Unity Catalog, Fabric items and domains to the OneLake catalog, cross-tool lineage to OpenLineage, and the glossary and critical data elements into ODCS contracts in Git so they are portable. Run both in parallel for a quarter and decommission with a buffer of a couple of months before end of support.
+Nothing breaks today, but we must stop investing now. On 2026-11-12 Microsoft announced that Unified Catalog, Data Map and classic governance are retiring. There are no new accounts, and support ends on 2027-11-12. Purview's security and compliance features (labels, DLP, audit) stay.
+
+I would list what we hold there, then move it by capability:
+
+- Databricks metadata and lineage to Unity Catalog,
+- Fabric items and domains to the OneLake catalog,
+- lineage across tools to OpenLineage,
+- the glossary and critical data elements into ODCS contracts in Git, so we can take them anywhere.
+
+Run old and new side by side for a quarter, and shut down a couple of months before end of support.
 
 **Q4. Your Databricks bill is $60K a month. Where do you look first?**
 
-Ownership before optimisation: make tags mandatory through cluster and usage policies, and measure untagged spend from `system.billing.usage`. Then the usual leaks in order of size: scheduled jobs on all-purpose clusters (move them to job compute with a policy), idle or oversized SQL warehouses (auto-stop, right-size, statement timeouts), full scans from failed pruning (liquid clustering and predictive optimization), and batch on on-demand VMs (spot workers with an on-demand driver). Photon and serverless are measured per workload, not switched on everywhere. Every saving gets an owner and a guard, and I report against a forecast so growth is not mistaken for failure.
+First find the owners, then make things cheaper. Make tags required with cluster and usage policies, and measure untagged spend from `system.billing.usage`. Then fix the usual leaks, biggest first:
+
+- scheduled jobs on all-purpose clusters (move them to job compute with a policy),
+- idle or too-large SQL warehouses (auto-stop, right size, statement timeouts),
+- full scans because pruning fails (liquid clustering and predictive optimization),
+- batch on on-demand machines (spot workers with an on-demand driver).
+
+Measure Photon and serverless for each workload. Do not turn them on everywhere. Every saving gets an owner and a guard. I report against a forecast, so growth is not taken as failure.
 
 ## Check your understanding
 
@@ -1594,7 +1676,7 @@ Ownership before optimisation: make tags mandatory through cluster and usage pol
 
 <details><summary>Answer</summary>
 
-The schema didn't change: same column, same `DECIMAL(10,2)`. The break was in **meaning**, which only value, cross-column and distribution rules can see.
+The schema did not change: same column, same `DECIMAL(10,2)`. What broke was the **meaning**. Only value rules, rules across columns and distribution rules can see that.
 
 </details>
 
@@ -1602,7 +1684,7 @@ The schema didn't change: same column, same `DECIMAL(10,2)`. The break was in **
 
 <details><summary>Answer</summary>
 
-Expensive items are quarantined; cheap ones pass at 100 times their price, so silver is wrong and incomplete while the pass rate looks healthy. A batch rule turns it into a stopped line.
+Expensive items are quarantined. Cheap ones pass at 100 times their price. So silver is both wrong and incomplete, while the pass rate looks healthy. A batch rule turns this into a stopped pipeline instead.
 
 </details>
 
@@ -1610,7 +1692,7 @@ Expensive items are quarantined; cheap ones pass at 100 times their price, so si
 
 <details><summary>Answer</summary>
 
-No. It is in maintenance mode with end of support on 2027-11-12, so every new term is future migration work. Put new terms in the Git glossary linked from contracts. Labels, DLP and audit are unaffected.
+No. It is in maintenance mode, with end of support on 2027-11-12. So every new term must be moved later. Put new terms in the Git glossary that contracts link to. Labels, DLP and audit do not change.
 
 </details>
 
@@ -1618,7 +1700,7 @@ No. It is in maintenance mode with end of support on 2027-11-12, so every new te
 
 <details><summary>Answer</summary>
 
-Prices: stop the line and keep serving the last good prices, because stale-but-right beats fresh-but-wrong. Clickstream: quarantine and continue, because a few missing clicks hurt nobody.
+Prices: stop, and keep showing the last good prices, because old but right is better than new but wrong. Clickstream: quarantine and continue, because a few missing clicks harm nobody.
 
 </details>
 
@@ -1626,22 +1708,22 @@ Prices: stop the line and keep serving the last good prices, because stale-but-r
 
 <details><summary>Answer</summary>
 
-The nightly batch: job compute, spot workers, on-demand driver, because Spark recomputes lost partitions and a short delay costs nothing. The stream: on-demand, no spot, because an eviction costs more in missed latency than the discount saves.
+The nightly batch: job compute, spot workers, on-demand driver. Spark recalculates lost parts, and a short delay costs nothing. The stream: on-demand, no spot. Losing a machine costs more in delay than the discount saves.
 
 </details>
 
 ## Key takeaways
 
 1. **A table is an API.** Give tier-1 datasets an ODCS contract in Git, with units, rules, SLAs, owners and semantic versions.
-2. **Schema checks cannot see meaning.** Add value ranges and batch-level distribution rules for every critical number.
-3. **Quarantine rows, stop batches.** Good data flows, bad rows wait with reasons, and whole-batch anomalies stop the line.
-4. **One rule, one enforcement point.** Lakeflow expectations, GX, Soda or dbt, generated from the contract where possible.
-5. **Measure "fresh and checked", not just fresh.** SLIs, SLOs and error budgets on the last checked commit.
-6. **Lineage must cross boundaries.** Unity Catalog inside Databricks, OpenLineage across tools, external edges registered, OneLake catalog for Fabric.
+2. **Schema checks cannot see meaning.** Add value ranges and batch distribution rules for every important number.
+3. **Quarantine rows, stop batches.** Good data flows, bad rows wait with reasons, and a strange whole batch stops the pipeline.
+4. **One rule, one enforcement point.** Lakeflow expectations, GX, Soda or dbt, created from the contract where possible.
+5. **Measure "fresh and checked", not just fresh.** SLIs, SLOs and error budgets use the last checked commit.
+6. **Lineage must cross boundaries.** Unity Catalog inside Databricks, OpenLineage across tools, external links registered, OneLake catalog for Fabric.
 7. **Leave Purview governance on purpose**, by capability, well before 2027-11-12. Security and compliance features stay.
 8. **dbt changed shape in 2026.** v2 is GA as "dbt" and "dbt OSS", Core 1.12.8 is maintained, and Fabric is not yet on the v2 adapter list.
-9. **No owner, no compute.** Mandatory tags, showback then chargeback, untagged spend under 5%.
-10. **Every saving needs a guard.** Job compute by policy, spot by default for batch, Photon by measurement, warehouses that stop, capacities that pause.
+9. **No owner, no compute.** Required tags, showback then chargeback, untagged spend under 5%.
+10. **Every saving needs a guard.** Job compute by policy, spot by default for batch, Photon only after measuring, warehouses that stop, capacities that pause.
 
 ## Sources
 

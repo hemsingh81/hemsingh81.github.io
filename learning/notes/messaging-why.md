@@ -7,25 +7,52 @@ summary: How a slow email provider took QuickCart's checkout down, why synchrono
 
 ## In short
 
-When one service *calls* another and waits, it borrows that service's bad day. A slow dependency holds your threads, connections and memory hostage until everything stops. Messaging fixes this by changing the conversation from "do this and tell me when you're done" to "here's what happened; get to it when you can". This chapter shows the cascade, the three shapes a broker can take (**queue**, **topic** and **event stream**), when you **shouldn't** use a broker at all, and the C# and Bicep that moved QuickCart's confirmation emails off the checkout path for good.
+One service *calls* another and waits. Then, when the other service has a bad day, you have one too. A slow dependency (a service you rely on) keeps your threads, connections and memory busy until everything stops.
+
+Messaging changes what you say. You no longer say "do this and tell me when you are done". You say "this happened. Deal with it when you can".
+
+This chapter shows:
+
+- how one slow service brings down everything (a cascade);
+- the three shapes a broker can take (**queue**, **topic** and **event stream**);
+- when you **should not** use a broker at all;
+- the C# and Bicep that moved QuickCart's confirmation emails out of checkout for good.
 
 > **Related tracks:** [Azure Services Field Guide: Ch 5 · Messaging, events, APIs and workflows](#azs-integration).
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Synchronous | The caller waits for the answer before going on |
+| Broker | A server that receives messages, keeps them safe and passes them on |
+| Producer | The program that sends a message |
+| Consumer | The program that receives a message and acts on it |
+| Queue | A waiting list of jobs. One worker takes each job |
+| Topic | A named place you send to. Every subscriber gets a copy |
+| Event stream (log) | A record you only add to. Readers can read it again |
+| Connection pool | A fixed set of database connections that all requests share |
+| Cascading failure | One slow part makes other parts fail too |
+| Timeout | The longest time you wait before giving up |
+| Retry storm | Many retries that pile more load on a struggling service |
+| Backlog | Work that is waiting and not yet done |
+| Publish | Send a message to a broker |
 
 ## The production crisis
 
 ### Lunchtime, year one
 
-**11:52.** A tech blogger links to QuickCart's headphones deal. Orders climb to forty a minute, a company record. Tarun Bhatia refreshes the dashboard every ten seconds and grins every time. Naina Oberoi orders pizza for the desk. It's the best Wednesday the company has ever had, for seventeen more minutes.
+**11:52.** A tech blogger links to QuickCart's headphones deal. Orders rise to forty a minute, a company record. Tarun Bhatia refreshes the dashboard every ten seconds and smiles every time. Naina Oberoi orders pizza for the team. It is the best Wednesday the company has ever had, for seventeen more minutes.
 
 **12:05.** A large deals newsletter picks up the same link. Orders jump to **150 a minute**.
 
-**12:09.** QuickCart's email provider has its own bad day. Its API, which normally answers in about 300 ms, starts taking **30 seconds** per request. Their status page still says "All systems operational".
+**12:09.** QuickCart's email provider has a bad day of its own. Its API normally answers in about 300 ms. Now it takes **30 seconds** per request. Their status page still says "All systems operational".
 
-**12:11.** Checkout's 95th-percentile response time goes from 1.2 seconds to **31 seconds**.
+**12:11.** Checkout's 95th-percentile response time (95 out of 100 requests are faster) goes from 1.2 seconds to **31 seconds**.
 
-**12:12.** Customers stare at a spinner, then tap **Buy** again. The mobile app, trying to be helpful, retries failed requests up to three times on its own.
+**12:12.** Customers watch a loading circle, then tap **Buy** again. The mobile app tries to help. It retries failed requests up to three times by itself.
 
-**12:13.** The logs fill with a line nobody at QuickCart has seen before:
+**12:13.** The logs fill with a line that nobody at QuickCart has seen before:
 
 ```text
 System.InvalidOperationException: Timeout expired.
@@ -35,19 +62,21 @@ because all pooled connections were in use and max
 pool size was reached.
 ```
 
-**12:14.** The homepage stops loading. So does search. So does the product page. None of those pages send email, but all of them need a database connection, and there are none left. The App Service health check, which runs a tiny database query, starts failing. The platform does exactly what it was told to do: it takes the "unhealthy" instances out of rotation and restarts them. The survivors get even more traffic.
+**12:14.** The homepage stops loading. So do search and the product page. These pages do not send email. But they all need a database connection, and none are left.
+
+The App Service health check runs a tiny database query, and it starts failing. The platform does what it was told to do. It removes the "unhealthy" copies of the app and restarts them. The remaining copies get even more traffic.
 
 **12:14 to 13:00.** QuickCart is down.
 
-On the big screen, the order counter has frozen at 2,114. Naina reads the email provider's status page aloud ("all systems operational") and nobody laughs.
+On the big screen, the order counter has stopped at 2,114. Naina reads the email provider's status page aloud ("all systems operational"). Nobody laughs.
 
-Tarun finds the cause at 12:31. He comments out one line, the call to the email provider, and pushes a hotfix. The site recovers at **13:00**.
+Tarun finds the cause at 12:31. He comments out one line, the call to the email provider, and releases an urgent fix. The site recovers at **13:00**.
 
 ### The damage
 
-- About **46 minutes** of full outage, in the middle of the biggest sales day the company had ever had.
-- Roughly **2,900 abandoned checkouts** (the analytics are fuzzy, because analytics was also down).
-- Around **300 customers whose cards were charged** but who saw an error page, because PayGate answered before the email call hung. Pallavi Shah, the payments lead, spends the afternoon on refund calls.
+- About **46 minutes** of complete outage, in the middle of the biggest sales day the company had ever had.
+- Roughly **2,900 abandoned checkouts** (the numbers are not exact, because analytics was also down).
+- Around **300 customers whose cards were charged** but who saw an error page, because PayGate answered before the email call got stuck. Pallavi Shah, the payments lead, spends the afternoon on refund calls.
 - Zero failed card payments. Zero stock problems. **One slow confirmation email.**
 
 ### The post-mortem
@@ -56,7 +85,7 @@ Naina Oberoi puts one question on the whiteboard:
 
 > "The email provider had an outage. So we had an outage. **Why are we sharing their outages?**"
 
-You walk the team through the checkout code. It looked like this:
+You take the team through the checkout code. It looked like this:
 
 ```csharp
 // The checkout handler, as it was. Every line waits for the one before.
@@ -78,46 +107,46 @@ public async Task<IResult> PlaceOrder(CheckoutRequest req)
 }
 ```
 
-Four things went wrong at once, and every one of them is common:
+Four things went wrong at the same time. All of them are common:
 
-1. **The email call was inside the database transaction.** For as long as the email provider took to answer, the request held one of the 100 pooled SQL connections.
-2. **The email client was "sync over async".** An old wrapper called `.GetAwaiter().GetResult()`, so each waiting request also blocked a thread-pool thread. .NET adds threads to the pool slowly, so new requests queued up behind blocked ones.
-3. **Nobody had set a timeout.** `HttpClient`'s default timeout is **100 seconds**. The email call never failed fast; it just hung.
-4. **Retries multiplied the load.** Customers tapping Buy again plus the app's three automatic retries meant one customer could create up to eight requests, all piling onto the same exhausted pool.
+1. **The email call was inside the database transaction.** The request held one of the 100 shared SQL connections for as long as the email provider took to answer.
+2. **The email client was "sync over async".** An old wrapper called `.GetAwaiter().GetResult()` (it waits and blocks). So each waiting request also blocked a thread. .NET adds new threads slowly, so new requests waited behind blocked ones.
+3. **Nobody had set a timeout.** By default, `HttpClient` waits **100 seconds**. The email call never failed quickly. It just hung.
+4. **Retries multiplied the load.** Customers tapped Buy again, and the app retried three times by itself. So one customer could create up to eight requests, all waiting for the same empty pool.
 
 Tarun sighs. "So the fix is a timeout?"
 
-"A timeout makes it fail *faster*," you say. "But think about what we'd be saying to the customer: *sorry, we couldn't take your money because we couldn't send you an email about taking your money.* The email doesn't belong in checkout at all. The customer needs to know three things right now: is the order placed, is the card charged, and is the item reserved. Everything else can happen a few seconds later, or a few minutes later, and nobody will notice."
+"A timeout makes it fail *faster*," you say. "But think what we would tell the customer: *sorry, we could not take your money. We could not send you an email about taking it.* The email does not belong in checkout at all. Right now the customer needs to know three things: is the order placed, is the card charged, and is the item reserved. Everything else can happen a few seconds or minutes later, and nobody will notice."
 
 "Everything else being...?"
 
-"The confirmation email. Analytics. Loyalty points. The warehouse pick list. We stop **calling** those things. We start **telling** them."
+"The confirmation email. Analytics. Loyalty points. The warehouse pick list (items to collect). We stop **calling** those things. We start **telling** them."
 
-That's this chapter.
+This chapter is about that.
 
 ## The core concept in plain English
 
 ### Why one slow service takes everything down
 
-**In plain English:** while a request waits, it keeps hold of whatever it borrowed: a thread, a database connection, some memory. Those are shared and limited. Make every request wait thirty times longer and you need thirty times as many of them, and when they run out, requests that never touched the slow service queue up too.
+**In plain English:** while a request waits, it keeps what it borrowed: a thread, a database connection and some memory. These are shared and limited. If every request waits thirty times longer, you need thirty times as many of them. When they run out, requests that never used the slow service must wait too.
 
-**The everyday analogy:** a hospital A&E with twenty beds. Normally a patient has a blood test, gets the result in twenty minutes and goes home. One morning the lab takes six hours per result. Every bed now holds someone waiting for paper, and by ten o'clock a man with a broken wrist, who needs no blood test at all, is sitting in the ambulance bay. Where the analogy breaks: a hospital can see who is waiting for what. A thread pool can't; it just looks full.
+**The everyday example:** a hospital emergency room with twenty beds. Normally a patient has a blood test, gets the result in twenty minutes and goes home. One morning the lab takes six hours per result. Now every bed holds someone waiting for a result. By ten o'clock, a man with a broken wrist is waiting outside. He needs no blood test at all. Where the example does not fit: a hospital can see who is waiting for what. A thread pool cannot. It just looks full.
 
-> **Aha!** A slow dependency is far more dangerous than a dead one. A dead service fails in milliseconds and frees your resources. A slow one holds them hostage.
+> **Aha!** A slow dependency is much more dangerous than a dead one. A dead service fails in milliseconds and frees your resources. A slow one keeps them busy.
 
-There's a simple law hiding here, called **Little's Law**:
+There is a simple rule here, called **Little's Law**:
 
 > **Requests in flight = arrival rate × time each request takes**
 
-On a normal lunchtime, QuickCart's checkout gets about **2.5 requests a second**, and each one holds a SQL connection for about **0.4 seconds**:
+On a normal lunchtime, QuickCart's checkout gets about **2.5 requests a second**. Each one holds a SQL connection for about **0.4 seconds**:
 
 > 2.5 × 0.4 = **1 connection busy** on average. The pool of 100 is basically empty.
 
-During the incident, each checkout held its connection for **30 seconds or more**, and retries tripled the arrivals:
+During the incident, each checkout held its connection for **30 seconds or more**. Retries also made three times as many requests arrive:
 
 > 7.5 × 30 = **225 connections wanted**. The pool has 100.
 
-The maths doesn't care that only checkout was slow. The *pool* is shared, so the homepage, search and the health check all queue for connections that will never come. That's a **cascading failure**: a problem in one place spreads through a shared resource to places that had nothing to do with it.
+Only checkout was slow, but that does not help. The *pool* (the shared set of connections) is shared. So the homepage, search and the health check all wait for connections that will never come. This is a **cascading failure**. A problem in one place spreads through a shared resource to places that had nothing to do with it.
 
 ```mermaid
 flowchart TB
@@ -132,126 +161,128 @@ flowchart TB
   R --> DOWN["Whole site down"]
 ```
 
-> **Boundary check:** Little's Law is about averages over a steady period. It tells you how many connections you need on average, not how bad the worst second gets, and it doesn't see the second pool that drained at the same time: the thread pool, emptied by `.GetAwaiter().GetResult()`. Size with it, then check the tail with a load test.
+> **Boundary check** (where this rule stops being true): Little's Law is about averages over a steady period. It tells you how many connections you need on average. It does not tell you how bad the worst second gets. It also does not show the second pool that emptied at the same time: the thread pool, used up by `.GetAwaiter().GetResult()`. Use the law to choose sizes. Then check the worst cases with a load test.
 
 **Edge cases and exceptions:**
 
-- **The health check shares the victim's pool.** QuickCart's App Service health check ran a SQL query, so a full pool made healthy instances look dead and the platform replaced them, pushing their traffic onto the survivors. Make the probe that triggers restarts check the process itself, and report dependency health separately (on Kubernetes, that's the liveness versus readiness split).
-- **A different pool runs out first.** Sync-over-async exhausts threads before connections, and a client per request exhausts outbound ports. The same law applies to every pool; find the smallest one.
+- **The health check uses the same pool.** QuickCart's App Service health check ran a SQL query. So a full pool made healthy copies look dead. The platform replaced them and sent their traffic to the others. Make the check that causes restarts look only at the app process itself. Report the health of dependencies separately (on Kubernetes, that is the liveness versus readiness split).
+- **A different pool runs out first.** Sync-over-async uses up threads before connections. A new client for every request uses up outgoing network ports. The same law applies to every pool. Find the smallest one.
 
-> **Mini-challenge:** Suppose Tarun had fixed only item 3 on the post-mortem list: a 2-second timeout on the email call, still inside the transaction. Using Little's Law, does the site stay up at 7.5 requests a second? And what goes wrong for customers anyway?
+> **Mini-challenge:** Suppose Tarun had fixed only item 3 on the post-mortem list: a 2-second timeout on the email call, still inside the transaction. Using Little's Law, does the site stay up at 7.5 requests a second? And what still goes wrong for customers?
 >
 > <details><summary>Answer</summary>
 >
-> 7.5 × 2 = 15 connections, well inside the pool of 100, so the site stays up. But every email call now **throws** after 2 seconds, inside the transaction, after PayGate has already charged the card. The exception rolls the order back. Customers are charged for orders that no longer exist. The timeout swaps an outage for a refund queue; the email has to leave checkout altogether.
+> 7.5 × 2 = 15 connections. That is well inside the pool of 100, so the site stays up. But now every email call **throws** an error after 2 seconds. This happens inside the transaction, after PayGate has already charged the card. The error rolls the order back (cancels it in the database). Customers pay for orders that no longer exist. The timeout turns an outage into a list of refunds. The email must leave checkout completely.
 >
 > </details>
 
 ### Retries make it worse, not better
 
-A retry feels like resilience. Under load, it's often the opposite. If the mobile app retries three times, a gateway retries three times, and the service retries three times, one customer tap can become **3 × 3 × 3 = 27** calls to a dependency that is already struggling. This is a **retry storm**, and it can turn a two-minute blip into a forty-minute outage. Retries belong in exactly one layer, with a budget and backoff. [Chapter 8](#messaging-failures) and [Services Chapter 5](#services-resilience) go deep on this.
+A retry (trying again) feels like it makes the system stronger. Under heavy load, it often does the opposite. Say the mobile app, a gateway and the service each retry three times. Then one customer tap can become **3 × 3 × 3 = 27** calls to a service that is already struggling. This is a **retry storm**. It can turn a two-minute problem into a forty-minute outage.
 
-**The everyday analogy:** a crowd at a stuck ticket barrier. Everyone pushes harder and swipes their card again, and the barrier, which only needed ten seconds to reset, now can't reset at all. Each push is reasonable; together they're the outage.
+Retry in only one layer, with a budget (a limit) and backoff (waiting longer each time). [Chapter 8](#messaging-failures) and [Services Chapter 5](#services-resilience) explain this in depth.
 
-**At QuickCart, in numbers.** A customer who tapped **Buy** twice, each tap retried three times by the app, sent up to 8 requests. Only a minority had to do that for arrivals to roughly triple, to the 7.5 a second in the Little's Law sum above, all landing on a pool that was already full.
+**The everyday example:** a crowd at a stuck ticket gate. Everyone pushes harder and swipes their card again. The gate needed only ten seconds to reset, but now it cannot reset at all. Each push is reasonable. All of them together cause the outage.
 
-> **Boundary check:** retries are right for brief, transient faults on operations that are safe to repeat, in **one** layer, with backoff and a budget. A retried `POST /checkout` without an idempotency key isn't resilience; it's a second charge waiting to happen ([Chapter 2](#messaging-delivery)). The budget mechanics are in [Design Patterns · Ch 9 · Circuit breaker, bulkhead, timeout and retry — Pattern: Retry with exponential backoff and jitter](#dp-resilience/h-pattern-retry-with-exponential-backoff-and-jitter).
+**At QuickCart, in numbers.** A customer tapped **Buy** twice, and the app retried each tap three times. That sent up to 8 requests. Only some customers had to do this for arrivals to roughly triple, to 7.5 a second in the Little's Law sum above. All of them hit a pool that was already full.
+
+> **Boundary check:** retries are right for short, temporary faults, on actions that are safe to repeat. Do them in **one** layer, with backoff and a budget. Retrying `POST /checkout` without an idempotency key (an ID that spots repeats) does not make you stronger. It can charge the customer a second time ([Chapter 2](#messaging-delivery)). The details of retry budgets are in [Design Patterns · Ch 9 · Circuit breaker, bulkhead, timeout and retry — Pattern: Retry with exponential backoff and jitter](#dp-resilience/h-pattern-retry-with-exponential-backoff-and-jitter).
 
 ### The availability maths of call chains
 
-There's a quieter cost too. If checkout synchronously needs four services, and each is up **99.9%** of the time, checkout can only be up when *all four* are:
+There is also a hidden cost. Say checkout must call four services and wait for each. Each is up **99.9%** of the time. Checkout works only when *all four* are up:
 
 > 0.999 × 0.999 × 0.999 × 0.999 ≈ **99.6%**
 
-That sounds close. It isn't. 99.9% is about **9 hours** of downtime a year; 99.6% is about **35 hours**. And if one of them, say a third-party email provider, only manages 99.5%:
+That sounds close to 99.9%, but it is not. 99.9% means about **9 hours** of downtime a year. 99.6% means about **35 hours**. Now say one of them, for example an outside email provider, is up only 99.5%:
 
 > 0.999³ × 0.995 ≈ **99.2%**, or about **70 hours** a year.
 
-**The everyday analogy:** old Christmas lights wired in series. One bulb fails and the whole string goes dark, so a string of forty good bulbs is less reliable than any single bulb. Where the analogy breaks: a dead bulb is obvious. A dependency that is merely slow looks alive to every check while it drains your pools, which is worse than off.
+**The everyday example:** old party lights connected in one line. One bulb fails and the whole line goes dark. So forty good bulbs in a line are less reliable than any one bulb. Where the example does not fit: you can see a dead bulb. A service that is only slow looks alive to every check, while it uses up your pools. That is worse than being off.
 
-> **Aha!** Every synchronous dependency you add makes you *less* available than your least available dependency. Every dependency you turn into a message stops counting against you, because the message waits patiently until the dependency comes back.
+> **Aha!** Every dependency you wait for makes you *less* available than your weakest one. Every dependency you turn into a message no longer counts against you. The message simply waits until the service comes back.
 
-> **Boundary check:** the multiplication assumes failures are independent. Four services in one region, behind one DNS resolver or one network, tend to fail **together**, so the real figure can be better or far worse than the sum suggests. And a message doesn't remove a dependency for free: the **broker** is now on the path for the publish step, unless a failed publish can't fail the request (the `catch` in Step 4, or the outbox in [Chapter 3](#messaging-outbox)).
+> **Boundary check:** this multiplication assumes the failures are independent (not linked). Four services in one region, behind one DNS server or one network, often fail **together**. So the real figure can be better, or much worse, than the sum says. Also, a message does not remove a dependency for free. Publishing now needs the **broker**. The only exception is when a failed publish cannot fail the request (the `catch` in Step 4, or the outbox in [Chapter 3](#messaging-outbox)).
 
-**The flip side: redundancy.** Two independent email providers, either of which will do, fail only when both do: 1 − (0.005 × 0.005) ≈ 99.997%. That's the maths behind fallbacks, and it only holds if the switch-over itself works.
+**The other side: having a spare.** Take two separate email providers, where either one is enough. Both must fail for email to fail: 1 − (0.005 × 0.005) ≈ 99.997%. This is why backups work. But it is only true if the switch to the backup also works.
 
-> **Mini-challenge:** Checkout keeps PayGate and Inventory synchronous (99.9% each), moves email (99.5%) onto a queue, and sends `OrderPlaced` inside the request with a `throw` if the send fails. Has checkout's availability gone up?
+> **Mini-challenge:** Checkout still waits for PayGate and Inventory (99.9% each). It moves email (99.5%) onto a queue. It sends `OrderPlaced` inside the request and uses `throw` (raise an error) if the send fails. Has checkout's availability gone up?
 >
 > <details><summary>Answer</summary>
 >
-> Not as much as it should. Email no longer counts, but the broker's send now does, because a failed send fails the order. You've swapped one dependency for another. Make the send unable to fail the request (log and alert, as Step 4 does) or, properly, write the message to an outbox in the same transaction as the order ([Chapter 3](#messaging-outbox)). Then checkout depends only on the services the customer is actually waiting for.
+> Not as much as it should. Email no longer counts. But sending to the broker now counts, because a failed send fails the order. You have swapped one dependency for another. Make sure a failed send cannot fail the request: log it and raise an alert, as Step 4 does. Or, the proper way, write the message to an outbox in the same transaction as the order ([Chapter 3](#messaging-outbox)). Then checkout depends only on the services the customer is really waiting for.
 >
 > </details>
 
 ### Tell, don't wait: the restaurant ticket rail
 
-**In plain English:** instead of asking another service to do something and waiting, you hand a note of what happened to a broker. Your job ends when the broker says "got it".
+**In plain English:** you do not ask another service to do something and then wait. Instead, you give a note of what happened to a broker. Your job ends when the broker says "got it".
 
-Picture a busy restaurant. When you order, the waiter doesn't walk into the kitchen, stand next to the chef, and wait twenty minutes for your risotto while every other table goes unserved. They write your order on a ticket, clip it to the **ticket rail**, and go back to the dining room.
+Picture a busy restaurant. You order. The waiter does not walk into the kitchen and stand next to the chef for twenty minutes while other tables get no service. The waiter writes your order on a ticket and puts it on the **ticket rail** (a bar that holds paper orders). Then the waiter goes back to the tables.
 
-- The **waiter** is the producer. Their job is done the moment the ticket is on the rail.
-- The **ticket rail** is the broker. It holds tickets safely, in order, until the kitchen is ready.
-- The **chefs** are consumers. They take tickets at their own pace. If one chef goes on break, the tickets wait. If it gets busy, you add a chef.
+- The **waiter** is the producer. Their job is done when the ticket is on the rail.
+- The **ticket rail** is the broker. It keeps tickets safe, in order, until the kitchen is ready.
+- The **chefs** are consumers. They take tickets at their own speed. If one chef takes a break, the tickets wait. If it gets busy, you add a chef.
 
-The waiter and the kitchen are now **decoupled** in three different ways:
+The waiter and the kitchen are now **decoupled** (they do not depend on each other) in three ways:
 
 | Decoupling | Meaning | Restaurant version | QuickCart version |
 |---|---|---|---|
-| **In time** | The consumer doesn't need to be running when the message is sent | Tickets wait if the chef is on break | Emails wait if the email provider is down |
-| **In space** | The producer doesn't need to know who the consumers are or where they live | The waiter doesn't know which chef cooks it | Checkout doesn't know email, analytics or loyalty exist |
-| **In rate** | Each side works at its own speed | Twenty orders arrive at once; the kitchen works through them | 150 orders a minute arrive; emails go out at 100 a minute and catch up later |
+| **In time** | The consumer does not need to be running when the message is sent | Tickets wait if the chef is on break | Emails wait if the email provider is down |
+| **In space** | The producer does not need to know who the consumers are or where they are | The waiter does not know which chef cooks it | Checkout does not know that email, analytics or loyalty exist |
+| **In rate** | Each side works at its own speed | Twenty orders arrive at once. The kitchen works through them | 150 orders a minute arrive. Emails go out at 100 a minute and catch up later |
 
-Where the analogy breaks: a waiter can see the rail. A producer can't see the broker's shelves, so it needs an explicit "got it" before it walks away, and you need a dashboard to see tickets piling up.
+Where the example does not fit: a waiter can see the rail. A producer cannot see inside the broker. So it needs a clear "got it" before it moves on. And you need a dashboard to see tickets piling up.
 
 **Ishita's order QC-20417, before and after.** Same lunchtime, same slow email provider:
 
 | Step | Before: call and wait | After: tell, don't wait |
 |---|---|---|
 | Save, charge, reserve | 0.4 s | 0.4 s |
-| Confirmation email | 30 s, holding a SQL connection | A 10 ms publish; the email worker waits instead |
+| Confirmation email | 30 s, while holding a SQL connection | A 10 ms publish. The email worker does the waiting instead |
 | Ishita sees "Order confirmed" | After 31 s, if at all | After about 0.5 s |
-| Ishita's email arrives | Never: the request timed out | Within ten minutes, once the backlog drains |
+| Ishita's email arrives | Never: the request timed out | Within ten minutes, when the waiting work is done |
 
-> **Boundary check:** decoupling in time only works for work nobody is waiting on. The moment checkout needs an answer ("is it in stock?"), a message can't give it. And decoupling in space is never total: producer and consumer still share the **message contract**. Rename a field and you'll break a consumer you've never met ([Chapter 10](#messaging-schemas)).
+> **Boundary check:** decoupling in time only works for work that nobody is waiting for. If checkout needs an answer now ("is it in stock?"), a message cannot give it. Decoupling in space is also never complete. Producer and consumer still share the **message contract** (the agreed shape of the message). Rename a field and you will break a consumer you have never met ([Chapter 10](#messaging-schemas)).
 
 ### What a broker actually does
 
-Strip away the marketing and a message broker does exactly three things:
+Ignore the sales talk. A message broker does exactly three things:
 
-1. **Accepts** a message from a producer and takes responsibility for it. Once the broker says "got it", the producer can move on.
+1. **Accepts** a message from a producer and becomes responsible for it. Once the broker says "got it", the producer can move on.
 2. **Holds** it, in memory, on disk or both, until someone is ready.
-3. **Delivers** it to one or more consumers, and tracks who got what.
+3. **Delivers** it to one or more consumers, and records who got what.
 
-**The everyday analogy:** recorded delivery at the post office. The counter clerk takes your parcel and hands you a receipt (accepts). The sorting office keeps it safe overnight (holds). The postman gets a signature at the door (delivers and tracks). Without the receipt you'd have no idea whether the parcel ever left your hands.
+**The everyday example:** registered post. The clerk at the counter takes your parcel and gives you a receipt (accepts). The sorting office keeps it safe overnight (holds). The postman gets a signature at the door (delivers and records). Without the receipt, you would not know if the parcel was ever sent.
 
-> **Boundary check:** "accepts" only means something if the broker confirms it after the message is stored safely. That confirmation is a setting on some brokers, not a default. Service Bus replies to a send once it has stored the message. RabbitMQ only tells you if you turn on **publisher confirms**. Kafka's promise depends on `acks` and `min.insync.replicas`.
+> **Boundary check:** "accepts" only means something if the broker confirms it after the message is stored safely. On some brokers you must turn this confirmation on. Service Bus replies to a send after it has stored the message. RabbitMQ only tells you if you turn on **publisher confirms**. Kafka's promise depends on `acks` and `min.insync.replicas`.
 
 **Edge cases and exceptions:**
 
-- **RabbitMQ without publisher confirms** is fire-and-forget: a broker restart can lose messages your code believes were sent. See [Messaging · Ch 6 · RabbitMQ — Durability is three switches, not one](#messaging-rabbitmq/h-durability-is-three-switches-not-one).
-- **Kafka with `acks=1`** confirms once the leader has the record. If the leader dies before followers copy it, the record is gone. See [Messaging · Ch 5 · Kafka and Event Hubs — acks and min.insync.replicas: the durability contract](#messaging-kafka/h-acks-and-min-insync-replicas-the-durability-contract).
+- **RabbitMQ without publisher confirms** sends and does not check. If the broker restarts, you can lose messages that your code thinks were sent. See [Messaging · Ch 6 · RabbitMQ — Durability is three switches, not one](#messaging-rabbitmq/h-durability-is-three-switches-not-one).
+- **Kafka with `acks=1`** confirms when the leader (the main copy) has the record. If the leader dies before the followers (other copies) copy it, the record is lost. See [Messaging · Ch 5 · Kafka and Event Hubs — acks and min.insync.replicas: the durability contract](#messaging-kafka/h-acks-and-min-insync-replicas-the-durability-contract).
 
-Everything else is detail. But the details are where the brokers differ, and almost all of the differences come from one question:
+Everything else is detail. But brokers differ in the details, and almost all the differences come from one question:
 
 > **What happens to a message after it's read?**
 
 | | After a consumer reads it |
 |---|---|
-| **Azure Service Bus** | It's locked while the consumer works, then **deleted** when the consumer confirms success. |
-| **RabbitMQ** | The same: held until acknowledged, then deleted. (Its *stream* queues are the exception.) |
-| **Kafka / Event Hubs** | **Nothing happens.** It stays. The consumer just moves its own bookmark forward. Many readers can read the same message, and it disappears only when the retention period ends. |
+| **Azure Service Bus** | It is locked while the consumer works. It is **deleted** when the consumer confirms success. |
+| **RabbitMQ** | The same: kept until acknowledged (confirmed), then deleted. (Its *stream* queues are the exception.) |
+| **Kafka / Event Hubs** | **Nothing happens.** It stays. The consumer just moves its own bookmark forward. Many readers can read the same message. It goes away only when the retention period (how long data is kept) ends. |
 
-That one difference splits the world into two families. A **queue** is a list of *work to do*: once it's done, it's gone. A **log** is a record of *what happened*: it stays, and anyone can read it, now or later.
+This one difference creates two families. A **queue** is a list of *work to do*. When the work is done, it is gone. A **log** is a record of *what happened*. It stays, and anyone can read it, now or later.
 
 ### The three shapes: queue, topic and event stream
 
-Three shapes cover almost everything you'll build. Each has an everyday twin.
+Three shapes cover almost everything you will build. Each has an everyday example.
 
-**1. The queue: the post office counter.** One line of people, several clerks. Each person is served by **exactly one** clerk, whoever is free next. In messaging this is **point-to-point** delivery with **competing consumers**: add more workers and the work spreads across them. Perfect for *jobs*: "send this email", "resize this image", "charge this card".
+**1. The queue: the post office counter.** There is one line of people and several clerks. **Exactly one** clerk serves each person, whoever is free next. In messaging this is **point-to-point** delivery with **competing consumers** (workers that share one queue). Add more workers and the work spreads across them. It is ideal for *jobs*: "send this email", "resize this image", "charge this card".
 
-**2. The topic: the newspaper subscription.** The paper is printed once, and **every subscriber gets their own copy**. A new subscriber starts receiving copies from the day they sign up. In messaging this is **publish/subscribe**, or **fan-out**. Perfect for *notifications*: "an order was placed, whoever cares, go".
+**2. The topic: the newspaper subscription.** The paper is printed once, and **every subscriber gets their own copy**. A new subscriber gets copies from the day they sign up. In messaging this is **publish/subscribe**, also called **fan-out** (one message, many copies). It is ideal for *notifications*: "an order was placed, anyone who cares, act".
 
-**3. The event stream: the ship's logbook.** Every event is written down once, in order, and **never torn out**. The captain reads it live; the auditor reads last month's pages; a new officer can start from page one. Each reader keeps their own bookmark. In messaging this is a **log**. Perfect for *history*: analytics, audit trails, rebuilding a read model, replaying last week after a bug.
+**3. The event stream: the ship's logbook.** Every event is written once, in order, and **no page is ever removed**. The captain reads it live. The auditor reads last month's pages. A new officer can start from page one. Each reader keeps their own bookmark. In messaging this is a **log**. It is ideal for *history*: analytics and audit trails (records for checking). It also helps to rebuild a read model (a copy of data made for reading) or to replay last week after a bug.
 
 ```mermaid
 flowchart TB
@@ -274,118 +305,118 @@ flowchart TB
 
 | | Queue | Topic (pub/sub) | Event stream (log) |
 |---|---|---|---|
-| **Analogy** | Post office counter | Newspaper subscription | Ship's logbook |
+| **Example** | Post office counter | Newspaper subscription | Ship's logbook |
 | **Who gets a message?** | Exactly one worker | Every subscriber, one copy each | Every reader, whenever they like |
-| **After it's processed** | Deleted | Deleted from that subscription | Kept until retention expires |
+| **After it is processed** | Deleted | Deleted from that subscription | Kept until retention ends |
 | **Can you replay last week?** | No | No | **Yes** |
 | **Adding a new consumer** | Shares the existing work | Gets new messages from now on | Can start from the very beginning |
-| **Typical use** | Jobs and commands | Notifying several services | Analytics, audit, rebuilding state |
+| **Typical use** | Jobs and commands | Telling several services | Analytics, audit, rebuilding state |
 | **Scale by** | Adding workers | Adding subscriptions and workers | Adding partitions and consumers |
 
-**QuickCart's flows, sorted into shapes** (some arrive in later chapters):
+**QuickCart's flows, sorted by shape** (some appear in later chapters):
 
 | Flow | Shape | Why |
 |---|---|---|
 | "Send Ishita's confirmation email" | Queue (in practice, a subscription) | One job, done once by whichever worker is free |
 | `OrderPlaced` to email, analytics and loyalty | Topic | Three teams each want their own copy |
 | Product-page clicks for recommendations | Event stream | Analytics wants to replay last week after a bug ([Chapter 5](#messaging-kafka)) |
-| Warehouse pick lists routed by region | Queue behind a router | One warehouse must handle each pick ([Chapter 6](#messaging-rabbitmq)) |
+| Warehouse pick lists sent by region | Queue behind a router | One warehouse must handle each pick ([Chapter 6](#messaging-rabbitmq)) |
 
-> **Boundary check:** the shapes blur in real products. A Service Bus subscription **is** a queue, and a Kafka consumer group spreads work like one (up to the partition count). Don't pick by the noun on the box; ask whether a message should be gone after it's read, or readable again. And a new subscriber starts from now: a topic can't give a new team yesterday's messages.
+> **Boundary check:** in real products, the shapes overlap. A Service Bus subscription **is** a queue. A Kafka consumer group shares work like a queue does (up to the number of partitions). Do not choose by the product's word for it. Ask: should a message be gone after it is read, or can it be read again? Also, a new subscriber starts from now. A topic cannot give a new team yesterday's messages.
 
-> **Watch out!** The word "topic" means different things in different products. A **Service Bus topic** is a fan-out point with durable, filterable subscriptions. A **Kafka topic** is a partitioned log; fan-out comes from separate *consumer groups*. **RabbitMQ** doesn't have topics at all: it has *exchanges* that copy messages into queues (one of its exchange types is called "topic", just to keep you on your toes). When someone says "topic" in a design review, ask which one they mean.
+> **Watch out!** The word "topic" means different things in different products. A **Service Bus topic** sends copies to saved subscriptions that can filter. A **Kafka topic** is a log split into partitions. Copies come from separate *consumer groups*. **RabbitMQ** has no topics like these. It has *exchanges* that copy messages into queues. Confusingly, one of its exchange types is called "topic". When someone says "topic" in a design review, ask which one they mean.
 
-> **Mini-challenge:** Finance wants every `OrderPlaced` since launch for a tax audit. QuickCart has a Service Bus topic with email and analytics subscriptions. Which shape answers the request, and what should you tell finance?
+> **Mini-challenge:** Finance wants every `OrderPlaced` since launch for a tax audit. QuickCart has a Service Bus topic with email and analytics subscriptions. Which shape can answer this, and what should you tell finance?
 >
 > <details><summary>Answer</summary>
 >
-> Neither shape you have. Completed messages are deleted from every subscription, so the topic holds nothing older than the current backlog. The answer comes from the orders database (the source of truth) today, and from a log with long retention if this kind of request becomes routine. A topic notifies; it doesn't remember.
+> Neither of the shapes you have. Completed messages are deleted from every subscription, so the topic holds nothing older than the waiting messages. Today the answer comes from the orders database (the source of truth). If this kind of request becomes common, use a log that keeps data for a long time. A topic tells people. It does not remember.
 >
 > </details>
 
 ### Commands, events and queries
 
-Messages come in flavours, and mixing them up causes confusing designs. The name is a strong hint.
+There are different kinds of message. If you mix them up, your design gets confusing. The name is a strong hint.
 
-**The everyday analogy:** in a restaurant, "Table 4 wants the risotto" goes to the kitchen and exactly one chef must do it (a command). "Table 4 has left" is announced; the busser, the cashier and the host each do their own thing with it, or nothing (an event). "Is the risotto ready?" is asked face to face, and you wait for the answer (a query).
+**The everyday example:** in a restaurant, "Table 4 wants the risotto" goes to the kitchen, and exactly one chef must cook it (a command). "Table 4 has left" is announced. The cleaner, the cashier and the host each do their own task with it, or nothing (an event). "Is the risotto ready?" is asked face to face, and you wait for the answer (a query).
 
 | | Command | Event | Query |
 |---|---|---|---|
 | **Says** | "Do this" | "This happened" | "Tell me this" |
-| **Grammar** | Imperative: `ChargeCard`, `ShipParcel` | Past tense: `OrderPlaced`, `StockChanged` | Question: `GetOrderStatus` |
-| **Receivers** | Exactly one service owns it | Zero, one or many; the sender doesn't care | One, and the sender waits for the answer |
-| **Can it be refused?** | Yes, it might fail or be rejected | No, it's already true | n/a |
-| **Natural home** | A **queue** | A **topic** or a **log** | A synchronous call (HTTP or gRPC) |
+| **Grammar** | Order form: `ChargeCard`, `ShipParcel` | Past tense: `OrderPlaced`, `StockChanged` | Question: `GetOrderStatus` |
+| **Receivers** | Exactly one service owns it | Zero, one or many. The sender does not care | One, and the sender waits for the answer |
+| **Can it be refused?** | Yes, it might fail or be rejected | No, it is already true | n/a |
+| **Best place** | A **queue** | A **topic** or a **log** | A synchronous call (HTTP or gRPC) |
 
-> **Aha!** Past-tense facts go to the log or topic. Imperative commands go to the queue. Questions that need an answer right now stay as synchronous calls. That one rule will save you from most messaging design arguments, and QuickCart eventually writes it on the wall ([Chapter 7](#messaging-choosing)).
+> **Aha!** Past-tense facts go to the log or topic. Commands go to the queue. Questions that need an answer right now stay as synchronous calls. This one rule will save you from most arguments about messaging design. QuickCart later writes it on the wall ([Chapter 7](#messaging-choosing)).
 
-> **Boundary check:** the grammar is a hint, not a guarantee. An "event" that exists so one specific service does one specific thing (`OrderPlacedSoSendEmail`) is a command in disguise, and it couples the producer to that consumer. And a command can legitimately be published by several senders; what matters is that exactly one service **owns** carrying it out.
+> **Boundary check:** the grammar is a hint, not a promise. Say an "event" exists only so that one service does one thing (`OrderPlacedSoSendEmail`). It is really a command with another name, and it ties the producer to that consumer. Also, several senders may send the same command. What matters is that exactly one service **owns** doing it.
 
 ### Load levelling: the queue as a shock absorber
 
-Remember the lunch spike? Here's what the same twenty minutes look like with a queue between checkout and the email worker:
+Remember the lunch rush? Here are the same twenty minutes with a queue between checkout and the email worker:
 
 | Time | Orders arriving | Emails sent | Queue depth |
 |---|---|---|---|
 | 12:00 | 15 a minute | 15 a minute | 0 |
-| 12:05–12:25 | **150 a minute** | 100 a minute (the worker's limit) | grows by 50 a minute, peaking at \~1,000 |
-| 12:25 onward | 15 a minute | 100 a minute | drains by 85 a minute |
+| 12:05–12:25 | **150 a minute** | 100 a minute (the worker's limit) | grows by 50 a minute, up to \~1,000 at most |
+| 12:25 onward | 15 a minute | 100 a minute | shrinks by 85 a minute |
 | \~12:37 | 15 a minute | 15 a minute | 0 again |
 
-Customers got their emails up to about ten minutes late. Nobody complained. Nobody even noticed. And if the email provider had gone down completely for twenty minutes, the queue would simply have held the messages until it came back.
+Customers got their emails up to about ten minutes late. Nobody complained. Nobody even noticed. If the email provider had stopped completely for twenty minutes, the queue would have held the messages until it came back.
 
-> **Aha!** A queue doesn't make the work go away. It turns an **outage** into a **delay**, and for anything the customer isn't waiting on, a delay is almost always fine.
+> **Aha!** A queue does not remove the work. It turns an **outage** into a **delay**. For anything the customer is not waiting for, a delay is almost always fine.
 
-This is called **queue-based load levelling**: the queue absorbs a spike so the downstream service only ever sees a steady flow it can handle.
+This is called **queue-based load levelling**. The queue takes the sudden rush, so the service behind it only sees a steady flow that it can handle.
 
-> **Watch out!** The shock absorber has a size limit, and what happens when it's full depends on the broker. Kafka keeps everything until retention ends, so unread data **expires**. A RabbitMQ queue that grows past its memory limit **blocks every publisher in the cluster**. A Service Bus entity that reaches its size quota **rejects new sends**. A queue buys you time, not infinity. You still need to watch its depth ([Chapter 11](#messaging-operations)).
+> **Watch out!** The queue has a size limit, and what happens when it is full depends on the broker. Kafka keeps everything until retention ends, so unread data **expires**. A RabbitMQ queue that passes its memory limit **blocks every publisher in the cluster**. A Service Bus entity (a queue or topic) that reaches its size limit **rejects new sends**. A queue gives you time, but not endless time. You still need to watch its depth ([Chapter 11](#messaging-operations)).
 
-**The everyday analogy:** a reservoir above a town. A storm dumps a week's rain in an afternoon, the reservoir fills, and the river below keeps flowing at the same calm rate. The town never floods. Where the analogy breaks: a reservoir overflows visibly. A queue that fills up quietly makes its overflow someone else's problem, in a way that differs by broker, as the warning above shows.
+**The everyday example:** a water reservoir above a town. A storm drops a week of rain in one afternoon. The reservoir fills, and the river below keeps flowing at the same calm speed. The town never floods. Where the example does not fit: you can see a reservoir overflow. A queue can fill up quietly and cause trouble somewhere else, in a different way for each broker, as the warning above shows.
 
-> **Boundary check:** load levelling works for **spikes**, when average arrivals over the window stay below what consumers can handle. If consumers are slower than producers on average, the queue doesn't level anything; it grows until something gives. It also adds delay by design: at 1,000 deep and 100 a minute, the newest email waits about ten minutes.
+> **Boundary check:** load levelling works for **short rushes**, where the average number arriving stays below what consumers can handle. If consumers are slower than producers on average, the queue levels nothing. It grows until something breaks. It also adds delay on purpose: with 1,000 waiting and 100 a minute, the newest email waits about ten minutes.
 
 **Edge cases and exceptions:**
 
-- **Messages that expire in the queue.** A backlog older than the message's time to live turns delay into loss, or into dead letters if expiry dead-lettering is on. Set TTLs with your worst backlog in mind.
-- **The delay itself breaks a promise.** "Your code is in your email" fails if that email is twenty minutes behind. Give time-sensitive messages their own queue and workers so they don't wait behind bulk mail.
+- **Messages that expire in the queue.** A message can wait longer than its time to live. Then the delay becomes data loss, or the message becomes a dead letter (moved to the dead-letter queue) if that setting is on. Choose TTLs with your worst backlog in mind.
+- **The delay itself breaks a promise.** "Your code is in your email" fails if that email is twenty minutes late. Give urgent messages their own queue and workers, so they do not wait behind bulk mail.
 
-> **Mini-challenge:** The lunch spike lasts two hours instead of twenty minutes: 150 orders a minute in, 100 emails a minute out. What's the peak queue depth, how late is the last email, and when is the queue empty again?
+> **Mini-challenge:** The lunch rush lasts two hours instead of twenty minutes: 150 orders a minute in, 100 emails a minute out. What is the largest queue depth, how late is the last email, and when is the queue empty again?
 >
 > <details><summary>Answer</summary>
 >
-> The queue grows by 50 a minute for 120 minutes: **6,000** messages at the peak. At 100 a minute, the newest message waits about **60 minutes**. Afterwards it drains at 85 a minute (100 out, 15 in), so 6,000 ÷ 85 ≈ **71 minutes** to empty. Still no outage, but support will hear about it; add a second worker if the provider can take it.
+> The queue grows by 50 a minute for 120 minutes: **6,000** messages at most. At 100 a minute, the newest message waits about **60 minutes**. After that it shrinks by 85 a minute (100 out, 15 in), so 6,000 ÷ 85 ≈ **71 minutes** to empty. There is still no outage, but the support team will hear about it. Add a second worker if the provider can handle it.
 >
 > </details>
 
 ### Push or pull?
 
-One more mechanical difference, which matters later for tuning:
+There is one more difference in how brokers work. It matters later for tuning:
 
-- **Push:** the broker sends messages to consumers as they arrive. Lower latency, but the broker must avoid flooding a slow consumer, which is what **prefetch** limits are for. RabbitMQ pushes; Service Bus's processor feels like push to your code.
-- **Pull:** the consumer asks for messages when it's ready. Natural backpressure, because a busy consumer simply doesn't ask. Kafka pulls, which is why it needs a **poll interval** limit to spot a consumer that has stopped asking.
+- **Push:** the broker sends messages to consumers as they arrive. The delay is lower, but the broker must not flood a slow consumer. **Prefetch** limits do this job. RabbitMQ pushes. Service Bus's processor feels like push to your code.
+- **Pull:** the consumer asks for messages when it is ready. This slows things down naturally (backpressure), because a busy consumer does not ask. Kafka uses pull. That is why it needs a **poll interval** limit, to notice a consumer that has stopped asking.
 
-**The everyday analogy:** push is a waiter bringing plates to your table as the kitchen finishes them; pull is a buffet, where you fetch the next plate when you're ready. The waiter needs to know how many plates fit on your table (prefetch); the buffet must notice a diner who wandered off (the poll interval).
+**The everyday example:** push is a waiter who brings plates to your table as the kitchen finishes them. Pull is a buffet, where you get the next plate when you are ready. The waiter needs to know how many plates fit on your table (prefetch). The buffet must notice a guest who has walked away (the poll interval).
 
-> **Boundary check:** push or pull is about **who controls the flow**, not about speed. Both need a limit on how much a consumer holds: too much and a slow consumer hoards work others could do. Under the hood, the Service Bus client grants the broker "credit" over AMQP for how many messages it may send; it only feels like push to your code.
+> **Boundary check:** push or pull is about **who controls the flow**, not about speed. Both need a limit on how much a consumer holds. If the limit is too high, a slow consumer keeps work that others could do. Inside, the Service Bus client gives the broker "credit" (over AMQP, the messaging protocol) for how many messages it may send. It only feels like push to your code.
 
 ### When NOT to use a broker
 
-Here's the part most messaging tutorials skip. A broker isn't free. It's another system to run, another failure mode to learn, another network hop to debug, and another bill.
+Most messaging courses skip this part. A broker is not free. It is one more system to run, one more way to fail, one more network step to debug and one more bill.
 
-> **Aha!** The best broker is sometimes no broker. Ask **question zero** before the other five: *do we need one at all?*
+> **Aha!** Sometimes the best broker is no broker. Ask **question zero** before the other five: *do we need one at all?*
 
 | Situation | Better choice | Why |
 |---|---|---|
-| You need the answer **right now** to continue (a price, stock availability, an auth decision) | A synchronous call, with a timeout and a circuit breaker | A message can't give you an answer you're waiting on |
-| **Low volume** (hundreds a second or fewer), **one consumer**, work already in the same database | A **database table** polled by a worker | Transactional with your data, debuggable with SQL, no new infrastructure |
-| The work runs **on a schedule** ("rebuild the sitemap nightly") | A scheduler or a scheduled job | There's nothing to queue |
-| Both sides live **in the same process** and always deploy together | An in-memory channel or background task | A broker adds a network hop for nothing |
-| **Nobody will own** the broker operationally | Don't add it until someone will | An unowned broker is an outage waiting for a holiday weekend |
-| "**We might need to scale later**" | Nothing yet | Design for a growth curve you can see, not a growth hope |
+| You need the answer **right now** to continue (a price, stock, a permission check) | A synchronous call, with a timeout and a circuit breaker (stops calling a failing service for a while) | A message cannot give you an answer you are waiting for |
+| **Low volume** (hundreds a second or fewer), **one consumer**, work already in the same database | A **database table** that a worker checks often | Same transaction as your data, you can debug it with SQL, no new systems |
+| The work runs **on a schedule** ("rebuild the sitemap nightly") | A scheduler or a scheduled job | There is nothing to queue |
+| Both sides live **in the same process** and are always released together | An in-memory channel or background task | A broker adds a network step for no gain |
+| **Nobody will own** and run the broker | Do not add it until someone will | A broker with no owner will fail at a bad time, like a holiday weekend |
+| "**We might need to scale later**" | Nothing yet | Design for growth you can see, not growth you hope for |
 
 ### The database table that's secretly a queue
 
-A table with a "next time this can be picked up" column, polled by a worker, *is* a message queue. And with the right locking hints it's a perfectly good one. On Azure SQL:
+Take a table with a column for "next time this can be picked up", and a worker that polls it (checks it again and again). That *is* a message queue. With the right locking hints, it is a very good one. On Azure SQL:
 
 ```sql
 -- Claim up to 10 emails without blocking other workers.
@@ -408,11 +439,11 @@ JOIN next ON e.Id = next.Id;
 -- UPDATE dbo.OutgoingEmails SET CompletedAtUtc = SYSUTCDATETIME() WHERE Id = @id;
 ```
 
-On PostgreSQL the same trick is `SELECT ... FOR UPDATE SKIP LOCKED LIMIT 10`.
+On PostgreSQL, the same method is `SELECT ... FOR UPDATE SKIP LOCKED LIMIT 10`.
 
-> **Aha!** Look closely at that `VisibleAtUtc` column. If a worker crashes, the row becomes visible again after five minutes and another worker picks it up. You've just reinvented a broker's **lock and redelivery**, which means you've also reinvented **at-least-once delivery** and its duplicates ([Chapter 2](#messaging-delivery)). The table doesn't escape the hard problems; it just makes them visible in SQL.
+> **Aha!** Look closely at the `VisibleAtUtc` column. If a worker crashes, the row can be seen again after five minutes, and another worker takes it. You have just built a broker's **lock and redelivery** again. So you have also built **at-least-once delivery** again, with its duplicates ([Chapter 2](#messaging-delivery)). The table does not avoid the hard problems. It only shows them in SQL.
 
-Each row goes through the same lifecycle a broker message does:
+Each row goes through the same life stages as a broker message:
 
 ```mermaid
 stateDiagram-v2
@@ -427,65 +458,70 @@ stateDiagram-v2
   end note
 ```
 
-**Use a table when** volume is low, there's one consumer, and the work is already in the same database. **Use a broker when** you need fan-out to consumers you haven't met yet, need to absorb spikes an order of magnitude above normal, need producer and consumer to fail independently, or the polling itself is becoming a load problem.
+**Use a table when** volume is low, there is one consumer, and the work is already in the same database. **Use a broker when** any of these is true:
 
-> **Boundary check:** the table queue's limits arrive gradually. Every idle worker polls, so polling load grows with the number of workers, not the number of messages. Completed rows pile up and need a cleanup job. There's no fan-out: a second consumer means a second table or a status per consumer. And the database is now carrying your messaging load alongside your orders.
+- you need to send copies to consumers you do not know yet;
+- you need to absorb rushes about ten times above normal;
+- producer and consumer must be able to fail separately;
+- the polling itself is becoming a load problem.
+
+> **Boundary check:** you reach the table queue's limits slowly. Every idle worker polls, so polling load grows with the number of workers, not the number of messages. Finished rows pile up and need a cleanup job. There is no fan-out: a second consumer means a second table or a status for each consumer. And the database now carries your messaging load as well as your orders.
 
 **Edge cases and exceptions:**
 
-- **Poison rows retry forever.** Nothing in that query stops a row that always fails. Add `AND Attempts < 10` to the claim and a status for rows that hit the limit: your own dead-letter queue.
-- **The "lock" can expire mid-send.** If the email provider takes seven minutes, the row reappears after five and a second worker sends it again. Same cure as a broker: extend the visibility while you work, and record sends idempotently.
+- **Bad rows are retried for ever.** Nothing in that query stops a row that always fails. Add `AND Attempts < 10` to the claim, and a status for rows that reach the limit. That is your own dead-letter queue.
+- **The "lock" can end in the middle of a send.** If the email provider takes seven minutes, the row appears again after five, and a second worker sends it again. The fix is the same as with a broker: extend the hidden time while you work, and record sends so that repeats are safe.
 
-> **Try this yourself:** Look at your current system. Is there a background job that polls a table every few seconds? Count how many times it polls and finds nothing. If it's millions of empty polls a day, that's your sign a broker would help. If it's a few thousand, keep the table and be happy.
+> **Try this yourself:** Look at your current system. Is there a background job that polls a table every few seconds? Count how often it polls and finds nothing. If that is millions of empty polls a day, a broker would probably help. If it is a few thousand, keep the table and be happy.
 
 ## How Service Bus, Kafka and RabbitMQ handle it
 
-The crisis needs one thing: **get the email (and analytics) off the checkout path, durably, so a slow provider can only cause a delay.** All three brokers can do that. They just model it differently, and Azure adds three more services to the menu.
+The crisis needs one thing: **take the email (and analytics) out of checkout, safely, so that a slow provider can only cause a delay.** All three brokers can do that. They just do it in different ways, and Azure offers three more services.
 
 ### How each one models the three shapes
 
 | | Queue (one worker per message) | Topic / fan-out (a copy each) | Replayable stream |
 |---|---|---|---|
-| **Azure Service Bus** | **Queue**: PeekLock, competing consumers, built-in dead-lettering | **Topic + subscriptions**: each subscription is a durable, filterable copy | Not supported: completed messages are gone |
-| **Apache Kafka** | Not its natural shape. One consumer group on a topic spreads work, but only up to the partition count. ("Share groups", a newer queue-like feature, are worth watching; check their maturity before production) | **Consumer groups**: each group reads the whole topic independently | **Native**: retention measured in days, weeks or forever |
+| **Azure Service Bus** | **Queue**: PeekLock, competing consumers, built-in dead-lettering | **Topic + subscriptions**: each subscription is a saved copy that can filter | Not supported: completed messages are gone |
+| **Apache Kafka** | Not its natural shape. One consumer group on a topic shares the work, but only up to the number of partitions. ("Share groups", a newer queue-like feature, are worth watching. Check how ready they are before production) | **Consumer groups**: each group reads the whole topic on its own | **Built in**: data kept for days, weeks or for ever |
 | **RabbitMQ** | **Queue**: push delivery with prefetch, manual acks | **Exchanges** (fanout, topic, direct, headers) copy messages into several queues | **Stream queues** (a log inside RabbitMQ) |
 | **Azure Storage Queues** | Simple, cheap queue. Small messages (64 KB), no topics, sessions or duplicate detection | — | — |
-| **Azure Event Grid** | — (its namespace topics add pull delivery; check the feature set) | **Push-based event routing**: great for reacting to things like "a blob was created" | — |
-| **Azure Event Hubs** | — | **Consumer groups**, like Kafka | **Native**, and it speaks the Kafka protocol |
+| **Azure Event Grid** | — (its namespace topics add pull delivery; check the feature set) | **Push-based event routing**: very good for reacting to things like "a blob (file) was created" | — |
+| **Azure Event Hubs** | — | **Consumer groups**, like Kafka | **Built in**, and it speaks the Kafka protocol |
 
 ### What happens when the consumer falls behind
 
-This is the question that matters most for QuickCart's crisis, because "the email provider is slow" means "the consumer falls behind".
+This question matters most for QuickCart's crisis. "The email provider is slow" means "the consumer falls behind".
 
 | | When consumers are slower than producers |
 |---|---|
-| **Service Bus** | Messages pile up in the queue or subscription. Producers carry on happily until the entity hits its **size quota**, then sends are rejected. Watch active message count. |
-| **Kafka / Event Hubs** | **Lag** grows. The broker doesn't care; messages sit on disk. But if lag lasts longer than the **retention period**, the oldest unread messages are deleted, and you lose data you never read. |
-| **RabbitMQ** | The queue grows in memory. Cross the **memory watermark** and the broker **blocks every publisher in the cluster**, so one slow consumer becomes everyone's outage (that's [Chapter 6](#messaging-rabbitmq)'s crisis). Use queue length limits to fail earlier and more locally. |
+| **Service Bus** | Messages pile up in the queue or subscription. Producers continue normally until the entity reaches its **size limit**. Then sends are rejected. Watch the active message count. |
+| **Kafka / Event Hubs** | **Lag** (how far behind the reader is) grows. The broker does not care, because messages stay on disk. But if the lag lasts longer than the **retention period**, the oldest unread messages are deleted. You lose data you never read. |
+| **RabbitMQ** | The queue grows in memory. If it passes the **memory watermark** (the memory limit), the broker **blocks every publisher in the cluster**. So one slow consumer causes an outage for everyone (that is [Chapter 6](#messaging-rabbitmq)'s crisis). Set queue length limits, so it fails earlier and in a smaller area. |
 
-> **Mini-challenge:** The email provider is down for ten days (a genuinely bad vendor). Which broker setup loses confirmation emails first: Service Bus with a seven-day TTL and dead-lettering on expiry, Kafka with three-day retention, or RabbitMQ with no queue length limit?
+> **Mini-challenge:** The email provider is down for ten days (a really bad vendor). Which setup loses confirmation emails first? The choices are: Service Bus with a seven-day TTL and dead-lettering on expiry, Kafka with three-day retention, or RabbitMQ with no queue length limit.
 >
 > <details><summary>Answer</summary>
 >
-> Kafka first: after three days the oldest unread records are deleted, silently. Service Bus expires messages after seven days, but with dead-lettering on expiry they move to the DLQ, where you can replay them later. RabbitMQ doesn't lose them, but an unbounded queue grows until it trips a memory or disk alarm, and then every publisher in the cluster is blocked: a bigger outage than late emails. Only Service Bus fails recoverably.
+> Kafka first: after three days the oldest unread records are deleted, with no warning. Service Bus expires messages after seven days. But with dead-lettering on expiry, they move to the DLQ, and you can replay them later. RabbitMQ does not lose them. But a queue with no limit grows until it sets off a memory or disk alarm. Then every publisher in the cluster is blocked. That is a bigger outage than late emails. Only Service Bus fails in a way you can recover from.
 >
 > </details>
 
 ### Why, when, pros and cons for this job
 
-| Option | Why you'd pick it for "email off the checkout path" | What you give up |
+| Option | Why you would pick it to take email out of checkout | What you give up |
 |---|---|---|
-| **Azure Service Bus** | Fully managed; dead-letter queue, retries, duplicate detection and topics built in; Entra ID auth; nothing to patch | No replay; throughput is moderate (plenty for this job) |
-| **Azure Storage Queues** | Cheapest and simplest; good with Azure Functions | No topics (so no fan-out to analytics), no duplicate detection, no sessions, small messages |
-| **RabbitMQ** | Excellent routing and latency; great developer experience | You operate it: clusters, upgrades, memory alarms. No first-party managed option on Azure |
-| **Kafka / Event Hubs** | Fan-out and replay; huge headroom | Overkill at this volume; consumers must manage offsets; no per-message retry or DLQ out of the box |
-| **A database table** | It honestly would work at this volume | No fan-out to new consumers without code changes; polling load grows with the team |
+| **Azure Service Bus** | Fully managed. Dead-letter queue, retries, duplicate detection and topics are built in. Sign-in with Entra ID. Nothing to patch | No replay. Medium throughput (much more than enough for this job) |
+| **Azure Storage Queues** | Cheapest and simplest. Works well with Azure Functions | No topics (so no copies for analytics), no duplicate detection, no sessions, small messages |
+| **RabbitMQ** | Excellent routing and speed. Pleasant for developers | You run it yourself: clusters, upgrades, memory alarms. Azure has no managed version of its own |
+| **Kafka / Event Hubs** | Copies for many readers and replay. A lot of spare capacity | Too big for this volume. Consumers must track their position. No retry per message or DLQ built in |
+| **A database table** | Honestly, it would work at this volume | A new consumer needs code changes. Polling load grows with the team |
 
-> **Aha!** QuickCart's average traffic is about 20,000 orders a day. That's **0.23 orders a second**. Even the lunch spike is 2.5 a second. You do not need a system built for millions of messages a second to send 2.5 emails a second. Choose for the workload you have and the growth curve you can actually see.
+> **Aha!** QuickCart's average traffic is about 20,000 orders a day. That is **0.23 orders a second**. Even the lunch rush is 2.5 a second. You do not need a system built for millions of messages a second to send 2.5 emails a second. Choose for the work you have now and the growth you can really see.
 
 ### QuickCart's decision
 
-You write it down as QuickCart's first **architecture decision record (ADR)**. The "we gave up" line is the most important one; if it's empty, you haven't finished deciding.
+You write it down as QuickCart's first **architecture decision record (ADR)** (a short note of a design choice and why). The "we gave up" line is the most important one. If it is empty, you have not finished deciding.
 
 ```text
 ADR-001: Move non-essential checkout work onto
@@ -519,37 +555,37 @@ Revisit when: Another team needs history/replay, or
           messages per second.
 ```
 
-(Spoiler: [Chapter 5](#messaging-kafka) is exactly the day "another team needs replay" arrives.)
+(A hint about later: [Chapter 5](#messaging-kafka) is exactly the day when "another team needs replay".)
 
 ## The Azure and C# implementation
 
 ### Step 1: decide what leaves the critical path
 
-Before any code, list every step of checkout and ask one question: **is the customer waiting for this?**
+Before any code, list every step of checkout. For each one, ask: **is the customer waiting for this?** (The steps the customer waits for are the "critical path".)
 
 | Step | Customer waiting? | New home |
 |---|---|---|
-| Validate the cart | Yes | Stays in checkout |
+| Check the cart | Yes | Stays in checkout |
 | Save the order | Yes | Stays in checkout |
 | Charge the card via PayGate | Yes, they need to know it worked | Stays, with a **timeout and circuit breaker** |
-| Reserve stock | Yes, they need to know it's in stock | Stays, with a timeout |
+| Reserve stock | Yes, they need to know it is in stock | Stays, with a timeout |
 | Send the confirmation email | **No** | `OrderPlaced` → email subscription |
 | Track analytics | **No** | `OrderPlaced` → analytics subscription |
-| Award loyalty points | **No** | Later: another subscription, with zero changes to checkout |
+| Give loyalty points | **No** | Later: another subscription, with no changes to checkout |
 
-> **Watch out!** The steps that stay synchronous still need protection. Every remaining HTTP call gets an explicit timeout (never the 100-second default) and a circuit breaker. See [Services Chapter 5](#services-resilience) for the Polly setup. Messaging removes dependencies from the critical path; it doesn't excuse the ones you keep.
+> **Watch out!** The steps that still wait also need protection. Give every remaining HTTP call a clear timeout (never the 100-second default) and a circuit breaker. See [Services Chapter 5](#services-resilience) for the Polly (a .NET resilience library) setup. Messaging removes some dependencies from checkout. You must still protect the ones you keep.
 
-> **Boundary check:** "is the customer waiting?" is a business question. Some retailers confirm stock by email minutes later, at the price of an occasional "sorry, it's sold out" after payment. QuickCart kept stock synchronous because a refund costs more trust than a slower checkout.
+> **Boundary check:** "is the customer waiting?" is a business question. Some shops confirm stock by email a few minutes later. The price is that sometimes they must say "sorry, it is sold out" after payment. QuickCart kept the stock check inside checkout, because a refund loses more trust than a slower checkout.
 
 ### Step 2: the message contract
 
-**The algorithm in plain English:**
+**The steps in plain English:**
 
 1. A message describes **one fact**: an order was placed.
-2. It carries everything the consumers need, so they don't have to call checkout back for details.
-3. It has a **stable ID** derived from the business data, so a resend of the same fact can be recognised.
-4. It carries a **correlation ID**, so every log line about this order can be found together.
-5. It has a **schema version**, so it can change safely later ([Chapter 10](#messaging-schemas)).
+2. It carries everything the consumers need, so they do not have to call checkout back for details.
+3. It has a **stable ID** (one that does not change) made from the business data. So a second send of the same fact can be recognised.
+4. It carries a **correlation ID**, so you can find every log line about this order together.
+5. It has a **schema version** (version of the message shape), so it can change safely later ([Chapter 10](#messaging-schemas)).
 
 ```csharp
 // Shape only: check names against the package version you install.
@@ -567,10 +603,10 @@ public sealed record OrderLine(string Sku, string Name, int Quantity, decimal Un
 
 ### Step 3: register the client, with no keys anywhere
 
-**The algorithm in plain English:**
+**The steps in plain English:**
 
-1. Create **one** `ServiceBusClient` per process and keep it for the app's lifetime. It owns the network connection; creating one per request opens a new connection every time and will eventually exhaust ports.
-2. Authenticate with **Microsoft Entra ID**, not a connection string. A connection string is a password with no expiry sitting in your configuration.
+1. Create **one** `ServiceBusClient` per process (running app) and keep it as long as the app runs. It holds the network connection. A new one per request opens a new connection each time, and in the end you run out of ports.
+2. Sign in with **Microsoft Entra ID**, not a connection string. A connection string is a password that never expires, stored in your settings.
 3. Create **one sender** per destination and reuse it too.
 
 ```csharp
@@ -601,14 +637,14 @@ var app = builder.Build();
 
 ### Step 4: publish from checkout
 
-**The algorithm in plain English:**
+**The steps in plain English:**
 
-1. Do only the work the customer is waiting for: validate, save, charge, reserve.
+1. Do only the work the customer is waiting for: check, save, charge, reserve.
 2. Commit the database transaction and **release the connection**. Nothing slow happens inside it.
-3. Build the `OrderPlaced` message with a **deterministic `MessageId`** (`QC-20417:OrderPlaced`, not a random GUID), so the broker's duplicate detection can drop an accidental resend.
-4. Send it. The client library already retries brief network glitches for you.
+3. Build the `OrderPlaced` message with a **deterministic `MessageId`** (the same input always gives the same ID: `QC-20417:OrderPlaced`, not a random GUID). Then the broker's duplicate detection can drop an accidental second send.
+4. Send it. The client library already retries short network problems for you.
 5. Answer the customer.
-6. If the send still fails, **don't fail the customer's order**. It's placed and paid. Log it loudly and raise an alert.
+6. If the send still fails, **do not fail the customer's order**. It is placed and paid. Log it clearly and raise an alert.
 
 ```csharp
 app.MapPost("/checkout", async (
@@ -654,24 +690,24 @@ app.MapPost("/checkout", async (
 });
 ```
 
-> **Watch out!** That `catch` block is an honest admission of a real problem. The database save and the publish are two separate writes, and either can fail without the other. Right now, a failed publish means a customer with no confirmation email and an order the warehouse never hears about. [Chapter 3](#messaging-outbox) is entirely about closing this gap with the **transactional outbox**. For now, you know it's there, and you alert on it.
+> **Watch out!** That `catch` block admits a real problem openly. Saving to the database and publishing are two separate writes, and either can fail without the other. Today, a failed publish means the customer gets no confirmation email and the warehouse never hears about the order. [Chapter 3](#messaging-outbox) is all about closing this gap with the **transactional outbox**. For now, you know it is there, and you raise an alert for it.
 
 **Edge cases and exceptions:**
 
-- **The customer closes the tab.** The request's `CancellationToken` fires, and an `OperationCanceledException` is not a `ServiceBusException`, so passing that token to the send would lose the event with no critical log. That's why the publish above uses `CancellationToken.None` once the order is committed.
-- **The send succeeds but the reply is lost.** The client retries and the broker gets the message twice. The deterministic `MessageId` plus duplicate detection drops the second copy, which is exactly why it isn't a random GUID.
-- **A deploy kills the pod between commit and send.** No exception, no log, no event. Only an outbox closes this window ([Chapter 3](#messaging-outbox)).
+- **The customer closes the tab.** The request's `CancellationToken` (a stop signal) fires. An `OperationCanceledException` is not a `ServiceBusException`. So if you passed that token to the send, you could lose the event with no critical log. That is why the publish above uses `CancellationToken.None` after the order is committed.
+- **The send works but the reply is lost.** The client retries, and the broker gets the message twice. The deterministic `MessageId` plus duplicate detection drops the second copy. This is exactly why it is not a random GUID.
+- **A release stops the app copy (pod) between commit and send.** There is no error, no log and no event. Only an outbox closes this gap ([Chapter 3](#messaging-outbox)).
 
 ### Step 5: the consumer worker
 
-**The algorithm in plain English:**
+**The steps in plain English:**
 
-1. Use **PeekLock**: the broker locks the message while you work and deletes it only when you say you're done. (The other mode, ReceiveAndDelete, deletes it the moment you receive it, so a crash loses it. [Chapter 2](#messaging-delivery) explains why that's almost never what you want.)
-2. Turn **off** auto-complete, so every outcome is a deliberate choice.
-3. Read the body. If it can't be parsed, it never will be: **dead-letter** it with a reason. Don't retry.
-4. Check whether this order's email was **already sent** (messages can arrive twice; [Chapter 2](#messaging-delivery) explains why). If so, complete it and move on.
-5. Send the email, record that it's sent, then **complete** the message.
-6. If the email provider is down, **abandon** the message: give it back so it's redelivered later. After too many attempts, the broker dead-letters it for you.
+1. Use **PeekLock**: the broker locks the message while you work and deletes it only when you say you are done. (The other mode, ReceiveAndDelete, deletes it as soon as you receive it, so a crash loses it. [Chapter 2](#messaging-delivery) explains why you almost never want that.)
+2. Turn auto-complete **off**, so you choose every result yourself.
+3. Read the body (the content). If it cannot be read now, it never will be. **Dead-letter** it with a reason. Do not retry.
+4. Check whether the email for this order was **already sent** (messages can arrive twice; [Chapter 2](#messaging-delivery) explains why). If it was, complete the message and move on.
+5. Send the email, record that it was sent, then **complete** the message.
+6. If the email provider is down, **abandon** the message: give it back so it is delivered again later. After too many attempts, the broker dead-letters it for you.
 
 ```csharp
 // ConfirmationEmailWorker.cs: hosted in a small worker service. Shape only.
@@ -765,7 +801,7 @@ public sealed class ConfirmationEmailWorker : BackgroundService
 }
 ```
 
-Every path through that handler ends in a deliberate settlement:
+Every path through that handler ends with a clear decision about the message:
 
 ```mermaid
 flowchart TB
@@ -781,32 +817,32 @@ flowchart TB
   M -->|"yes"| DLQ["The broker dead-letters it<br/>into the subscription's DLQ"]
 ```
 
-> **Watch out!** `AbandonMessageAsync` makes the message available again **almost immediately**, with no backoff. If the email provider is down for twenty minutes, ten quick abandons will burn through `MaxDeliveryCount` in seconds and dead-letter perfectly good messages. That's fine for a first version, because you'll see them in the DLQ and can replay them. [Chapter 8](#messaging-failures) replaces this with proper backoff (scheduling a delayed retry) and a circuit breaker that pauses the processor while the provider is down.
+> **Watch out!** `AbandonMessageAsync` makes the message available again **almost immediately**, with no waiting time. If the email provider is down for twenty minutes, ten quick abandons use up `MaxDeliveryCount` in seconds. Then perfectly good messages are dead-lettered. That is acceptable for a first version, because you will see them in the DLQ and can replay them. [Chapter 8](#messaging-failures) replaces this with proper backoff (a delayed retry) and a circuit breaker that pauses the processor while the provider is down.
 
 **Edge cases and exceptions:**
 
-- **Crash between sending and recording.** If the worker dies after `SendOrderConfirmationAsync` but before `MarkSentAsync`, the redelivered message sends a second email. Only the provider's own idempotency key can close that last gap ([Chapter 2](#messaging-delivery)).
-- **A body of `null`.** `ToObjectFromJson` returns `null` for the JSON text `null` instead of throwing, and the message would loop until `MaxDeliveryCount`. That's why the parse step turns a `null` into a `JsonException` and dead-letters it.
+- **A crash between sending and recording.** The worker may stop after `SendOrderConfirmationAsync` but before `MarkSentAsync`. Then the message is delivered again and a second email is sent. Only the email provider's own idempotency key can close that last gap ([Chapter 2](#messaging-delivery)).
+- **A body of `null`.** For the JSON text `null`, `ToObjectFromJson` returns `null` and does not raise an error. The message would then loop until `MaxDeliveryCount`. That is why the reading step turns a `null` into a `JsonException` and dead-letters it.
 
-> **Mini-challenge:** The email provider rejects one address as permanently invalid (`ishita@exmaple.com`, a typo). The worker treats every provider error as "unavailable" and abandons. What happens to that message, and what should the handler do instead?
+> **Mini-challenge:** The email provider rejects one address as invalid for ever (`ishita@exmaple.com`, a typing mistake). The worker treats every provider error as "unavailable" and abandons. What happens to that message, and what should the handler do instead?
 >
 > <details><summary>Answer</summary>
 >
-> It's redelivered almost at once, ten times in a few seconds, then dead-lettered by the broker with a generic "max delivery count exceeded" reason, after ten pointless calls to the provider. A bad address will never succeed, so it's a permanent failure: dead-letter it straight away with a reason like `InvalidRecipient`, and let support fix the address. Only genuinely transient errors should be abandoned.
+> It is delivered again almost at once, ten times in a few seconds. Then the broker dead-letters it with a general "max delivery count exceeded" reason, after ten useless calls to the provider. A bad address will never work, so it is a permanent failure. Dead-letter it straight away with a reason like `InvalidRecipient`, and let the support team fix the address. Only abandon errors that are really temporary.
 >
 > </details>
 
 ### Step 6: the fan-out moment, from queue to topic
 
-Here's what actually happened at QuickCart, and it happens at a lot of companies.
+This is what really happened at QuickCart. It happens at many companies.
 
-The first version used a **queue** called `order-placed` with one consumer, the email worker. Two weeks later, the analytics team wanted the same events. Tarun, in a hurry, pointed a second worker at **the same queue**.
+The first version used a **queue** called `order-placed` with one consumer, the email worker. Two weeks later, the analytics team wanted the same events. Tarun was in a hurry. He connected a second worker to **the same queue**.
 
-The next morning, customer support had a pile of tickets: "I never got my confirmation email." Exactly **half** of them were missing.
+The next morning, customer support had many tickets: "I never got my confirmation email." Exactly **half** of the emails were missing.
 
-> **Aha!** A queue gives each message to **exactly one** consumer. Two different services reading one queue aren't sharing a stream of events; they're **competing** for it. Half the orders went to analytics, which tracked them and threw them away. The email worker never saw them.
+> **Aha!** A queue gives each message to **exactly one** consumer. Two different services reading one queue do not share the events. They **compete** for them. Half the orders went to analytics, which counted them and threw them away. The email worker never saw them.
 
-The fix is the shape you met earlier: a **topic** with one **subscription per consuming service**. Each subscription gets its own durable copy of every message, and within a subscription, several instances of the same service still compete, which is exactly what you want for scaling.
+The fix is a shape you saw earlier: a **topic** with one **subscription per consuming service**. Each subscription gets its own saved copy of every message. Inside one subscription, several copies of the same service still compete. That is exactly what you want when you scale.
 
 ```mermaid
 flowchart TB
@@ -822,28 +858,28 @@ flowchart TB
   WE1 --> EP["Email provider<br/>slow? messages wait"]
 ```
 
-The producer code barely changes: `CreateSender("order-placed")` works the same whether `order-placed` is a queue or a topic. Each consumer names its own subscription: `CreateProcessor("order-placed", "email", ...)` and `CreateProcessor("order-placed", "analytics", ...)`.
+The producer code hardly changes. `CreateSender("order-placed")` works the same for a queue or a topic. Each consumer names its own subscription: `CreateProcessor("order-placed", "email", ...)` and `CreateProcessor("order-placed", "analytics", ...)`.
 
-> **Boundary check:** a new subscription receives only messages published **after** it exists. When loyalty is added in month three, it gets nothing from months one and two. If a new consumer needs history, backfill it from the database or a log; the topic can't help.
+> **Boundary check:** a new subscription only receives messages published **after** it is created. When loyalty is added in month three, it gets nothing from months one and two. If a new consumer needs old data, copy it in from the database or a log (backfill). The topic cannot help.
 
-> **Watch out!** A subscription created without explicit rules gets a default rule (`$Default`) that matches **every** message. That's exactly right here, because both subscribers want every order. But when you later add a filtered subscription and forget to remove `$Default`, it quietly receives everything. That's one of [Chapter 4](#messaging-service-bus)'s crises.
+> **Watch out!** A subscription with no rules of its own gets a default rule (`$Default`) that matches **every** message. That is exactly right here, because both subscribers want every order. But later you may add a subscription with a filter and forget to remove `$Default`. Then it receives everything without any warning. This is one of [Chapter 4](#messaging-service-bus)'s crises.
 
 ### Step 7: the infrastructure in Bicep
 
-**The algorithm in plain English:**
+**The steps in plain English:**
 
-1. One Service Bus **namespace**, Standard tier (topics need Standard or above), with **shared-key auth switched off**, so Entra ID is the only way in.
-2. One **topic**, `order-placed`, with **duplicate detection** on, so a resend with the same `MessageId` within ten minutes is dropped by the broker.
-3. One **subscription per consuming service**, each with a sensible lock duration, a maximum delivery count, and dead-lettering on expiry.
-4. **Least-privilege roles:** checkout's managed identity can only *send*; the workers' identity can only *receive*.
+1. One Service Bus **namespace** (your own Service Bus space), Standard tier (topics need Standard or higher). Turn **shared-key sign-in off**, so Entra ID is the only way in.
+2. One **topic**, `order-placed`, with **duplicate detection** on. The broker then drops a second send with the same `MessageId` within ten minutes.
+3. One **subscription per consuming service**, each with a sensible lock time, a maximum delivery count and dead-lettering on expiry.
+4. **Least-privilege roles** (only the rights needed): checkout's managed identity can only *send*. The workers' identity can only *receive*.
 
-> **Boundary check:** the template scopes both roles to the **topic**, and gives email and analytics one shared identity. That's fine for a team of three, but it means the email worker could read analytics' subscription. Service Bus roles can be scoped down to a single entity, including a subscription, so split the identities when the teams split (check the current docs for scope support).
+> **Boundary check:** the template gives both roles on the whole **topic**, and email and analytics share one identity. That is fine for a team of three. But it means the email worker could read analytics' subscription. Service Bus roles can be limited to one entity, including one subscription. So give them separate identities when the teams separate (check the current docs for what scopes are supported).
 
 **Edge cases and exceptions:**
 
-- **Duplicate detection is a create-time choice.** You can't switch `requiresDuplicateDetection` on for an existing topic or queue; you'd recreate the entity. Decide before the first deploy.
+- **You choose duplicate detection when you create it.** You cannot turn `requiresDuplicateDetection` on for a topic or queue that already exists. You would have to create it again. Decide before the first release.
 
-Here's what the template creates, and who may touch what:
+This is what the template creates, and who can use what:
 
 ```mermaid
 flowchart TB
@@ -929,7 +965,7 @@ resource workersCanReceive 'Microsoft.Authorization/roleAssignments@2022-04-01' 
 }
 ```
 
-The first, single-consumer version used a queue instead. It's the same idea with one resource swapped:
+The first version, with one consumer, used a queue instead. It is the same idea with one resource changed:
 
 ```bicep
 resource emailQueue 'Microsoft.ServiceBus/namespaces/queues@2022-10-01-preview' = {
@@ -947,32 +983,32 @@ resource emailQueue 'Microsoft.ServiceBus/namespaces/queues@2022-10-01-preview' 
 
 ### Production guardrails
 
-Before this goes live, tick every box:
+Before this goes live, check every box:
 
 - [ ] **Nothing slow inside a database transaction.** Commit first, then publish.
-- [ ] **Every remaining synchronous call has an explicit timeout** (seconds, not the 100-second default) and a circuit breaker.
-- [ ] **One `ServiceBusClient` per process**, registered as a singleton. Never one per request.
-- [ ] **No connection strings.** Shared-key auth disabled on the namespace; managed identity plus `Data Sender` / `Data Receiver` roles, scoped as narrowly as you can.
-- [ ] **Deterministic `MessageId`** on every message, with duplicate detection enabled on the entity.
-- [ ] **`CorrelationId` set** on every message and logged in every consumer.
+- [ ] **Every remaining synchronous call has a clear timeout** (seconds, not the 100-second default) and a circuit breaker.
+- [ ] **One `ServiceBusClient` per process**, registered as a singleton (one shared object). Never one per request.
+- [ ] **No connection strings.** Shared-key sign-in turned off on the namespace. Managed identity plus `Data Sender` / `Data Receiver` roles, with as small a scope as you can.
+- [ ] **Deterministic `MessageId`** on every message, with duplicate detection turned on for the entity.
+- [ ] **`CorrelationId` set** on every message and written to the log by every consumer.
 - [ ] **PeekLock with auto-complete off.** Every code path completes, abandons or dead-letters on purpose.
-- [ ] **Permanent failures dead-letter immediately** (malformed body, unknown schema version). Only transient failures are retried.
+- [ ] **Permanent failures are dead-lettered at once** (broken body, unknown schema version). Only temporary failures are retried.
 - [ ] **One subscription per consuming service.** Never two different services on one queue.
-- [ ] **Consumers are idempotent**: processing the same message twice has the same effect as once ([Chapter 2](#messaging-delivery)).
-- [ ] **Alerts on** active message count growing, dead-letter count above zero, and failed publishes from checkout ([Chapter 11](#messaging-operations)).
-- [ ] **Graceful shutdown:** `StopProcessingAsync` on shutdown, so deploys don't abandon half-finished work.
+- [ ] **Consumers are idempotent**: handling the same message twice has the same effect as once ([Chapter 2](#messaging-delivery)).
+- [ ] **Alerts on** a growing active message count, a dead-letter count above zero, and failed publishes from checkout ([Chapter 11](#messaging-operations)).
+- [ ] **Clean shutdown:** call `StopProcessingAsync` on shutdown, so releases do not leave work half done.
 
 ## Hands-on lab
 
 ### Lab A: watch a queue absorb a lunch rush (RabbitMQ, 15 minutes)
 
-You'll see load levelling with your own eyes. Start RabbitMQ from the [lab kit](#messaging-story):
+You will see load levelling with your own eyes. Start RabbitMQ from the [lab kit](#messaging-story):
 
 ```bash
 docker run -d --name rabbit -p 5672:5672 -p 15672:15672 rabbitmq:4-management
 ```
 
-Create a console app (`dotnet new console`, `dotnet add package RabbitMQ.Client`) with a producer that sends **100 messages a second** and a consumer that can only handle **20 a second**:
+Create a console app (`dotnet new console`, `dotnet add package RabbitMQ.Client`). It needs a producer that sends **100 messages a second** and a consumer that can only handle **20 a second**:
 
 ```csharp
 // Program.cs: run "dotnet run produce" in one terminal, "dotnet run consume" in another.
@@ -1012,65 +1048,79 @@ else
 }
 ```
 
-**What to do and what to watch** (in the management UI at `http://localhost:15672`, on the *Queues* tab):
+**What to do and what to watch** (in the management screen at `http://localhost:15672`, on the *Queues* tab):
 
-1. Start the consumer, then the producer. Watch **Ready** messages climb. The producer is never slowed down by the slow consumer. That's decoupling in rate.
-2. Stop the consumer completely for 30 seconds. The producer carries on, untroubled. That's decoupling in time.
-3. Start **two** consumers. Watch the queue drain twice as fast. That's competing consumers.
-4. Kill a consumer **while** it's processing (Ctrl+C mid-run). Watch the **Unacked** count drop and the **Ready** count bump up: the in-flight messages came back. That's at-least-once delivery, and it's [Chapter 2](#messaging-delivery)'s whole story.
+1. Start the consumer, then the producer. Watch the **Ready** (waiting) messages go up. The slow consumer never slows the producer down. That is decoupling in rate.
+2. Stop the consumer completely for 30 seconds. The producer continues with no problem. That is decoupling in time.
+3. Start **two** consumers. Watch the queue empty twice as fast. That is competing consumers.
+4. Stop a consumer **while** it is working (Ctrl+C in the middle). Watch the **Unacked** (not yet confirmed) count fall and the **Ready** count rise: the messages in progress came back. That is at-least-once delivery, and it is the whole story of [Chapter 2](#messaging-delivery).
 
 ### Lab B: the same thing on real Service Bus (20 minutes)
 
-Using the dev namespace from the [lab kit](#messaging-story), create the `order-placed` topic and two subscriptions (or deploy the Bicep above). Run the email worker from Step 5 with `MaxConcurrentCalls = 1` and a `Task.Delay(500)` in the handler, then send 200 messages from a small console app.
+Use the dev namespace from the [lab kit](#messaging-story). Create the `order-placed` topic and two subscriptions (or deploy the Bicep above). Run the email worker from Step 5 with `MaxConcurrentCalls = 1` and a `Task.Delay(500)` in the handler. Then send 200 messages from a small console app.
 
 In the Azure portal, open the namespace, then **Topics → order-placed → Subscriptions**. Watch:
 
-- **Active message count** on `email` rising while the worker is slow, then falling. That's the shock absorber.
-- The `analytics` subscription receiving **all 200** messages too, even with no worker running. They wait patiently. That's fan-out plus decoupling in time.
-- **Service Bus Explorer** in the portal lets you *peek* at messages without locking them. Find the `CorrelationId` and `MessageId` you set.
+- **Active message count** on `email` going up while the worker is slow, then going down. That is the shock absorber.
+- The `analytics` subscription also getting **all 200** messages, even with no worker running. They simply wait. That is fan-out plus decoupling in time.
+- **Service Bus Explorer** in the portal lets you *peek* at messages (look without locking them). Find the `CorrelationId` and `MessageId` you set.
 
-> **Mini-challenge:** Send the same message twice with the same `MessageId` within ten minutes. How many arrive in the subscription? Now send it with `MessageId = Guid.NewGuid().ToString()` twice. Explain the difference to a colleague in one sentence.
+> **Mini-challenge:** Send the same message twice with the same `MessageId` within ten minutes. How many arrive in the subscription? Now send it twice with `MessageId = Guid.NewGuid().ToString()`. Explain the difference to a colleague in one sentence.
 
 ## Production war stories
 
-> **Production war story:** *The queue that became an archive.* A team couldn't decide what to do with "maybe later" messages, so they left them in a queue. Over eighteen months it grew to **40 million** messages. On RabbitMQ that meant memory pressure, paging to disk, and finally the memory alarm that **blocked every publisher in the cluster**, including services that had nothing to do with that queue. **Lesson:** a queue is a *working set*, not a store. If you need to keep messages, you want a log ([Chapter 5](#messaging-kafka)) or a database. Put length limits on every queue so the failure is local and loud.
+> **Production war story:** *The queue that became a storage place.* A team could not decide what to do with "maybe later" messages, so they left them in a queue. In eighteen months it grew to **40 million** messages. On RabbitMQ, that meant memory pressure, and writing to disk. Finally the memory alarm **blocked every publisher in the cluster**, even services with no link to that queue. **Lesson:** a queue holds *work in progress*. It is not storage. If you need to keep messages, use a log ([Chapter 5](#messaging-kafka)) or a database. Put a length limit on every queue, so a failure stays small and is easy to see.
 
-> **Production war story:** *The broker for thirty messages a minute.* An internal admin workflow (one producer, one consumer, both in the same service and the same database) got its own broker "for scalability". The team spent more time on broker upgrades, credentials and DLQ alerts than on the feature itself. They replaced it with a table and a `READPAST` query in an afternoon. **Lesson:** always ask question zero. A broker you don't need is pure operational cost.
+> **Production war story:** *The broker for thirty messages a minute.* A small internal admin process had one producer and one consumer, both in the same service and database. It got its own broker "for scalability". The team spent more time on broker upgrades, passwords and DLQ alerts than on the feature itself. In one afternoon they replaced it with a table and a `READPAST` query. **Lesson:** always ask question zero. A broker you do not need is only extra work and cost.
 
-> **Production war story:** *Twenty-seven calls for one tap.* A mobile app retried three times, the API gateway retried three times, and the order service retried three times to its payment provider. A two-minute provider slowdown became **27×** the traffic, and the provider rate-limited the whole company for forty minutes. **Lesson:** retry in one layer only, with exponential backoff and a budget. Better still, put work that can wait onto a queue, where "retry" just means "the message waits a bit longer".
+> **Production war story:** *Twenty-seven calls for one tap.* A mobile app retried three times. The API gateway retried three times. The order service retried its payment provider three times. A two-minute slowdown at the provider became **27×** the traffic, and the provider limited the whole company's requests for forty minutes. **Lesson:** retry in one layer only, with exponential backoff (each wait much longer) and a budget. Even better, put work that can wait onto a queue, where "retry" just means "the message waits a bit longer".
 
 ## Interview corner
 
 **Q: What's the difference between a queue and a topic?**
-A queue is point-to-point: each message goes to exactly one of the competing consumers, which makes it right for jobs. A topic is publish/subscribe: each subscription gets its own copy, which makes it right for notifying several services. Mention that "topic" means different things in Service Bus (fan-out with subscriptions), Kafka (a partitioned log with consumer groups) and RabbitMQ (an exchange type). Full answer in the [foundational bank](#messaging-interview-foundational).
+A queue is point-to-point: each message goes to exactly one of the competing consumers. That makes it right for jobs. A topic is publish/subscribe: each subscription gets its own copy. That makes it right for telling several services. Also say that "topic" means different things in Service Bus (copies to subscriptions), Kafka (a partitioned log with consumer groups) and RabbitMQ (an exchange type). The full answer is in the [foundational bank](#messaging-interview-foundational).
 
 **Q: When would you *not* use a message broker?**
-When you need the answer right now (use a synchronous call), when volume is low with one consumer and the work lives in the same database (use a table with `READPAST` or `SKIP LOCKED`), for scheduled batch work, when both sides live in one process, or when nobody will own the broker. "We might need to scale later" isn't a reason.
+Do not use one:
+
+- when you need the answer right now (use a synchronous call);
+- when volume is low, with one consumer, and the work is in the same database (use a table with `READPAST` or `SKIP LOCKED`);
+- for scheduled batch work;
+- when both sides live in one process;
+- when nobody will own the broker.
+
+"We might need to scale later" is not a reason.
 
 **Q: What happens when a consumer is slower than the producer?**
-The backlog grows, and the consequence depends on the broker. Kafka's lag grows and unread data can **expire** past retention. RabbitMQ's memory alarm can **block every publisher** cluster-wide. Service Bus **rejects sends** once the entity's size quota is reached. You fix it by scaling consumers (up to the partition count on Kafka), speeding up the handler, or applying backpressure. See the [production bank](#messaging-interview-production).
+Waiting work (the backlog) grows. What happens next depends on the broker:
+
+- Kafka's lag grows, and unread data can **expire** when retention ends.
+- RabbitMQ's memory alarm can **block every publisher** in the cluster.
+- Service Bus **rejects sends** when the entity reaches its size limit.
+
+To fix it, add consumers (on Kafka, only up to the number of partitions), make the handler faster, or apply backpressure (slow the senders). See the [production bank](#messaging-interview-production).
 
 **Q: Why can one slow downstream service take down a whole site?**
-Because waiting holds shared resources: connections, threads, memory. By Little's Law, requests in flight = arrival rate × latency, so a 75× jump in latency needs 75× the resources. When a shared pool runs out, unrelated requests fail too. Timeouts limit the damage; moving non-essential work onto messages removes it.
+Waiting keeps shared resources busy: connections, threads and memory. By Little's Law, requests in flight = arrival rate × latency (time per request). So if latency jumps 75×, you need 75× the resources. When a shared pool runs out, requests that have nothing to do with the problem fail too. Timeouts limit the damage. Moving work that is not urgent onto messages removes it.
 
 **Q: Command or event? `SendConfirmationEmail` vs `OrderPlaced`.**
-`SendConfirmationEmail` is a command (imperative, one owner, can fail) and belongs on a queue. `OrderPlaced` is an event (past tense, already true, many possible listeners) and belongs on a topic or log. Publishing events rather than commands from checkout means new consumers can join without checkout changing at all.
+`SendConfirmationEmail` is a command (an order, with one owner, and it can fail). It belongs on a queue. `OrderPlaced` is an event (past tense, already true, maybe many listeners). It belongs on a topic or log. If checkout publishes events and not commands, new consumers can join with no change to checkout.
 
 ## Check your understanding
 
-1. Checkout's only change is moving the email call outside the database transaction, still synchronous. Does that fix the outage?
+1. The only change to checkout is moving the email call outside the database transaction. It still waits for the email. Does that fix the outage?
 
 <details><summary>Answer</summary>
 
-Partly. Connections are freed quickly, so the homepage survives. But checkout requests still wait 30 seconds and still pin threads (sync over async), so checkout itself is slow and can starve the thread pool. The email has to leave the request, not just the transaction.
+Partly. Connections are freed quickly, so the homepage keeps working. But checkout requests still wait 30 seconds and still block threads (sync over async). So checkout itself is slow and can use up the thread pool. The email must leave the request, not only the transaction.
 
 </details>
 
-2. Normal traffic: 2 requests a second, 0.5 seconds each. A dependency slows every request to 20 seconds. How many connections are now in use, and does a pool of 50 survive?
+2. Normal traffic is 2 requests a second, 0.5 seconds each. A dependency slows every request to 20 seconds. How many connections are now in use, and does a pool of 50 survive?
 
 <details><summary>Answer</summary>
 
-2 × 20 = 40 on average. It survives, barely; triple the arrivals with retries and you need 120.
+2 × 20 = 40 on average. It survives, but only just. If retries triple the arrivals, you need 120.
 
 </details>
 
@@ -1086,7 +1136,7 @@ An event stream (log). Only a log keeps processed messages so a reader can start
 
 <details><summary>Answer</summary>
 
-Roughly half the messages each, because a queue gives every message to exactly one consumer. Use a topic with one subscription per service.
+About half the messages each, because a queue gives every message to exactly one consumer. Use a topic with one subscription per service.
 
 </details>
 
@@ -1094,7 +1144,7 @@ Roughly half the messages each, because a queue gives every message to exactly o
 
 <details><summary>Answer</summary>
 
-No. Load levelling smooths spikes when consumers keep up on average. Steady growth means consumers are too slow; scale them, speed them up, or shed work, before a size quota or TTL makes the decision for you.
+No. Load levelling smooths short rushes when consumers keep up on average. Steady growth means the consumers are too slow. Add more, make them faster, or drop some work, before a size limit or TTL decides for you.
 
 </details>
 
@@ -1102,23 +1152,23 @@ No. Load levelling smooths spikes when consumers keep up on average. Steady grow
 
 <details><summary>Answer</summary>
 
-A table with `READPAST` (or `SKIP LOCKED` on PostgreSQL). It's transactional with the data and adds no infrastructure. Move to a broker when you need fan-out, big spikes or independent failure.
+A table with `READPAST` (or `SKIP LOCKED` on PostgreSQL). It is in the same transaction as the data and adds no new systems. Move to a broker when you need fan-out, you have big rushes, or the parts must fail separately.
 
 </details>
 
 ## Key takeaways
 
-1. **A slow dependency is worse than a dead one.** It holds shared resources hostage; Little's Law tells you exactly how many.
-2. **Every synchronous dependency lowers your availability.** Turn anything the customer isn't waiting for into a message.
-3. **A broker accepts, holds and delivers.** The big split is what happens after a read: queues delete, logs keep.
-4. **Three shapes:** queue (one worker per message), topic (a copy per subscriber), stream (a log anyone can re-read).
-5. **Commands go to queues; events go to topics or logs; questions stay synchronous.**
-6. **A queue turns an outage into a delay**, but it has a size, and each broker fails differently when it's full.
-7. **Question zero: do you need a broker at all?** A table with `READPAST` or `SKIP LOCKED` is a legitimate queue at low volume.
+1. **A slow dependency is worse than a dead one.** It keeps shared resources busy. Little's Law tells you exactly how many.
+2. **Every dependency you wait for lowers your availability.** Turn anything the customer is not waiting for into a message.
+3. **A broker accepts, holds and delivers.** The big difference is what happens after a read: queues delete, logs keep.
+4. **Three shapes:** queue (one worker per message), topic (a copy per subscriber), stream (a log anyone can read again).
+5. **Commands go to queues. Events go to topics or logs. Questions stay synchronous.**
+6. **A queue turns an outage into a delay.** But it has a size limit, and each broker fails in a different way when it is full.
+7. **Question zero: do you need a broker at all?** A table with `READPAST` or `SKIP LOCKED` is a proper queue at low volume.
 8. **Never put two different services on one queue.** Use a topic with one subscription per service.
-9. **Publishing right after a database save is a dual write.** It's a known gap here; [Chapter 3](#messaging-outbox) closes it.
+9. **Publishing just after a database save is a dual write.** It is a known gap here. [Chapter 3](#messaging-outbox) closes it.
 
-Next: QuickCart's queue works beautifully for a year, until a network blip loses 1,100 orders and charges Ishita twice. On to [Chapter 2: Delivery, ordering and idempotency](#messaging-delivery).
+Next: QuickCart's queue works very well for a year. Then a short network failure loses 1,100 orders and charges Ishita twice. Go to [Chapter 2: Delivery, ordering and idempotency](#messaging-delivery).
 
 ## Sources
 
