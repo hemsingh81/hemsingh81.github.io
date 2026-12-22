@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: Seven well-recorded public stories (from Google, GitLab, NASA, Knight Capital, Microsoft, Amazon and Pixar) that show why communication, trust and leadership skills matter, and what to do differently on Monday.
 ---
 
+This page shows seven real public stories about teams and companies. Each one explains what happened and what it teaches about communication. It ends with something you can try on Monday.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why psychological safety matters for a team
+- Describe how open updates help during a crisis
+- Find the message that must not be hidden in a report
+- Choose one habit from these stories to try this week
+
 ## In short
 
 On 1 August 2012, before the US market opened, Knight Capital's systems sent staff 97 automatic emails about an error. Nobody acted on them. About 45 minutes after the market opened, the firm had lost more than $460 million. The emails arrived, but the communication failed.

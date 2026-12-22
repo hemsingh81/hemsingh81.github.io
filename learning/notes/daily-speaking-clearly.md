@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: Simple structures that make every answer, update and explanation clear, with before-and-after examples you can copy.
 ---
 
+This page gives you simple patterns for speaking clearly. You'll see how to use them in answers, updates and explanations. A clear shape helps your listener follow you and remember your point.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Lead with the answer, then give your reasons
+- Choose between BLUF, PREP, STAR, SCQA and What, So what, Now what
+- Explain a technical idea to a non-technical person
+- Use pauses and short sentences in place of filler words
+
 ## In short
 
 Clear speakers do three things: **they say the main point first, they give a few reasons in a clear order, and they stop**. This page gives you five structures (patterns) that make this easy. It shows each one with a real before-and-after example.

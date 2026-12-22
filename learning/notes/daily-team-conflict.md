@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: A calm, step-by-step way to handle disagreements in a team, the five conflict styles and when to use each, and eight real conflict examples with what to say.
 ---
 
+This page helps you when people in your team disagree. You'll learn a calm method and see real examples with words to say. Handled well, a disagreement can lead to a better decision.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Handle a disagreement in five steps
+- Choose one of the five conflict styles for the situation
+- Use phrases that keep the talk about the problem
+- Avoid mistakes that make a conflict grow
+
 ## In short
 
 Conflict (disagreement) in a team is normal and often useful: it means people care. As a leader, your job is to keep it about **the problem, not the people**. Help everyone feel heard, and reach a clear decision. You can handle most conflicts in five steps: **pause, listen, find the shared goal, agree options, confirm the decision.**

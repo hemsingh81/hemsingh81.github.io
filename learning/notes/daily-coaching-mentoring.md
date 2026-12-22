@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: How to help the people around you grow, with the GROW coaching model, situational leadership, delegation and knowledge-sharing sessions. With real examples of junior and senior engineers.
 ---
 
+This page is about helping other people grow. You'll learn when to ask questions and when to share your own experience. It matters because a strong team can solve problems without you.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain the difference between coaching and mentoring
+- Run a coaching talk with the GROW model
+- Choose a leading style that fits the person's skill and commitment
+- Delegate work in a way that helps someone learn
+
 ## In short
 
 Great architects do not only design systems. They also **help people grow** so that those people can design too. **Mentoring** means sharing your experience and advice. **Coaching** means asking questions that help someone find their own answer. Good leaders change between the two for each person and situation.

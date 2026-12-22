@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: Your learning path for the Daily section. It has six stages, from personal basics to leading teams and clients. It also has case studies, a 15-minute daily routine and a way to track progress.
 ---
 
+This page is your map of the Daily section. It shows what to learn, in which order, and how to practise a little every day. Start here, so you don't have to guess where to go next.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Find the right page for each of the six stages
+- Follow a short daily routine and a weekly plan
+- Plan your next 12 weeks of practice
+- Track your progress with a simple Friday scorecard
+
 ## In short
 
 You improve communication and leadership like you improve fitness: **small practice, done often**.

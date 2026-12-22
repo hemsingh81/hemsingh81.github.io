@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: How to persuade people you do not manage and agree fair results on scope, time and budget, with Cialdini's principles of influence and the Harvard negotiation method. With real examples.
 ---
 
+This page shows how to move people who don't report to you. You'll also learn how to agree on scope, time and budget fairly. Architects need both, because they often have no official power.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain the principles that make people say yes
+- Influence others by offering something useful in return
+- Tell a person's position apart from their interests
+- Prepare for a negotiation with options and a backup plan
+
 ## In short
 
 As an architect, you rarely have official power. Developers do not report to you, and clients certainly do not. You get things done through **influence**: people trust you, you understand what they need, and you offer options that work for both sides. In a negotiation, the goal is not to "win". It is to reach an agreement that **both sides can accept and keep**.

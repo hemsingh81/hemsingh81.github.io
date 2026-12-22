@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: The SBI method for clear, fair feedback. How to be both kind and honest, and how to hear criticism without defending yourself. With examples.
 ---
 
+This page is about feedback, which means comments on how someone is doing. You'll learn to give it clearly and to hear it calmly. Good feedback helps people improve without feeling attacked.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Give feedback with the SBI method
+- Show care and be honest at the same time
+- Receive criticism in four calm steps
+- Ask for feedback with specific questions
+
 ## In short
 
 Good feedback is **exact, given soon, about behaviour (what someone did, not who they are), and given because you care**. Use the **SBI** method: describe the **Situation**, the **Behaviour** you saw, and its **Impact** (effect). When you receive feedback, **listen, thank, ask questions and think**. Do not defend yourself immediately.

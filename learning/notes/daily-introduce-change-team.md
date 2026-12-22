@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: How to get a team to start using a new tool, process or habit, with the ADKAR model and a step-by-step rollout. Your GitHub Copilot rollout is the worked example.
 ---
 
+This page helps you bring a new tool, process or habit to a team. You'll learn to explain why, start small and support people. Without this, people often go back to the old way.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain the five ADKAR steps each person needs
+- Plan a rollout that starts with a few volunteers
+- Present a new idea with a short script
+- Answer common objections calmly
+
 ## In short
 
 People do not really fight change. They fight **being changed** without knowing why. To bring in something new, explain the **why** and let people **try it safely**. Support them while they **learn**, and **celebrate early successes**. Start small with volunteers, then include more people.

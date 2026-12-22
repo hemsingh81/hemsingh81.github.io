@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: The words and phrases that experienced architects use in stand-ups, client meetings, design reviews and AI talks. Each has its meaning, when to use it and a real example sentence.
 ---
 
+This page is a word list for your working day. Each term comes with a meaning and an example sentence. Knowing the right word helps you say exactly what you mean.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain each term you use in one plain sentence
+- Choose words that fit the meeting and the listener
+- Replace empty buzzwords with exact words
+- Practise five new terms each week
+
 ## In short
 
 The right word at the right time makes you sound **exact and experienced**. The wrong word, or too many, makes you sound like you only use fashionable words. This page lists terms that really help in daily work, grouped by situation:

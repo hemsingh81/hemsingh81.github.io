@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: How to run short, useful meetings, write status updates that leaders read and send clear emails, with templates that you can copy.
 ---
 
+This page helps you with meetings, status updates, emails and chat messages. You'll get simple rules and templates to copy. Clear messages save time for you and your readers.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Run a meeting with a purpose, an agenda and an outcome
+- Write a status update that starts with the status and the ask
+- Keep a daily stand-up short
+- Write emails and chat messages that are easy to act on
+
 ## In short
 
 Every meeting needs a **purpose, an agenda (list of topics) and an outcome (result)**. Every update should start with **the overall status and what you need**. Every email should be easy to read: **a subject that says it all, main point first, clear ask, short**.

@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: How to find everyone who can affect your project, decide how much attention each needs, keep them in agreement and handle the difficult ones. With the power–interest grid, RACI and real examples.
 ---
 
+A **stakeholder** is anyone your project affects, or who can affect it. This page shows how to find these people and keep them informed. It matters because a surprised stakeholder can stop good work.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Find everyone who can affect your project
+- Place stakeholders on the power and interest grid
+- Make roles clear with RACI
+- Handle difficult stakeholders calmly
+
 ## In short
 
 Projects rarely fail only for technical reasons. They fail because **the wrong people were not involved, the right people were not told, or someone powerful was surprised**. Stakeholder management means: **know who matters, know what they care about, and give each one the right amount of attention.**

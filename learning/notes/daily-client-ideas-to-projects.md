@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: How to find client problems worth solving, present an idea in business words, run a small proof of concept and turn it into a paid project. TCW's RAG assistant is the worked example.
 ---
 
+This page shows how an idea becomes real client work. You start with a problem the client has, then test a small answer. This matters because clients pay for solved problems.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Find problems that repeat by listening to the client
+- Estimate the size of a problem with the client's own numbers
+- Explain an idea in business words
+- Plan a small proof of concept with a clear success measure
+- Turn a good result into a larger project
+
 ## In short
 
 Clients do not buy technology. They buy **solutions to problems that cost them time, money or risk**. The best chances come when you listen carefully, notice a problem that repeats, and offer a **small, low-risk first step** that shows its value. Trust first, sales second.

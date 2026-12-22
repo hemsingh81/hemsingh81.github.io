@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: How to present with confidence, use light humour safely with clients, choose good small-talk topics and use polished phrases that make people notice you. All parts have real examples.
 ---
 
+This page helps you speak so that people listen and remember. You'll practise presenting, light humour, small talk and polished phrases. These skills matter because a good idea can fail when it is told badly.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Shape a presentation with a strong opening and a clear story
+- Use safe humour and know when to avoid it
+- Start and continue small talk with colleagues and clients
+- Use polished phrases in a natural way
+
 ## In short
 
 It is 09:58 on a Tuesday. Twelve people are on the call and nine cameras are off. The client's finance director opens with: "We've got 20 minutes, not 30." Your demo worked last night. In the next two minutes, people will either become interested or stop listening.
@@ -41,6 +52,8 @@ Being articulate (able to say ideas clearly) does not mean using big words. It m
 - One or two **polished phrases** per meeting, used naturally.
 
 ## Part 1: Presenting with confidence
+
+This part shows you how to build and give a presentation. It covers the shape, the opening, your voice, your slides and the questions at the end.
 
 ### The shape of a strong presentation
 
@@ -211,6 +224,8 @@ Put the request in the first two minutes: "We'll miss March by four weeks unless
 
 ## Part 2: Using humour with clients and teams
 
+This part explains when humour helps and when it hurts. Read it before you try a joke with a client.
+
 ### Why humour helps
 
 Light humour **reduces tension, builds a friendly connection and helps people remember you**. But at work, you want a **warm smile, not a big laugh**. If you are not sure, do not use it.
@@ -316,6 +331,8 @@ Do not say it. People are upset about a real problem, and the joke is about thei
 </details>
 
 ## Part 3: What to talk about: office and client small talk
+
+This part gives you topics and a simple method for short, friendly talk. Small talk helps people trust you.
 
 ### Why small talk matters
 

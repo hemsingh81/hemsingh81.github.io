@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: Calm, respectful ways to say no, give bad news, push back on unrealistic requests and escalate problems, with ready scripts for team and client situations.
 ---
 
+This page helps you when you must say something that is hard to hear. That includes bad news, saying no and raising a problem. A clear method keeps you calm and keeps the talk respectful.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Prepare for a hard conversation with facts and options
+- Build a difficult message in five parts
+- Say no and still offer a useful choice
+- Replace words that start arguments with calmer words
+
 ## In short
 
 Difficult conversations go better when you **prepare, stay calm, say the facts, show that you care about their goal, and offer options**. Bad news gets worse with time, so share it early. "No" is easier to hear when it comes with "here's what we can do".

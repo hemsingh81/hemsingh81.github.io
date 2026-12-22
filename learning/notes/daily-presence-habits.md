@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: Habits that build calm confidence and trust. Learn active listening, body language, staying calm under pressure, emotional intelligence and a simple personal growth plan.
 ---
 
+This page is about the daily habits that make people trust you. You'll practise listening, staying calm and keeping promises. These are habits, so you can learn them.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain the four parts of emotional intelligence
+- Listen to understand before you reply
+- Use simple steps to stay calm under pressure
+- Make a small personal growth plan
+
 ## In short
 
 People trust leaders who are **calm, prepared, good listeners and honest**. It is not something you are born with. It is daily habits:

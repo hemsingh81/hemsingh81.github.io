@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: Ready introductions for interviews, client meetings, new teams and networking. They take 15 seconds, 60 seconds or 2 minutes. The page also explains the method.
 ---
 
+This page gives you a simple way to introduce yourself. You'll find short and longer versions for different people. A good introduction matters because it starts the conversation that follows.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Build an introduction with Present, Past and Future
+- Choose the right length for your listener
+- Add proof points with numbers
+- Avoid common mistakes, such as reading your CV aloud
+
 ## In short
 
 A good introduction answers three questions quickly: **Who are you? What have you done that matters here? Why are you here now?** Change the length and the focus for your listeners. Always end with something that starts a conversation.

@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: Three full case studies of situations that a solution architect meets (a project in trouble, a sceptical client and a new way of working with AI). They show, step by step, how the skills in this section work together.
 ---
 
+This page tells three longer stories from a solution architect's work. Each one shows you several skills working together, step by step. That is useful, because real problems rarely need just one skill.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain how to take a troubled project back on track
+- Describe how to earn the trust of a doubtful client
+- Plan how to bring AI-assisted work into several projects
+- Choose what to do first when several problems arrive together
+
 ## In short
 
 It is your first Monday on a project in month four of six. The status report on your screen says **green**. The migration tracker next to it is three weeks behind. The offshore and onshore leads have not spoken directly for a week. The sponsor expects good news on Friday. What do you handle first?
@@ -29,6 +40,8 @@ Real work never tests only one skill. In one week you may need a calm status upd
 | Mandate | An order that everyone must follow |
 
 ## Case study 1: Rescuing a project that is going red
+
+In this story, a project is in trouble. Follow it week by week, from listening to fixing how work is passed on.
 
 ### Background
 
@@ -151,6 +164,8 @@ It says green while the work is three weeks behind. Soft words ("challenges bein
 
 ## Case study 2: Winning over a sceptical client and turning it into new work
 
+In this story, a client doubts the team. Watch how trust comes first, and a new piece of work comes later.
+
 ### Background
 
 A healthcare client has had bad experiences with AI suppliers. Their IT director starts the first meeting with: "We've had three vendors promise AI miracles this year. None delivered." The architect's team was hired for a small integration project, **not** AI.
@@ -256,6 +271,8 @@ journey
 - How would you present the pilot if it had saved only 10%?
 
 ## Case study 3: Building an AI-assisted delivery practice across projects
+
+In this story, the goal is a new way of working with AI. It moves in four steps, starting with the people.
 
 ### Background
 
