@@ -2,45 +2,68 @@
 title: Module 12 answers · Azure SQL and SQL Server at Scale (Q551–Q600)
 track: Solution Architect Interview Encyclopedia
 date: 2026-12-11
-summary: Full architectural answers to the Module 12 scenarios on Azure SQL Database, SQL Managed Instance and SQL Server: service tiers, elastic pools and serverless, Hyperscale and named replicas, Query Store and plan stability, indexes, statistics and tempdb, locking, version stores and partitioning, and Always On, failover groups and data-tier compliance, each with the root cause, the production fix, the trade-offs and a bar-raiser follow-up.
+summary: Full architect answers to the Module 12 questions on Azure SQL Database, SQL Managed Instance and SQL Server. Topics are service tiers, elastic pools and serverless, Hyperscale and named replicas, Query Store and stable query plans, indexes, statistics and tempdb, locking, version stores and partitioning, and Always On, failover groups and data rules. Each answer gives the root cause, the production fix, the trade-offs and a hard follow-up question.
 ---
 
 ## In short
 
-This page holds the full answers to Module 12 of the [Solution Architect Interview Encyclopedia](#sa-index-3). The questions treat Azure SQL Database, SQL Managed Instance and SQL Server as an engine to understand rather than a black box: service tiers, elastic pools and serverless; where Hyperscale keeps its pages; Query Store, parameter sniffing and plan stability; indexes, statistics and tempdb; locking, version stores and partitioning; and Always On, failover groups and data-tier compliance.
+This page has the full answers to Module 12 of the [Solution Architect Interview Encyclopedia](#sa-index-3). The questions ask you to understand Azure SQL Database, SQL Managed Instance and SQL Server from the inside. Do not treat the database engine as a closed box. The topics are:
 
-**All 50 answers are here: Q551–Q600.** The next module continues in [Module 13 answers](#sa-m13). The titles are also listed in [Index Part 3](#sa-index-3/h-module-12-relational-databases-azure-sql-sql-server-at-scale-q551-q600). Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers), [Module 3 answers](#sa-m03) (cloud networking and hybrid), [Module 4 answers](#sa-m04) (edge, load balancing and API gateways), [Module 5 answers](#sa-m05) (microservices and distributed patterns), [Module 6 answers](#sa-m06) (messaging and event streaming), [Module 7 answers](#sa-m07) (GenAI, LLMs and RAG), [Module 8 answers](#sa-m08) (AI agents and Responsible AI), [Module 9 answers](#sa-m09) (.NET runtime and concurrency), [Module 10 answers](#sa-m10) (.NET web APIs and data access) and [Module 11 answers](#sa-m11) (caching and distributed state).
+- service tiers, elastic pools (shared capacity) and serverless;
+- where Hyperscale keeps its data pages;
+- Query Store, parameter sniffing (a plan built for the first values sent) and stable plans;
+- indexes, statistics and tempdb (the temporary work database);
+- locking, version stores (old row copies) and partitioning;
+- Always On, failover groups and data rules.
 
-Product behaviour, tiers, limits, versions and retirement dates were checked against Microsoft Learn in December 2026, and the pages relied on are listed under Sources. Where a scenario assumes something Learn does not confirm, the answer says so. Anything that could not be confirmed is marked "check the current docs", and T-SQL or C# snippets marked "shape only" show the idea rather than a tested script. All companies and numbers in the scenarios are invented.
+**All 50 answers are here: Q551–Q600.** The next module continues in [Module 13 answers](#sa-m13). The titles are also listed in [Index Part 3](#sa-index-3/h-module-12-relational-databases-azure-sql-sql-server-at-scale-q551-q600).
+
+Earlier modules are: [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers), [Module 3 answers](#sa-m03) (cloud networking and hybrid), [Module 4 answers](#sa-m04) (edge, load balancing and API gateways), [Module 5 answers](#sa-m05) (microservices and distributed patterns), [Module 6 answers](#sa-m06) (messaging and event streaming), [Module 7 answers](#sa-m07) (GenAI, LLMs and RAG), [Module 8 answers](#sa-m08) (AI agents and Responsible AI), [Module 9 answers](#sa-m09) (.NET runtime and concurrency), [Module 10 answers](#sa-m10) (.NET web APIs and data access) and [Module 11 answers](#sa-m11) (caching and distributed state).
+
+We checked product behaviour, tiers, limits, versions and retirement dates against Microsoft Learn in December 2026. The pages we used are listed under Sources.
+
+- Sometimes a question assumes something that Learn does not confirm. The answer says so.
+- Anything we could not confirm is marked "check the current docs".
+- T-SQL or C# code marked "shape only" shows the idea. It is not a tested script.
+
+All companies and numbers in the questions are made up.
 
 ## How each answer is built
 
 | Part | What you get |
 |---|---|
 | **Scenario** | The production situation, word for word from the index. |
-| **1. Root cause / core challenge** | What is really happening, the hidden limit or coupling, and how to prove it with a metric, log or query. |
-| **2. Production architectural fix** | Mitigate first, then the durable fix, then the guardrail, with the exact Azure settings and a short snippet where it helps. |
-| **3. Key trade-offs** | What the fix costs and when you would choose differently. |
-| **Follow-up** | The bar-raiser's next question, with a 2–3 sentence answer. |
+| **1. Root cause / core challenge** | What is really happening, and the hidden limit or link. How to prove it with a metric, log or query. |
+| **2. Production architectural fix** | First reduce the harm. Then make the lasting fix. Then add a guardrail (safety check). Includes the exact Azure settings, and a short code sample where it helps. |
+| **3. Key trade-offs** | What the fix costs, and when you would choose something else. |
+| **Follow-up** | The next question from a strict senior interviewer, with a 2–3 sentence answer. |
 
-> **Interview tip:** Answer out loud before you read. Spend 30 seconds on the root cause and how you would prove it, two minutes on the fix in order, and 30 seconds on trade-offs. Interviewers notice when you jump to a bigger SKU before naming the real limit.
+> **Interview tip:** Say your answer out loud before you read ours.
+>
+> - Spend 30 seconds on the root cause and how you would prove it.
+> - Spend two minutes on the fix, step by step.
+> - Spend 30 seconds on trade-offs.
+>
+> Interviewers notice when you pick a bigger SKU (size you pay for) before you name the real limit.
 
 ## Platform choice, service tiers, elastic pools and serverless (Q551–Q559)
 
 ### Q551. Month-end grocery tenant swamps a 260-database pool
 
-> **Scenario.** A loyalty-platform SaaS hosts 260 retailer databases in one vCore elastic pool. Every month-end, one grocery tenant's reconciliation reports drive the pool to 100% CPU and 180 other tenants see 30-second timeouts. How do you contain the noisy neighbour with per-database limits, pool design or tenant placement, and what does each option cost?
+> **Scenario.** A loyalty software company keeps 260 shop databases in one vCore elastic pool (shared capacity). At every month end, one grocery customer's reports push the pool to 100% CPU, and 180 others see 30-second timeouts. How do you contain this noisy neighbour with limits, pool design or moving customers? What does each cost?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-A pool is a bet that only some databases are busy at once. Learn says so plainly: databases share CPU, memory, workers, `tempdb` and log throughput "on the assumption that only a subset" are active. The grocery tenant breaks the bet on a fixed date.
+A pool assumes that only some databases are busy at the same time. Learn says this clearly. Databases share CPU, memory, workers (threads that run requests), `tempdb` and log throughput. They do so "on the assumption that only a subset" are active. The grocery tenant (customer) breaks this assumption on a fixed date.
 
-The pool almost certainly still has **max vCores per database equal to the pool size**. One database may then use every vCore, so its reports take the whole pool. Other tenants' queries queue for CPU and hit the default 30-second SqlClient command timeout. Two details shape every fix:
+The pool almost certainly still has **max vCores per database equal to the pool size**. So one database may use every vCore (virtual CPU core). Its reports then take the whole pool. Other tenants' queries wait for CPU. They reach the default SqlClient command timeout of 30 seconds.
 
-- The per-database min and max apply to **all** databases in the pool. Learn states that you can't set them per database.
-- They are expressed in vCores but scale data IO, log IO, memory and workers proportionally. `tempdb` stays shared across the pool.
+Two details affect every fix:
+
+- The per-database min and max apply to **all** databases in the pool. Learn says you cannot set them for one database.
+- You set them in vCores. But they also scale data IO, log IO, memory and workers in the same proportion. All databases in the pool still share `tempdb`.
 
 How to prove it, from `master`:
 
@@ -57,11 +80,11 @@ GROUP BY database_name
 ORDER BY peak_vcores DESC;
 ```
 
-Pair it with `sys.elastic_pool_resource_stats` for the pool line, and with Query Store in the grocery database for the top CPU queries.
+Use it together with `sys.elastic_pool_resource_stats`, which shows the pool total. Also use Query Store (the database's history of queries) in the grocery database to find the queries that use the most CPU.
 
 **2. Production architectural fix**
 
-1. **Mitigate this month-end.** Cap the per-database max. In an illustrative 24-vCore pool, a max of 6 keeps at least 18 vCores for everyone else. The reports run longer, but nobody times out.
+1. **Reduce the harm this month-end.** Lower the per-database max. Take an example pool of 24 vCores. A max of 6 keeps at least 18 vCores for everyone else. The reports run longer, but nobody times out.
 
 ```bash
 # Shape only — check the current docs. Applies to every database in the pool.
@@ -69,50 +92,66 @@ az sql elastic-pool update -g rg-loyalty -s sql-loyalty-01 -n pool-retail \
   --db-max-capacity 6 --db-min-capacity 0
 ```
 
-2. **Tune before you buy.** The reconciliation reports are predictable. Query Store usually shows a few scans that a columnstore index, a pre-aggregated table refreshed nightly or a narrower date range would remove.
-3. **Move the tenant, but not while it is hot.** Learn warns that moving a busy database degrades both it and the pool. Move it mid-month to its own single database, or to a "large tenant" pool with a higher per-database max.
-4. **Take reports off the primary.** General Purpose pools have no read scale-out. Options are a readable geo-replica of the tenant's single database, or Business Critical, whose read scale-out replica Learn describes as extra compute at no extra charge. Send reports there with `ApplicationIntent=ReadOnly`.
-5. **Design pool tiers, not one pool.** Use a small-tenant pool with a low per-database max, a large-tenant pool with a higher one, and Learn's "quarantine" pool for new tenants until one business cycle shows their profile.
-6. **Guardrails.** Alert when pool CPU passes 70% and workers pass 80% (Learn's recommended averages). Run a monthly job that ranks each tenant's peak vCores and flags any tenant above an agreed share of its pool.
+2. **Improve the queries before you buy more.** You know when the reconciliation reports will run. Query Store usually shows a few large scans. You can often remove them with one of these:
+   - a columnstore index (an index stored by column);
+   - a summary table that you rebuild every night;
+   - a shorter date range.
+3. **Move the tenant, but not while it is busy.** Learn warns that moving a busy database slows both the database and the pool. Move it in the middle of the month. Give it its own single database, or put it in a "large tenant" pool with a higher per-database max.
+4. **Run reports away from the primary (the main copy).** General Purpose pools have no read scale-out (a spare copy that answers reads). You have two options:
+   - a readable geo-replica (copy in another region) of the tenant's single database;
+   - Business Critical. Learn says its read scale-out replica is extra compute at no extra charge.
 
-**3. Key trade-offs** (costs in capacity terms; prices vary by region)
+   Send reports to that copy with `ApplicationIntent=ReadOnly`.
+5. **Design several pool types, not one pool.** Use:
+   - a small-tenant pool with a low per-database max;
+   - a large-tenant pool with a higher one;
+   - what Learn calls a "quarantine" pool. New tenants stay there until one business cycle shows how they behave.
+6. **Guardrails.** Send an alert when pool CPU goes above 70% and when workers go above 80%. Learn recommends these averages. Run a monthly job that ranks each tenant by peak vCores. It flags any tenant that uses more than an agreed share of its pool.
+
+**3. Key trade-offs** (costs are shown as capacity; prices differ by region)
 
 | Option | Capacity cost | Hidden cost |
 |---|---|---|
-| Per-database max of 6 | None | Caps every tenant's burst, not just grocery |
-| Min vCores per database | Impossible here: even 0.25 × 260 = 65 vCores, more than the pool | Learn: a min above 0 limits how many databases fit |
-| Own single database, 8 vCores (illustrative) | +8 dedicated vCores, partly offset by shrinking the pool | Another resource to patch, monitor and price |
-| Readable replica for reports | A second full database of compute | Replica lag; reports read slightly old data |
-| Scheduled scale-up for 3 days | Double the pool for about 10% of the month, billed hourly | A brief failover on each scale; needs headroom to run |
+| Per-database max of 6 | None | Limits every tenant's short peaks, not just grocery |
+| Min vCores per database | Not possible here. Even 0.25 × 260 = 65 vCores. That is more than the pool. | Learn says a min above 0 limits how many databases fit |
+| Own single database, 8 vCores (example) | +8 vCores used by one tenant. A smaller pool offsets part of this. | One more resource to patch, monitor and price |
+| Readable replica for reports | A full second database of compute | The replica is slightly behind. Reports read slightly old data. |
+| Planned scale-up for 3 days | Double the pool for about 10% of the month, billed by the hour | A short failover at each scale. You need spare capacity to do it. |
 
-Price the isolation into the contract: a "large tenant" tier pays for its own database.
+Put the cost of isolation into the customer contract. A "large tenant" price level pays for its own database.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Can't you just give the grocery tenant a higher cap and everyone else a lower one?
+> **Follow-up:** Why not give the grocery tenant a higher limit, and everyone else a lower one?
 >
-> **Quick answer:** Not in one pool. Learn says per-database min and max apply to all databases in the pool and can't be customised per database. Differentiation comes from placement: separate pools with different per-database settings, or standalone databases.
+> **Quick answer:** Not in one pool. Learn says the per-database min and max apply to all databases in the pool. You cannot change them for one database. To treat tenants differently, place them differently: separate pools with different per-database settings, or separate databases.
 
 > 🔗 **Go deeper:** [Q242. One tenant's import starves 2,000 small tenants](#sa-m05/h-q242-one-tenant-s-import-starves-2-000-small-tenants) · [Azure SQL: replicas for reads, failover for safety](#sd-replication-sharding/h-azure-sql-replicas-for-reads-failover-for-safety) · [Azure SQL Database](#azs-databases/h-azure-sql-database)
 
 ### Q552. One school's blocking chain exhausts pool workers
 
-> **Scenario.** An education SaaS's elastic pool rejects requests with worker-limit errors at 9 a.m. while pool CPU sits at 35%. One school's timetable job holds a lock for four minutes and 900 of its requests queue behind it. Why did one tenant's blocking chain take out the whole pool, and how do you design it out?
+> **Scenario.** An education software company's elastic pool rejects requests with worker limit errors at 9 a.m. while pool CPU is 35%. One school's timetable job holds a lock for four minutes, and 900 of its requests wait behind it. Why did one customer's blocking chain take down the whole pool, and how do you prevent it?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-A blocked request still holds a worker thread while it waits for the lock. It burns no CPU, so CPU sits at 35% while workers run out. Learn names this case directly: workers "pile up due to longer running queries, large blocking chains, or excessive query parallelism".
+A blocked request (one waiting for a lock) still holds a worker thread while it waits. It uses no CPU. So CPU stays at 35% while the workers run out. Learn names this exact case. Workers "pile up due to longer running queries, large blocking chains, or excessive query parallelism". A blocking chain is a queue of requests, each waiting for the one before.
 
-Workers are governed at two levels:
+Workers are limited at two levels:
 
-- **Per database:** on standard-series (Gen5), Learn gives 100 workers per vCore of the per-database max. A pooled database inherits the single-database limit for that size.
-- **Per pool:** for example, 840 workers for an 8-vCore General Purpose pool.
+- **Per database:** on standard-series (Gen5) hardware, Learn gives 100 workers for each vCore of the per-database max. A database in a pool gets the same limit as a single database of that size.
+- **Per pool:** for example, an 8-vCore General Purpose pool has 840 workers.
 
-With the per-database max left equal to the pool size (8 vCores), one school may hold 800 of the pool's 840 workers. The 900 queued requests take all 800. The school gets error 10928 ("Resource ID 1", the database worker limit). Every other tenant shares the last 40 workers, so a normal 9 a.m. burst gets error 10936, the pool limit. Learn notes the "request limit" wording is historical: it counts workers, and a parallel plan uses several.
+Suppose the per-database max is equal to the pool size (8 vCores). Then one school may hold 800 of the pool's 840 workers.
 
-Why didn't RCSI help? It is on by default in Azure SQL Database, and optimized locking is always on. But both only stop readers blocking writers. Writer-to-writer conflicts on the same rows still block. Learn also lists hints such as `UPDLOCK` and `HOLDLOCK`, and stricter isolation levels, as cases where lock after qualification isn't used. `TransactionScope` defaults to Serializable, so check for it.
+- The 900 waiting requests take all 800.
+- That school gets error 10928 ("Resource ID 1", the database worker limit).
+- All other tenants share the last 40 workers. So a normal 9 a.m. rush gets error 10936, the pool limit.
+
+Learn says the words "request limit" in the message are old. The limit really counts workers. A parallel plan (one query on many threads) uses several workers.
+
+Why did RCSI not help? RCSI (read committed snapshot isolation: readers see the last saved version) is on by default in Azure SQL Database. Optimized locking is always on. But both only stop readers from blocking writers. Two writers on the same rows still block each other. Learn also lists cases where "lock after qualification" (lock a row only after it matches) is not used. These include hints such as `UPDLOCK` and `HOLDLOCK`, and stricter isolation levels (rules for what transactions see). `TransactionScope` uses Serializable by default, so check for it.
 
 ```mermaid
 flowchart LR
@@ -126,15 +165,20 @@ flowchart LR
 How to prove it:
 
 - Compare `max_worker_percent` in `sys.elastic_pool_resource_stats` with each database's row in `sys.dm_db_resource_stats`.
-- Run Learn's head-blocker query, joining `sys.dm_exec_requests.blocking_session_id` to `sys.dm_exec_sessions`. When workers are exhausted, connect with the Dedicated Admin Connection, which Learn says still works.
+- Run Learn's query for the head blocker (the session at the front of the queue). It joins `sys.dm_exec_requests.blocking_session_id` to `sys.dm_exec_sessions`. If no workers are free, connect with the Dedicated Admin Connection (a reserved admin channel). Learn says it still works.
 
 **2. Production architectural fix**
 
-1. **Mitigate.** Find the head blocker and, after checking with the school, `KILL` it. Accelerated database recovery keeps the rollback short.
-2. **Cap the blast radius.** Set the per-database max to 2 vCores. Each school is then capped at 200 workers, and the other schools keep at least 640. The cap applies to every database and also limits CPU, so check that no school's peak needs more.
-3. **Fix the job.** Rewrite the timetable build as short transactions: build into a staging table outside any transaction, then apply it in key-ordered batches of a few hundred rows, committing each batch. No lock lives longer than a second or two.
-4. **Fail fast instead of queueing.** Give interactive paths `SET LOCK_TIMEOUT` (for example 5,000 ms, illustrative) and `SET XACT_ABORT ON`. A blocked request returns error 1222 and frees its worker. Avoid locking hints, and set the isolation level explicitly on any `TransactionScope`.
-5. **Bulkhead per tenant in the app.** Limit each tenant to N concurrent database calls (a semaphore keyed by tenant), so a blocked school can never queue 900 requests.
+1. **Reduce the harm.** Find the head blocker. Check with the school, then `KILL` it. Accelerated database recovery (fast rollback) keeps the rollback short.
+2. **Limit how far the damage can spread.** Set the per-database max to 2 vCores. Each school can then use at most 200 workers. The other schools keep at least 640. This limit applies to every database and also limits CPU. So check that no school needs more at its peak.
+3. **Fix the job.** Rewrite the timetable build as short transactions:
+   - first build the data in a staging table (a temporary holding table), outside any transaction;
+   - then copy it across in batches of a few hundred rows, in key order;
+   - commit each batch.
+
+   No lock then lasts more than a second or two.
+4. **Fail fast instead of waiting.** For screens that users wait on, set `SET LOCK_TIMEOUT` (for example 5,000 ms, illustrative) and `SET XACT_ABORT ON`. A blocked request then returns error 1222 and frees its worker. Avoid locking hints. Set the isolation level yourself on every `TransactionScope`.
+5. **Give each tenant its own limit in the app.** This is called a bulkhead (a wall that stops one part sinking the rest). Allow each tenant only N database calls at once, using a semaphore (a counter of free slots) for each tenant. A blocked school can then never queue 900 requests.
 
 ```csharp
 // Shape only. One gate per tenant; excess requests fail fast with 429.
@@ -145,37 +189,39 @@ if (!await gate.WaitAsync(TimeSpan.FromMilliseconds(200), ct))
 try { return await handler(ct); } finally { gate.Release(); }
 ```
 
-6. **Guardrails.** Alert when any database's workers pass 80%, and when the pool's do, because Learn says spikes to 100% fail connections. Log blocking chains longer than 30 seconds, and schedule heavy jobs outside the 9 a.m. login peak.
+6. **Guardrails.** Send an alert when any database's workers go above 80%, and when the pool's do. Learn says connections fail when usage reaches 100%. Log blocking chains that last more than 30 seconds. Run heavy jobs outside the 9 a.m. login rush.
 
 **3. Key trade-offs**
 
-- **Per-database max of 2:** contains workers, but also caps CPU for every tenant's legitimate bursts.
-- **Lock timeouts:** users see fast errors instead of hangs, so the app must retry the whole transaction.
-- **Batched job:** readers may briefly see a half-applied timetable. Publish a version flag when the last batch commits.
-- **Tenant bulkhead:** extra app code. It protects the pool even from failures you haven't predicted.
-- **Scaling the pool:** raises the worker ceiling but only delays exhaustion, because a four-minute lock outlasts any pool size.
+- **Per-database max of 2:** it limits workers, but it also limits CPU for every tenant's real peaks.
+- **Lock timeouts:** users see quick errors instead of a frozen screen. So the app must run the whole transaction again.
+- **Batched job:** readers may see a half-finished timetable for a short time. Set a version flag when the last batch commits.
+- **Tenant bulkhead:** extra app code. It protects the pool even from failures you did not expect.
+- **A bigger pool:** it allows more workers, but it only delays the problem. A four-minute lock can fill a pool of any size.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Would lowering MAXDOP help here?
+> **Follow-up:** Would it help to lower MAXDOP (the most threads one query may use)?
 >
-> **Quick answer:** Only at the margin. Learn notes that parallel plans use several workers per request, so MAXDOP 1 makes worker counts track request counts. But these 900 requests are blocked, not parallel, so the real fixes are shorter locks and per-tenant concurrency limits.
+> **Quick answer:** Only a little. MAXDOP is the most threads one query may use. Learn says parallel plans use several workers for one request. So with MAXDOP 1, the worker count stays close to the request count. But these 900 requests are blocked, not parallel. The real fixes are shorter locks and a limit per tenant.
 
 > 🔗 **Go deeper:** [1. The blocking chain, head blocker first](#db-concurrency/h-1-the-blocking-chain-head-blocker-first) · [Optimized locking: TID locking and lock after qualification](#db-concurrency/h-optimized-locking-tid-locking-and-lock-after-qualification) · [Q241. Bulkheads between PDF exports and dashboards](#sa-m05/h-q241-bulkheads-between-pdf-exports-and-dashboards)
 
 ### Q553. Serverless saving versus the morning resume outage
 
-> **Scenario.** A county council moved its planning portal to a serverless General Purpose database, but the bill barely fell because a monitoring agent logs in every five minutes. Once the agent was silenced, the first residents each morning hit connection failures for nearly a minute. How do you keep the saving without the morning outage?
+> **Scenario.** A county council moved its planning website to a serverless General Purpose database. The bill hardly fell, because a monitoring agent logs in every five minutes. After silencing it, the first residents each morning get connection failures for nearly a minute. How do you keep the saving without the morning outage?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-These are two faces of one mechanism.
+Both problems come from the same feature.
 
-**Why the bill didn't fall.** Auto-pause needs zero sessions and zero user CPU for the whole auto-pause delay. The General Purpose minimum is 15 minutes and the default is 60. A login every five minutes resets that clock, so the database never paused. It was billed all night at its minimum compute: the larger of min vCores and min memory divided by 3 GB. The resume triggers go beyond logins: viewing auditing records, Query Store settings, vulnerability-assessment scans and changing tags all wake the database.
+**Why the bill did not fall.** Serverless can auto-pause (stop compute when idle). It needs zero sessions and zero user CPU for the whole auto-pause delay. In General Purpose, the shortest delay is 15 minutes and the default is 60. A login every five minutes restarts that timer. So the database never paused. You paid all night for its minimum compute. That is the larger of two values: min vCores, or min memory divided by 3 GB.
 
-**Why mornings fail.** When paused, the first login triggers the resume and receives error **40613**, database unavailable. Learn puts resume latency at "generally about one minute". The app opens connections with no retry, or a retry budget shorter than a minute, so the first residents see errors until the database is online. After that the buffer pool is cold, so the first pages are slower too.
+Logins are not the only thing that wakes the database. Viewing audit records, Query Store settings, vulnerability assessment scans (security checks) and changing tags also wake it.
+
+**Why mornings fail.** When the database is paused, the first login starts the resume (wake-up). That login gets error **40613**, database unavailable. Learn says a resume takes "generally about one minute". The app does not retry, or it stops retrying in less than a minute. So the first residents see errors until the database is online. After that, the buffer pool (data held in memory) is empty. So the first pages are also slower.
 
 ```mermaid
 sequenceDiagram
@@ -194,13 +240,13 @@ sequenceDiagram
 
 How to prove it:
 
-- The Azure Monitor activity log shows each Resume Databases operation, with the trigger in the `Caller` property.
-- `app_cpu_billed` shows minimum-compute billing through the night.
-- App logs show 40613 on `Open` in the first minute after 08:00.
+- The Azure Monitor activity log shows each Resume Databases operation. The `Caller` property shows what caused it.
+- `app_cpu_billed` shows that you paid for minimum compute all night.
+- The app logs show error 40613 on `Open` in the first minute after 08:00.
 
 **2. Production architectural fix**
 
-1. **Make every connection survive a resume.** Use Microsoft.Data.SqlClient's configurable retry. Its built-in transient list includes 40613 and 4060. Give the budget about 90 seconds (illustrative) for connection opens at start-up and for background jobs. User requests keep a short budget and get a friendly "starting up" page.
+1. **Make every connection survive a wake-up.** Use Microsoft.Data.SqlClient's configurable retry. Its built-in list of temporary errors includes 40613 and 4060. Allow about 90 seconds of retries (illustrative) when connections open at start-up and in background jobs. User requests keep a short limit and show a friendly "starting up" page.
 
 ```csharp
 // Shape only — check the current docs. Retry provider for connection opens.
@@ -215,61 +261,80 @@ await using var conn = new SqlConnection(cs) { RetryLogicProvider = provider };
 await conn.OpenAsync(ct);
 ```
 
-2. **Resume before the residents arrive.** A timer-triggered function connects at 07:30 on working days, retries through the 40613, then runs a few queries that load the hot search tables into memory.
-3. **Size the delay to the day.** Set the auto-pause delay so the database stays online through the working day's quiet gaps and pauses only overnight and at weekends. The longer delay costs minimum compute in the gaps. A mid-afternoon pause that a resident then wakes costs a minute of errors.
-4. **Monitor without logging in.** Replace the agent's login probe with Azure Monitor platform metrics, Resource Health and the activity log. If a login-based check is mandatory, run it only during opening hours. Check the activity log `Caller` after each change.
-5. **Know when to stop.** If the portal must answer instantly at 3 a.m., disable auto-pause (`--auto-pause-delay -1`) and keep a low min vCores, or move to provisioned compute.
+2. **Wake the database before residents arrive.** A function on a timer connects at 07:30 on working days. It retries through error 40613. Then it runs a few queries that load the busy search tables into memory.
+3. **Set the delay to fit the working day.** Choose an auto-pause delay that keeps the database online through quiet gaps in the day. It then pauses only at night and at weekends. A longer delay costs minimum compute in the gaps. A pause in mid-afternoon means the next resident gets a minute of errors.
+4. **Monitor without logging in.** Replace the agent's test login with Azure Monitor platform metrics, Resource Health and the activity log. If you must test with a login, run it only in opening hours. Check the activity log `Caller` after each change.
+5. **Know when to stop.** The portal may need to answer at once at 3 a.m. Then turn auto-pause off (`--auto-pause-delay -1`) and keep a low min vCores, or move to provisioned (always on) compute.
 
 **3. Key trade-offs**
 
 | Option | Saving kept | Cost or risk |
 |---|---|---|
 | Retry only | All of it | The first resident waits up to a minute |
-| 07:30 warm-up plus retry | Overnight and weekends | One more scheduled component to own |
-| Longer auto-pause delay | Overnight only | Billed minimum compute through daytime gaps |
-| Auto-pause disabled, low min vCores | Autoscaling only | Pays minimum compute 24/7 |
-| Provisioned compute | None | Simplest. Learn says it suits workloads that can't tolerate resume delays |
+| 07:30 wake-up plus retry | Nights and weekends | One more scheduled part to look after |
+| Longer auto-pause delay | Nights only | You pay minimum compute in daytime gaps |
+| Auto-pause off, low min vCores | Automatic scaling only | Pays minimum compute 24/7 |
+| Provisioned compute | None | Simplest. Learn says it suits workloads that cannot accept wake-up delays. |
 
-Also check what else prevents pausing. Learn lists geo-replication, failover groups, long-term backup retention and a server DNS alias.
+Also check what else stops pausing. Learn lists geo-replication, failover groups, long-term backup retention and a server DNS alias.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Residents use the portal at weekends too, unpredictably. Does the warm-up still work?
+> **Follow-up:** Residents also use the website at weekends, at times you cannot predict. Does the wake-up job still work?
 >
-> **Quick answer:** Not on its own. An unpredictable first visitor will always find the database paused, so retry with a friendly holding page carries the weekend. If weekend traffic is regular enough that the database rarely pauses anyway, serverless saves little and provisioned compute is simpler.
+> **Quick answer:** Not by itself. A first visitor at an unknown time will always find the database paused. So at weekends, depend on retries with a friendly holding page. If weekend traffic is so regular that the database rarely pauses, serverless saves little. Then provisioned compute is simpler.
 
 > 🔗 **Go deeper:** [Q64. Scale-to-zero cold start versus idle cost](#sa-m02/h-q64-scale-to-zero-cold-start-versus-idle-cost) · [8. .NET: explicit isolation and safe retries](#db-concurrency/h-8-net-explicit-isolation-and-safe-retries) · [Azure SQL Database](#azs-databases/h-azure-sql-database)
 
 ### Q554. Log write latency halves card-authorisation throughput
 
-> **Scenario.** A payments processor moves its card-authorisation database from on-premises flash storage to Azure SQL General Purpose. Commit latency rises from 1 ms to 7 ms, WRITELOG dominates the waits, and peak throughput halves at 40% CPU. What is the root cause, and do you move to Business Critical or Hyperscale, or change the commit pattern?
+> **Scenario.** A payments company moves its card approval database from on-premises flash disks to Azure SQL General Purpose. Commit time rises from 1 ms to 7 ms, WRITELOG (log write wait) is the top wait, and peak speed halves at 40% CPU. What is the root cause? Do you move to Business Critical or Hyperscale, or change how you commit?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-General Purpose uses the remote storage model: data and log files live in Azure Blob Storage, reached over the network. Learn's resource-limit tables give General Purpose a write IO latency of **5–7 ms**, compared with **1–2 ms** for Business Critical on local SSD and **1–4 ms** for Hyperscale. The 7 ms is not a fault: it is the tier working as documented.
+General Purpose uses remote storage. Data files and log files are kept in Azure Blob Storage, and the database reaches them over the network. Learn's resource limit tables give these write IO latencies (time for one write):
 
-A fully durable commit returns only after its log block is hardened, so every authorisation pays a log write. Throughput is bounded by commit latency, not CPU (Little's law). A session committing one authorisation at a time manages at most 1,000 / 7 ≈ 140 commits a second, against about 1,000 on flash. Group commit and concurrency recover some of that, but not all. That is why throughput halved while CPU idled at 40%.
+| Tier | Write IO latency | Storage |
+|---|---|---|
+| General Purpose | **5–7 ms** | Remote |
+| Business Critical | **1–2 ms** | Local SSD |
+| Hyperscale | **1–4 ms** | See point 3 below |
 
-Learn adds a second limit. With "small log I/O operations generated by frequent commits", the documented max log rate may not be reachable because of the IOPS limit on the underlying blob. Many tiny commits hit IOPS before they hit MiB/s.
+So 7 ms is not a fault. The tier is working as the documents say.
+
+A fully durable commit (safe even after a crash) returns only after its log block is saved to disk. So every card approval must wait for a log write. Commit latency, not CPU, limits the speed. This follows Little's law (speed equals work in progress divided by time for each).
+
+- A session that commits one approval at a time does at most 1,000 / 7 ≈ 140 commits a second.
+- On flash disks it did about 1,000.
+
+Group commit (several commits share one write) and more sessions win some speed back, but not all. That is why speed halved while CPU was only 40%.
+
+Learn gives a second limit. With "small log I/O operations generated by frequent commits", you may not reach the documented max log rate. The reason is the IOPS (reads and writes per second) limit on the blob below. Many tiny commits reach the IOPS limit before they reach the MiB/s limit.
 
 How to prove it:
 
-- `sys.dm_os_wait_stats`: WRITELOG average wait per task near 5–7 ms.
-- `sys.dm_io_virtual_file_stats` for the log file: write stall per write in the same range, and a small average write size.
-- `sys.dm_db_resource_stats`: `avg_log_write_percent` well below 100%, which shows latency is the limit, not the log rate governor.
+- `sys.dm_os_wait_stats`: the average WRITELOG wait for each task is near 5–7 ms.
+- `sys.dm_io_virtual_file_stats` for the log file: the delay for each write is in the same range, and the average write is small.
+- `sys.dm_db_resource_stats`: `avg_log_write_percent` is well below 100%. This shows that latency is the limit, not the log rate governor (Azure's cap on log writing).
 
 **2. Production architectural fix**
 
-1. **Decide on durability first.** Card authorisations must be durable before you approve. Delayed durability is out. Learn says it risks losing committed transactions on a crash or restart, and gives no durability guarantee on availability-group secondaries.
-2. **Move to Business Critical for the latency.** Data and log sit on local SSD. Commits wait for the log to persist on enough secondary replicas, and Learn still lists 1–2 ms writes. Business Critical also gives higher log rates (for example 96 MiB/s at 8 vCores versus 36 MiB/s for General Purpose) and a free read scale-out replica for authorisation look-ups. Test with a copy under replayed load before cut-over.
-3. **Consider Hyperscale only for other reasons.** Its log service writes to a landing zone on Azure Storage, at 1–4 ms. It gives 100 MiB/s on standard-series and 150 MiB/s on premium-series. Choose it for size (up to 128 TB) or log throughput, not for the lowest commit latency.
-4. **Change the commit pattern anyway.** It cuts log IOs on any tier:
-   - Remove autocommit chatter. One authorisation should be one transaction and one round trip, through a stored procedure.
-   - Write audit and telemetry rows outside the authorisation transaction, through a queue.
-   - For bulk side-flows such as settlement files, batch many rows per commit with a table-valued parameter.
-5. **Guardrails.** Alert on WRITELOG average wait above 3 ms. Make a commit-latency SLO part of tier reviews.
+1. **Decide about safety first.** A card approval must be saved for good before you approve it. So do not use delayed durability (commit before the log is saved). Learn says you risk losing committed transactions after a crash or restart. It gives no durability guarantee on availability group secondaries (standby copies).
+2. **Move to Business Critical to get low latency.**
+   - Data and log are on local SSD.
+   - A commit waits until enough secondary replicas have saved the log. Learn still lists 1–2 ms writes.
+   - It also allows a higher log rate. For example, 96 MiB/s at 8 vCores, against 36 MiB/s for General Purpose.
+   - It includes a free read scale-out replica for approval look-ups.
+
+   Before you switch, test with a copy and replay real load.
+3. **Choose Hyperscale only for other reasons.** Its log service writes to a landing zone (first stop for log records) on Azure Storage, at 1–4 ms. It gives 100 MiB/s on standard-series and 150 MiB/s on premium-series. Choose it for size (up to 128 TB) or log speed, not for the lowest commit latency.
+4. **Change how you commit, in any case.** This means fewer log writes on any tier:
+   - Stop many small automatic commits. One approval should be one transaction and one round trip, through a stored procedure.
+   - Write audit and telemetry (monitoring data) rows outside the approval transaction, through a queue.
+   - For bulk side jobs, such as settlement files, put many rows in one commit. Use a table-valued parameter (a whole table passed as one input).
+5. **Guardrails.** Send an alert when the average WRITELOG wait goes above 3 ms. Set an SLO (agreed target) for commit latency. Check it whenever you review the tier.
 
 ```sql
 -- Average WRITELOG wait since the counters last reset.
@@ -279,58 +344,70 @@ FROM sys.dm_os_wait_stats
 WHERE wait_type = 'WRITELOG';
 ```
 
-Next-gen General Purpose, with faster storage, is a SQL Managed Instance option, not an Azure SQL Database tier, so it isn't on the table here.
+Next-gen General Purpose has faster storage. But it is an option for SQL Managed Instance, not an Azure SQL Database tier. So it is not a choice here.
 
 **3. Key trade-offs**
 
 | Option | Latency | Cost and risk |
 |---|---|---|
-| Business Critical | 1–2 ms writes | Higher per-vCore rate (check pricing). Size is limited by local storage |
-| Hyperscale | 1–4 ms writes | Scales to 128 TB with high log rate. Commit latency can exceed Business Critical's |
-| Commit-pattern rework | Fewer log writes | Engineering time. Never batches across authorisations that need an answer each |
-| Delayed durability | Fastest | Loses approved payments on failover. Not acceptable |
+| Business Critical | 1–2 ms writes | Each vCore costs more (check pricing). Local storage limits the size. |
+| Hyperscale | 1–4 ms writes | Grows to 128 TB with a high log rate. Commit latency can be higher than Business Critical's. |
+| Change the commit pattern | Fewer log writes | Takes engineering time. Never group approvals that each need their own answer. |
+| Delayed durability | Fastest | Loses approved payments on failover (switch to a standby). Not acceptable. |
 
-Choose General Purpose only if the authorisation path is reshaped to issue far fewer commits than authorisations, which card authorisation rarely allows.
+Choose General Purpose only if you can change the approval path to make far fewer commits than approvals. Card approval rarely allows that.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Business Critical waits for secondaries to harden the log. Why isn't it slower than General Purpose?
+> **Follow-up:** Business Critical waits for the standby copies to save the log. Why is it not slower than General Purpose?
 >
-> **Quick answer:** It replicates to local SSDs over a fast in-datacentre network, which Learn still lists at 1–2 ms writes. General Purpose writes over the network to Blob Storage, at 5–7 ms. Measure both under your replayed workload before committing.
+> **Quick answer:** It copies the log to local SSDs over a fast network inside the data centre. Learn still lists this at 1–2 ms writes. General Purpose writes over the network to Blob Storage, at 5–7 ms. Test both with your own replayed load before you decide.
 
 > 🔗 **Go deeper:** [Azure SQL deployment models: where the pages and the log actually live](#db-storage-internals/h-azure-sql-deployment-models-where-the-pages-and-the-log-actually-live) · [The transaction log: the ledger](#db-storage-internals/h-the-transaction-log-the-ledger) · [Choosing an Azure SQL deployment option](#db-cheatsheet/h-choosing-an-azure-sql-deployment-option)
 
 ### Q555. Pools, serverless or shared schema for 1,500 HR databases
 
-> **Scenario.** An HR-software vendor runs 1,500 customer databases, 80% of them idle outside payroll week, in eDTU pools costing £38,000 a month. The options are vCore pools, per-database serverless, or consolidating small customers into one shared-schema database. Which mix do you choose, and what evidence sets the boundary between them?
+> **Scenario.** An HR software vendor runs 1,500 customer databases in eDTU pools costing £38,000 a month, and 80% are idle outside payroll week. The options are vCore pools, serverless per database, or moving small customers into one shared database. Which mix do you choose, and what proof sets the line between them?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Pooling pays off when peaks don't coincide. Here they do: payroll week concentrates most of the 1,500 databases into the same few days. So the pools are sized for a payroll-week peak and sit idle for about three weeks a month. That is where the £38,000 goes.
+A pool saves money when the busy times are different for each database. Here they are not. In payroll week, most of the 1,500 databases are busy in the same few days. So the pools are sized for the payroll week peak. They are almost idle for about three weeks a month. That is where the £38,000 goes.
 
-Each option breaks the bill in a different way:
+Each option has a different catch:
 
-- **vCore pools:** still pay for the peak all month. They gain Azure Hybrid Benefit and reservations, and a General Purpose pool holds up to 500 databases, so at least three pools.
-- **Per-database serverless:** pays storage only while paused, then per second while online. Its online time includes the auto-pause delay of 15 minutes or more after every burst. Azure Hybrid Benefit and reservations don't apply. Serverless databases can't join pools. Long-term backup retention, geo-replication and failover groups all prevent auto-pause, which matters for HR retention rules.
-- **Shared schema:** lowest cost per tenant. But Learn notes there is no built-in per-tenant resource governance, and a single-tenant restore becomes a project.
+- **vCore pools:** you still pay for the peak all month. You gain Azure Hybrid Benefit (reuse of licences you own) and reservations (a discount for a fixed term). A General Purpose pool holds up to 500 databases, so you need at least three pools.
+- **Serverless for each database:**
+  - While paused, you pay only for storage. While online, you pay per second.
+  - "Online" includes the auto-pause delay, 15 minutes or more, after every burst of work.
+  - Azure Hybrid Benefit and reservations do not apply.
+  - Serverless databases cannot join pools.
+  - Long-term backup retention (LTR), geo-replication (a copy in another region) and failover groups all stop auto-pause. This matters for HR rules on keeping data.
+- **Shared schema (all customers in the same tables):** the lowest cost per tenant. But Learn says there is no built-in limit on resources per tenant. And restoring one tenant becomes a whole project.
 
-The evidence is per-database behaviour, not averages.
+You must decide from how each database behaves, not from averages.
 
 **2. Production architectural fix**
 
-1. **Collect 90 days of evidence.** `sys.resource_stats` keeps only about two weeks, so export metrics to Log Analytics first. For each database, compute:
-   - **Online hours per month:** 5-minute intervals with any activity, plus the auto-pause delay after each one. A nightly job that logs in hourly keeps a database online all month.
-   - **Peak vCores:** p95 in payroll week.
-   - **Size, customisation and contract terms:** dedicated database, data residency and restore commitments.
-2. **Size pools on the aligned sum.** Sum all candidates' demand per 5-minute interval, then take the p95 of that sum, not the sum of p95s. That figure is the real payroll-week pool size.
-3. **Set the boundary with one comparison.** For each database, serverless costs its online vCore-seconds (never less than its minimum compute) plus storage. Its pool cost is its share of pool vCores. Put it in serverless when online hours are low: for example, a database online 40 hours a month (illustrative) against a 730-hour month.
-4. **Default mix.**
-   - **Large and steady tenants:** vCore pools with Azure Hybrid Benefit and reservations where licences allow. Keep pools to a few hundred databases, and separate a large-tenant pool.
-   - **Bursty, mostly paused tenants without LTR or geo-replication:** serverless, with retry on 40613 and a pre-payroll warm-up.
-   - **Tiny tenants:** the shared schema only where contracts allow co-location, with row-level security and the tenant ID leading every key. It is a product rebuild, so phase it last.
-5. **Guardrails.** Re-run the classification monthly from the exported data. Alert on serverless databases that never pause (find the trigger in the activity log `Caller`) and on pools above 70% CPU during payroll week.
+1. **Collect 90 days of data.** `sys.resource_stats` keeps only about two weeks. So first send the metrics to Log Analytics. For each database, work out:
+   - **Online hours per month:** every 5-minute block with any activity, plus the auto-pause delay after each one. A nightly job that logs in every hour keeps a database online all month.
+   - **Peak vCores:** the p95 (the value that 95% of samples stay under) in payroll week.
+   - **Size, custom changes and contract terms:** need for its own database, where data must stay, and restore promises.
+2. **Size pools from the combined demand.** For each 5-minute block, add up the demand of all candidate databases. Then take the p95 of that total. Do not add up each database's p95. This gives the real pool size for payroll week.
+3. **Use one comparison to draw the line.** For each database, compare two costs:
+   - Serverless: its online vCore-seconds (never below its minimum compute) plus storage.
+   - Pool: its share of the pool vCores.
+
+   Put it in serverless when its online hours are low. For example, 40 online hours a month (illustrative) out of 730 hours.
+4. **The default mix.**
+   - **Large and steady tenants:** vCore pools, with Azure Hybrid Benefit and reservations where licences allow. Keep each pool to a few hundred databases. Give large tenants a separate pool.
+   - **Tenants with bursts of work, mostly paused, without LTR or geo-replication:** serverless. Retry on error 40613, and wake the databases before payroll.
+   - **Tiny tenants:** the shared schema, but only where contracts allow sharing. Use row-level security (each user sees only their own rows). Put the tenant ID first in every key. This means rebuilding the product, so do it last.
+5. **Guardrails.**
+   - Every month, sort the databases into groups again from the exported data.
+   - Alert on serverless databases that never pause. The `Caller` in the activity log shows the cause.
+   - Alert on pools above 70% CPU in payroll week.
 
 ```sql
 -- Online 5-minute intervals per database, last 14 days (run in master).
@@ -344,48 +421,56 @@ GROUP BY database_name
 ORDER BY active_hours;
 ```
 
-The 1% activity threshold is illustrative. Validate it against session counts.
+The 1% activity limit is only an example. Check it against the session counts.
 
 **3. Key trade-offs**
 
 | Option | Wins when | Costs |
 |---|---|---|
-| vCore pools | Peaks spread out, or many hours online | Pay for the aligned peak all month |
-| Serverless per database | Few online hours, no LTR or geo-replication | Resume errors, no AHB or reservations, the per-database minimum bill |
-| Shared schema | Thousands of tiny tenants | Isolation, per-tenant restore and noisy neighbours inside one database |
+| vCore pools | Busy times differ, or databases are online many hours | You pay for the shared peak all month |
+| Serverless per database | Few online hours, no LTR or geo-replication | Errors on wake-up, no AHB or reservations, a minimum bill for each database |
+| Shared schema | Thousands of tiny tenants | Weak isolation, hard restore of one tenant, noisy neighbours inside one database |
 
-Also check whether payroll processing can be staggered across the week. Flattening the aligned peak shrinks every pool.
+Also check whether you can spread payroll runs across the week. A lower shared peak makes every pool smaller.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** A large customer's contract demands its own database, but its usage is tiny. Where does it go?
+> **Follow-up:** A large customer's contract says it must have its own database. But it uses very little. Where do you put it?
 >
-> **Quick answer:** A dedicated database satisfies the contract whether it is pooled or serverless. If it has no LTR or geo-replication, serverless is cheapest. Otherwise it goes into a small-tenant pool, and you price the contract term accordingly.
+> **Quick answer:** Its own database meets the contract, both in a pool and in serverless. If it has no LTR or geo-replication, serverless is cheapest. If not, put it in a small-tenant pool. Then set the price of that contract term to match.
 
 > 🔗 **Go deeper:** [Azure SQL sharding: the shard map](#sd-replication-sharding/h-azure-sql-sharding-the-shard-map) · [Q476. One query filter for tenant and soft delete leaks leavers](#sa-m10/h-q476-one-query-filter-for-tenant-and-soft-delete-leaks-leavers) · [Q461. Per-tenant connection strings fragment the pool](#sa-m10/h-q461-per-tenant-connection-strings-fragment-the-pool)
 
 ### Q556. DTU Premium to vCore sizing for IO-bound batches
 
-> **Scenario.** An insurer's claims database has sat on a DTU Premium tier for six years. Finance wants it cheaper, and the DBA says DTU usage pegs at 95% only during IO-heavy batch windows. How do you translate DTU usage into a vCore sizing, and where do Azure Hybrid Benefit and reservations change the answer?
+> **Scenario.** An insurer's claims database has been on a DTU Premium tier for six years. Finance wants it cheaper. The database administrator (DBA) says DTU use reaches 95% only during heavy disk batch windows. How do you turn DTU use into a vCore size, and where do Azure Hybrid Benefit and reservations change the answer?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-A DTU is a blend. Learn defines DTU percentage as the highest of three numbers at that moment: `avg_cpu_percent`, `avg_data_io_percent` and `avg_log_write_percent`. "95% DTU during batch windows" therefore tells you one of the three hit its ceiling. It doesn't say which one, and the DBA says IO. If you size the vCore target from the DTU figure, you buy CPU to fix an IO limit.
+A DTU (database transaction unit) is a mix of CPU, data IO and log writing. Learn defines DTU percentage as the highest of three numbers at that moment:
+
+- `avg_cpu_percent`
+- `avg_data_io_percent`
+- `avg_log_write_percent`
+
+So "95% DTU in batch windows" means one of the three reached its limit. It does not say which one. The DBA says it is IO (disk reads and writes). If you size the vCores from the DTU number, you may buy CPU to fix an IO limit.
 
 Learn gives two methods:
 
-- **Rule of thumb:** every 125 Premium DTUs need *at least* 1 vCore. For an illustrative P6 at 1,000 DTUs, that is 1,000 ÷ 125 = 8 vCores as a floor.
-- **Mapping query:** run in the database, it reads `sys.dm_user_db_resource_governance`, the scheduler count and the job object. It returns the logical CPUs and memory per core that the DTU database actually gets, and the matching vCore count per hardware family.
+- **Rule of thumb:** every 125 Premium DTUs need *at least* 1 vCore. Take an example P6 with 1,000 DTUs. 1,000 ÷ 125 = 8 vCores. That is the lowest you should go.
+- **Mapping query:** you run it in the database. It reads `sys.dm_user_db_resource_governance`, the scheduler count and the job object. It returns the logical CPUs and memory per core that the DTU database really gets. It also gives the matching vCore count for each hardware family.
 
-Learn also warns that the query matches **CPU**. For the same hardware and vCore count, vCore IOPS and log throughput limits are often higher than DTU limits, so an IO-bound workload may need *fewer* vCores. The second trap is the tier. Learn maps Premium to Business Critical, which also runs on local SSD. Dropping to General Purpose moves the data to remote storage, so an IO-bound batch can get slower even with more cores.
+Learn also warns that this query matches **CPU** only. On the same hardware and vCore count, vCore limits for IOPS and log speed are often higher than DTU limits. So a workload limited by IO may need *fewer* vCores.
 
-How to prove it: split the 14 days of five-minute history in `sys.resource_stats` (query it in `master`) by component and by hour.
+The second trap is the tier. Learn matches Premium to Business Critical, which also uses local SSD. If you move down to General Purpose, the data moves to remote storage. An IO-heavy batch can then get slower, even with more cores.
+
+How to prove it: take the 14 days of five-minute history in `sys.resource_stats` (query it in `master`). Break it down by each of the three numbers and by hour.
 
 **2. Production architectural fix**
 
-1. **Find the binding resource.**
+1. **Find which resource is the limit.**
 
 ```sql
 -- Run in master. Shows which component drives DTU% in each hour.
@@ -402,64 +487,71 @@ GROUP BY DATEPART(hour, rs.start_time)
 ORDER BY hour_utc;
 ```
 
-2. **Get the CPU and memory baseline** from Learn's DTU-to-vCore mapping query. Keep total memory at least equal, because batch scans and large memory grants need it.
-3. **Compare the IO and log limits, not just cores.** `sys.dm_user_db_resource_governance` exposes the real IOPS and log-rate limits (`primary_max_log_rate`, for example). Read them on the DTU database and on candidate vCore copies.
-4. **Test, don't guess.** Learn allows a database copy from DTU to a vCore size with no special sequencing, as long as the target supports the source's size. Make two copies (for example Business Critical at the mapped size and one size down), convert a third copy to Hyperscale, replay the batch window on each, and compare elapsed time and per-component percentages.
-5. **Tune the batch.** IO peaks often come from scans that a covering index would remove, which can save more than any tier choice.
-6. **Apply the discounts last**, once the size is proven:
-   - **Azure Hybrid Benefit** works only on the vCore model's provisioned tier: not DTU and not serverless. With Software Assurance, one Enterprise core covers one Business Critical vCore or four General Purpose vCores. Four Standard cores cover one Business Critical vCore.
-   - **Hyperscale** has no SQL licence fee, so Hybrid Benefit doesn't apply to new Hyperscale databases.
-   - **Reservations** are one or three years, vCore only (Learn: you can't reserve DTU databases). Size flexibility keeps the discount when you scale within the same tier and region.
-7. **Guardrails.** Alert on CPU, data IO and log write separately, never on DTU%. Re-check after 30 days, before you buy the reservation.
+2. **Get the starting CPU and memory** from Learn's DTU-to-vCore mapping query. Keep at least the same total memory. Batch scans and large memory grants (memory set aside for a query) need it.
+3. **Compare the IO and log limits, not only cores.** `sys.dm_user_db_resource_governance` shows the real limits for IOPS and log rate (for example `primary_max_log_rate`). Read them on the DTU database and on trial vCore copies.
+4. **Test, do not guess.** Learn lets you copy a database from DTU to a vCore size with no special order of steps. The target size must support the source's data size.
+   - Make two copies, for example Business Critical at the mapped size and one size down.
+   - Make a third copy and convert it to Hyperscale.
+   - Replay the batch window on each.
+   - Compare the total time and the three percentages.
+5. **Improve the batch.** IO peaks often come from scans that a covering index (one that holds every column the query needs) would remove. This can save more than any tier choice.
+6. **Add the discounts last**, after the size is proven:
+   - **Azure Hybrid Benefit** works only on provisioned (fixed, always on) vCore compute. It does not work on DTU or serverless. With Software Assurance, one Enterprise core covers one Business Critical vCore or four General Purpose vCores. Four Standard cores cover one Business Critical vCore.
+   - **Hyperscale** has no SQL licence fee. So Hybrid Benefit does not apply to new Hyperscale databases.
+   - **Reservations** last one or three years and work only for vCore. Learn says you cannot reserve DTU databases. Size flexibility keeps the discount when you change size in the same tier and region.
+7. **Guardrails.** Set separate alerts on CPU, data IO and log write. Never alert on DTU%. Check again after 30 days, before you buy the reservation.
 
-The move works like a scale operation, with a short disconnect at the end. You can return to DTU later, except from Hyperscale.
+The move works like a change of size, with a short disconnect at the end. You can go back to DTU later, except from Hyperscale.
 
 **3. Key trade-offs**
 
 | Target | Gain | Cost or risk |
 |---|---|---|
-| Business Critical, sized by IO | Same local-SSD behaviour as Premium; Hybrid Benefit and reservations apply | The licence component is the most expensive per vCore |
-| General Purpose | Cheapest per vCore | Remote storage: the batch may slow down; test it before you choose |
-| Hyperscale | No licence fee, independent read replicas | No Hybrid Benefit for new databases; one-way unless you reverse within 45 days |
-| Three-year reservation | Deepest discount | Locks in tier and region; buy it only after the size has held steady |
+| Business Critical, sized by IO | Local SSD behaves the same as Premium. Hybrid Benefit and reservations apply. | Its licence part costs the most per vCore |
+| General Purpose | Cheapest per vCore | Remote storage. The batch may slow down, so test before you choose. |
+| Hyperscale | No licence fee, separate read replicas | No Hybrid Benefit for new databases. You cannot go back, unless you reverse within 45 days. |
+| Three-year reservation | Biggest discount | Ties you to a tier and region. Buy only after the size has stayed steady. |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Daytime load is light. Why not put it on serverless?
+> **Follow-up:** The load in the daytime is light. Why not use serverless?
 >
-> **Quick answer:** Serverless loses Hybrid Benefit, caps memory at 3 GB per max vCore, and allows 75% of the provisioned worker limit, per Learn. That hurts exactly the memory-hungry batch you are sizing for. Serverless fits idle, unpredictable databases. A claims system with daytime OLTP and a known nightly peak fits provisioned compute plus a reservation.
+> **Quick answer:** Learn says serverless has no Hybrid Benefit, limits memory to 3 GB per max vCore. It also allows only 75% of the provisioned worker limit. That hurts the batch you are sizing for, which needs a lot of memory. Serverless suits idle databases with hard-to-predict use. A claims system with daytime transactions and a known nightly peak suits provisioned compute plus a reservation.
 
 > 🔗 **Go deeper:** [Azure SQL deployment models: where the pages and the log actually live](#db-storage-internals/h-azure-sql-deployment-models-where-the-pages-and-the-log-actually-live) · [Resource pressure in Azure SQL Database](#db-storage-internals/h-1-resource-pressure-in-azure-sql-database) · [Azure SQL Database](#azs-databases/h-azure-sql-database)
 
 ### Q557. Choosing MI, SQL Database or VM for 60 databases
 
-> **Scenario.** A manufacturer is moving 60 SQL Server databases that use SQL Agent jobs, cross-database queries, CLR and a linked server to an MES appliance; its half-finished Azure Data Studio assessment died with that tool's retirement. Do you target Azure SQL Database, SQL Managed Instance on next-gen General Purpose, or SQL Server on VMs, and why?
+> **Scenario.** A manufacturer is moving 60 SQL Server databases that use SQL Agent jobs, cross-database queries, CLR and a link to a factory system. Its half-done Azure Data Studio assessment died when the tool retired. Do you choose Azure SQL Database, SQL Managed Instance on next-gen General Purpose, or SQL Server on VMs, and why?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The dependency inventory decides the target. Learn's feature comparison answers most of it:
+The list of dependencies (features the databases rely on) decides the target. Learn's feature comparison answers most of it:
 
 | Dependency | Azure SQL Database | SQL Managed Instance |
 |---|---|---|
-| SQL Agent | No (use elastic jobs) | Yes. T-SQL, SSIS and replication steps only; command-shell steps aren't supported |
-| Cross-database queries | No (elastic query, preview) | Yes, within the instance |
-| CLR | No | Yes, but only `CREATE ASSEMBLY FROM BINARY`, with no file-system access |
-| Linked servers | No | Only to SQL Server, SQL Database, SQL MI and Synapse SQL. Other RDBMS and files aren't supported |
+| SQL Agent | No (use elastic jobs) | Yes. Only T-SQL, SSIS and replication steps. Command-shell steps are not supported. |
+| Cross-database queries | No (elastic query, preview) | Yes, inside the instance |
+| CLR | No | Yes, but only `CREATE ASSEMBLY FROM BINARY`, with no access to the file system |
+| Linked servers | No | Only to SQL Server, SQL Database, SQL MI and Synapse SQL. Other database engines and files are not supported. |
 
-So Azure SQL Database is out unless you rewrite four features. Managed Instance covers three of them. The fourth, the linked server to the MES appliance, is the real decision. If the appliance runs SQL Server, MI works. If it runs another engine or an ODBC-only source, MI cannot reach it. Learn lists other RDBMS as unsupported targets.
+So you cannot use Azure SQL Database unless you rewrite four features. Managed Instance (MI) covers three of them. The fourth is the real decision: the linked server (a direct query link) to the MES appliance. MES means manufacturing execution system, the factory system.
 
-The assessment gap is real too. Azure Data Studio and its migration extension retired on 28 February 2026. The replacements are:
+- If the appliance runs SQL Server, MI works.
+- If it runs another engine, or offers only ODBC, MI cannot reach it. Learn lists other database engines as unsupported targets.
 
-- the **Migrate SQL Server** feature in SSMS 22 or later, which compares SQL Database, MI and VMs with readiness, sizing and cost;
-- the **Azure Catalyst** (formerly Azure Migrate) appliance, for agentless discovery and assessment at scale;
-- **readiness assessments in Azure Arc** for Arc-enabled SQL Server instances.
+The gap in the assessment is real too. Azure Data Studio and its migration add-on were retired on 28 February 2026. The replacements are:
+
+- the **Migrate SQL Server** feature in SSMS 22 or later. It compares SQL Database, MI and VMs for readiness, size and cost.
+- the **Azure Catalyst** (formerly Azure Migrate) appliance. It finds and assesses many servers without installing agents.
+- **readiness assessments in Azure Arc** for SQL Server instances connected to Arc.
 
 **2. Production architectural fix**
 
-1. **Re-run the assessment** with Azure Catalyst across all hosts, or with SSMS 22 per instance. Use Arc if the servers are already Arc-enabled. Treat "Ready with conditions" as work to do, not approval.
-2. **Build your own blocker inventory**, because tools miss intent: which jobs shell out, and which assemblies touch files.
+1. **Run the assessment again.** Use Azure Catalyst across all hosts, or SSMS 22 for each instance. Use Arc if the servers are already connected to it. "Ready with conditions" means there is work to do. It is not an approval.
+2. **Build your own list of blockers.** Tools miss what the code is trying to do. Find which jobs run shell commands, and which assemblies (CLR code libraries) use files.
 
 ```sql
 -- Per source instance. Shape only — check the current docs.
@@ -477,46 +569,65 @@ FROM sys.sql_expression_dependencies
 WHERE referenced_database_name IS NOT NULL;     -- cross-database and four-part names
 ```
 
-3. **Default target: SQL Managed Instance on next-gen General Purpose.** Learn documents it as an upgrade of General Purpose. It stores data on Elastic SAN instead of page blobs, supports 500 databases and 32 TB per instance, and gives 6 MiB/s of log per vCore, up to 220 MiB/s. It includes 3 IOPS per GB, with more IOPS and memory adjustable separately. Billing and reservations are the same as General Purpose. The Azure SQL blog announced it as generally available in November 2025; check that it is available in your region.
-4. **Place databases by query affinity.** Cross-database queries work only inside one instance. Group databases that join each other onto the same instance. Sixty fit in one instance, though you may split by plant.
-5. **Rework the leftovers.** Convert CmdExec and PowerShell steps to Azure Automation or Functions. Re-test CLR assemblies that reach files or the network, and check the current docs for permission-set limits.
-6. **Decide the MES link.**
-   - If the appliance speaks SQL Server, keep the linked server on MI, over a VPN or ExpressRoute path.
-   - If it doesn't, replace the link with an integration: Azure Data Factory with a self-hosted integration runtime, or the vendor's API.
-   - If neither is possible in time, put only the MES-dependent database on **SQL Server on an Azure VM**, and move it later.
-7. **Guardrail.** Make the inventory script a gate in the migration runbook.
+3. **Default target: SQL Managed Instance on next-gen General Purpose.**
+   - Learn describes it as an upgrade of General Purpose.
+   - It stores data on Elastic SAN instead of page blobs.
+   - It supports 500 databases and 32 TB per instance.
+   - It gives 6 MiB/s of log speed per vCore, up to 220 MiB/s.
+   - It includes 3 IOPS per GB. You can change IOPS and memory separately.
+   - Billing and reservations are the same as General Purpose.
+
+   The Azure SQL blog announced it as generally available in November 2025. Check that it is available in your region.
+4. **Place databases by which ones query each other.** Cross-database queries work only inside one instance. So put databases that join each other on the same instance. All sixty fit in one instance, but you may split them by factory.
+5. **Rework what is left.** Move CmdExec and PowerShell job steps to Azure Automation or Functions. Test again any CLR assemblies that use files or the network. Check the current docs for permission set limits.
+6. **Decide on the MES link.**
+   - If the appliance speaks SQL Server, keep the linked server on MI, over a VPN or ExpressRoute (private line) path.
+   - If it does not, replace the link with another integration. Use Azure Data Factory with a self-hosted integration runtime (an agent on your own network), or the supplier's API.
+   - If you can do neither in time, put only the database that needs MES on **SQL Server on an Azure VM**. Move it later.
+7. **Guardrail.** Make the inventory script a required check in the migration runbook (the written steps).
 
 **3. Key trade-offs**
 
 | Target | Choose when | Cost |
 |---|---|---|
-| Azure SQL Database | You are willing to rewrite Agent jobs, CLR and cross-database code | Rewrite effort; the best platform features afterwards |
-| MI on next-gen General Purpose | Most of the estate: instance-scoped features with PaaS operations | VNet injection, subnet planning, and the linked-server target limits |
-| SQL Server on Azure VM | Non-SQL linked servers, shell-out jobs, or anything else MI blocks | You own patching, HA and backups |
+| Azure SQL Database | You are willing to rewrite Agent jobs, CLR and cross-database code | Rewrite work. You get the best platform features afterwards. |
+| MI on next-gen General Purpose | Most databases: you keep instance features, and Azure runs the platform | You must plan the virtual network and subnet. Linked servers have limited targets. |
+| SQL Server on Azure VM | Linked servers to non-SQL systems, jobs that run shell commands, or anything else MI blocks | You handle patching, high availability (HA) and backups |
 
-A mixed estate, mostly MI plus one or two VMs, is normal. Putting all 60 on VMs buys VM operations for databases that didn't need them.
+A mix is normal: mostly MI, plus one or two VMs. Putting all 60 on VMs means running VMs for databases that did not need them.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** The MES vendor says its appliance is Oracle underneath. What happens to the stored procedures that query it every five minutes?
+> **Follow-up:** The MES supplier says its appliance really runs Oracle. Stored procedures query it every five minutes. What happens to them now?
 >
-> **Quick answer:** MI's linked servers and `OPENROWSET` can't target Oracle. Move the five-minute pull out of the database into Data Factory with a self-hosted integration runtime, landing into a staging table on MI. If the procedures need synchronous reads, keep that one database on a VM until the integration is rebuilt.
+> **Quick answer:** MI's linked servers and `OPENROWSET` cannot connect to Oracle. Move the five-minute data pull out of the database into Data Factory with a self-hosted integration runtime. Load the data into a staging table on MI. If the procedures need to read it live, keep that one database on a VM until the new integration is built.
 
 > 🔗 **Go deeper:** [Step 1: assess](#db-cloud-migrations/h-step-1-assess) · [Choosing the target: Hyperscale or Managed Instance?](#db-cloud-migrations/h-choosing-the-target-hyperscale-or-managed-instance) · [Azure SQL Managed Instance](#azs-databases/h-azure-sql-managed-instance)
 
 ### Q558. Re-planning a migration factory after DMS classic
 
-> **Scenario.** A logistics group's 400-database migration factory was built on Azure DMS (classic) and the Azure Data Studio migration extension, both now retired, with 120 databases still to move. A stop-gap bacpac export of a 2 TB database ran for 30 hours and failed at 90%. How do you re-plan tooling and cut-over for the rest?
+> **Scenario.** A delivery group's process for moving 400 databases used Azure DMS (classic) and the Azure Data Studio migration add-on, both now retired. 120 databases remain. A temporary bacpac export of a 2 TB database ran for 30 hours and failed at 90%. How do you plan new tools and switches for the rest?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Two separate failures share one symptom. **The tooling retired.** Azure DMS (classic) SQL Server scenarios retired on 15 March 2026. Azure Data Studio and its Azure SQL migration extension retired on 28 February 2026. The current Azure DMS runs from the portal, PowerShell and the Azure CLI. It supports offline migration to Azure SQL Database, and online or offline migration to SQL Managed Instance and SQL Server on Azure VMs.
+There are two separate failures.
 
-**The stop-gap was the wrong tool for the size.** A bacpac is a logical export: schema plus row-by-row data through DacFx, rebuilt by an import at the other end. It is not a backup. Learn warns that import and export can need temporary disk of up to three times the database size. The service's import machines have 450 GB of local disk, and Learn recommends SqlPackage for anything over 150 GB. At 2 TB you also have no change capture: the export is a one-shot copy, so failing at 90% means starting again.
+**The tools were retired.**
 
-The fix is to move databases with the **log**, not with rows. Learn's migration-method table shows which log-based path each target supports.
+- SQL Server moves with Azure DMS (classic) were retired on 15 March 2026. DMS means Database Migration Service.
+- Azure Data Studio and its Azure SQL migration add-on were retired on 28 February 2026.
+- The current Azure DMS runs from the portal, PowerShell and the Azure CLI. It supports offline migration (the app stops while data moves) to Azure SQL Database. It supports online or offline migration to SQL Managed Instance and SQL Server on Azure VMs.
+
+**The short-term replacement was the wrong tool for this size.** A bacpac is a logical export. It holds the schema (structure) plus data copied row by row through DacFx. An import rebuilds it at the other end. It is not a backup.
+
+- Learn warns that import and export can need temporary disk up to three times the database size.
+- The service's import machines have 450 GB of local disk.
+- Learn recommends SqlPackage for anything over 150 GB.
+- At 2 TB there is also no tracking of new changes. The export is one single copy. If it fails at 90%, you start again.
+
+The fix is to move databases using the transaction **log** (the record of every change), not rows. Learn's table of migration methods shows which log-based path each target supports.
 
 ```mermaid
 flowchart TD
@@ -534,68 +645,86 @@ flowchart TD
 
 **2. Production architectural fix**
 
-1. **Re-baseline the 120.** Run Azure Catalyst discovery, or the SSMS 22 Migrate SQL Server assessment, and record version, size, target and downtime tolerance per database.
-2. **Choose per target, as in the diagram:**
-   - **To MI, SQL Server 2016 SP3 or later:** use the **Managed Instance link**. It seeds through a distributed availability group, keeps replicating, and Learn calls it the minimal-downtime option. It is the only true online path into Business Critical. It needs VPN or ExpressRoute to the VNet-local endpoint. It does not move logins or Agent jobs.
-   - **To MI from older versions, or when you need control:** use **Log Replay Service**. Copy full, differential and log backups to Blob Storage, start LRS in continuous mode, then complete the cut-over. Learn's limits: one job runs at most 30 days, and backups should use `CHECKSUM`.
+1. **Measure the 120 databases again.** Run Azure Catalyst discovery, or the Migrate SQL Server assessment in SSMS 22. For each database, record the version, size, target and how much downtime is allowed.
+2. **Choose a path for each target, as in the diagram:**
+   - **To MI, from SQL Server 2016 SP3 or later:** use the **Managed Instance link**.
+     - It copies the first data through a distributed availability group, then keeps copying changes.
+     - Learn calls it the option with the least downtime.
+     - It is the only true online path into Business Critical.
+     - It needs VPN or ExpressRoute to the VNet-local endpoint.
+     - It does not move logins or Agent jobs.
+   - **To MI from older versions, or when you need control:** use **Log Replay Service** (LRS).
+     - Copy full, differential and log backups to Blob Storage.
+     - Start LRS in continuous mode, then complete the cut-over (the switch to the new system).
+     - Learn's limits: one job runs for at most 30 days, and backups should use `CHECKSUM`.
    - **To VMs:** use native backup to URL with log restores, or Azure DMS online.
-   - **To Azure SQL Database:** Azure DMS is offline only. For the 2 TB database, use transactional replication with SQL Database as the subscriber, or ask whether it belongs on MI.
-3. **Rebuild the factory automation** on Azure DMS PowerShell or CLI, the LRS cmdlets and link scripts. Track each database through seeded, in sync, rehearsed, cut over and decommissioned.
-4. **Rehearse, then cut over in waves.** Each cut-over follows the same steps:
+   - **To Azure SQL Database:** Azure DMS works only offline. For the 2 TB database, use transactional replication (copying each committed change), with SQL Database as the subscriber (receiver). Or ask whether it belongs on MI.
+3. **Rebuild the factory automation** with Azure DMS PowerShell or CLI, the LRS cmdlets and link scripts. Track each database through these states: seeded (first copy done), in sync, rehearsed, cut over and decommissioned (old one removed).
+4. **Practise, then switch in groups (waves).** Each switch has the same steps:
    - stop writes;
-   - take the tail-log backup, or wait for the link lag to reach zero;
-   - complete or fail over;
-   - repoint DNS or connection strings;
-   - run smoke tests and row-count checks.
+   - take the tail-log backup (the last piece of the log), or wait until the link delay is zero;
+   - complete the restore, or fail over;
+   - point DNS or connection strings to the new server;
+   - run quick tests and compare row counts.
 
-   Script logins and Agent jobs, or better, move them to Entra logins as part of the cut-over.
-5. **Rollback.** SQL Server 2022 and 2025 with a matching MI update policy support failback over the link. Older versions can't fail back, so keep the source read-only for an agreed window.
-6. **Guardrail.** Ban bacpac for production moves above an agreed size; Learn's 150 GB SqlPackage threshold is a sensible marker.
+   Script the logins and Agent jobs. Even better, move logins to Entra during the switch.
+5. **Rollback (going back).** SQL Server 2022 and 2025 can fail back over the link, if the MI update policy matches. Older versions cannot fail back. So keep the old source read-only for an agreed time.
+6. **Guardrail.** Ban bacpac for production moves above an agreed size. Learn's 150 GB SqlPackage limit is a sensible line.
 
 **3. Key trade-offs**
 
 | Path | Strength | Cost |
 |---|---|---|
-| MI link | Minimal downtime, any size that fits the target storage | Needs network to the VNet and SQL Server 2016 SP3 or later; no failback before SQL Server 2022 |
-| Log Replay Service | Works from any source that produces native backups; a fully scriptable chain | 30-day job limit; staging in Blob Storage; GP is online, BC is not truly online |
-| Azure DMS | Central orchestration and monitoring | Offline only into SQL Database |
-| Transactional replication | Online into SQL Database | Needs primary keys; setup and monitoring overhead |
+| MI link | Least downtime. Any size that fits the target storage. | Needs a network to the VNet and SQL Server 2016 SP3 or later. No failback before SQL Server 2022. |
+| Log Replay Service | Works from any source that makes native backups. You can script the whole chain. | 30-day job limit. Backups must be staged in Blob Storage. General Purpose is online, Business Critical is not truly online. |
+| Azure DMS | One place to run and watch migrations | Only offline into SQL Database |
+| Transactional replication | Online into SQL Database | Needs primary keys. Extra work to set up and watch. |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** The link seeds 2 TB over a 1 Gbps ExpressRoute shared with production. How do you stop it hurting the business day?
+> **Follow-up:** The link copies 2 TB over a 1 Gbps ExpressRoute line that production also uses. How do you stop it slowing the working day?
 >
-> **Quick answer:** At an illustrative 1 Gbps, 2 TB is roughly 2 × 8,000 ÷ 1 ≈ 16,000 seconds, about 4.5 hours of a saturated link. Schedule the seeding window overnight, or seed with LRS from a full backup and let log catch-up run during the day. Watch the link lag, and declare go/no-go only after a full business day stays in sync.
+> **Quick answer:** Take 1 Gbps as an example. 2 TB is about 2 × 8,000 ÷ 1 ≈ 16,000 seconds, or about 4.5 hours with the line completely full. Run the first copy at night. Or use LRS to copy from a full backup, and let the log catch up during the day. Watch the link delay. Decide go or no-go only after it stays in sync for a full business day.
 
 > 🔗 **Go deeper:** [The tools, with their hedges](#db-cloud-migrations/h-the-tools-with-their-hedges) · [Step 6: the cutover runbook](#db-cloud-migrations/h-step-6-the-cutover-runbook) · [Go/no-go criteria](#db-cloud-migrations/h-go-no-go-criteria)
 
 ### Q559. Shared SQL admin to Entra-only and just-in-time access
 
-> **Scenario.** A clinic-scheduling SaaS keeps 900 tenant databases on 30 logical servers, and its support desk uses one shared SQL admin login stored in a wiki. A customer's security review asks who can read their data and how you would prove it. How do you move to Entra-only authentication, just-in-time access and auditable evidence?
+> **Scenario.** A clinic scheduling software company keeps 900 customer databases on 30 logical servers. Its support desk shares one SQL admin login stored in a wiki. A customer's security review asks who can read their data and how you would prove it. How do you move to Entra-only sign-in, just-in-time access and audit proof?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The honest answer today is "anyone who ever opened the wiki". The shared server admin login can read every database on its server. It has no MFA, it never expires, and every audit row carries the same `server_principal_name`. You cannot attribute an action to a person, so you cannot prove anything to the customer.
+The honest answer today is "anyone who ever opened the wiki". The shared server admin login can read every database on its server. It has no MFA (second sign-in check) and it never expires. Every audit row shows the same `server_principal_name` (login name). You cannot link an action to a person. So you cannot prove anything to the customer.
 
-Rotating the password changes nothing structural. The fix has four parts:
+Changing the password fixes nothing basic. The fix has four parts:
 
-- one identity per human;
-- standing access replaced by time-bound elevation;
-- SQL authentication switched off, so the old path is closed;
-- evidence that can be filtered to one tenant's database.
+- one identity (account) for each person;
+- no permanent access, only access raised for a limited time;
+- SQL authentication (login with a database password) switched off, so the old way in is closed;
+- proof that you can filter to one tenant's database.
 
-Prove the current exposure first. If auditing is on, group the last 90 days of audit rows by principal, client IP and application name. The admin login spread across dozens of IPs and tools is the finding for the risk register.
+First, prove what is exposed now. If auditing is on, group the last 90 days of audit rows by login, client IP and application name. You will find the admin login used from dozens of IP addresses and tools. Record that in the risk register.
 
 **2. Production architectural fix**
 
-1. **Contain.** Rotate the admin password on all 30 servers and delete the wiki page. Turn on server-level auditing to Log Analytics if it isn't on already, so the rest of the work is recorded.
-2. **Set the Entra admin to a group, not a person**, for example "sql-platform-admins". Learn requires an Entra admin before Entra-only authentication can be enabled. Applications move to managed identities as contained users, as in [Q307](#sa-m07/h-q307-leaked-resource-key-to-entra-only-access). Keep the per-tenant pooling effects of [Q461](#sa-m10/h-q461-per-tenant-connection-strings-fragment-the-pool) in mind.
-3. **Give support just-in-time access.** Create a "support-readers" group and make its membership *eligible* in **PIM for Groups**, which Learn names as able to govern Azure SQL access. Set the activation policy to require MFA, a justification that cites the ticket and tenant, approval for write roles, and a short maximum duration. In each tenant database, run `CREATE USER [support-readers] FROM EXTERNAL PROVIDER` and grant a narrow read role, never `db_owner`.
-4. **Enable Entra-only authentication on each server.** Run `az sql server ad-only-auth enable --resource-group rg --name srv01`, then confirm with `SERVERPROPERTY('IsExternalAuthenticationOnly')`. Existing SQL logins stay in place but can no longer connect, so drop them afterwards. Assign the built-in policy *Azure SQL Database should have Azure Active Directory Only Authentication enabled* with **Deny**. Learn notes it enforces at creation and reports later changes as non-compliant. High-privilege roles such as Owner or Contributor, or SQL Security Manager, can switch the setting. SQL Server Contributor can't, which gives you separation of duties.
-5. **Check what breaks first.** Learn lists elastic jobs, SQL Data Sync and `EXEC AS` for group members as unsupported under Entra-only in SQL Database. Move schema roll-outs to a pipeline that runs as a managed identity.
-6. **Build the evidence per tenant.** Learn's audit fields include `server_principal_name_s`, `database_name_s`, `client_ip_s` and `application_name_s`. Learn also notes that failed Entra logins appear in Entra sign-in logs, not the SQL audit.
+1. **Contain the risk.** Change the admin password on all 30 servers and delete the wiki page. If server-level auditing to Log Analytics is not on, turn it on. Then the rest of the work is recorded.
+2. **Set the Entra admin to a group, not a person.** For example, "sql-platform-admins". Learn says you need an Entra admin before you can turn on Entra-only authentication. Applications move to managed identities (accounts Azure manages for apps), added as contained users (users stored in the database itself). See [Q307](#sa-m07/h-q307-leaked-resource-key-to-entra-only-access). Remember the effect of one pool per tenant in [Q461](#sa-m10/h-q461-per-tenant-connection-strings-fragment-the-pool).
+3. **Give support staff access only when needed.**
+   - Create a "support-readers" group.
+   - Make membership *eligible* (can be switched on) in **PIM for Groups**. PIM means Privileged Identity Management. Learn says it can control Azure SQL access.
+   - In the activation policy, require MFA and a reason that names the ticket and tenant.
+   - Require approval for write roles, and set a short maximum time.
+   - In each tenant database, run `CREATE USER [support-readers] FROM EXTERNAL PROVIDER`. Give it a narrow read role, never `db_owner`.
+4. **Turn on Entra-only authentication on each server.**
+   - Run `az sql server ad-only-auth enable --resource-group rg --name srv01`.
+   - Then confirm with `SERVERPROPERTY('IsExternalAuthenticationOnly')`.
+   - Old SQL logins remain but can no longer connect. So delete them afterwards.
+   - Assign the built-in policy *Azure SQL Database should have Azure Active Directory Only Authentication enabled* with **Deny**. Learn says it blocks new servers that break it. Later changes are reported as non-compliant.
+   - High roles such as Owner or Contributor, or SQL Security Manager, can change this setting. SQL Server Contributor cannot. This lets you separate duties between people.
+5. **Check what will break first.** Learn lists some features that Entra-only does not support in SQL Database: elastic jobs, SQL Data Sync, and `EXEC AS` for group members. Move schema changes to a pipeline that runs as a managed identity.
+6. **Build the proof for each tenant.** Learn's audit fields include `server_principal_name_s`, `database_name_s`, `client_ip_s` and `application_name_s`. Learn also says failed Entra logins appear in the Entra sign-in logs, not in the SQL audit.
 
 ```kusto
 // Shape only — check the current docs. Who touched one tenant's database.
@@ -608,23 +737,23 @@ AzureDiagnostics
 | order by last_seen desc
 ```
 
-   Join this to the PIM activation history (who activated, when, and why) and the group membership list. That is the customer's answer: named people, time-boxed, with justification, and every statement logged.
-7. **Guardrails.** Archive audits to immutable storage, run quarterly access reviews, and alert on any principal outside the approved groups and identities.
+   Join this to the PIM activation history (who switched on access, when and why) and the group member list. That is your answer to the customer: named people, access for a limited time, with a reason, and every statement recorded.
+7. **Guardrails.** Keep audits in immutable storage (nobody can change or delete it). Review access every quarter. Alert on any login outside the approved groups and identities.
 
 **3. Key trade-offs**
 
 | Choice | Gain | Cost |
 |---|---|---|
-| One support group across all tenants | 1 group, simple PIM | The proof is "eligible for all, activated for one", backed by audit |
-| One group per tenant | Hard isolation per customer | 900 groups to govern; too much for most SaaS teams |
-| Server-level audit, all batches | Complete evidence | Volume across 900 databases; Learn suggests database-level or filtered audits for heavy OLTP |
-| Approval on read activation | Strongest control | Slower support; reserve it for write roles |
+| One support group for all tenants | 1 group, simple PIM | The proof is "allowed for all, switched on for one", supported by the audit |
+| One group per tenant | Strong separation between customers | 900 groups to manage. Too much for most SaaS teams. |
+| Server-level audit, all batches | Complete proof | Large volume across 900 databases. Learn suggests database-level or filtered audits for heavy transaction workloads. |
+| Approval to switch on read access | Strongest control | Slower support. Keep it for write roles. |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** At 3 a.m. the on-call engineer needs access and the approver is asleep. What is your break-glass?
+> **Follow-up:** At 3 a.m. the on-call engineer needs access, and the person who approves is asleep. What is your emergency access plan?
 >
-> **Quick answer:** Make read activation approval-free but MFA-bound for a small on-call group, and keep approval for write roles. For true emergencies, keep two monitored cloud-only break-glass Entra accounts in the admin group, with an alert on every sign-in. The SQL admin password is deliberately not a fallback: Entra-only blocks it.
+> **Quick answer:** For a small on-call group, let read access be switched on with MFA but no approval. Keep approval for write roles. For real emergencies, keep two break-glass (emergency only) Entra accounts in the admin group. They exist only in the cloud, you watch them, and every sign-in raises an alert. The SQL admin password is not a backup plan on purpose: Entra-only blocks it.
 
 > 🔗 **Go deeper:** [Azure SQL: contained users for each identity](#sec-managed-identity/h-2-azure-sql-contained-users-for-each-identity) · [Entra auth to data services: no connection strings](#sec-managed-identity/h-entra-auth-to-data-services-no-connection-strings) · [Scopes, app roles and groups: three different questions](#sec-entra-authz/h-scopes-app-roles-and-groups-three-different-questions)
 
@@ -632,21 +761,33 @@ AzureDiagnostics
 
 ### Q560. Hyperscale remote reads slow the nightly scan
 
-> **Scenario.** A streaming service moves its 18 TB viewing-history database from Business Critical to Hyperscale to escape storage limits. Point lookups are fine, but the nightly recommendations scan now takes 5 hours, not 70 minutes, with IO waits on remote reads. What changed in where pages live, and do you redesign the job or the compute?
+> **Scenario.** A streaming service moves its 18 TB viewing history database from Business Critical to Hyperscale to avoid storage limits. Single row lookups are fine. The nightly suggestions scan now takes 5 hours, not 70 minutes, waiting on remote reads. What changed in where data pages live? Do you redesign the job or the compute?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-First, a correction. Learn caps Business Critical in Azure SQL Database at 4 TB, so 18 TB never lived there. Read the scenario as a database that hit that ceiling, with history archived out, and then grew to 18 TB once Hyperscale removed the limit. The mechanism is the same either way.
+First, a correction. Learn limits Business Critical in Azure SQL Database to 4 TB. So 18 TB was never stored there. Read the question like this:
 
-**Where pages lived before.** On Business Critical, every page sits on super-fast local SSD next to the engine. A full scan is a local-disk read.
+- the database reached that limit, with old history moved out;
+- then it grew to 18 TB after Hyperscale removed the limit.
 
-**Where pages live now.** Hyperscale compute keeps only a hot subset: the buffer pool in memory, plus the RBPEX local SSD cache. Learn says that cache is sized in proportion to the compute size. The full data set lives on **page servers**, each owning up to 128 GB with its own covering SSD cache. That means about 18 TB ÷ 128 GB ≈ 144 page servers. When a page isn't in memory or in RBPEX, the compute fetches it remotely at the right LSN. The `PAGEIOLATCH` wait then includes any page-server catch-up time plus the network transfer.
+The cause of the slowness is the same in both cases.
 
-Point lookups touch the same hot pages every day, so they hit RBPEX. The nightly scan reads mostly cold pages, so nearly every page becomes a remote read.
+**Where pages were kept before.** A page is a small fixed block of data. On Business Critical, every page is on very fast local SSD next to the database engine. A full scan reads from the local disk.
 
-Dashboard trap: in Hyperscale, `avg_data_io_percent` covers only local SSD and tempdb, not page-server IO.
+**Where pages are kept now.** Hyperscale compute keeps only the busy ("hot") part of the data:
+
+- the buffer pool (pages held in memory);
+- the RBPEX cache (a page cache on local SSD).
+
+Learn says the cache size grows with the compute size. The full data lives on **page servers** (separate servers that hold the pages). Each one holds up to 128 GB and has its own SSD cache for all of it. So 18 TB ÷ 128 GB ≈ 144 page servers.
+
+If a page is not in memory or in RBPEX, compute fetches it over the network. It asks for the right LSN (log position, so the page is up to date). The `PAGEIOLATCH` wait then includes any time the page server needs to catch up, plus the network transfer.
+
+Single-row look-ups touch the same hot pages every day, so they find them in RBPEX. The nightly scan mostly reads old, "cold" pages. So almost every page is read over the network.
+
+A dashboard trap: in Hyperscale, `avg_data_io_percent` covers only local SSD and tempdb. It does not include page server IO.
 
 ```mermaid
 flowchart LR
@@ -662,9 +803,9 @@ flowchart LR
 
 How to prove it:
 
-- Query Store and the execution DMVs record page-server reads per query.
-- Actual plans show the `ActualPageServerReads` and `ActualPageServerReadAheads` attributes.
-- `sys.dm_io_virtual_file_stats` separates local cache IO (`database_id` 0) from page-server IO.
+- Query Store and the execution DMVs (live system views) record page server reads for each query.
+- Actual plans show the `ActualPageServerReads` and `ActualPageServerReadAheads` values.
+- `sys.dm_io_virtual_file_stats` shows local cache IO (`database_id` 0) apart from page server IO.
 
 ```sql
 -- Compare bytes, not counts: Learn notes local cache reads are counted as 8 KB IOs.
@@ -677,51 +818,62 @@ FROM sys.dm_io_virtual_file_stats(DB_ID(), NULL)
 WHERE file_id <> 2;   -- file 2 is the log
 ```
 
-The `RBPEX cache hit ratio` counter gives the same picture as a ratio.
+The `RBPEX cache hit ratio` counter shows the same thing as a ratio.
 
 **2. Production architectural fix**
 
-Redesign the job first. Bigger compute alone cannot fix this: a cache that grows with compute size will never hold 18 TB.
+Redesign the job first. More compute alone cannot fix this. The cache grows with compute size, but it will never hold 18 TB.
 
-1. **Mitigate tonight.** Move the job to a **named replica**: its own compute and cache, sized independently, with no competition from OLTP. Cold pages are still remote reads.
-2. **Make the job incremental.** Recommendations rarely need six years of history every night. Partition viewing history by date, keep rolling daily or weekly aggregates per user and title, and have the nightly job read only new rows since a watermark. Recent pages are hot, so they are mostly in RBPEX already.
-3. **Shrink what a full scan reads.** Learn lists columnstore as supported in Hyperscale. A clustered columnstore on the history table compresses heavily and skips row groups by date, so the occasional full rebuild reads far fewer pages.
-4. **Or take analytics off the OLTP engine.** Mirror the database into Microsoft Fabric, which Learn lists for Azure SQL Database, and run the model features in Spark or a warehouse over columnar copies. Check the current mirroring docs for Hyperscale support and table limits first.
-5. **Then size compute for what is left.** Once the hot working set is the last few days, choose a named replica big enough for its cache to hold that working set. Test it and read the hit ratio.
-6. **Guardrails.** Alert on Query Store page-server reads per execution for the job's queries, and set a finish-time SLO.
+1. **Reduce the harm tonight.** Move the job to a **named replica**. It is a read-only copy with its own compute and cache, and you set its size separately. It does not compete with the live transactions (OLTP). Old pages are still read over the network.
+2. **Make the job read only what is new.** Recommendations rarely need six years of history every night.
+   - Split the viewing history into partitions (parts) by date.
+   - Keep running daily or weekly totals for each user and title.
+   - Have the nightly job read only rows added since the last watermark (the saved "read up to here" point).
+
+   Recent pages are hot, so most are already in RBPEX.
+3. **Make a full scan read less.** Learn lists columnstore (data stored by column) as supported in Hyperscale. A clustered columnstore on the history table compresses a lot. It also skips row groups (blocks of rows) by date. So the rare full rebuild reads far fewer pages.
+4. **Or move analytics off the transaction engine.** Mirror (keep a live copy of) the database into Microsoft Fabric. Learn lists this for Azure SQL Database. Build the model inputs in Spark or a warehouse over column-based copies. First check the current mirroring docs for Hyperscale support and table limits.
+5. **Then size compute for what is left.** Now the hot data is only the last few days. Choose a named replica whose cache can hold it. Test it and read the hit ratio.
+6. **Guardrails.** Alert on Query Store page server reads per run for the job's queries. Set an SLO (agreed target) for the finish time.
 
 **3. Key trade-offs**
 
 | Option | Gain | Cost |
 |---|---|---|
-| Named replica | Isolation, independent size, no data copy | Extra compute bill; a cold scan is still remote |
-| Incremental aggregates | Reads days, not years; hot pages | Schema and job redesign; a backfill path for model changes |
-| Columnstore | Far fewer pages per scan | Slower singleton updates; needs a maintenance plan |
-| Fabric mirroring | Analytics engine built for scans | Another platform, small replication lag, separate governance |
-| Larger primary only | One click | Doesn't fit 18 TB in cache; pays for idle cores by day |
+| Named replica | Separate from live traffic, own size, no data copy | Extra compute bill. A scan of old data is still remote. |
+| Running totals | Reads days, not years. Hot pages. | Redesign of schema and job. A way to refill history when the model changes. |
+| Columnstore | Far fewer pages per scan | Single-row updates are slower. Needs a maintenance plan. |
+| Fabric mirroring | An analytics engine built for scans | Another platform, a small delay, separate rules to manage |
+| Only a bigger primary | One click | 18 TB still does not fit in cache. You pay for idle cores in the daytime. |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Why not go back to Business Critical for the speed?
+> **Follow-up:** Why not go back to Business Critical to get the speed?
 >
-> **Quick answer:** At 18 TB you can't: Business Critical stops at 4 TB, and Learn allows reverse migration only to General Purpose, within 45 days. The real lesson is that Hyperscale makes cold-data scans a network problem. You design jobs to touch hot data, and you send true full scans to an engine built for them.
+> **Quick answer:** At 18 TB you cannot. Business Critical stops at 4 TB. Learn allows going back only to General Purpose, within 45 days. The real lesson: in Hyperscale, scanning old data is a network problem. Design jobs to use hot data. Send true full scans to an engine built for them.
 
 > 🔗 **Go deeper:** [Azure SQL deployment models: where the pages and the log actually live](#db-storage-internals/h-azure-sql-deployment-models-where-the-pages-and-the-log-actually-live) · [The buffer pool: the picking desk](#db-storage-internals/h-the-buffer-pool-the-picking-desk) · [Choosing the target: Hyperscale or Managed Instance?](#db-cloud-migrations/h-choosing-the-target-hyperscale-or-managed-instance)
 
 ### Q561. Log rate ceiling throttles a call-record loader
 
-> **Scenario.** A telecom loads 3 billion call-detail records a day into Hyperscale. Since volumes doubled, the loader's throughput flatlines, log-governance waits climb, and a named replica used for fraud analytics falls 25 minutes behind. Which part of the Hyperscale architecture is the bottleneck, and how do you reshape ingestion?
+> **Scenario.** A telecom loads 3 billion call records a day into Hyperscale. Since volume doubled, the loader speed stays flat, log speed limit waits grow, and a named replica for fraud analysis falls 25 minutes behind. Which part of the Hyperscale design is the slow point, and how do you change the loading?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Hyperscale scales storage and reads out, not writes. Every change becomes log on the one primary compute replica, and log rate governance caps it at **100 MiB/s per database on standard-series hardware and 150 MiB/s on premium-series**.
+Hyperscale can grow storage and reads, but not writes. Every change becomes log records on the one primary compute replica (the only copy that writes). Azure limits the log rate to **100 MiB/s per database on standard-series hardware, and 150 MiB/s on premium-series**.
 
-The log service then feeds page servers, HA replicas, named replicas and long-term storage. If any of them falls behind, the log service **asks the primary to slow down**. A lagging HA or named replica shows up on the primary as `RBIO_RG_REPLICA` waits. So two ceilings stack up here:
+The log service (the part that passes the log on) then sends it to page servers, HA replicas (standby copies), named replicas and long-term storage. If any of them falls behind, the log service **asks the primary to slow down**. A slow HA or named replica shows on the primary as `RBIO_RG_REPLICA` waits.
 
-- **The hard cap.** 3 billion rows a day is about 34,700 rows a second (3,000,000,000 ÷ 86,400). At about 1 KB of log per row, counting three nonclustered indexes and a commit per row (illustrative), that is about 35 MB/s on average and about 100 MB/s at a 3× peak. Before volumes doubled, the peak sat at half the cap.
-- **The feedback loop.** The fraud replica caches exactly the recent records being inserted, so it must replay their log, while analytics eats its CPU. Redo falls behind, and the replica throttles the primary.
+So there are two limits here, one on top of the other:
+
+- **The hard limit.** Take 3 billion rows a day:
+  - 3,000,000,000 ÷ 86,400 = about 34,700 rows a second.
+  - Say each row makes about 1 KB of log, with three nonclustered indexes and one commit per row (illustrative).
+  - That is about 35 MB/s on average, and about 100 MB/s at a 3× peak.
+  - Before the volume doubled, the peak was at half the limit.
+- **The loop that feeds itself.** The fraud replica caches exactly the new records being written. So it must replay their log, while analytics uses its CPU. Its redo (replaying the log) falls behind. Then the replica slows the primary.
 
 ```mermaid
 flowchart LR
@@ -737,23 +889,23 @@ flowchart LR
 
 How to prove it:
 
-- `LOG_RATE_GOVERNOR` waits mean you are hitting the cap. `RBIO_RG_*` waits mean a component is throttling you.
-- `sys.dm_user_db_resource_governance` gives `primary_max_log_rate`. `avg_log_write_percent` in `sys.dm_db_resource_stats` sits near 100.
-- `sys.dm_hs_database_log_rate(DB_ID())` names the component doing the throttling. A role of Replica plus growing catch-up bytes points at the fraud replica.
+- `LOG_RATE_GOVERNOR` waits mean you are at the limit. `RBIO_RG_*` waits mean another part is slowing you.
+- `sys.dm_user_db_resource_governance` gives `primary_max_log_rate`. `avg_log_write_percent` in `sys.dm_db_resource_stats` stays near 100.
+- `sys.dm_hs_database_log_rate(DB_ID())` names the part that is slowing you. A role of Replica with growing catch-up bytes points to the fraud replica.
 
 **2. Production architectural fix**
 
-1. **Mitigate now.** Scale the fraud named replica to at least the primary's size, as Learn recommends for heavily writing primaries; primary users stay connected. On standard-series, consider premium-series for the 150 MiB/s cap (limited regions, no serverless).
-2. **Cut log bytes per row.** This is the durable fix, because the cap won't move again.
-   - **Land into a clustered columnstore in batches of at least 102,400 rows, ideally near 1,048,576.** They go straight into compressed rowgroups, and Learn says the log shrinks roughly in line with compression, without `TABLOCK`.
-   - **Minimal logging is off the table.** Hyperscale requires the full recovery model. Columnstore's reduced logging still works under it.
-   - **Drop per-row commits and spare B-tree indexes on the landing table.** Nonclustered B-trees get no logging optimisation.
-   - **Transform in `tempdb`, which is minimally logged.** Only durable, final rows reach the user database.
-   - **Partition by day and switch old partitions out** instead of running DELETEs, which generate log.
-3. **Separate fraud detection from fraud analytics.** Score in-stream before the database, for example on Event Hubs. Keep the named replica for investigation queries, and give it an HA replica of its own.
+1. **Reduce the harm now.** Make the fraud named replica at least as big as the primary. Learn recommends this for primaries that write heavily. Users of the primary stay connected. On standard-series, think about premium-series for the 150 MiB/s limit (limited regions, no serverless).
+2. **Make less log for each row.** This is the lasting fix, because the limit will not move again.
+   - **Load into a clustered columnstore in batches of at least 102,400 rows, ideally near 1,048,576.** The rows go straight into compressed rowgroups. Learn says the log then shrinks by roughly the same amount as the data compresses, without `TABLOCK`.
+   - **You cannot use minimal logging.** Hyperscale requires the full recovery model (every change fully logged). Columnstore's lower logging still works with it.
+   - **On the landing table, remove one commit per row and extra B-tree (ordinary) indexes.** Nonclustered B-trees get no logging saving.
+   - **Change the data's shape in `tempdb`, which logs very little.** Only the final rows that must be kept reach the user database.
+   - **Partition by day and switch old partitions out.** Do not run DELETEs, because they make log.
+3. **Separate fraud detection from fraud analysis.** Score each record in the stream before it reaches the database, for example on Event Hubs. Keep the named replica for investigation queries. Give it its own HA replica.
 4. **Guardrails.**
-   - A heartbeat row written every second on the primary and read on the replica gives a true lag number to alert on, alongside `RBIO_RG_REPLICA` wait time.
-   - Load-test at 2× today's volume before the next growth step.
+   - Write a heartbeat row (a time stamp) every second on the primary and read it on the replica. This gives the true delay to alert on, along with `RBIO_RG_REPLICA` wait time.
+   - Test with 2× today's volume before the next growth step.
 
 ```csharp
 // Shape only — check the current docs (Microsoft.Data.SqlClient).
@@ -771,33 +923,35 @@ await bulk.WriteToServerAsync(reader, ct);      // one commit per batch, not per
 
 | Choice | Gain | Cost |
 |---|---|---|
-| Columnstore landing table | Several times less log, fast scans | Point lookups and updates get slower, and compression costs CPU |
-| Premium-series | 50% more log headroom | Limited regions, no serverless |
-| Named replica at primary size | No more throttling, fresh fraud data | Compute billed again for every replica |
+| Columnstore landing table | Several times less log, fast scans | Single-row look-ups and updates are slower. Compression uses CPU. |
+| Premium-series | 50% more room for log | Limited regions, no serverless |
+| Named replica as big as the primary | No more slowing, fresh fraud data | You pay compute again for every replica |
 
-If the 2× growth repeats, one primary's log is the hard wall. Shard by region or day across separate databases.
+If volume doubles again, one primary's log is a hard wall. Then shard (split the data) by region or day into separate databases.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Why not put six loader shards into one Hyperscale elastic pool to multiply the log rate?
+> **Follow-up:** Why not put six loader shards into one Hyperscale elastic pool, to get six times the log rate?
 >
-> **Quick answer:** The pool has its own log cap: 150 MiB/s per pool on premium-series, 125 MiB/s on other hardware. Six databases in one pool share it, so the ceiling barely moves. Separate single databases each get their own cap, at the price of cross-shard queries. See [Q15](#sa-m01/h-q15-capping-service-bus-fan-out-into-sql) for keeping writers below the cap.
+> **Quick answer:** The pool has its own log limit: 150 MiB/s per pool on premium-series, 125 MiB/s on other hardware. Six databases in one pool share it, so the limit hardly moves. Separate single databases each get their own limit. The price is queries across shards. See [Q15](#sa-m01/h-q15-capping-service-bus-fan-out-into-sql) for keeping writers below the limit.
 
 > 🔗 **Go deeper:** [The transaction log: the ledger](#db-storage-internals/h-the-transaction-log-the-ledger) · [Azure SQL deployment models: where the pages and the log actually live](#db-storage-internals/h-azure-sql-deployment-models-where-the-pages-and-the-log-actually-live)
 
 ### Q562. Finance report blocks redo on the readable replica
 
-> **Scenario.** A travel-booking platform routes dashboards to a Business Critical read-only replica with ApplicationIntent=ReadOnly. Every Sunday the replica's data goes stale by up to three hours, starting exactly when an online index rebuild runs on the primary while a long finance report runs on the replica. What is blocking what, and how do you fix it?
+> **Scenario.** A travel booking platform sends dashboards to a Business Critical read-only replica with ApplicationIntent=ReadOnly. Every Sunday, its data falls up to three hours behind. This starts when an online index rebuild runs on the main copy while a long finance report runs on the replica. What is blocking what, and how do you fix it?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-In Business Critical, only one secondary serves `ApplicationIntent=ReadOnly` traffic at a time, so the dashboards and the finance report share one replica and one redo stream.
+In Business Critical, only one secondary (standby copy) serves `ApplicationIntent=ReadOnly` traffic at a time. So the dashboards and the finance report share one replica and one redo stream (the replay of the log).
 
-- **The rebuild isn't fully online.** Its final phase takes a schema modification (`Sch-M`) lock to swap the new index in and drop the old one.
-- **The report holds a lock too.** Every query on the replica takes a schema stability (`Sch-S`) lock on the objects it reads, and holds it for as long as it runs.
-- **Redo needs `Sch-M` on the replica**, the same lock the rebuild took on the primary, and the report's `Sch-S` blocks it. Redo applies log in order, so the stuck record holds back everything behind it, for every table. Every dashboard freezes at the moment of the swap until the report finishes: up to three hours.
+- **The rebuild is not fully online.** In its last step it takes a schema modification (`Sch-M`) lock. It does this to put the new index in place and drop the old one.
+- **The report holds a lock too.** Every query on the replica takes a schema stability (`Sch-S`) lock on each object it reads. This stops the object's structure changing. The query keeps it for as long as it runs.
+- **Redo needs `Sch-M` on the replica**, the same lock the rebuild took on the primary. The report's `Sch-S` blocks it. Redo applies the log in order. So the stuck record holds back everything after it, for every table.
+
+So every dashboard freezes at the moment of the index swap, until the report ends. That can be up to three hours.
 
 ```mermaid
 sequenceDiagram
@@ -814,26 +968,26 @@ sequenceDiagram
     Note over R: Redo drains the backlog, dashboards catch up
 ```
 
-The blocked replica is also a failover target, so failover would take longer, and the report's snapshot reads can delay version cleanup on the primary. Learn notes the platform could terminate such a query (error 1219 or 3947), so expect occasional report failures too.
+The blocked replica is also a failover target (the copy that takes over). So a failover would take longer. The report's snapshot reads can also delay the clean-up of old row versions on the primary. Learn says the platform may end such a query (error 1219 or 3947). So expect the report to fail sometimes too.
 
 How to prove it:
 
-- On the replica, `redo_queue_size` climbs and `redo_rate` drops to zero in `sys.dm_database_replica_states` from the rebuild's final phase onwards.
-- In `sys.dm_exec_requests`, the redo request is blocked by the report's session. SQL Server shows it as command `DB STARTUP`; check how your tier labels it.
-- Query Store on the replica shows the report spanning the stale window.
+- On the replica, from the rebuild's last step onwards, `redo_queue_size` grows and `redo_rate` falls to zero in `sys.dm_database_replica_states`.
+- In `sys.dm_exec_requests`, the report's session blocks the redo request. SQL Server shows it as command `DB STARTUP`. Check how your tier names it.
+- Query Store on the replica shows that the report ran through the whole time the data was old.
 
 **2. Production architectural fix**
 
-1. **Mitigate.** Stop running the two together. Move the rebuild out of the report window, or start the report only after maintenance finishes.
-2. **Question the rebuild.** Learn's guidance for Azure SQL is to maintain indexes only on demonstrated need; the usual "rebuild helped" effect is really the fresh statistics.
-   - Prefer `REORGANIZE`, which holds no long-term object locks.
-   - Or consider automatic index compaction, which compacts pages in the background with short page locks. Learn's "What's new" lists it as generally available in Azure SQL Database since September 2026; it acts only on pages changed after you enable it.
-   - Statistics updates and schema changes also modify metadata, so schedule them away from long replica queries too.
-3. **If you must rebuild, make it controllable.** Run it with `RESUMABLE = ON` and `MAX_DURATION`. Pause it before the final phase while a long replica query is running. `WAIT_AT_LOW_PRIORITY` doesn't help here: it manages lock waits on the primary and can't see readers on the replica.
-4. **Give finance its own compute.** A geo-replica, even in the same region, brings its own readable replica; if its redo blocks, only finance suffers. Better still, make the report incremental: one day's partition per short query.
+1. **Reduce the harm.** Do not run the two together. Move the rebuild away from the report time, or start the report only after maintenance ends.
+2. **Ask whether you need the rebuild.** Learn advises maintaining indexes in Azure SQL only when you can show a need. When "a rebuild helped", the real help is usually the fresh statistics (data summaries the planner uses).
+   - Prefer `REORGANIZE` (tidies the index in place). It holds no long locks on the object.
+   - Or think about automatic index compaction. It packs pages in the background with short page locks. Learn's "What's new" lists it as generally available in Azure SQL Database since September 2026. It works only on pages changed after you turn it on.
+   - Statistics updates and schema changes also change metadata (data about the tables). So keep them away from long replica queries too.
+3. **If you must rebuild, keep control of it.** Run it with `RESUMABLE = ON` (you can pause it) and `MAX_DURATION`. Pause it before the last step while a long query runs on the replica. `WAIT_AT_LOW_PRIORITY` does not help here. It manages lock waits on the primary and cannot see readers on the replica.
+4. **Give finance its own compute.** A geo-replica (copy that can be in another region), even in the same region, has its own readable replica. If its redo blocks, only finance is affected. Even better, make the report work in small steps: one day's partition per short query.
 5. **Guardrails.**
-   - Dashboards show "data as of" from a heartbeat row, with an alert past 5 minutes of lag (illustrative).
-   - The maintenance job checks the replica for long-running sessions before any rebuild reaches its final phase.
+   - Dashboards show "data as of" from a heartbeat row. Alert when the delay is over 5 minutes (illustrative).
+   - The maintenance job checks the replica for long sessions before any rebuild reaches its last step.
 
 ```sql
 -- Shape only — run on the readable replica; check column names for your tier.
@@ -851,60 +1005,63 @@ WHERE blocking_session_id <> 0;
 
 | Option | Gain | Cost |
 |---|---|---|
-| Stop routine rebuilds | Removes the trigger | You need evidence that page density doesn't hurt |
-| Resumable rebuild with a pause gate | Rebuild stays possible | Orchestration logic, and DML is slower while the rebuild is paused |
-| Geo-replica for finance | Isolates the blast radius | A second database to pay for, and its own lag |
-| Chunked, incremental report | Short `Sch-S` locks, redo slips in between | Report rewrite and validation effort |
+| Stop routine rebuilds | Removes the trigger | You need proof that how full the pages are does no harm |
+| Pausable rebuild with a check before the last step | You can still rebuild | Extra control logic. Data changes are slower while the rebuild is paused. |
+| Geo-replica for finance | Limits the damage to finance | A second database to pay for, with its own delay |
+| Report in small pieces | Short `Sch-S` locks, so redo gets in between | Work to rewrite and check the report |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Why not just set the finance session to READ UNCOMMITTED so it takes no locks?
+> **Follow-up:** Why not set the finance session to READ UNCOMMITTED, so that it takes no locks?
 >
-> **Quick answer:** Reads on a readable replica always run under snapshot isolation, whatever the session asks for, and every query still takes `Sch-S` on the objects it touches. Isolation hints change row locking, not schema-stability locks. Only shorter queries, or a different replica, fix it.
+> **Quick answer:** Reads on a readable replica always use snapshot isolation, whatever the session asks for. Every query still takes `Sch-S` on the objects it reads. Isolation hints change row locks, not schema stability locks. Only shorter queries, or a different replica, will fix it.
 
 > 🔗 **Go deeper:** [Concurrency, locking and deadlocks](#db-concurrency) · [Replication lag: three anomalies and how to fix them](#sd-replication-sharding/h-replication-lag-three-anomalies-and-how-to-fix-them) · [Q241. Bulkheads between PDF exports and dashboards](#sa-m05/h-q241-bulkheads-between-pdf-exports-and-dashboards)
 
 ### Q563. Zero high-availability replicas on a Hyperscale leaderboard
 
-> **Scenario.** To cut cost, a gaming company runs its Hyperscale leaderboard database with zero high-availability replicas, reasoning that compute is stateless and page servers hold the data. After a host failure the database is unavailable for several minutes, then slow for an hour. Where was the reasoning wrong, and how do you choose the replica count?
+> **Scenario.** To cut cost, a game company runs its Hyperscale leaderboard database with zero high availability replicas. It reasons that compute holds no state and page servers hold the data. After a host failure, the database is down for several minutes, then slow for an hour. Where was the reasoning wrong, and how do you choose the replica count?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The team was right about **durability** and wrong about **availability and performance**.
+The team was right about **durability** (data is not lost). It was wrong about **availability and speed**.
 
-- **What they got right.** Committed data lives in the log service, page servers and Azure Storage, so losing the host lost nothing.
-- **The outage.** With no HA replica, the platform must create a new primary from spare capacity: "a minute or two" per Learn, against seconds with an HA replica. Reconnects and retries stretched it further.
-- **The slow hour.** Compute isn't stateless. It holds the buffer pool and the RBPEX cache, a local SSD cache of hot pages. RBPEX helps when the process restarts on the same node, but a new host starts with both caches cold. Until the working set is cached again, every miss is a remote page-server read, and each one shows up as `PAGEIOLATCH` waits. Leaderboards touch hot index pages on every request, so they feel it at once.
-- **No zone redundancy either.** Hyperscale zone redundancy needs at least one HA replica plus zone- or geo-zone-redundant storage. And it can only be set when the database is created.
+- **What they got right.** Saved (committed) data lives in the log service, page servers and Azure Storage. So losing the server lost nothing.
+- **The outage.** With no HA (high availability) replica, Azure must build a new primary from spare capacity. Learn says this takes "a minute or two". With an HA replica it takes seconds. Reconnects and retries made it longer.
+- **The slow hour.** Compute does hold state. It holds the buffer pool (pages in memory) and the RBPEX cache, a local SSD cache of busy pages. RBPEX helps when the process restarts on the same machine. But a new machine starts with both caches empty. Until the busy data is cached again, every miss is a slow read from a page server over the network. Each one shows as `PAGEIOLATCH` waits. Leaderboards use busy index pages on every request, so they feel it at once.
+- **No zone redundancy either.** Zone redundancy means copies in separate data centre zones. In Hyperscale it needs at least one HA replica and zone or geo-zone redundant storage. You can only set it when the database is created.
 
 How to prove it:
 
-- Resource Health and the activity log show the host event and the new replica's start time.
-- The `RBPEX cache hit ratio` counter in `sys.dm_os_performance_counters` collapses, then climbs over the hour.
-- Query Store's page-server read columns spike for the leaderboard queries, and `PAGEIOLATCH` waits dominate.
+- Resource Health and the activity log show the server event and when the new replica started.
+- The `RBPEX cache hit ratio` counter in `sys.dm_os_performance_counters` drops sharply, then climbs over the hour.
+- Query Store's page server read columns jump for the leaderboard queries, and `PAGEIOLATCH` is the main wait.
 
 **2. Production architectural fix**
 
-1. **Mitigate now.** Add one HA replica. Adding replicas doesn't drop connections on the primary. Each HA replica is billed at the primary's compute rate, with no extra storage cost. Arithmetic: 0 → 1 replica doubles the compute line, and only the compute line.
-2. **Choose the count from three questions:**
-   - **What RTO do you need for an unplanned compute loss?** Several minutes means 0 might be acceptable. Seconds means at least 1.
-   - **Must performance be warm straight after failover?** On provisioned premium-series hardware, continuous priming keeps HA replicas' caches filled with the primary's hottest pages. It isn't available on serverless, and named replicas don't benefit.
-   - **Do the HA replicas also carry read traffic?** `ApplicationIntent=ReadOnly` spreads reads across them, so plan N+1. If two replicas carry peak reads, losing one shouldn't overload the other.
+1. **Reduce the risk now.** Add one HA replica. Adding replicas does not drop connections on the primary. Each HA replica costs the same compute rate as the primary, with no extra storage cost. So going from 0 to 1 replica doubles the compute cost, and only that.
+2. **Choose how many from three questions:**
+   - **How fast must you recover from an unplanned compute loss?** This is the RTO (recovery time objective). If several minutes is fine, 0 might do. If you need seconds, use at least 1.
+   - **Must it be fast straight after failover (switch to a standby)?** On provisioned premium-series hardware, continuous priming fills the HA replicas' caches with the primary's busiest pages. Serverless does not have it, and named replicas do not get it.
+   - **Do the HA replicas also serve reads?** `ApplicationIntent=ReadOnly` spreads reads across them. So plan N+1 (one more than you need). If two replicas carry the peak reads, losing one must not overload the other.
 
    | Count | Fits |
    |---|---|
-   | 0 | Dev, test, or batch you can rerun |
-   | 1 | Production with a seconds-level RTO, and zone redundancy possible |
+   | 0 | Development, test, or batch jobs you can run again |
+   | 1 | Production that must recover in seconds, and zone redundancy is possible |
    | 2 | Zone-redundant production where HA replicas also serve reads |
-   | 3–4 | Heavy read scale-out on HA replicas |
+   | 3–4 | Heavy reads spread over HA replicas |
 
-3. **Make it zone-redundant.** It can't be switched on in place. Create a zone-redundant copy (database copy, point-in-time restore or geo-replica) with at least one HA replica and ZRS backup storage, then cut over.
-4. **Soften cold starts.** Serve top boards from Azure Managed Redis sorted sets (see [Q521](#sa-m11/h-q521-cold-cache-after-a-zonal-loss-floods-azure-sql)), run a warm-up job after any failover, and use SqlClient's configurable retry with jitter.
+3. **Make it zone-redundant.** You cannot turn this on for the existing database.
+   - Create a zone-redundant copy (database copy, point-in-time restore or geo-replica).
+   - Give it at least one HA replica and ZRS (zone-redundant) backup storage.
+   - Then switch over to it.
+4. **Make cold starts gentler.** Serve the top boards from sorted sets (ranked lists) in Azure Managed Redis (see [Q521](#sa-m11/h-q521-cold-cache-after-a-zonal-loss-floods-azure-sql)). Run a warm-up job after any failover. Use SqlClient's configurable retry with jitter (random delay).
 5. **Guardrails.**
    - Use Azure Policy or a deployment check to reject production Hyperscale databases with zero HA replicas.
-   - Run a failover drill each quarter (the API allows one every 15 minutes), and time both the outage and the warm-up.
+   - Practise a failover each quarter (the API allows one every 15 minutes). Time both the outage and the warm-up.
 
 ```bash
 # Shape only — check the current docs for parameter names.
@@ -918,22 +1075,22 @@ az sql db copy -g rg-games -s sql-games -n leaderboard \
 
 **3. Key trade-offs**
 
-- **One HA replica** doubles compute cost. It buys seconds-level failover and makes zone redundancy possible.
-- **Continuous priming** needs provisioned premium-series compute; serverless loses the warm standby.
-- **A Redis front for reads** adds a cache to keep consistent, but turns a cold database from a user-facing outage into a back-end slowdown.
-- **Zero replicas** stays defensible where minutes of outage and an hour of slowness cost less than the second compute bill. That is an explicit RTO decision, not "compute is stateless".
+- **One HA replica** doubles compute cost. It gives failover in seconds and makes zone redundancy possible.
+- **Continuous priming** needs provisioned premium-series compute. Serverless loses the warm standby.
+- **Redis in front of reads** adds a cache that you must keep in step. But then a cold database causes only a slower back end, not an outage users see.
+- **Zero replicas** can still be right. This is true where minutes of outage and an hour of slowness cost less than a second compute bill. It must be a clear decision about recovery time, not "compute is stateless".
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Could a cheaper, smaller named replica act as the standby instead?
+> **Follow-up:** Could a cheaper, smaller named replica be the standby instead?
 >
-> **Quick answer:** No. Learn states that named replicas can't be failover targets for the primary. Only HA replicas, which always match the primary's size, can. A named replica stays readable while the primary is down, but writes still wait for a new primary.
+> **Quick answer:** No. Learn says named replicas cannot be failover targets for the primary. Only HA replicas can, and they are always the same size as the primary. A named replica can still be read while the primary is down. Writes still wait for a new primary.
 
 > 🔗 **Go deeper:** [Azure SQL deployment models: where the pages and the log actually live](#db-storage-internals/h-azure-sql-deployment-models-where-the-pages-and-the-log-actually-live) · [The buffer pool: the picking desk](#db-storage-internals/h-the-buffer-pool-the-picking-desk) · [Q508. Reconnect storm after a maintenance failover](#sa-m11/h-q508-reconnect-storm-after-a-maintenance-failover)
 
 ### Q564. Named replicas or Fabric mirroring per team
 
-> **Scenario.** A challenger bank wants six analytics teams off its 9 TB core-ledger primary. One proposal gives each team its own Hyperscale named replica, sized and secured separately; another mirrors the database into Microsoft Fabric. Which do you choose, team by team, and how do freshness, isolation and cost compare?
+> **Scenario.** A new digital bank wants six analytics teams off its 9 TB core ledger database. One proposal gives each team its own Hyperscale named replica, sized and secured separately. Another copies the database into Microsoft Fabric. Which do you choose, team by team, and how do freshness, separation and cost compare?
 
 #### Architectural answer
 
@@ -941,46 +1098,46 @@ az sql db copy -g rg-games -s sql-games -n leaderboard \
 
 The two options move different things.
 
-**A named replica moves compute, not data.** It reads the same page servers as the primary, so it needs no copy.
+**A named replica adds compute, not a copy of the data.** It reads the same page servers as the primary.
 
-- **Freshness.** It replays the log, so freshness is typically tens of milliseconds for small transactions. There is no upper bound.
-- **Sizing.** Each replica has its own service objective. You can have up to 30, in the primary's region.
-- **Isolation.** On its own logical server, logins created only there isolate access.
+- **Freshness.** It replays the log. For small transactions the delay is usually tens of milliseconds. There is no upper limit.
+- **Size.** Each replica has its own service level (size). You can have up to 30, in the primary's region.
+- **Separation.** Put it on its own logical server. Logins created only there keep access separate.
 
 Two limits matter for a bank:
 
-- **Same database everywhere.** Every team gets the same schema, indexes, users, row-level security and permissions; indexes can only be added on the primary.
-- **A starved replica slows the primary.** A replica that can't keep up with log apply asks the primary to cut its log rate, so one under-sized analytics replica could slow ledger writes.
+- **The database is the same everywhere.** Every team gets the same schema, indexes, users, row-level security and permissions. You can add indexes only on the primary.
+- **A replica that is too small slows the primary.** If it cannot keep up with applying the log, it asks the primary to lower its log rate. So one small analytics replica could slow ledger writes.
 
-**Fabric mirroring moves data.** It replicates into OneLake as Delta tables, publishing changes as often as every 15 seconds ("near real time").
+**Fabric mirroring copies the data.** It copies into OneLake as Delta tables. It can publish changes as often as every 15 seconds ("near real time").
 
-- **Cost.** Replication compute is free, and mirroring storage is free up to 1 TB per capacity unit. Queries consume your Fabric capacity.
-- **Load on the ledger.** It mirrors only from the writable primary, whose CPU and IOPS carry the 9 TB snapshot.
-- **Security doesn't follow the data.** Row-level security, object-level permissions and dynamic data masking are not propagated to OneLake.
-- **Table limits.** It mirrors at most 1,000 tables. It can't mirror tables with clustered columnstore, Always Encrypted, temporal or ledger history, or a database with CDC enabled.
+- **Cost.** The copying compute is free. Mirror storage is free up to 1 TB per capacity unit. Queries use your Fabric capacity.
+- **Load on the ledger.** It can only mirror from the writable primary. That primary's CPU and IOPS carry the first 9 TB copy.
+- **Security does not go with the data.** Three things are not copied to OneLake: row-level security, permissions on objects, and dynamic data masking (hiding parts of values).
+- **Table limits.** It mirrors at most 1,000 tables. It cannot mirror tables with clustered columnstore, Always Encrypted, temporal or ledger history. It cannot mirror a database with CDC (change data capture) turned on.
 
 **2. Production architectural fix**
 
-1. **Classify each team by need, not by org chart.** The teams below are illustrative.
+1. **Sort each team by what it needs, not by the company chart.** The teams below are examples.
 
    | Team | Need | Choice |
    |---|---|---|
-   | Fraud operations | Seconds-fresh lookups, same schema | Named replica, sized at primary, one HA replica |
-   | Customer-operations API | Point reads, steady load | Named replica, smaller size |
-   | Finance reconciliation | Exact ledger semantics, RLS, month-end spikes | Named replica, scaled up at month-end |
+   | Fraud operations | Look-ups that are seconds fresh, same schema | Named replica, as big as the primary, one HA replica |
+   | Customer operations API | Single-row reads, steady load | Named replica, smaller size |
+   | Finance reconciliation | Exact ledger meaning, row-level security (RLS), month-end peaks | Named replica, made bigger at month-end |
    | Regulatory and risk | History joined with market data | Fabric mirror |
-   | Executive BI | Dashboards over curated views | Fabric mirror with Direct Lake |
-   | Data science | Spark, wide scans, features | Fabric mirror |
+   | Executive reporting (BI) | Dashboards over chosen views | Fabric mirror with Direct Lake |
+   | Data science | Spark, wide scans, model inputs | Fabric mirror |
 
-2. **Secure the named replicas per team.**
-   - One logical server per team, in the primary's region. Create the database user and grants on the primary; create the Entra login only on that team's server and disable it on the primary's server.
-3. **Rebuild security in Fabric before any data lands.**
-   - Workspace roles plus RLS and object-level security on the SQL analytics endpoint; mirror only needed tables; masked views over personal data. Security signs off on the gap.
+2. **Secure the named replicas for each team.**
+   - Use one logical server per team, in the primary's region. Create the database user and grants on the primary. Create the Entra login only on that team's server, and disable it on the primary's server.
+3. **Rebuild security in Fabric before any data arrives.**
+   - Use workspace roles, plus RLS and object-level security on the SQL analytics endpoint (the query address). Mirror only the tables you need. Show personal data through masked views. The security team must approve the gap.
 4. **Protect the primary.**
-   - Run the 9 TB snapshot off-peak. Alert on `RBIO_RG_REPLICA` waits and at 70% CPU on any named replica (illustrative).
-5. **Cost model (illustrative).** Primary at 32 vCores:
-   - Six named replicas at 32 vCores = 192 extra vCores, six times the primary's compute.
-   - The mix above: 32 + 16 + 16 (scaled to 32 at month-end) = about 64–80 extra vCores, plus one Fabric capacity sized for its query load.
+   - Run the 9 TB first copy outside busy hours. Alert on `RBIO_RG_REPLICA` waits, and at 70% CPU on any named replica (illustrative).
+5. **Cost model (illustrative).** The primary has 32 vCores:
+   - Six named replicas at 32 vCores = 192 extra vCores. That is six times the primary's compute.
+   - The mix above: 32 + 16 + 16 (raised to 32 at month-end). That is about 64–80 extra vCores, plus one Fabric capacity sized for its queries.
 
 ```bash
 # Shape only — check the current docs.
@@ -994,69 +1151,74 @@ az sql db replica create -g rg-ledger -s sql-ledger-primary -n ledger \
 
 | Dimension | Named replica | Fabric mirror |
 |---|---|---|
-| Freshness | Typically tens of milliseconds, unbounded | Near real time, published as often as every 15 seconds |
-| Isolation | Own compute and logins; can throttle primary writes | Fully separate compute; mirror reads load the primary |
-| Security | Source RLS and permissions apply | RLS, object permissions and DDM not propagated |
-| Schema freedom | None: primary's indexes only | Views, joins with other data, Spark |
-| Cost | Full vCore rate per replica | Capacity for queries; replication free |
+| Freshness | Usually tens of milliseconds, no upper limit | Near real time, published as often as every 15 seconds |
+| Separation | Own compute and logins. Can slow primary writes. | Fully separate compute. Copying adds read load on the primary. |
+| Security | The source's RLS and permissions apply | RLS, object permissions and DDM are not copied |
+| Freedom to change the schema | None: only the primary's indexes | Views, joins with other data, Spark |
+| Cost | Full vCore rate for each replica | Capacity for queries. Copying is free. |
 
-If the ledger uses features mirroring can't carry, named replicas or an ETL into a governed mart are the only options.
+If the ledger uses features that mirroring cannot carry, you have two options only. Use named replicas, or an ETL (copy and reshape) job into a controlled reporting store.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** The risk team wants extra indexes for its analytical queries. Does that change your choice?
+> **Follow-up:** The risk team wants extra indexes for its analysis queries. Does that change your choice?
 >
-> **Quick answer:** Yes. Indexes on a named replica must be created on the primary, which adds write and log cost to the ledger for a reporting need. Learn says only temporary tables can be created on a replica. That pushes risk firmly to the Fabric mirror, where it can model freely without touching the ledger.
+> **Quick answer:** Yes. Indexes for a named replica must be created on the primary. That adds write and log cost to the ledger, only for reports. Learn says you can create only temporary tables on a replica. So the risk team clearly belongs on the Fabric mirror. There it can model the data freely without touching the ledger.
 
 > 🔗 **Go deeper:** [Fabric mirroring: zero-ETL replication](#de-oltp-ingestion/h-fabric-mirroring-zero-etl-replication) · [Q226. Monotonic reads across two lagging replicas](#sa-m05/h-q226-monotonic-reads-across-two-lagging-replicas) · [Reporting and analytics without hurting checkout](#services-data/h-reporting-and-analytics-without-hurting-checkout)
 
 ### Q565. Converting 40 DTU databases to Hyperscale
 
-> **Scenario.** A publisher's finance team runs 40 databases on DTU tiers and wants to convert them all to Hyperscale so nobody worries about size again, using serverless compute to keep the bill flat. What do you need to know about the way back before converting, and how do you run the pilot?
+> **Scenario.** A publisher's finance team runs 40 databases on DTU tiers. It wants to move all to Hyperscale so nobody worries about size, using serverless compute to keep the bill flat. What must you know about going back before moving, and how do you run the trial?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The way back is a narrow, time-boxed door. Learn's conditions for reverse migration:
+The way back is narrow and has a time limit. Going back is called reverse migration. Learn's conditions are:
 
-- **Only converted databases.** It applies only to databases converted from another tier. Databases created in Hyperscale never qualify.
-- **Only within 45 days** of the original conversion.
-- **Only to General Purpose**, serverless or provisioned, with at least 2 vCores. Getting back to DTU is a second change after that.
+- **Only converted databases.** It works only for databases converted from another tier. Databases created in Hyperscale can never go back.
+- **Only within 45 days** of the first conversion.
+- **Only to General Purpose**, serverless or provisioned, with at least 2 vCores. Going back to DTU is a second change after that.
 - **Only from a single database**, not from inside a Hyperscale elastic pool.
-- **No geo-replication and no named replicas** may exist, and the allocated size must fit the target.
-- **It is a size-of-data move.** The source's log rate may be throttled while it runs, and the final cutover takes a few minutes.
+- **No geo-replication and no named replicas** may exist. The space used must fit the target.
+- **The time depends on the data size.** The source's log rate may be slowed while it runs. The final switch takes a few minutes.
 
 **Backups are part of the way back.**
 
-- **Old backups stay usable.** Pre-migration backups are kept for the source's retention period and restore to non-Hyperscale tiers.
-- **Repeated moves cost you history.** After repeated moves, only the current and the immediately previous tier's backups remain.
-- **After day 45 only data movement is left.** That means BACPAC (SSMS or SqlPackage only, up to 150 GB) or bulk copy and Azure Data Factory.
+- **Old backups still work.** Backups from before the move are kept for the source's retention period. You can restore them to tiers other than Hyperscale.
+- **Repeated moves lose history.** After several moves, only the backups of the current tier and the one just before remain.
+- **After day 45, only copying the data is left.** That means BACPAC (SSMS or SqlPackage only, up to 150 GB), or bulk copy and Azure Data Factory.
 
-**"Serverless keeps the bill flat" is a hypothesis, not a fact.**
+**"Serverless keeps the bill flat" is a guess, not a fact.**
 
-- **No GA auto-pause.** Hyperscale serverless bills per second for vCores and memory, with a floor at the configured minimum; auto-pause is a preview on Hyperscale. It runs only on standard-series hardware, for single databases.
-- **The bill changes shape.** DTU prices bundle compute and included storage. Hyperscale bills compute per replica, allocated storage (from 10 GB, growing in 10 GB steps) and backup storage separately. Azure Hybrid Benefit isn't available for new Hyperscale databases.
+- **Auto-pause is not generally available (GA).** Hyperscale serverless charges per second for vCores and memory, never below the minimum you set. Auto-pause on Hyperscale is only a preview. It runs only on standard-series hardware, for single databases.
+- **The bill looks different.** A DTU price includes compute and some storage. Hyperscale charges separately for:
+  - compute, for each replica;
+  - storage given to you (starts at 10 GB and grows in 10 GB steps);
+  - backup storage.
 
-**Conversion blockers.** Basic-tier databases can't convert directly, Premium databases must drop In-Memory OLTP objects first, and `DBCC CHECKDB` isn't supported (use `DBCC CHECKTABLE`).
+  Azure Hybrid Benefit is not available for new Hyperscale databases.
+
+**What stops a conversion.** Basic tier databases cannot convert directly. Premium databases must first remove In-Memory OLTP objects (tables held in memory). `DBCC CHECKDB` is not supported (use `DBCC CHECKTABLE`).
 
 **2. Production architectural fix**
 
-1. **Inventory all 40.** Tier, size and growth, DTU profile (average, peak, idle hours), blockers, geo-replication and retention. If size was never the real problem, General Purpose serverless (auto-pause GA) or a vCore pool may beat Hyperscale.
-2. **Pick 4–5 representative databases:** the largest, the busiest, the spikiest, the most idle, and one with odd features. Learn recommends proofs of concept on a copy, so copy each and convert the copy with manual cutover.
+1. **List all 40.** Record tier, size and growth, DTU use (average, peak, idle hours), blockers, geo-replication and backup retention. If size was never the real problem, something else may beat Hyperscale: General Purpose serverless (auto-pause is GA) or a vCore pool.
+2. **Pick 4–5 typical databases:** the largest, the busiest, the one with the sharpest peaks, the most idle and one with unusual features. Learn recommends a trial on a copy. So copy each one and convert the copy with manual cutover (you choose when to switch).
 3. **Replay real work for 2–4 weeks.**
-   - Run month-end jobs, reports and the ETL; compare Query Store durations and waits against DTU.
-   - Record billed vCore-seconds, memory, allocated and backup storage, as a cost model in capacity units priced with the official calculator.
-4. **Rehearse the way back on a copy.** Reverse-migrate it, time it, and confirm which backups remain restorable.
-5. **Decide per database.** Each lands in one of four places:
-   - Hyperscale serverless, for spiky and growing databases.
-   - A Hyperscale elastic pool, for many steady ones; note it blocks direct reverse migration.
+   - Run month-end jobs, reports and the ETL. Compare Query Store run times and waits with DTU.
+   - Record billed vCore-seconds, memory, allocated storage and backup storage. Make this a cost model in capacity units, and price it with the official calculator.
+4. **Practise the way back on a copy.** Reverse-migrate it, time it, and confirm which backups you can still restore.
+5. **Decide for each database.** Each goes to one of four places:
+   - Hyperscale serverless, for databases with sharp peaks and growth.
+   - A Hyperscale elastic pool, for many steady ones. Note that it blocks direct reverse migration.
    - General Purpose.
-   - Stay as they are.
-6. **Convert in waves, with a gate.**
-   - Use manual cutover. Once ready, you have 24 hours to cut over, and synchronous copy can raise write latency meanwhile.
-   - Put a day-35 review on the calendar for each database.
-   - Add named replicas, geo-replication or pool moves only after the review passes, because they close the door back.
+   - Stay as it is.
+6. **Convert in groups (waves), with a checkpoint.**
+   - Use manual cutover. When it is ready, you have 24 hours to switch. Until then, synchronous copying can make writes slower.
+   - Put a review on the calendar at day 35 for each database.
+   - Add named replicas, geo-replication or pool moves only after the review passes. They close the way back.
 
 ```sql
 -- Shape only — run in master; check SLO names for your region.
@@ -1076,37 +1238,37 @@ ALTER DATABASE [FinLedger2026] PERFORM_CUTOVER;
 
 | Option | Gain | Cost |
 |---|---|---|
-| All 40 to Hyperscale serverless | No size ceiling short of 128 TB, simple story | Bill changes shape, auto-pause still a preview, 45-day exit |
+| All 40 to Hyperscale serverless | No size limit below 128 TB, a simple story | The bill looks different, auto-pause is still a preview, 45 days to get out |
 | Hyperscale elastic pool | Shared compute for steady databases | No serverless, no direct reverse migration |
-| General Purpose serverless | Auto-pause GA, easy way back to DTU | 4 TB maximum, remote-storage latency |
-| Stay on DTU | Known bill | Size limits and DTU opacity remain |
+| General Purpose serverless | Auto-pause is GA, easy way back to DTU | 4 TB at most, slower remote storage |
+| Stay on DTU | A known bill | Size limits stay, and DTU is still hard to understand |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** On day 50, one converted database is slower and dearer than on DTU. What now?
+> **Follow-up:** On day 50, one moved database is slower and costs more than it did on DTU. What do you do now?
 >
-> **Quick answer:** Reverse migration has expired, so fix it in place first: right-size the compute, switch between serverless and provisioned, or tune the queries Query Store flags. If it truly must leave, plan a data-movement migration with downtime. That is exactly why the day-35 gate exists.
+> **Quick answer:** It is too late for reverse migration. So first fix it where it is: set the right compute size, switch between serverless and provisioned, or improve the queries Query Store points out. If it really must leave, plan a move that copies the data, with downtime. That is why the day-35 checkpoint exists.
 
 > 🔗 **Go deeper:** [Choosing the target: Hyperscale or Managed Instance?](#db-cloud-migrations/h-choosing-the-target-hyperscale-or-managed-instance) · [Go/no-go criteria](#db-cloud-migrations/h-go-no-go-criteria) · [Azure SQL Database](#azs-databases/h-azure-sql-database)
 
 ### Q566. Masked salaries inferred from a named replica
 
-> **Scenario.** A payroll outsourcer gives a data-science contractor access to a Hyperscale named replica, with salary and bank-account columns protected by Dynamic Data Masking. Within a week the contractor has reconstructed exact salaries using range predicates. Why was masking never a security boundary here, and what do you put in its place?
+> **Scenario.** A payroll company gives a data science contractor access to a Hyperscale named replica. Salary and bank account columns are protected by Dynamic Data Masking (hides values). Within a week, the contractor has worked out exact salaries using range filters. Why was masking never a security border here, and what do you use instead?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Dynamic Data Masking changes what a query *returns*, not what it can *evaluate*. The mask is applied to the result set. WHERE, JOIN, GROUP BY and ORDER BY still run against the real values. So a range filter on salary matches on the true salary and returns rows showing 0.
+Dynamic Data Masking (DDM: hiding values in results) changes what a query *returns*. It does not change what a query can *test*. The mask is added to the result. WHERE, JOIN, GROUP BY and ORDER BY still use the real values. So a salary range filter tests the true salary, and returns rows that show 0.
 
-Each answer leaks one bit, so a binary search over 0–200,000 pins a salary in about 18 queries (2^18 ≈ 262,000). Learn is blunt: DDM "doesn't protect against malicious intent to infer the underlying data". It suits an application's predefined queries, not ad hoc query rights.
+Each query answer gives away one yes or no. So by halving the range each time (binary search) over 0–200,000, you find a salary in about 18 queries (2^18 ≈ 262,000). Learn says this plainly: DDM "doesn't protect against malicious intent to infer the underlying data". It is fine for an app's fixed queries. It is not fine for people who can write their own queries.
 
-The named replica added a second false comfort. Its isolation covers compute and logins: the contractor's login exists only on the replica's server. But users, GRANTs, DENYs and masks live inside the database, are created on the primary and propagate to every replica. With SELECT on the payroll tables, the contractor had everything SELECT allows, just on separate CPU.
+The named replica gave a second false sense of safety. It separates compute and logins: the contractor's login exists only on the replica's server. But users, GRANTs, DENYs and masks live inside the database. They are created on the primary and copied to every replica. With SELECT on the payroll tables, the contractor could do everything SELECT allows, only on separate CPU.
 
 How to prove it:
 
-- **Audit.** Learn says auditing on read-only replicas is automatically enabled; check that your named replica's server-level policy covers it. Server audit records now sit in the `master` folder; filter on `is_secondary_replica_true`. Look for bursts of short SELECTs from the contractor with range predicates on masked columns.
-- **Permissions.** `sys.database_permissions` shows SELECT on the base tables.
+- **Audit.** Learn says auditing on read-only replicas is turned on automatically. Check that your named replica's server-level audit policy covers it. Server audit records are now in the `master` folder. Filter on `is_secondary_replica_true`. Look for many short SELECTs from the contractor with range filters on masked columns.
+- **Permissions.** `sys.database_permissions` shows SELECT on the base tables (the real tables).
 
 ```mermaid
 flowchart LR
@@ -1124,15 +1286,25 @@ flowchart LR
 
 **2. Production architectural fix**
 
-1. **Contain.** Disable the contractor's login on the replica's server. Preserve the audit logs in immutable storage. Involve the DPO: this may be a reportable personal-data breach.
-2. **Ask what the model needs.** Distributions and features, rarely identities, never bank details. Default to a de-identified extract outside production: a keyed-hash employee key, salary banded, bank columns removed, small groups suppressed. A pipeline refreshes it, and the contractor has no user in the payroll database at all.
-3. **If live access is unavoidable, use an allow-list, not a mask.**
-   - Create a `ds` schema of views that expose only the columns needed, with salary as a band.
-   - Grant SELECT on that schema only. Ownership chaining lets the views read the base tables.
-   - Add an explicit DENY on the sensitive columns as belt and braces.
-   - Add row-level security if they should see only some client payrolls ([Q476](#sa-m10/h-q476-one-query-filter-for-tenant-and-soft-delete-leaks-leavers) shows a filter that leaked).
-4. **Encrypt what the database tier should never read.** Put bank account numbers in Always Encrypted columns: the engine holds only ciphertext, and the keys stay with the payroll application. A mask can't be defined on such columns, and isn't needed. Check enclave support for your tier before promising richer queries.
-5. **Guardrails.** Classify sensitive columns so audit records carry `data_sensitivity_information`, and alert on query volume per principal against them. Grant access through time-bound Entra groups. Policy: DDM is for application screens, never for ad hoc access.
+1. **Contain the problem.** Disable the contractor's login on the replica's server. Keep the audit logs in immutable storage (nobody can change them). Bring in the DPO (data protection officer). This may be a personal data breach that you must report.
+2. **Ask what the model needs.** It needs value patterns and model inputs, rarely names, and never bank details. By default, give a copy of the data with identities removed, outside production:
+   - replace the employee key with a keyed hash (a scrambled code);
+   - group salaries into bands;
+   - remove bank columns;
+   - hide groups with very few people.
+
+   A pipeline refreshes this copy. The contractor then has no user in the payroll database at all.
+3. **If live access cannot be avoided, use an allow-list (only listed items), not a mask.**
+   - Create a `ds` schema of views that show only the needed columns, with salary as a band.
+   - Grant SELECT on that schema only. Ownership chaining (same owner, so no second permission check) lets the views read the base tables.
+   - Also add a DENY on the sensitive columns, as a second safety.
+   - Add row-level security if they should see only some clients' payrolls. ([Q476](#sa-m10/h-q476-one-query-filter-for-tenant-and-soft-delete-leaks-leavers) shows a filter that leaked.)
+4. **Encrypt what the database should never read.** Put bank account numbers in Always Encrypted columns. The engine then holds only the encrypted text, and the keys stay with the payroll app. You cannot define a mask on these columns, and you do not need one. Before you promise richer queries, check that your tier supports enclaves (protected memory for working on encrypted data).
+5. **Guardrails.**
+   - Label sensitive columns, so audit records carry `data_sensitivity_information`.
+   - Alert on how many queries each login runs against those columns.
+   - Give access through Entra groups for a limited time.
+   - Policy: DDM is for app screens, never for people writing their own queries.
 
 ```sql
 -- Run on the primary; it propagates to the named replica. Shape only.
@@ -1153,19 +1325,19 @@ DENY   SELECT ON dbo.Pay (Salary, BankAccountNo, SortCode) TO [ds-contractors];
 
 **3. Key trade-offs**
 
-| Control | Stops inference? | Cost |
+| Control | Stops working out values? | Cost |
 |---|---|---|
-| DDM alone | No | Cheap. Only fit for app-mediated reads |
-| Views plus column DENY | Down to the exposed band | View upkeep; every grant is made on the primary |
-| De-identified extract | Yes, and keeps the contractor out of production | Pipeline, freshness lag, re-identification review |
-| Always Encrypted | Yes for that column, even for DBAs | App changes, limited querying, key management |
-| Row-level security | Limits rows, not columns | Learn documents divide-by-zero side channels |
+| DDM alone | No | Cheap. Only right for reads that go through the app. |
+| Views plus column DENY | Down to the band you show | You must maintain the views. Every grant is made on the primary. |
+| Copy with identities removed | Yes, and keeps the contractor out of production | A pipeline, older data, and a review of whether people can be identified again |
+| Always Encrypted | Yes for that column, even against DBAs | App changes, limited queries, key management |
+| Row-level security | Limits rows, not columns | Learn describes divide-by-zero side channels (errors that leak hidden values) |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Why not switch the salary mask to the random() function, so every answer is noise?
+> **Follow-up:** Why not change the salary mask to the random() function, so that every answer is noise?
 >
-> **Quick answer:** The random mask also changes only the projected value; predicates still see the real salary, so range inference works as before. Noise must be applied to the data the contractor can query: the extract.
+> **Quick answer:** The random mask also changes only the value shown. The filters still see the real salary, so the range trick works as before. You must add noise to the data the contractor can query, which is the copied extract.
 
 > 🔗 **Go deeper:** [Least privilege and blast radius](#services-security/h-least-privilege-and-blast-radius) · [Azure SQL: replicas for reads, failover for safety](#sd-replication-sharding/h-azure-sql-replicas-for-reads-failover-for-safety)
 
@@ -1173,44 +1345,46 @@ DENY   SELECT ON dbo.Pay (Salary, BankAccountNo, SortCode) TO [ds-contractors];
 
 ### Q567. PSP optimization that never engaged
 
-> **Scenario.** A parcel carrier's shipment-search procedure takes 40 ms for small shippers and 45 s for its three largest, depending on whose call compiled the plan first. The team migrated to Azure SQL expecting PSP optimization to fix this automatically, but nothing changed. Why not, and what is your fix order from database settings to code?
+> **Scenario.** A parcel company's shipment search procedure takes 40 ms for small senders and 45 s for its three largest. It depends on whose call built the plan first. After moving to Azure SQL, the team expected PSP optimization to fix this, but nothing changed. Why not? What do you fix first, from database settings to code?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-This is classic parameter sniffing. The plan compiled for a small shipper does seeks and lookups, which is fine for 200 rows and ruinous for millions. PSP optimization can fix this by caching several plans per statement, one per cardinality range of a skewed predicate. Three things usually stop it from engaging.
+This is classic parameter sniffing. SQL builds a query plan (the steps to run a query) using the first values it receives. It then reuses that plan. The plan built for a small shipper does seeks and lookups (finding rows one by one). That is fine for 200 rows and very bad for millions. PSP optimization (parameter sensitive plan) can fix this. It keeps several plans for one statement, one for each size range of an uneven (skewed) filter.
 
-1. **Compatibility level.** PSP needs compatibility level 160 or higher. New Azure SQL databases default to 170, but Learn says a migrated or restored database keeps its existing level. A database moved from SQL Server 2016 still runs at 130, so the migration changed the host, not the optimiser.
-2. **Predicate shape.** PSP works only with equality predicates. It evaluates at most three. At level 160 it picks only the most skewed predicate per table reference. A shipper filter written as `(@ShipperId IS NULL OR ShipperId = @ShipperId)`, or wrapped in `ISNULL`, is not a plain equality.
-3. **Skew it can see.** The skew must show in the statistics histogram, and the threshold is internal and undocumented. PSP is also off whenever sniffing is off: the `PARAMETER_SNIFFING` setting, trace flag 4136 or a `RECOMPILE` hint. Teams often carry exactly those workarounds over from on-premises.
+Three things usually stop it from working.
+
+1. **Compatibility level** (which version of engine behaviour the database uses). PSP needs level 160 or higher. New Azure SQL databases default to 170. But Learn says a migrated or restored database keeps its old level. A database moved from SQL Server 2016 still runs at 130. So the move changed the server, not the optimiser (the part that builds plans).
+2. **The shape of the filter.** PSP works only with "equals" filters. It looks at three of them at most. At level 160 it picks only the most uneven filter for each table. A filter written as `(@ShipperId IS NULL OR ShipperId = @ShipperId)`, or wrapped in `ISNULL`, is not a plain "equals".
+3. **Unevenness it can see.** It must show in the statistics histogram (a chart of how values are spread). The cut-off is internal and not documented. PSP is also off whenever parameter sniffing is off. That happens with the `PARAMETER_SNIFFING` setting, trace flag 4136 or a `RECOMPILE` hint. Teams often bring exactly these workarounds from their old servers.
 
 How to prove it:
 
-- Check `compatibility_level` and the scoped configurations.
-- In Query Store, only "Compiled Plan" in `plan_type_desc`, never "Dispatcher Plan", means PSP never ran.
-- The extended event `parameter_sensitive_plan_optimization_skipped_reason` gives the reason. `query_with_parameter_sensitivity` shows which predicates looked interesting.
+- Check `compatibility_level` and the database scoped configurations.
+- In Query Store, if `plan_type_desc` shows only "Compiled Plan" and never "Dispatcher Plan", PSP never ran.
+- The extended event `parameter_sensitive_plan_optimization_skipped_reason` gives the reason. `query_with_parameter_sensitivity` shows which filters looked worth checking.
 
 **2. Production architectural fix**
 
-1. **Stop the 45-second calls today.** Add a Query Store hint to the statement's `query_id`, so you don't need a deployment.
-   - `RECOMPILE` is supported as a Query Store hint.
-   - `OPTIMIZE FOR (@var = value)` is not supported as a Query Store hint (Learn).
-   - `OPTIMIZE FOR UNKNOWN` is supported, but it gives a density-average plan that usually fails both ends.
+1. **Stop the 45-second calls today.** Add a Query Store hint (an instruction attached to a query without changing code) to the statement's `query_id`. You do not need a deployment.
+   - `RECOMPILE` works as a Query Store hint.
+   - `OPTIMIZE FOR (@var = value)` does not work as a Query Store hint (Learn).
+   - `OPTIMIZE FOR UNKNOWN` works, but it builds a plan for the average value. That usually fails for both small and large.
 
 2. **Raise the compatibility level the safe way.**
-   - Capture a Query Store baseline at the current level.
+   - Record a Query Store baseline at the current level.
    - Switch to 160 or 170.
-   - Keep automatic plan correction (the Azure default) on as a safety net.
-   - Confirm `PARAMETER_SENSITIVE_PLAN_OPTIMIZATION` and `PARAMETER_SNIFFING` are both ON.
-   - Then **remove** the `RECOMPILE` hint: Learn says PSP doesn't operate on queries with a `RECOMPILE` hint.
-3. **Fix the statistics.** Update the shipper statistics with FULLSCAN after big loads, so the histogram shows the three giants as their own steps.
-4. **Verify.** Look for a dispatcher plan and variants, and watch Query Store's per-query plan limit.
-5. **Change the code if PSP still skips or buckets badly.**
-   - Rewrite catch-all predicates as plain equality.
-   - Add an index that makes one plan good everywhere: `(ShipperId, CreatedAt DESC)` with INCLUDEs and keyset paging, so a giant shipper reads one page, not its history.
-   - Or route by a shipper-size attribute to two statements, so each keeps its own plan.
-6. **Guardrails.** A CI performance test runs a small and a giant shipper in both orders from a cold cache. Alert on Query Store "high variation". Clearing the plan cache is not a fix.
+   - Keep automatic plan correction (on by default in Azure) as a safety net.
+   - Confirm that `PARAMETER_SENSITIVE_PLAN_OPTIMIZATION` and `PARAMETER_SNIFFING` are both ON.
+   - Then **remove** the `RECOMPILE` hint. Learn says PSP does not work on queries with a `RECOMPILE` hint.
+3. **Fix the statistics.** Update the shipper statistics with FULLSCAN (read every row) after big loads. Then the histogram shows the three giant shippers as their own steps.
+4. **Check the result.** Look for a dispatcher plan (it picks among plans) and its variants. Watch Query Store's limit on plans per query.
+5. **Change the code if PSP still skips the query, or groups sizes badly.**
+   - Rewrite "catch-all" filters as plain "equals".
+   - Add an index that makes one plan good everywhere: `(ShipperId, CreatedAt DESC)` with INCLUDE columns. Use keyset paging (the next page starts after the last key). Then a giant shipper reads one page, not its whole history.
+   - Or send shippers to one of two statements by their size. Each then keeps its own plan.
+6. **Guardrails.** A performance test in CI runs a small and a giant shipper, in both orders, with an empty cache. Alert on Query Store "high variation". Clearing the plan cache is not a fix.
 
 ```sql
 -- Shape only — check the current docs.
@@ -1233,59 +1407,59 @@ EXEC sys.sp_query_store_clear_hints @query_id = 812;
 
 | Option | Gain | Cost |
 |---|---|---|
-| Query Store `RECOMPILE` hint | Right plan every call, no deployment | Compile CPU on every call; blocks PSP while it's in place |
-| Raise the compatibility level | PSP plus other optimiser changes | Plan changes everywhere, so it needs the baseline and APC |
-| Covering index plus paging | One plan good for all shippers | Write cost and storage on a hot table |
-| Split code paths | Predictable plans per class | Two statements to maintain; the class must be kept accurate |
+| Query Store `RECOMPILE` hint | Right plan on every call, no deployment | CPU to build a plan on every call. Blocks PSP while it is there. |
+| Raise the compatibility level | PSP plus other optimiser changes | Plans change everywhere, so you need the baseline and APC (automatic plan correction) |
+| Covering index plus paging | One plan good for all shippers | Extra write cost and storage on a busy table |
+| Split code paths | Plans you can predict for each size group | Two statements to maintain. The group of each shipper must stay correct. |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** PSP now engages, but one of the three giants is still slow. Why?
+> **Follow-up:** PSP now works, but one of the three giant shippers is still slow. Why?
 >
-> **Quick answer:** PSP buckets cardinality into only three ranges. If mid-size shippers share the high bucket, that variant's plan was sniffed by whoever compiled it first. Check the boundaries in the dispatcher plan XML. Then hint or force that one variant's plan; Query Store treats variants as queries in their own right.
+> **Quick answer:** PSP splits row counts into only three ranges. If mid-size shippers share the high range, that variant's plan was built from whoever ran it first. Check the range limits in the dispatcher plan XML. Then add a hint or force a plan on that one variant. Query Store treats each variant as its own query.
 
 > 🔗 **Go deeper:** [Parameter sniffing fixes, ranked](#db-execution-plans/h-parameter-sniffing-fixes-ranked) · [Compatibility level, PSP and Query Store hints](#db-execution-plans/h-6-compatibility-level-psp-and-query-store-hints)
 
 ### Q568. Catch-all search with twelve optional filters
 
-> **Scenario.** A marketplace's catch-all product search accepts 12 optional filters written as `@p IS NULL OR column = @p`, and one cached plan serves every combination badly. With SQL Server 2025's optional parameter plan optimization available, do you rely on it, rewrite as dynamic SQL, or use OPTION (RECOMPILE), and why?
+> **Scenario.** A marketplace's product search accepts 12 optional filters, written as `@p IS NULL OR column = @p`. One cached plan serves every mix badly. SQL Server 2025 has optional parameter plan optimization. Do you rely on it, rewrite as dynamic SQL or use OPTION (RECOMPILE), and why?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Twelve optional filters give 2^12 = 4,096 possible shapes, and a cached plan must be correct for all of them. When `@p` is NULL, the predicate is always true. So the optimiser can't build a seek on that column's index into a reusable plan. It falls back to a scan that filters everything. Learn describes exactly this, and notes that `OPTIMIZE FOR` can't help, because the plan must stay valid for both states.
+Twelve optional filters give 2^12 = 4,096 possible combinations. A cached plan must give correct results for all of them. When `@p` is NULL, the filter is always true. So the optimiser cannot put an index seek (a direct jump to matching rows) on that column into a plan it will reuse. It falls back to a scan that reads and filters everything. Learn describes exactly this. It says `OPTIMIZE FOR` cannot help, because the plan must work both with and without the value.
 
-Optional parameter plan optimization (OPPO) targets this pattern. It reuses PSP's Multiplan machinery: a dispatcher plan plus query variants for the NULL and non-NULL states, with `@p IS NULL` folded to a constant inside each variant. Its limits matter here:
+Optional parameter plan optimization (OPPO) is made for this pattern. It uses the same system as PSP (called Multiplan). There is a dispatcher plan, plus query variants for the NULL and non-NULL cases. Inside each variant, `@p IS NULL` is treated as a fixed value. Its limits matter here:
 
-- It needs compatibility level 170 and the `OPTIONAL_PARAMETER_OPTIMIZATION` scoped configuration, which is on by default.
-- Learn lists SQL Server 2025, Azure SQL Database and SQL database in Fabric. Managed Instance isn't on that list at the time of writing.
+- It needs compatibility level 170 and the `OPTIONAL_PARAMETER_OPTIMIZATION` database setting, which is on by default.
+- Learn lists SQL Server 2025, Azure SQL Database and SQL database in Fabric. Managed Instance is not on that list at the time of writing.
 - It is skipped for local variables, `OPTION (RECOMPILE)`, `ANSI_NULLS OFF` and auto-parameterized statements.
-- Learn's example specialises three optional predicates, and PSP caps its selection at three. The OPPO page states no cap, so assume a few of the twelve, not all, and measure.
+- Learn's example makes special plans for three optional filters, and PSP picks at most three. The OPPO page gives no limit. So expect it to cover a few of the twelve, not all, and measure.
 
 Prove it with `OptionalParameterPredicate` in the plan XML, `plan_type_desc` in Query Store, and the `optional_parameter_optimization_skipped_reason` event.
 
 **2. Production architectural fix**
 
-The choice turns on the call rate.
+The choice depends on how often the search is called.
 
 1. **`OPTION (RECOMPILE)`.**
-   - Each call compiles a plan for its actual values, with the NULL checks folded away. Every call gets the ideal plan.
-   - Each call also pays a full compile. Suppose a 12-predicate search costs 10 ms of CPU to compile (illustrative). At 1,500 searches a second, that's 15 CPU-seconds every second, about 15 cores spent compiling.
-   - It's fine for a back-office search at two calls a second.
-   - It disables OPPO and PSP for that statement.
-2. **Dynamic SQL through `sp_executesql`.**
-   - Append only the predicates that were supplied, always as parameters, in a fixed order.
-   - Real traffic uses a few dozen shapes, not 4,096, so each shape gets a cached, reusable seek plan.
-   - It stays injection-safe if column names come from a whitelist in code and values are always parameters. [Q459](#sa-m10/h-q459-injected-order-by-in-a-grants-portal) shows what happens otherwise.
-   - Inside a stored procedure, dynamic SQL breaks ownership chaining. Either grant SELECT or sign the procedure with a certificate.
-3. **OPPO.** It needs no code change, but it's partial and needs level 170. Leave it on and take the gains, but don't stake a high-rate search on it.
+   - Each call builds a plan for its real values, with the NULL checks removed. Every call gets the best plan.
+   - Each call also pays to build the plan. Say building a 12-filter search plan costs 10 ms of CPU (illustrative). At 1,500 searches a second, that is 15 CPU-seconds every second. So about 15 cores are busy only building plans.
+   - It is fine for a back office search called twice a second.
+   - It turns off OPPO and PSP for that statement.
+2. **Dynamic SQL (query text built at run time) through `sp_executesql`.**
+   - Add only the filters the user gave, always as parameters, in a fixed order.
+   - Real traffic uses a few dozen combinations, not 4,096. So each one gets a cached, reusable seek plan.
+   - It stays safe from SQL injection if column names come from an allowed list in code and values are always parameters. [Q459](#sa-m10/h-q459-injected-order-by-in-a-grants-portal) shows what happens if not.
+   - Inside a stored procedure, dynamic SQL breaks ownership chaining (the permission shortcut). Either grant SELECT, or sign the procedure with a certificate.
+3. **OPPO.** It needs no code change. But it covers only part of the problem and needs level 170. Leave it on and enjoy the gains. Do not depend on it for a search called very often.
 
-**Recommendation for a marketplace (high rate):**
+**Advice for a marketplace (called very often):**
 
-- Today: a Query Store `RECOMPILE` hint as mitigation, if CPU headroom allows.
-- This sprint: dynamic SQL from the application as the durable fix.
-- Alongside: indexes for the most common shapes; free-text filters go to a search index.
+- Today: a Query Store `RECOMPILE` hint to reduce the harm, if you have spare CPU.
+- This sprint: dynamic SQL from the application, as the lasting fix.
+- Also: indexes for the most common combinations. Send free-text filters to a search index.
 
 ```csharp
 // Shape only — check the current docs. Fixed order keeps query text stable;
@@ -1316,60 +1490,63 @@ cmd.CommandText = sql.ToString();
 
 | Option | Plan quality | Cost | Choose when |
 |---|---|---|---|
-| `OPTION (RECOMPILE)` | Best per call | Compile CPU on every call; no OPPO or PSP | Low call rate or long-running searches |
-| Dynamic SQL | Good per shape | One plan and one Query Store entry per shape; value sniffing per shape; permissions | High call rate with a few dozen real shapes |
-| OPPO | Better for the predicates it selects | Level 170 only; partial coverage; skip rules | Free baseline; never the only plan |
+| `OPTION (RECOMPILE)` | Best for each call | CPU to build a plan on every call. No OPPO or PSP. | Few calls, or long-running searches |
+| Dynamic SQL | Good for each combination | One plan and one Query Store entry per combination. Parameter sniffing still happens in each one. Permissions work. | Many calls with a few dozen real combinations |
+| OPPO | Better for the filters it picks | Level 170 only. Covers only some filters. Has cases it skips. | A free starting gain. Never your only plan. |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** After the rewrite, the "seller" shape is fast for small sellers and slow for the biggest. Can OPPO or PSP help now?
+> **Follow-up:** After the rewrite, the "seller" search is fast for small sellers and slow for the biggest one. Can OPPO or PSP help now?
 >
-> **Quick answer:** Yes. That's value skew inside one shape, which is PSP's job. Learn says one query can get both PSP and OPPO variants, so at 160 or 170 an equality on SellerId can get a dispatcher. If PSP skips it, a Query Store hint on that one shape's `query_id` is the targeted fallback.
+> **Quick answer:** Yes. That is uneven data inside one combination, which is PSP's job. Learn says one query can get both PSP and OPPO variants. So at 160 or 170, an "equals" filter on SellerId can get a dispatcher. If PSP skips it, add a Query Store hint to the `query_id` of that one combination.
 
 > 🔗 **Go deeper:** [Parameter sniffing, step by step](#db-execution-plans/h-parameter-sniffing-step-by-step) · [Composite column order: what an index can seek on](#db-indexing/h-composite-column-order-what-an-index-can-seek-on)
 
 ### Q569. Forced plan that silently stopped forcing
 
-> **Scenario.** After a compatibility-level upgrade, a fashion e-commerce site's pricing query regressed, and automatic plan correction forced the last good plan as expected. Two weeks later the query is slow again, Query Store still shows the plan as forced, and nobody changed the code. What silently broke the forcing, and how do you monitor for it?
+> **Scenario.** After a compatibility level upgrade, a clothing website's price query got slower, and automatic plan correction forced the last good plan as expected. Two weeks later it is slow again. Query Store still shows the plan as forced, and nobody changed code. What silently broke the forcing, and how do you watch for it?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-`is_forced_plan = 1` records an intention, not proof that the plan is being used. Learn says forcing doesn't guarantee the exact plan. Each recompile tries to rebuild the forced shape. If that fails:
+A forced plan is a plan you tell SQL to use. `is_forced_plan = 1` records what you asked for. It does not prove the plan is in use. Learn says forcing does not promise the exact same plan. Each time the query is compiled again (recompile), SQL tries to rebuild the forced plan. If that fails:
 
-- the optimiser compiles normally, so the regressed level-160 plan comes back;
-- `force_failure_count` increments, but only on recompiles;
+- the optimiser builds a plan normally, so the slow level-160 plan comes back;
+- `force_failure_count` goes up, but only on recompiles;
 - `last_force_failure_reason_desc` records why;
-- the plan still shows as forced in the reports.
+- the reports still show the plan as forced.
 
-Learn's usual cause is a schema change that alters or drops an object the plan references. "Nobody changed the code" still leaves several suspects:
+Learn says the usual cause is a schema (structure) change that alters or drops an object the plan uses. "Nobody changed the code" still leaves several suspects:
 
-- **`NO_INDEX`.** An index in the plan was dropped, renamed or disabled. Typical culprits are an index-consolidation script, a DACPAC deployment that rebuilt the index under a new name, or automatic index management dropping a "duplicate". That option is off by Azure default, so check nobody turned it on.
-- **Orphaned `query_id`.** A deployment that drops and re-creates the procedure, rather than altering it, gives the same text a new `query_id`. The forced plan now belongs to a query that never runs. Different SET options from a new driver have the same effect through a new `context_settings_id`.
-- **A renamed database.** Plans reference three-part names, so forcing fails.
+- **`NO_INDEX`.** An index in the plan was dropped, renamed or disabled. Common causes:
+  - a script that merges similar indexes;
+  - a DACPAC deployment that rebuilt the index with a new name;
+  - automatic index management dropping a "duplicate". That option is off by default in Azure, so check that nobody turned it on.
+- **Orphaned `query_id`** (the forced plan belongs to a query that no longer runs). A deployment that drops and re-creates the procedure, instead of altering it, gives the same text a new `query_id`. A new driver with different SET options does the same, through a new `context_settings_id`.
+- **A renamed database.** Plans use three-part names, so forcing fails.
 
 How to prove it:
 
-- Run Learn's forced-plan query: failure counts and reasons.
-- Compare the forced query's `last_execution_time` with any query sharing its `query_hash`.
-- Check `sys.dm_db_tuning_recommendations` for state reason `ForcingFailed`. That DMV doesn't survive restarts. In Azure SQL, stream the AutomaticTuning diagnostic category to Log Analytics.
+- Run Learn's forced-plan query. It shows failure counts and reasons.
+- Compare the `last_execution_time` of the forced query with any query that has the same `query_hash` (a code for the query text).
+- Check `sys.dm_db_tuning_recommendations` for the state reason `ForcingFailed`. That view is cleared by restarts. In Azure SQL, send the AutomaticTuning diagnostic category to Log Analytics.
 - Capture the `query_store_plan_forcing_failed` extended event.
 
 **2. Production architectural fix**
 
-1. **Restore performance.**
-   - For `NO_INDEX`, re-create the index with its original name and definition, online and resumable. Then check that `force_failure_count` stops rising.
-   - For an orphaned `query_id`, force the good plan on the new `query_id` once that plan has been captured. Until then, use a Query Store hint.
-2. **Make the fix less brittle.** The regression came from the level upgrade, not from the index. Learn's examples show the hint `USE HINT('QUERY_OPTIMIZER_COMPATIBILITY_LEVEL_<old>')` applied per query through Query Store, where `<old>` is the level you left. It pins old optimiser behaviour for this one statement and doesn't depend on index names. Better still, fix the cause properly with the right index, a rewrite or updated statistics, and then unforce. Learn's guidance is that forced plans shouldn't stay forced forever.
-3. **Monitor continuously.** Every 15 minutes, run the check below as an elastic job (or an Agent job on Managed Instance and SQL Server). Send the rows to Log Analytics and alert when:
-   - `force_failure_count` rises;
-   - a forced query has gone idle while a twin with the same `query_hash` runs;
+1. **Bring back the speed.**
+   - For `NO_INDEX`, create the index again with its old name and definition, online and resumable. Then check that `force_failure_count` stops going up.
+   - For an orphaned `query_id`, force the good plan on the new `query_id` once that plan has been recorded. Until then, use a Query Store hint.
+2. **Make the fix harder to break.** The slowness came from the level upgrade, not from the index. Learn's examples add the hint `USE HINT('QUERY_OPTIMIZER_COMPATIBILITY_LEVEL_<old>')` to one query through Query Store. `<old>` is the level you left. It keeps the old optimiser behaviour for this one statement and does not depend on index names. Even better, fix the real cause with the right index, a rewrite or updated statistics, and then unforce. Learn advises that forced plans should not stay forced for ever.
+3. **Watch all the time.** Every 15 minutes, run the check below as an elastic job (or an Agent job on Managed Instance and SQL Server). Send the rows to Log Analytics and alert when:
+   - `force_failure_count` goes up;
+   - a forced query has stopped running while a twin with the same `query_hash` runs;
    - `query_hint_failure_count` is above 0 in `sys.query_store_query_hints`.
 
    Also alert on `ForcingFailed` in the AutomaticTuning logs.
-4. **Guard the deployment.** A pre-deployment step extracts the index names referenced by every forced plan's XML. It fails the pipeline if the migration drops or renames one. Enforce ALTER over DROP/CREATE for procedures, as Learn recommends.
-5. **Govern.** Keep a register of forced plans, each with an owner and an expiry date, and review it monthly.
+4. **Protect deployments.** A step before deployment lists the index names used in the XML of every forced plan. It fails the pipeline if the change drops or renames one. Require ALTER instead of DROP and CREATE for procedures, as Learn recommends.
+5. **Manage it.** Keep a list of forced plans, each with an owner and an end date. Review it every month.
 
 ```sql
 -- Shape only — check the current docs. Alert on any suspicious row.
@@ -1391,43 +1568,43 @@ WHERE p.is_forced_plan = 1;
 
 | Option | Gain | Cost |
 |---|---|---|
-| Re-create the index | Forcing works again at once | Still brittle against the next rename |
-| Compatibility-level hint per query | Survives index changes; no code change | Freezes old optimiser behaviour for that statement; easy to forget |
-| Fix the cause, then unforce | No pinned plans to rot | Engineering time; needs a test that covers the regression |
-| Monitoring and a deploy gate | Catches every silent failure | A job, a custom table and pipeline work |
+| Create the index again | Forcing works again at once | The next rename can break it again |
+| Compatibility level hint for one query | Survives index changes. No code change. | Keeps old optimiser behaviour for that statement. Easy to forget. |
+| Fix the cause, then unforce | No old pinned plans left behind | Engineering time. Needs a test that covers the slowdown. |
+| Monitoring and a deployment check | Catches every silent failure | A job, a custom table and pipeline work |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Why not run a nightly job that re-forces every plan in the register?
+> **Follow-up:** Why not run a job every night that forces every plan on the list again?
 >
-> **Quick answer:** Re-forcing a plan whose index is gone fails in exactly the same way, so the job proves nothing. Worse, blind re-forcing hides real schema and data changes. Fix the dependency or switch to a hint, and alert on failure counts instead.
+> **Quick answer:** If the plan's index is gone, forcing it again fails in the same way, so the job proves nothing. Worse, forcing again without checking hides real changes to schema and data. Fix the missing object or switch to a hint, and alert on failure counts.
 
 > 🔗 **Go deeper:** [Query Store: the flight recorder](#db-execution-plans/h-query-store-the-flight-recorder) · [Automatic plan correction](#db-execution-plans/h-automatic-plan-correction)
 
 ### Q570. Automatic plan correction flip-flops by time of day
 
-> **Scenario.** A ticketing marketplace's seat-map query swaps between two plans every few hours; automatic plan correction keeps reverting to a "last good" plan that is only good off-peak, and p95 swings from 80 ms to 2 s. Why is correction oscillating, and how do the newer extended regression check and a manual Query Store decision help?
+> **Scenario.** A ticket site's seat map query switches between two plans every few hours. Automatic plan correction keeps going back to a "last good" plan that is only good in quiet hours. p95 swings from 80 ms to 2 s. Why does it keep switching? How do the newer extended regression check and a manual Query Store choice help?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Automatic plan correction (APC) is a regression detector, not a parameter-sensitivity solver. Learn describes the loop:
+Automatic plan correction (APC) finds queries that got slower. It does not solve parameter sensitivity (one plan cannot suit all values). Learn describes how it works:
 
-- It forces the last known good plan when the estimated CPU gain exceeds 10 seconds, or the new plan errors more.
-- It then verifies the forced plan. If that plan isn't better, it's unforced and the engine compiles a new one.
-- Recommendations also expire when statistics change on a referenced table, which a busy seat table does often.
+- It forces the last known good plan when the expected CPU saving is more than 10 seconds, or the new plan has more errors.
+- It then checks the forced plan. If that plan is not better, it is unforced and the engine builds a new one.
+- Recommendations also expire when statistics change on a table the query uses. A busy seat table does this often.
 
-Each step is sensible, but the comparison isn't like for like:
+Each step makes sense, but the comparison is not fair:
 
-- **Plan A** comes from off-peak hours: small venues and low concurrency. Its history looks excellent.
-- **Plan B** is compiled at peak, perhaps for a 60,000-seat on-sale. Its executions are the heavy ones, so its averages look like a regression.
+- **Plan A** was built in quiet hours: small venues and few users. Its history looks excellent.
+- **Plan B** is built at peak, perhaps when tickets for a 60,000-seat event go on sale. Its runs are the heavy ones. So its averages look like a slowdown.
 
-APC forces A. At peak, A's loop-and-lookup shape meets stadium-sized maps, and p95 climbs to 2 s. Verification finds A no better and reverts it. A statistics update triggers a fresh compile, a new detection follows, and the cycle repeats every few hours.
+APC forces A. At peak, A was built to loop and look up rows one by one, and now it meets stadium-sized seat maps. The p95 time (95% of calls are faster) goes up to 2 s. The check finds A is no better and undoes it. A statistics update causes a new plan build, APC detects a problem again, and the loop repeats every few hours.
 
 How to prove it:
 
-- The AutomaticTuning diagnostic logs (the DMV doesn't survive restarts) show repeated actions on one `query_id`: Verifying, then Reverted with `VerificationForcedQueryRecompile`, then a new recommendation.
+- The AutomaticTuning diagnostic logs show repeated actions on one `query_id`: Verifying, then Reverted with `VerificationForcedQueryRecompile`, then a new recommendation. (The system view is cleared by restarts.)
 - Query Store duration by plan and by hour shows plan A good from 02:00 to 10:00 and bad from 18:00 to 21:00.
 
 ```mermaid
@@ -1448,21 +1625,21 @@ stateDiagram-v2
 **2. Production architectural fix**
 
 1. **Make the decision yourself, today.**
-   - In Query Store, compare both plans on peak-hour p95 duration (the service level that matters) and on total CPU.
-   - Force the plan whose worst case is acceptable, usually the peak plan, even if it is a little slower off-peak.
-   - APC won't override a plan you forced (`PlanForcedByUser`, `UserForcedDifferentPlan`).
-   - Record it with an owner and an expiry date.
-2. **Use the extended regression check.**
-   - `FORCE_LAST_GOOD_PLAN_EXTENDED_CHECK` adds a time-based check five minutes after a plan change is detected. Executions that run longer or time out then count, and quick runs stop biasing the verdict.
-   - On Azure SQL Database, set it per `query_id` with `sp_configure_automatic_tuning`.
-   - On SQL Server 2022 CU4 and later, trace flag 12656 applies it across the whole instance.
-   - It makes verdicts more honest for spiky queries, but can't make one plan right for both workloads.
+   - In Query Store, compare both plans on peak-hour p95 time (the service level that matters) and on total CPU.
+   - Force the plan whose worst case you can accept. This is usually the peak plan, even if it is a little slower in quiet hours.
+   - APC will not override a plan you forced (`PlanForcedByUser`, `UserForcedDifferentPlan`).
+   - Record it with an owner and an end date.
+2. **Use the extended regression check** (a stricter slowdown check).
+   - `FORCE_LAST_GOOD_PLAN_EXTENDED_CHECK` adds a second check five minutes after a plan change is seen. Runs that take longer or time out are then counted. Quick runs no longer tilt the result.
+   - On Azure SQL Database, set it for one `query_id` with `sp_configure_automatic_tuning`.
+   - On SQL Server 2022 CU4 and later, trace flag 12656 turns it on for the whole server.
+   - It judges queries with sharp peaks more fairly. But it cannot make one plan right for both kinds of load.
 3. **Remove the sensitivity.**
-   - The seat-map filter is probably equality on EventId with heavy skew, so PSP at level 160 or 170 can give small and large events separate plans.
-   - Otherwise, route by venue-size class to two statements.
-   - Or add an index such as `(EventId, SectionId)` with INCLUDEs, so one plan fits every event.
-4. **Hand back carefully.** Unforce once the root fix is proven, keeping the extended check on. If APC still can't judge the query, exclude just that `query_id`.
-5. **Guardrails.** Alert when one `query_id` gets more than two APC actions in 24 hours, and chart p95 by plan and hour.
+   - The seat map filter is probably "equals" on EventId, with very uneven data. So PSP at level 160 or 170 can give small and large events separate plans.
+   - Or send events to one of two statements by venue size.
+   - Or add an index such as `(EventId, SectionId)` with INCLUDE columns, so one plan fits every event.
+4. **Give control back carefully.** Unforce once the root fix is proven, and keep the extended check on. If APC still cannot judge the query, exclude only that `query_id`.
+5. **Guardrails.** Alert when one `query_id` gets more than two APC actions in 24 hours. Chart p95 by plan and hour.
 
 ```sql
 -- Shape only — check the current docs. 4711 is the seat-map query.
@@ -1482,42 +1659,42 @@ EXEC sys.sp_configure_automatic_tuning
 
 | Option | Gain | Cost |
 |---|---|---|
-| Manual forced plan | Stable p95 at peak, right now | Slightly slower off-peak; can rot (see [Q569](#sa-m12/h-q569-forced-plan-that-silently-stopped-forcing)) |
-| Extended check | Fewer false verdicts across many queries | Slower reaction; doesn't fix true parameter sensitivity |
-| PSP or split code paths | The right plan per event size | Compatibility-level work or code changes |
-| Exclude from APC | No more flapping | No safety net if that query regresses later |
+| Force a plan by hand | Stable p95 at peak, right now | A little slower in quiet hours. Can go out of date (see [Q569](#sa-m12/h-q569-forced-plan-that-silently-stopped-forcing)). |
+| Extended check | Fewer wrong decisions across many queries | Slower to react. Does not fix true parameter sensitivity. |
+| PSP or split code paths | The right plan for each event size | Compatibility level work or code changes |
+| Exclude from APC | No more flipping | No safety net if that query gets slower later |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Why not just turn automatic plan correction off for the database?
+> **Follow-up:** Why not turn off automatic plan correction for the whole database?
 >
-> **Quick answer:** It still catches real regressions in hundreds of other queries, and Learn positions it as the safety net for compatibility-level upgrades. Exclude this one `query_id` and keep the net.
+> **Quick answer:** It still catches real slowdowns in hundreds of other queries. Learn presents it as the safety net for compatibility level upgrades. Exclude only this `query_id` and keep the net.
 
 > 🔗 **Go deeper:** [Automatic plan correction](#db-execution-plans/h-automatic-plan-correction) · [Automatic tuning state and recommendations](#db-execution-plans/h-7-automatic-tuning-state-and-recommendations)
 
 ### Q571. Query Store silently went read-only
 
-> **Scenario.** During a two-hour slowdown at an energy supplier, the DBA opens Query Store and finds nothing newer than nine days ago: it had silently switched to read-only. Why did that happen, what did it cost the investigation, and how do you configure capture and retention for a busy OLTP database?
+> **Scenario.** During a two-hour slowdown at an energy company, the database administrator opens Query Store and finds nothing newer than nine days. It had silently switched to read-only. Why did that happen, and what did it cost the investigation? How do you set capture and keeping time for a busy OLTP (transaction) database?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Query Store keeps its data inside the user database, so it has a quota: `MAX_STORAGE_SIZE_MB`. Learn is blunt about what happens at the limit: Query Store switches to `READ_ONLY` and stops collecting new data. Nothing fails and nobody is paged.
+Query Store keeps its data inside your database, so it has a size limit: `MAX_STORAGE_SIZE_MB`. Learn says clearly what happens at the limit. Query Store switches to `READ_ONLY` and stops collecting new data. Nothing fails and nobody gets an alert.
 
-The usual path on a busy OLTP database:
+This is the usual way it happens on a busy transaction (OLTP) database:
 
-- **Capture mode ALL.** It was the default in SQL Server 2016 and 2017, and databases upgraded from those versions often keep it. Every single-use ad hoc statement becomes a new query text and plan.
-- **Size-based cleanup off, or not keeping up.** With `SIZE_BASED_CLEANUP_MODE = AUTO`, cleanup starts at about 90% of the quota and stops near 80%. Learn warns that under heavy load it can fall behind.
-- **Size is only checked at flush time.** The default `DATA_FLUSH_INTERVAL_SECONDS` is 900, so the store can overshoot between checks.
+- **Capture mode ALL.** This was the default in SQL Server 2016 and 2017, and upgraded databases often keep it. Every one-off (ad hoc) statement becomes a new query text and plan.
+- **Size-based clean-up is off, or cannot keep up.** With `SIZE_BASED_CLEANUP_MODE = AUTO`, clean-up starts at about 90% of the limit and stops near 80%. Learn warns that under heavy load it can fall behind.
+- **Size is checked only when data is written to disk (flush).** The default `DATA_FLUSH_INTERVAL_SECONDS` is 900, so the store can pass the limit between checks.
 
-What it cost: for nine days there were no runtime statistics, plans or wait statistics. You cannot see which plan changed, when, or what it replaced. Plan forcing needs the good and bad plans captured. Automatic plan correction and the persisted memory grant feedback both depend on Query Store being read-write, so those safety nets were quietly off as well.
+What it cost: for nine days there were no run statistics, plans or wait statistics. You cannot see which plan changed, when, or what it replaced. To force a plan, you need both the good and the bad plan recorded. Automatic plan correction and saved memory grant feedback both need Query Store to be writable. So those safety nets were also off, without any warning.
 
 How to prove it:
 
 - `sys.database_query_store_options`: `actual_state_desc = READ_ONLY` while `desired_state_desc = READ_WRITE`.
-- `readonly_reason`: 65536 means the size limit was hit. Other values are 131072 (too many statements for the internal memory limit) and 524288 (the database itself is out of space).
-- Compare the count of distinct `query_hash` values with rows in `sys.query_store_query`. A ratio near 1 means an ad hoc flood.
+- `readonly_reason`: 65536 means the size limit was reached. Other values are 131072 (too many statements for the internal memory limit) and 524288 (the database itself has no space).
+- Compare the number of different `query_hash` values with the rows in `sys.query_store_query`. A ratio near 1 means a flood of one-off queries.
 
 ```mermaid
 flowchart LR
@@ -1531,9 +1708,9 @@ flowchart LR
 
 **2. Production architectural fix**
 
-1. **Get eyes on the live incident.** Use the plan cache DMVs (`sys.dm_exec_query_stats`, `sys.dm_exec_requests`) and wait statistics. They cover only what is still cached, but that's enough for the current slowdown.
-2. **Restore capture without wiping the baseline.** Don't run `SET QUERY_STORE CLEAR`. The data from nine days ago is your only "before" picture. Instead, remove stale single-use ad hoc queries with `sp_query_store_remove_query`, using the sample script on Learn. Then raise the quota and set `OPERATION_MODE = READ_WRITE`.
-3. **Configure for a busy OLTP database.** The numbers below are illustrative, so size them from observed growth:
+1. **See what is happening now.** Use the plan cache views (`sys.dm_exec_query_stats`, `sys.dm_exec_requests`) and wait statistics. They only cover what is still cached, but that is enough for the current slowness.
+2. **Start recording again without deleting history.** Do not run `SET QUERY_STORE CLEAR`. The data from nine days ago is your only "before" picture. Instead, remove old one-off queries with `sp_query_store_remove_query`, using the sample script on Learn. Then raise the size limit and set `OPERATION_MODE = READ_WRITE`.
+3. **Set it up for a busy transaction database.** The numbers below are examples, so set yours from the growth you measure:
 
 ```sql
 ALTER DATABASE CURRENT SET QUERY_STORE = ON (
@@ -1551,56 +1728,56 @@ ALTER DATABASE CURRENT SET QUERY_STORE = ON (
     WAIT_STATS_CAPTURE_MODE = ON);
 ```
 
-   The capture-policy values shown are Learn's documented defaults. Start with `AUTO` and move to `CUSTOM` only if AUTO still floods the store. Set retention to cover your longest detect-and-investigate cycle, not "forever". In Azure SQL Database the quota is capped at 10,240 MB, and Query Store cannot be turned off.
-4. **Fix the source of the flood.** Parameterise the ad hoc callers. Where they can't be changed and the plans are few, use forced parameterisation.
+   The capture policy values shown are Learn's documented defaults. Start with `AUTO`. Move to `CUSTOM` only if AUTO still floods the store. Keep data long enough to cover your longest time to find and study a problem, not "for ever". In Azure SQL Database the limit cannot exceed 10,240 MB, and you cannot turn Query Store off.
+4. **Fix the source of the flood.** Make the one-off callers use parameters. Where you cannot change them and there are few plans, use forced parameterisation (SQL adds the parameters itself).
 5. **Guardrails.**
-   - Run a job or an Azure Monitor alert every 15 minutes. It fires when `actual_state_desc <> desired_state_desc` or when `current_storage_size_mb` exceeds 80% of the quota.
-   - In Azure SQL, also stream Query Store runtime statistics to Log Analytics, so history survives outside the database.
+   - Run a job or an Azure Monitor alert every 15 minutes. It fires when `actual_state_desc <> desired_state_desc`, or when `current_storage_size_mb` is above 80% of the limit.
+   - In Azure SQL, also send Query Store run statistics to Log Analytics. Then history survives outside the database.
 
 **3. Key trade-offs**
 
 | Choice | Gain | Cost |
 |---|---|---|
-| Larger quota | Longer history | Space in the PRIMARY filegroup and bigger backups. It's a delay, not a fix |
-| AUTO or CUSTOM capture | Stays under quota | Rare queries, such as a monthly batch, may never be captured |
-| 15-minute intervals | Sharper regression timing | Roughly four times the runtime-stats rows of 60 minutes |
-| Shorter retention | Predictable size | Slow-burn regressions older than the window are invisible |
+| Larger limit | Longer history | Space in the PRIMARY filegroup and bigger backups. It only delays the problem. |
+| AUTO or CUSTOM capture | Stays under the limit | Rare queries, such as a monthly batch, may never be recorded |
+| 15-minute intervals | You see more exactly when it got slower | About four times the run statistics rows of 60 minutes |
+| Keep data for less time | Size you can predict | You cannot see slow, gradual problems older than that time |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Can you reconstruct what happened during the nine blind days?
+> **Follow-up:** Can you rebuild the story of what happened in the nine days with no data?
 >
-> **Quick answer:** Only partly. The plan cache holds plans compiled since the last eviction or restart. Application Insights dependency durations show when calls slowed. The plan-versus-plan comparison is gone, so say so and fix the alerting.
+> **Quick answer:** Only partly. The plan cache holds plans built since the last clear-out or restart. Application Insights call times show when calls became slow. You can no longer compare old and new plans. So say that openly, and fix the alerting.
 
 > 🔗 **Go deeper:** [Query Store: the flight recorder](#db-execution-plans/h-query-store-the-flight-recorder) · [DMVs and Query Store](#db-cheatsheet/h-sql-server-and-azure-sql-dmvs-and-query-store) · [Query Store runtime statistics in Log Analytics](#db-execution-plans/h-9-azure-monitor-query-store-runtime-statistics-in-log-analytics)
 
 ### Q572. Query Store hints for a vendor MRP query
 
-> **Scenario.** A food manufacturer's vendor ERP runs a parameterised MRP query whose plan, when compiled for the smallest plant, takes 40 minutes for the largest and starves the nightly batch. The vendor will not change the code or allow plan guides. How do you fix it with Query Store hints, and make it survive vendor upgrades?
+> **Scenario.** A food maker's supplier-built business system runs a planning (MRP) query. Its plan, built for the smallest factory, takes 40 minutes for the largest and starves the nightly batch. The supplier will not change code or allow plan guides. How do you fix it with Query Store hints, and keep the fix through upgrades?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-This is classic parameter sniffing on skewed data. The first execution after a recompile sniffs `@PlantId` for the smallest plant. The optimiser then builds a plan for a few thousand rows: nested loops, key lookups, a small memory grant. The plan is cached and reused for the largest plant, which has orders of magnitude more rows. Lookups explode, and one execution eats 40 minutes of the batch window.
+This is classic parameter sniffing on uneven (skewed) data. The first run after a recompile reads ("sniffs") `@PlantId` for the smallest plant. The optimiser then builds a plan for a few thousand rows: nested loops, key lookups and a small memory grant (memory set aside for the query). SQL saves the plan and reuses it for the largest plant. That plant has many, many times more rows. The number of lookups explodes, and one run uses up 40 minutes of the batch window.
 
 How to prove it:
 
-- In Query Store, the MRP query shows high variance in duration across executions, and often several plans with very different durations.
+- In Query Store, the MRP query's duration varies a lot between runs. It often has several plans with very different times.
 - In the cached plan XML, `ParameterCompiledValue` shows the small plant's id.
-- The statistics histogram (`sys.dm_db_stats_histogram`) on the plant column shows the skew.
+- The statistics histogram (`sys.dm_db_stats_histogram`) on the plant column shows the unevenness.
 
-The constraint matters. Query Store hints change no code and are not plan guides: they attach an `OPTION` clause to a Query Store `query_id`. They are supported on SQL Server 2022 and later, Azure SQL Database and Managed Instance. Still get the vendor's support position in writing before you rely on them.
+The limit on your options matters. Query Store hints change no code. They are not plan guides. They attach an `OPTION` clause to a Query Store `query_id`. They work on SQL Server 2022 and later, Azure SQL Database and Managed Instance. Still, get the software vendor's support position in writing before you depend on them.
 
-**Correct one assumption.** Learn lists `OPTIMIZE FOR (@var = value)` as *unsupported* as a Query Store hint. Only `OPTIMIZE FOR UNKNOWN` is allowed. So "optimise for the big plant" isn't available this way.
+**Correct one assumption.** Learn lists `OPTIMIZE FOR (@var = value)` as *not supported* as a Query Store hint. Only `OPTIMIZE FOR UNKNOWN` is allowed. So you cannot "optimise for the big plant" this way.
 
 **2. Production architectural fix**
 
 1. **Pick the hint.**
-   - `RECOMPILE` is the best fit. The MRP query runs once per plant per night, so a compile costs milliseconds against a 40-minute risk, and each plant gets a plan for its own size.
-   - `OPTIMIZE FOR UNKNOWN` gives one average-density plan, which may be mediocre for both ends.
-   - Forcing a "large plant" plan with `sp_query_store_force_plan` would slow the small plants instead.
-2. **Apply it and confirm it took.**
+   - `RECOMPILE` fits best. The MRP query runs once per plant per night. Building a plan costs milliseconds, against a risk of 40 minutes. Each plant gets a plan for its own size.
+   - `OPTIMIZE FOR UNKNOWN` gives one plan for the average value. It may be only so-so for both small and large plants.
+   - Forcing a "large plant" plan with `sp_query_store_force_plan` would make the small plants slow instead.
+2. **Apply it and confirm it works.**
 
 ```sql
 -- Shape only — check the current docs. Find the statement, then hint it.
@@ -1617,62 +1794,62 @@ SELECT query_id, query_hint_text, query_hint_failure_count,
 FROM sys.query_store_query_hints;
 ```
 
-   Hints survive restarts and failovers, and override hard-coded statement hints. One catch: if the database uses forced parameterisation, `RECOMPILE` is ignored, with warning 12461.
-3. **Know what breaks it on upgrade.** A `query_id` is tied to the query text, the context settings and the containing object. Learn notes that dropping and re-creating a procedure creates a new query entry. So an upgrade that drops and re-creates the procedure, edits the text, or changes SET options leaves your hint attached to an orphaned `query_id`. Manually created hints are exempt from cleanup, so the orphan lingers and looks healthy.
+   Hints stay after restarts and failovers. They override hints written in the statement. One catch: if the database uses forced parameterisation, `RECOMPILE` is ignored, with warning 12461.
+3. **Know what breaks it at upgrade time.** A `query_id` is tied to the query text, the context settings and the object that contains it. Learn says that dropping and creating a procedure again makes a new query entry. So an upgrade can leave your hint on an old `query_id` that no longer runs. This happens if it drops and re-creates the procedure, edits the text or changes SET options. Hints you add by hand are never cleaned up. So the orphan stays and looks healthy.
 4. **Make it survive.**
-   - Keep a hint manifest in source control: `query_hash`, a text fingerprint, the hint string, the reason, the owner and a review date.
-   - `query_hash` is built from the query's logical shape and ignores hints. It usually survives cosmetic edits and object re-creation.
-   - Add a post-upgrade runbook step. Run one small-plant MRP execution in a maintenance window, so the new `query_id` exists. Then reapply by hash with Microsoft's sample `dbo.sp_query_store_modify_hints_by_query_hash`.
+   - Keep a list of hints in source control. For each one, record: `query_hash`, a text fingerprint, the hint text, the reason, the owner and a review date.
+   - `query_hash` is built from the query's logic and ignores hints. It usually stays the same after small text edits and after the object is re-created.
+   - Add a step to run after every upgrade. In a maintenance window, run the MRP query once for one small plant, so the new `query_id` exists. Then apply the hint again by hash with Microsoft's sample `dbo.sp_query_store_modify_hints_by_query_hash`.
 5. **Guardrails.**
-   - Alert when any manifest hash has an active `query_id` without its hint.
-   - Alert when the MRP duration exceeds a threshold, for example 10 minutes (illustrative).
-6. **Longer term.** At compatibility level 160 and above, PSP optimization can keep up to three plans for one statement, bucketed by predicate cardinality, but only for equality predicates. Learn notes PSP doesn't operate on queries with a `RECOMPILE` hint. If the vendor certifies 160, test PSP without the hint first.
+   - Alert when any hash on the list has an active `query_id` without its hint.
+   - Alert when the MRP run takes longer than a limit, for example 10 minutes (illustrative).
+6. **Longer term.** At compatibility level 160 and above, PSP optimization can keep up to three plans for one statement, grouped by how many rows the filter matches. But it works only for "equals" filters. Learn says PSP does not work on queries with a `RECOMPILE` hint. If the vendor approves level 160, test PSP without the hint first.
 
 **3. Key trade-offs**
 
 | Option | Gain | Cost |
 |---|---|---|
-| `RECOMPILE` hint | Right plan per plant | Compile CPU each run. Disables PSP and memory grant feedback for the statement |
-| `OPTIMIZE FOR UNKNOWN` | Stable, cached | One average plan that may suit neither end |
-| Force a large-plant plan | Predictable for the big site | Small plants slow down. Forcing can fail after schema changes |
-| PSP optimization | Automatic, no hint | Needs compatibility level 160 or higher and equality predicates. May not split where you need it |
+| `RECOMPILE` hint | Right plan for each plant | CPU to build a plan on each run. Turns off PSP and memory grant feedback for the statement. |
+| `OPTIMIZE FOR UNKNOWN` | Stable, cached | One average plan that may suit neither small nor large |
+| Force a large-plant plan | Predictable for the big site | Small plants get slower. Forcing can fail after schema changes. |
+| PSP optimization | Automatic, no hint | Needs compatibility level 160 or higher and "equals" filters. May not split where you need it. |
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not just turn on automatic plan correction?
 >
-> **Quick answer:** `FORCE_LAST_GOOD_PLAN` reverts to the last plan that performed better. Here no single plan suits every plant, so correction could flip between plans or pin the wrong one. Per-execution compilation or PSP addresses the real cause: skew.
+> **Quick answer:** `FORCE_LAST_GOOD_PLAN` goes back to the last plan that ran better. Here no single plan suits every plant. So it could keep switching plans, or lock in the wrong one. Building a plan on each run, or PSP, fixes the real cause: uneven data.
 
 > 🔗 **Go deeper:** [Parameter sniffing fixes, ranked](#db-execution-plans/h-parameter-sniffing-fixes-ranked) · [Compatibility level, PSP and Query Store hints](#db-execution-plans/h-6-compatibility-level-psp-and-query-store-hints) · [Plan forcing, hints and automatic plan correction](#db-interview-tier2/h-q18-how-do-query-store-plan-forcing-query-store-hints-and-automatic-plan-correction-differ)
 
 ### Q573. Abort-query hint for a runaway BI query
 
-> **Scenario.** An insurance broker's self-service BI tool runs an unbounded query against its SQL Server 2025 policy database every hour, pinning CPU for 20 minutes each time. You cannot change the tool or block the analysts' logins. How would you use the ABORT_QUERY_EXECUTION hint here, and what are the risks of doing so?
+> **Scenario.** An insurance broker's self-service report tool runs an unlimited query on its SQL Server 2025 policy database every hour, holding CPU for 20 minutes. You cannot change the tool or block the analysts' logins. How would you use the ABORT_QUERY_EXECUTION hint, and what are the risks?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The tool generates a query with no selective filter, often a wide join plus aggregation. It runs on the OLTP primary every hour. For 20 minutes each hour it takes parallel workers and CPU from policy transactions. The real problem is workload isolation: reporting and OLTP share one engine with no bulkhead between them.
+The BI (reporting) tool writes a query with no filter that narrows it down, often a wide join plus totals. It runs every hour on the primary transaction database. For 20 minutes in each hour it takes parallel threads and CPU away from policy transactions. The real problem is that workloads are not separated. Reporting and transactions share one engine with no wall (bulkhead) between them.
 
 How the hint works:
 
-- `ABORT_QUERY_EXECUTION` is a `USE HINT` applied as a Query Store hint with `sys.sp_query_store_set_hints`. It needs `ALTER` permission on the database.
-- Future executions of that `query_id` fail at once with error 8778, severity 16. Runs already in flight continue, so you need `KILL` for those.
+- `ABORT_QUERY_EXECUTION` is a `USE HINT` that you apply as a Query Store hint with `sys.sp_query_store_set_hints`. You need `ALTER` permission on the database.
+- Later runs of that `query_id` fail at once with error 8778, severity 16. Runs already going continue, so you must use `KILL` for those.
 - Learn lists it for Azure SQL Database, Managed Instance with the always-up-to-date update policy, and SQL Server 2025. The SQL Server 2025 "what's new" page lists it.
-- One Learn example still labels it preview, though the Azure SQL blog announced general availability in October 2025. Check the status for your build before you treat it as supported.
+- One Learn example still calls it preview. But the Azure SQL blog announced it as generally available in October 2025. Check the status for your version before you treat it as supported.
 
-The catch: you can only block a `query_id` that Query Store has recorded at least once. The execution doesn't need to succeed, but killed executions aren't recorded.
+The catch: you can only block a `query_id` that Query Store has recorded at least once. The run does not need to succeed, but killed runs are not recorded.
 
 How to prove the case:
 
-- Query Store top CPU consumers by hour show one `query_hash` dominating.
+- Query Store's top CPU users by hour show one `query_hash` far ahead.
 - `sys.dm_exec_sessions` shows the tool's `program_name` on those runs.
-- CPU charts show 20-minute plateaus every hour.
+- CPU charts show a flat high block of 20 minutes every hour.
 
 **2. Production architectural fix**
 
-1. **Use the hint as a circuit breaker, deliberately.** Find every `query_id` for the offending `query_hash` and block them. Then `KILL` the current run.
+1. **Use the hint on purpose as a circuit breaker (an emergency off switch).** Find every `query_id` for the bad `query_hash` and block them. Then `KILL` the current run.
 
 ```sql
 -- Shape only — check the current docs.
@@ -1687,61 +1864,61 @@ WHERE rs.execution_type = 4
 GROUP BY p.query_id;
 ```
 
-2. **Prefer shaping to blocking.** The same mechanism can apply `MAXDOP 2` and `MAX_GRANT_PERCENT` to the query. It then still answers the analysts, but on a fraction of the CPU.
-3. **Build the real bulkhead with Resource Governor.** SQL Server 2025 also brings it to Standard edition. A classifier function routes sessions by `APP_NAME()` or the tool's service login into a workload group. Learn documents these settings:
-   - `MAX_DOP` caps parallelism.
-   - `GROUP_MAX_REQUESTS = 1` lets only one heavy run proceed at a time.
-   - `REQUEST_MAX_MEMORY_GRANT_PERCENT` caps memory per request.
-   - `GROUP_MAX_TEMPDB_DATA_MB` caps tempdb use and aborts the request with error 1138.
-   - `REQUEST_MAX_CPU_TIME_SEC` on SQL Server only raises an event, unless trace flag 2422 is on. Then the request is aborted with error 10961.
+2. **It is better to limit the query than to block it.** The same method can apply `MAXDOP 2` and `MAX_GRANT_PERCENT` (limits on threads and memory). The analysts still get answers, but the query uses much less CPU.
+3. **Build a real wall with Resource Governor** (a SQL feature that limits resources for groups of sessions). SQL Server 2025 also adds it to Standard edition. A classifier function (a rule that sorts sessions) sends sessions into a workload group by `APP_NAME()` or the tool's service login. Learn documents these settings:
+   - `MAX_DOP` limits parallel threads.
+   - `GROUP_MAX_REQUESTS = 1` lets only one heavy run go at a time.
+   - `REQUEST_MAX_MEMORY_GRANT_PERCENT` limits memory for each request.
+   - `GROUP_MAX_TEMPDB_DATA_MB` limits tempdb use and stops the request with error 1138.
+   - `REQUEST_MAX_CPU_TIME_SEC` on SQL Server only raises an event, unless trace flag 2422 is on. Then the request is stopped with error 10961.
 
-   Put the group in a resource pool with a CPU cap. Analysts keep their logins and still get answers, just slower.
-4. **Move reporting off the primary.** If you control the tool's connection string, and that is configuration rather than code, point it at an AG readable secondary with `ApplicationIntent=ReadOnly`. Or give the analysts a curated, pre-aggregated model.
-5. **Governance.** Every abort hint gets a ticket, an owner and an expiry date. Review it monthly against the blocked-runs count. Tell the analysts what they'll see. Error 8778 in a dashboard looks like an outage.
+   Put the group in a resource pool with a CPU limit. Analysts keep their logins and still get answers, only more slowly.
+4. **Move reporting off the primary.** You may control the tool's connection string, which is a setting, not code. If so, point it at an AG (availability group) readable secondary with `ApplicationIntent=ReadOnly`. Or give the analysts a prepared data model with totals already worked out.
+5. **Rules.** Every abort hint gets a ticket, an owner and an end date. Review it monthly against the number of blocked runs. Tell the analysts what they will see. Error 8778 on a dashboard looks like an outage.
 
 **3. Key trade-offs and risks**
 
-- **Variants slip through.** BI tools embed literals such as dates and refresh ids, so each hour can produce a new query text and a new `query_id`. `query_hash` stays the same when only literals differ, so a polling job can block by hash. But each new variant must run once first, costing up to 20 minutes of CPU unless it's caught and killed.
-- **Blunt instrument.** The hint blocks every execution of that query, whoever runs it, including a legitimate month-end request.
-- **Hidden policy.** The hint lives in the database, invisible to the BI team. Manual hints are exempt from Query Store cleanup, so they stay until someone clears them.
-- **Retry storms.** Some tools retry failed refreshes, which turns one heavy query into many cheap failures plus annoyed users.
-- **Spoofable routing.** `APP_NAME()` is set by the client, so classify on the login where you can.
+- **New versions of the query get through.** BI tools put fixed values such as dates and refresh ids in the text. So each hour can create a new query text and a new `query_id`. `query_hash` stays the same when only those values differ, so a polling job can block by hash. But each new version must run once first. That costs up to 20 minutes of CPU, unless you catch it and kill it.
+- **It is a blunt tool.** The hint blocks every run of that query, whoever runs it, including a valid month-end request.
+- **Hidden rule.** The hint lives in the database, where the BI team cannot see it. Hand-made hints are never cleaned up by Query Store, so they stay until someone removes them.
+- **Retry storms.** Some tools retry a failed refresh. This turns one heavy query into many cheap failures and unhappy users.
+- **Routing can be faked.** The client sets `APP_NAME()`, so sort sessions by login where you can.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Three months later, how do you know the block is still needed?
+> **Follow-up:** Three months later, how do you know you still need the block?
 >
-> **Quick answer:** Count executions with `execution_type = 4` per blocked `query_id`. Zero means the tool changed and the hint can go. Steady counts mean demand is real and belongs on a replica or a reporting model. Every hint's expiry date forces that review.
+> **Quick answer:** For each blocked `query_id`, count the runs with `execution_type = 4`. Zero means the tool changed and you can remove the hint. A steady count means people still need the data, so move it to a replica or a reporting model. The end date on each hint forces that review.
 
 > 🔗 **Go deeper:** [Bulkheads between PDF exports and dashboards](#sa-m05/h-q241-bulkheads-between-pdf-exports-and-dashboards) · [Query Store: the flight recorder](#db-execution-plans/h-query-store-the-flight-recorder) · [Plan forcing, hints and automatic plan correction](#db-interview-tier2/h-q18-how-do-query-store-plan-forcing-query-store-hints-and-automatic-plan-correction-differ)
 
 ### Q574. Table variable spills after a volume jump
 
-> **Scenario.** A commodity-trading firm's nightly settlement procedure loads 4 million rows into a table variable and joins it to three large tables. Hash joins spill heavily to tempdb, and the run grew from 40 minutes to 3 hours after a volume jump. What is the estimation problem, and which fix do you choose?
+> **Scenario.** A commodity trading firm's nightly settlement procedure loads 4 million rows into a table variable and joins it to three large tables. Hash joins overflow heavily into tempdb, and after volume jumped, the run grew from 40 minutes to 3 hours. What is wrong with the row estimates, and which fix do you choose?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Learn says it plainly: table variables have no distribution statistics, don't trigger recompiles, and often get planned as if they hold almost no rows. Learn advises caution above about 100 rows. What happens depends on the compatibility level:
+Learn says it plainly. Table variables (temporary tables held in a variable) have no statistics on how values are spread. They do not cause recompiles. SQL often plans as if they hold almost no rows. Learn advises care above about 100 rows. What happens depends on the compatibility level:
 
-- **Below 150:** the optimiser uses a fixed one-row guess. A 4-million-row input gets a tiny memory grant, and every hash join above it spills.
-- **150 and above:** table variable deferred compilation defers compilation to the first execution and uses the *actual* row count. But Learn notes it adds no column statistics. The row count is right, while join selectivity and distinct-value estimates on the join keys are still guesses. And the cached plan keeps the first row count until it's evicted or recompiled.
+- **Below 150:** the optimiser guesses one row. A 4-million-row input gets a tiny memory grant, and every hash join above it spills (writes to disk because memory ran out).
+- **150 and above:** table variable deferred compilation waits until the first run to build the plan, and uses the *real* row count. But Learn says it adds no column statistics. So the row count is right. But SQL still guesses how many rows match in each join. It also guesses how many different values the join keys have. Also, the saved plan keeps the first row count until it is removed or recompiled.
 
-Either way, the volume jump breaks the memory grant. Each hash join needs a grant sized to its build input. If the plan was compiled for the old volume, or with guessed join cardinalities, the grant is too small. The build spills to tempdb, sometimes over several recursion levels. Downstream joins inherit the wrong estimates, so the error compounds across three joins.
+Either way, the jump in volume breaks the memory grant. Each hash join needs memory sized to the input it builds its lookup table from. If the plan was built for the old volume, or with guessed join sizes, the memory is too small. The build spills to tempdb, sometimes in several passes. Later joins take the wrong estimates too, so the error grows across three joins.
 
-Also, queries that modify table variables don't get parallel plans, so the 4-million-row load is single-threaded.
+Also, queries that change table variables do not get parallel plans. So the 4-million-row load uses one thread.
 
 How to prove it:
 
-- In the actual plan, the table variable scan shows estimated rows far below actual rows. Hash Match operators carry spill warnings with a spill level.
+- In the actual plan, the table variable scan shows estimated rows far below actual rows. Hash Match steps show spill warnings with a spill level.
 - `sys.dm_exec_query_stats` shows `last_spills` and a `last_grant_kb` far below `last_ideal_grant_kb`.
 - Check the database's compatibility level.
 
 **2. Production architectural fix**
 
-1. **Tonight's mitigation.** Add `OPTION (RECOMPILE)` to the join statement. Learn recommends this for table variables joined to other tables. Each run then compiles with the real row count. It does not add statistics, and a statement using `RECOMPILE` gets no memory grant feedback, because it is never cached.
-2. **The durable fix: a temp table.** This is the choice. Temp tables get auto-created statistics on the join columns, take a real clustered index, can be loaded in parallel, and recompile when enough rows change.
+1. **Reduce the harm tonight.** Add `OPTION (RECOMPILE)` to the join statement. Learn recommends this for table variables joined to other tables. Each run then builds its plan with the real row count. It does not add statistics. A statement with `RECOMPILE` also gets no memory grant feedback (learning from the last run), because it is never cached.
+2. **The lasting fix: a temp table.** Choose this. Temp tables get statistics created automatically on the join columns. They can have a real clustered index, can be loaded in parallel, and recompile when enough rows change.
 
 ```sql
 -- Shape only — check the current docs.
@@ -1765,54 +1942,54 @@ JOIN dbo.Positions AS p ON p.BookId = s.BookId
 JOIN dbo.Prices AS pr ON pr.InstrumentId = t.InstrumentId;
 ```
 
-3. **Let the engine help.** At compatibility level 150 and above, batch mode on rowstore can run large hash joins in batch mode. Memory grant feedback raises the grant after a spill. In SQL Server 2022 and later, its percentile and persistence modes need Query Store in read-write mode. Treat both as safety nets, not the fix: feedback only acts from the second execution of a cached plan, and a nightly job gets one try a day.
+3. **Let the engine help.** At compatibility level 150 and above, batch mode on rowstore can run large hash joins in batch mode (many rows at once). Memory grant feedback gives more memory after a spill. In SQL Server 2022 and later, its percentile and persistence modes need Query Store in read-write mode. Treat both as safety nets, not as the fix. Feedback only works from the second run of a cached plan, and a nightly job gets one try a day.
 4. **Guardrails.**
-   - Alert on Query Store duration and tempdb usage for the settlement query.
-   - Watch spill events during the run.
-   - Load-test the procedure at twice the current volume before each quarter-end.
-   - On SQL Server 2025, consider tempdb space resource governance for the settlement workload group. Remember it aborts the request with error 1138 at the cap, so set the cap well above normal and alert first.
+   - Alert on Query Store duration and tempdb use for the settlement query.
+   - Watch for spill events during the run.
+   - Test the procedure at twice today's volume before each quarter-end.
+   - On SQL Server 2025, think about tempdb space limits for the settlement workload group. Remember that it stops the request with error 1138 at the limit. So set the limit well above normal, and alert first.
 
 **3. Key trade-offs**
 
 | Option | Gain | Cost |
 |---|---|---|
-| Table variable plus `RECOMPILE` | One-line change, right row count | Still no column stats, so join estimates stay weak. Compile each run |
-| Temp table with clustered index | Stats, parallel load, plans that adapt | Code change, recompiles, tempdb metadata activity |
-| `MIN_GRANT_PERCENT` hint | Fast to apply | Starves concurrent queries, and is wrong again after the next volume change |
-| Rely on memory grant feedback | No code | Acts only after a spill on a cached plan. Can switch itself off when grants oscillate |
+| Table variable plus `RECOMPILE` | One-line change, right row count | Still no column statistics, so join estimates stay weak. Builds a plan on each run. |
+| Temp table with clustered index | Statistics, parallel load, plans that adjust | Code change, recompiles, extra tempdb internal work |
+| `MIN_GRANT_PERCENT` hint | Quick to apply | Takes memory from other queries, and is wrong again after the next volume change |
+| Depend on memory grant feedback | No code | Works only after a spill on a cached plan. Can turn itself off when the grant keeps swinging. |
 
-Keep table variables for small, fixed-size sets.
+Use table variables only for small sets of a fixed size.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Won't the temp table cause recompiles?
+> **Follow-up:** Will the temp table not cause recompiles?
 >
-> **Quick answer:** Yes, and that's the point. A recompile on a statement that runs for tens of minutes costs milliseconds and buys a plan sized to tonight's volume. Recompiles only matter for statements that run thousands of times a second.
+> **Quick answer:** Yes, and that is what we want. A recompile costs milliseconds on a statement that runs for tens of minutes. It buys a plan sized for tonight's volume. Recompiles only matter for statements that run thousands of times a second.
 
 > 🔗 **Go deeper:** [Joins: nested loops, hash match and merge](#db-execution-plans/h-joins-nested-loops-hash-match-and-merge) · [Statistics: the optimiser's traffic data](#db-execution-plans/h-statistics-the-optimiser-s-traffic-data) · [How to read an actual plan](#db-execution-plans/h-how-to-read-an-actual-plan)
 
 ### Q575. National insurance numbers in Query Store
 
-> **Scenario.** A benefits agency handling a data-erasure request finds national insurance numbers as literals in Query Store query text, in plan-cache entries and in a performance dataset exported to a consultancy. How did personal data get there, who can read it, and how do you stop it recurring?
+> **Scenario.** A benefits agency handling a data deletion request finds national insurance numbers written into Query Store query text and the plan cache. They are also in performance data sent to a consulting firm. How did personal data get there, who can read it, and how do you stop it happening again?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Some caller, perhaps a legacy screen, a report or an ORM query that inlined a constant, concatenated the NI number into the SQL text. The engine stores what it receives:
+Some caller joined the NI (national insurance) number straight into the SQL text. It might be an old screen, a report, or an ORM (object to database mapping tool) query that put a fixed value into the text. The engine stores exactly what it receives:
 
-- **Query Store text.** `sys.query_store_query_text` holds the query text "as provided by the user". The `has_restricted_text` flag covers passwords, not general personal data.
-- **Plan cache.** It holds the batch text, which `sys.dm_exec_sql_text` returns, and the plan XML.
-- **Even parameterised plans.** They record the sniffed value as `ParameterCompiledValue`.
-- **Every copy of the database.** Query Store lives inside the user database, so it travels into backups, geo-secondaries and database copies.
-- **The export.** The consultancy dataset was most likely a dump of top queries with their text.
+- **Query Store text.** `sys.query_store_query_text` holds the query text "as provided by the user". The `has_restricted_text` flag covers passwords, not other personal data.
+- **Plan cache.** It holds the batch text, returned by `sys.dm_exec_sql_text`, and the plan XML.
+- **Even plans with parameters.** They record the first value used as `ParameterCompiledValue`.
+- **Every copy of the database.** Query Store lives inside your database. So it goes into backups, geo-secondaries and database copies.
+- **The export.** The data set given to the consultancy was most likely a dump of top queries with their text.
 
-Who can read it is wider than people assume, because "performance" permissions are treated as harmless:
+More people can read it than you might think, because people treat "performance" permissions as harmless:
 
-- **Query Store and plan-cache text on SQL Server 2022 and later:** `VIEW SERVER PERFORMANCE STATE`. Earlier versions need `VIEW SERVER STATE`. Anything that implies these also counts, such as `CONTROL SERVER` or sysadmin.
+- **Query Store and plan cache text on SQL Server 2022 and later:** `VIEW SERVER PERFORMANCE STATE`. Earlier versions need `VIEW SERVER STATE`. Any permission that includes these also counts, such as `CONTROL SERVER` or sysadmin.
 - **Query Store catalog views:** `VIEW DATABASE PERFORMANCE STATE` or `VIEW DATABASE STATE`.
-- **Azure SQL Database:** cache DMVs need `VIEW DATABASE STATE` or `##MS_ServerStateReader##`.
-- **In practice:** DBAs, monitoring accounts, performance roles and now the consultancy.
+- **Azure SQL Database:** the cache views need `VIEW DATABASE STATE` or `##MS_ServerStateReader##`.
+- **In real life:** DBAs, monitoring accounts, performance roles and now the consultancy.
 
 ```mermaid
 flowchart LR
@@ -1827,10 +2004,10 @@ flowchart LR
 
 **2. Production architectural fix**
 
-1. **Contain first.**
-   - Freeze exports. Ask the consultancy, under its data processing agreement, to delete the dataset and confirm in writing.
-   - Raise it with the DPO as a personal data incident. Whether it must be reported, and how the erasure request covers backups, is a UK GDPR judgement: take legal advice, don't improvise.
-2. **Purge the live copies.** The NI pattern is two letters, six digits and a suffix letter.
+1. **Contain the problem first.**
+   - Stop all exports. Ask the consultancy, under its data processing agreement, to delete the data set and confirm in writing.
+   - Report it to the DPO (data protection officer) as a personal data incident. Whether you must report it outside, and how the erasure request covers backups, is a UK GDPR (data protection law) decision. Get legal advice. Do not decide by yourself.
+2. **Delete the live copies.** An NI number is two letters, six digits and a final letter.
 
 ```sql
 -- Shape only — check the current docs. Review the list before removing anything.
@@ -1844,36 +2021,36 @@ WHERE t.query_sql_text LIKE N'%[A-Z][A-Z][0-9][0-9][0-9][0-9][0-9][0-9][A-D]%';
 -- ALTER DATABASE SCOPED CONFIGURATION CLEAR PROCEDURE_CACHE.
 ```
 
-   Geo-secondaries follow the primary. Also sweep Extended Events files and monitoring-tool repositories. Backups can't be edited: record them as out of use and let retention expire them, subject to that legal advice.
+   Geo-secondaries follow the primary. Also check Extended Events files and the stores of monitoring tools. You cannot edit backups. Record them as not to be used, and let retention delete them, following that legal advice.
 3. **Fix the source.**
-   - Parameterise every caller, with `sp_executesql` or proper ORM parameters.
-   - As a backstop, consider database-level forced parameterisation. Learn says it converts literals in SELECT, INSERT, UPDATE and DELETE statements to parameters. The exceptions include statements with a `RECOMPILE` hint, statements inside cursors and more than 2,097 literals. It flushes the plan cache and can change plans, so test it.
-4. **Stop the value reaching the engine at all.**
-   - Look citizens up by an internal surrogate key, or a keyed hash of the NI number.
-   - Or protect the column with Always Encrypted. It forces parameterised access and keeps plaintext out of the engine. Check its query limitations on Learn.
+   - Make every caller use parameters, with `sp_executesql` or correct ORM parameters.
+   - As a second safety, think about forced parameterisation for the whole database. Learn says it turns fixed values in SELECT, INSERT, UPDATE and DELETE statements into parameters. The exceptions include statements with a `RECOMPILE` hint, statements inside cursors, and more than 2,097 fixed values. It empties the plan cache and can change plans, so test it.
+4. **Stop the value from reaching the engine at all.**
+   - Look up citizens by an internal ID made just for this, or by a keyed hash (scrambled code) of the NI number.
+   - Or protect the column with Always Encrypted. It forces parameters and keeps the plain value out of the engine. Check on Learn what queries it limits.
 5. **Tighten access and exports.**
-   - Grant the performance permissions to a small named role, and classify the NI column.
-   - Export only through a script that drops query text and plan XML.
+   - Give the performance permissions to a small named role, and label the NI column as sensitive.
+   - Allow export only through a script that removes query text and plan XML.
 6. **Guardrails.**
-   - Schedule the pattern scan above to alert on any hit.
-   - Add a CI rule that rejects SQL built by string concatenation.
-   - Keep EF Core sensitive-data logging off in production, as in [Q475](#sa-m10/h-q475-sensitive-data-logging-leaks-patient-data).
-   - Add the Query Store, the plan cache and performance exports to the erasure inventory, as in [Q450](#sa-m09/h-q450-resumable-and-provable-gdpr-erasure-across-stores).
+   - Run the pattern search above on a schedule, and alert on any match.
+   - Add a CI rule that rejects SQL built by joining strings.
+   - Keep EF Core sensitive data logging off in production, as in [Q475](#sa-m10/h-q475-sensitive-data-logging-leaks-patient-data).
+   - Add Query Store, the plan cache and performance exports to the list of places to erase, as in [Q450](#sa-m09/h-q450-resumable-and-provable-gdpr-erasure-across-stores).
 
 **3. Key trade-offs**
 
 | Option | Gain | Cost |
 |---|---|---|
-| Parameterise callers | Removes literals at source | Code changes across every caller. Sniffed values remain in plans |
-| Forced parameterisation | Fast, database-wide backstop | Plan changes, a cache flush, and exceptions it doesn't cover |
-| Surrogate key or keyed hash | NI number never sent | Schema and lookup changes |
-| Always Encrypted | Engine never sees plaintext | Query restrictions, key management and driver support |
+| Make callers use parameters | Removes fixed values at the source | Code changes in every caller. First values still stay in plans. |
+| Forced parameterisation | A quick safety for the whole database | Plan changes, an emptied cache, and cases it does not cover |
+| Internal ID or keyed hash | NI number is never sent | Changes to schema and look-ups |
+| Always Encrypted | Engine never sees the plain value | Limits on queries, key management and driver support |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Why not just switch Query Store off for this database?
+> **Follow-up:** Why not just turn Query Store off for this database?
 >
-> **Quick answer:** In Azure SQL Database you can't: it's always on. On SQL Server you'd lose plan history and forcing while the plan cache still holds values. Fix the source and control who reads diagnostics.
+> **Quick answer:** In Azure SQL Database you cannot: it is always on. On SQL Server you would lose plan history and plan forcing, while the plan cache still holds the values. Fix the source, and control who can read diagnostic data.
 
 > 🔗 **Go deeper:** [Deleting a customer across services](#services-data/h-deleting-a-customer-across-services-privacy-requests) · [Privacy by design](#ea-data-ai/h-privacy-by-design-lawful-basis-dpias-and-the-right-questions)
 
@@ -1881,44 +2058,44 @@ WHERE t.query_sql_text LIKE N'%[A-Z][A-Z][0-9][0-9][0-9][0-9][0-9][0-9][A-D]%';
 
 ### Q576. Nightly rebuild-everything job on Business Critical
 
-> **Scenario.** An e-learning company's nightly job rebuilds every index above 30% fragmentation on its Business Critical database. It now runs for six hours, hits log-rate throttling, and slows morning lesson-progress writes. Does fragmentation still matter on this storage, and what maintenance policy do you replace the job with?
+> **Scenario.** An online learning company's nightly job rebuilds every index over 30% fragmented on its Business Critical database. It now runs six hours, hits the log speed limit and slows morning progress saves. Does fragmentation still matter on this storage? What maintenance rule replaces the job?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The 30% rule dates from spinning disks, where a fragmented range scan turned large sequential reads into many small random ones. On Business Critical, data and log files sit on the replica's local SSD. Learn's index maintenance guidance says that on most Azure SQL storage there is no difference between sequential and random I/O, which reduces the impact of fragmentation. It says decisions shouldn't rest on fixed fragmentation thresholds alone.
+The 30% rule comes from the days of spinning disks. Fragmentation means pages are out of order. On those disks it turned big in-order reads into many small scattered reads. On Business Critical, data and log files are on the replica's local SSD. Learn's index maintenance advice says that on most Azure SQL storage, in-order and random reads perform the same. So fragmentation matters less. Learn says you should not decide from fixed fragmentation limits alone.
 
-What does matter is **page density**. Half-empty pages cost buffer pool memory and I/O on every read, and Learn notes that raising density often helps more than removing fragmentation.
+What does matter is **page density** (how full each page is). Half-empty pages waste memory and IO on every read. Learn says raising density often helps more than removing fragmentation.
 
 The job hurts for three reasons:
 
-- **Log.** A rebuild rewrites every page of the index, so it generates log in proportion to index size. Azure SQL caps log generation per service objective (log rate governance). The job runs at that cap.
-- **Replicas.** Business Critical must also ship that log to its replicas. If they fall behind, feedback throttling adds `HADR_THROTTLE_LOG_RATE_SEND_RECV_QUEUE_SIZE` waits. A failover during the job can also take longer than usual.
-- **Overrun.** The data grew, so six hours now spills into the morning. Lesson-progress commits then queue for the same log budget.
+- **Log.** A rebuild writes every page of the index again. So the log it makes grows with the index size. Azure SQL limits log speed for each service level (log rate governance). The job runs at that limit.
+- **Replicas.** Business Critical must also send that log to its replicas. If they fall behind, the primary is slowed, which shows as `HADR_THROTTLE_LOG_RATE_SEND_RECV_QUEUE_SIZE` waits. A failover during the job can also take longer than usual.
+- **Running late.** The data grew, so six hours now runs into the morning. Lesson progress commits then wait for the same log speed.
 
-Why did it ever seem to help? A rowstore rebuild refreshes index statistics with the equivalent of `FULLSCAN`. Learn says teams often credit the rebuild for what was really a statistics update.
+Why did the job ever seem to help? A rowstore (row-based) index rebuild also refreshes the index statistics, as if with `FULLSCAN`. Learn says teams often thank the rebuild for what was really the statistics update.
 
 How to prove it:
 
-- `avg_log_write_percent` in `sys.dm_db_resource_stats` sits near 100 during the job.
+- `avg_log_write_percent` in `sys.dm_db_resource_stats` stays near 100 during the job.
 - Morning writers show `LOG_RATE_GOVERNOR` waits.
-- `sys.dm_db_index_physical_stats` shows high fragmentation but healthy density on most indexes.
-- Query Store A/B: skip the job for some nights and compare the top queries.
+- `sys.dm_db_index_physical_stats` shows high fragmentation but good density on most indexes.
+- Compare in Query Store: skip the job for some nights and compare the top queries.
 
 **2. Production architectural fix**
 
-1. **Stop the overrun tonight.** Give the job a hard stop well before the morning peak, or disable it. Run a statistics update instead.
-2. **Make statistics the nightly job.** Update only the statistics whose `modification_counter` (in `sys.dm_db_stats_properties`) has moved materially, with default sampling. Learn's guidance is to replace rebuilds with statistics updates where that gives the same gain, and that takes minutes, not hours.
-3. **Let the engine keep density up.** Turn on automatic index compaction. Azure SQL Database's "What's new" lists it as generally available since September 2026.
-   - It runs inside the persistent version store cleaner and touches only recently modified pages.
-   - It doesn't reduce fragmentation and doesn't update statistics, so step 2 stays.
-   - It only acts on pages changed after you enable it. Give already-sparse indexes a one-time reorganize first.
-4. **Handle exceptions by evidence, one index at a time.** Rebuild only where density is low *and* Query Store shows that index's queries regressing. Use a reorganize (always online, keeps its progress if stopped) or an online resumable rebuild with `MAX_DURATION`. A resumable rebuild refreshes statistics with default sampling, not a full scan.
+1. **Stop the late running tonight.** Give the job a hard stop time well before the morning rush, or turn it off. Run a statistics update instead.
+2. **Make statistics the nightly job.** Update only statistics where many rows have changed, shown by `modification_counter` (in `sys.dm_db_stats_properties`). Use the default sampling. Learn advises replacing rebuilds with statistics updates where that gives the same gain. It takes minutes, not hours.
+3. **Let the engine keep pages full.** Turn on automatic index compaction (packing pages). Azure SQL Database's "What's new" lists it as generally available since September 2026.
+   - It runs inside the persistent version store cleaner (a background clean-up task) and touches only recently changed pages.
+   - It does not reduce fragmentation and does not update statistics, so step 2 stays.
+   - It works only on pages changed after you turn it on. For indexes that are already half empty, run one reorganize first.
+4. **Handle special cases with proof, one index at a time.** Rebuild only where density is low *and* Query Store shows that index's queries getting slower. Use a reorganize (always online, keeps its progress if stopped) or an online resumable rebuild with `MAX_DURATION`. A resumable rebuild refreshes statistics with default sampling, not a full scan.
 5. **Guardrails.**
-   - Alert when `avg_log_write_percent` stays above about 90% outside the window (illustrative).
-   - Chart density per large index monthly.
-   - Require a Query Store before-and-after for any new maintenance task.
+   - Alert when `avg_log_write_percent` stays above about 90% outside the maintenance window (illustrative).
+   - Chart page density for each large index every month.
+   - Require a Query Store before-and-after comparison for any new maintenance task.
 
 ```sql
 -- Density first: which large indexes are actually sparse? (SAMPLED is cheap)
@@ -1940,37 +2117,39 @@ ALTER DATABASE [LessonsDb] SET AUTOMATIC_INDEX_COMPACTION = ON;
 
 | Choice | Gain | Cost |
 |---|---|---|
-| Statistics-only nightly job | Plan quality at a tiny fraction of the log | Fragmentation stays high (harmless on this storage) |
-| Automatic compaction | Density kept up continuously | Some extra log and CPU on write-heavy tables; skipped while the version store is large |
-| Targeted resumable rebuild | Fixes the few indexes that matter | Paused rebuilds tax every write until you finish or abort them |
-| Keep the 30% job but scale up | No process change | Pays for log headroom you don't need, and replicas still lag |
+| Nightly job that updates only statistics | Good plans for a tiny part of the log | Fragmentation stays high (harmless on this storage) |
+| Automatic compaction | Pages stay full all the time | Some extra log and CPU on tables with many writes. Skipped while the version store is large. |
+| Targeted resumable rebuild | Fixes the few indexes that matter | A paused rebuild slows every write until you finish or cancel it |
+| Keep the 30% job but use a bigger size | No change of process | Pays for log speed you do not need, and replicas still fall behind |
 
-If you need a lower fill factor to cut page splits, an occasional rebuild is still right. Neither compaction nor reorganize moves rows out of space the fill factor reserves.
+You may need a lower fill factor (empty space left on each page) to reduce page splits. Then an occasional rebuild is still right. Neither compaction nor reorganize moves rows out of the space the fill factor keeps free.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** The reporting team runs large range scans. Surely fragmentation still hurts them?
+> **Follow-up:** The reporting team reads large ranges of rows. Surely fragmentation still slows them down?
 >
-> **Quick answer:** It can trim read-ahead sizes, but on local SSD the measurable cost is usually the number of pages read, which is about density. Reorganize that one index, compare its queries' reads and duration in Query Store, and schedule maintenance only for indexes where the numbers move.
+> **Quick answer:** It can make read-ahead blocks smaller. But on local SSD, the cost you can measure usually comes from the number of pages read, which depends on density. Reorganize that one index, then compare reads and time for its queries in Query Store. Schedule maintenance only for indexes where the numbers improve.
 
 > 🔗 **Go deeper:** [Page density and fragmentation](#db-storage-internals/h-2-page-density-and-fragmentation) · [Building indexes online, resumably](#db-indexing/h-6-building-indexes-online-resumably) · [Statistics: the optimiser's traffic data](#db-execution-plans/h-statistics-the-optimiser-s-traffic-data)
 
 ### Q577. Last-page insert contention on an identity key
 
-> **Scenario.** A manufacturing IoT platform inserts 25,000 sensor readings a second into a table clustered on an identity column. Throughput plateaus at 60% CPU with heavy PAGELATCH_EX waits on one page. What is the root cause, and do you choose OPTIMIZE_FOR_SEQUENTIAL_KEY, a different key, hash partitioning or memory-optimised tables?
+> **Scenario.** A factory sensor platform inserts 25,000 readings a second into a table clustered on an identity column (auto number). Speed stops rising at 60% CPU, with heavy PAGELATCH_EX waits on one page. What is the root cause? Do you choose OPTIMIZE_FOR_SEQUENTIAL_KEY, a different key, hash partitioning or memory-optimised tables?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-This is **last-page insert contention**. An identity value always increases, so every new row belongs on the rightmost leaf page of the clustered index. To add a row, a thread takes an exclusive in-memory latch on that page. Every other inserter waits on `PAGELATCH_EX` (a memory latch, not disk I/O, which would show as `PAGEIOLATCH`). The work is serialised on one 8 KB page, which is why CPU stalls at 60%: cores are idle while threads queue.
+This is called **last-page insert contention** (many threads fighting for the same last page). An identity value always goes up. So every new row belongs on the last leaf page of the clustered index. To add a row, a thread takes an exclusive latch (a short lock on a page in memory) on that page. Every other insert waits on `PAGELATCH_EX`. This is a memory latch, not disk IO, which would show as `PAGEIOLATCH`.
 
-It gets worse when the page fills. Say rows are about 100 bytes, so roughly 80 fit on a page (illustrative). At 25,000 rows a second, that is about 310 new pages a second (25,000 ÷ 80). If the latch holder is delayed, for example by a page allocation or by being switched off its CPU, the queue behind it becomes a **convoy**, and throughput can collapse rather than flatten.
+All the work goes one at a time through one 8 KB page. That is why CPU stops at 60%: cores sit idle while threads queue.
+
+It gets worse when the page is full. Take rows of about 100 bytes, so about 80 fit on a page (illustrative). At 25,000 rows a second, that is about 310 new pages a second (25,000 ÷ 80). The thread holding the latch may be delayed, for example by a page allocation or by losing its CPU turn. Then the queue behind it becomes a **convoy** (a long line that does not clear), and speed can fall sharply instead of staying flat.
 
 How to prove it:
 
 - `sys.dm_exec_requests` shows many sessions waiting on `PAGELATCH_EX` with the same `wait_resource` (database:file:page).
-- On SQL Server 2019 and later, `sys.fn_PageResCracker` and `sys.dm_db_page_info` map that page to the table and index. Microsoft's troubleshooting article ships a ready-made script that does this.
+- On SQL Server 2019 and later, `sys.fn_PageResCracker` and `sys.dm_db_page_info` tell you which table and index that page belongs to. Microsoft's troubleshooting article includes a ready script for this.
 
 ```mermaid
 flowchart LR
@@ -1988,18 +2167,18 @@ flowchart LR
 
 **2. Production architectural fix**
 
-Choose by the throughput target and by how the data is read, in this order:
+Choose by the speed you need and by how the data is read, in this order:
 
-1. **Turn on `OPTIMIZE_FOR_SEQUENTIAL_KEY` today.** It needs SQL Server 2019 or later, Azure SQL Database or Managed Instance, and it is set with `ALTER INDEX ... SET`.
-   - It doesn't remove the hot page. It adds flow control that limits which threads may request the latch, one per scheduler, and favours threads likely to finish quickly. The aim is to stop convoys forming.
-   - Microsoft's engineering post says it keeps throughput steady as concurrency rises, but neither prevents contention nor cuts latency. It reports gains of "up to 30%" on some workloads.
-   - Expect a new `BTREE_INSERT_FLOW_CONTROL` wait, and slightly higher latency per insert.
-2. **Insert fewer, bigger batches.** Have the Event Hubs consumers buffer readings and write about 1,000 rows per call with a table-valued parameter or `SqlBulkCopy`. Fewer concurrent inserters means fewer latch handoffs per row, and it costs only a second or so of extra latency (see [Q414](#sa-m09/h-q414-parallel-foreach-with-async-lambdas-floods-the-database)).
-3. **Fix the key if you need real headroom.**
-   - IoT reads are usually "device X between two times". Cluster on (DeviceId, ReadingTime) and keep the identity as a non-clustered primary key. Inserts then spread across thousands of device ranges.
-   - Hash bucketing (a persisted computed `id % 16` column, optionally partitioned on it, as in the KB's Method 6) spreads the last page 16 ways. But time-range queries must touch all 16 buckets.
-4. **Use memory-optimised tables only for a target far beyond this.** In-Memory OLTP is latch-free, but at 25,000 a second you add 2.16 billion rows a day (25,000 × 86,400). That will never fit in memory. Use it as a staging table drained to disk-based or columnstore storage. On Azure SQL Database it needs Business Critical or Premium; Hyperscale supports only a subset.
-5. **Guardrail.** Load-test at twice peak, and alert on PAGELATCH waits grouped by `wait_resource`.
+1. **Turn on `OPTIMIZE_FOR_SEQUENTIAL_KEY` today.** It needs SQL Server 2019 or later, Azure SQL Database or Managed Instance. You set it with `ALTER INDEX ... SET`.
+   - It does not remove the hot page. It controls which threads may ask for the latch, one per scheduler (CPU queue). It favours threads likely to finish quickly. The goal is to stop convoys from forming.
+   - Microsoft's engineering post says it keeps speed steady as more threads arrive. But it does not prevent the contention or reduce the delay. It reports gains of "up to 30%" on some workloads.
+   - Expect a new `BTREE_INSERT_FLOW_CONTROL` wait, and a slightly longer time per insert.
+2. **Insert fewer, bigger batches.** Have the Event Hubs consumers collect readings and write about 1,000 rows per call, with a table-valued parameter or `SqlBulkCopy`. Fewer inserters at once means the latch changes hands less often. It adds only about a second of delay (see [Q414](#sa-m09/h-q414-parallel-foreach-with-async-lambdas-floods-the-database)).
+3. **Change the key if you need much more speed.**
+   - IoT reads are usually "device X between two times". Make the clustered index on (DeviceId, ReadingTime). Keep the identity as a non-clustered primary key. Inserts then spread across thousands of device ranges.
+   - Hash buckets use a saved computed column `id % 16`, which you may partition on. This is Method 6 in the support article (the KB). It spreads the last page 16 ways. But time range queries must read all 16 buckets.
+4. **Use memory-optimised tables only if your target is far above this.** In-Memory OLTP needs no latches. But at 25,000 a second you add 2.16 billion rows a day (25,000 × 86,400). That will never fit in memory. Use it as a staging table that you empty into disk-based or columnstore storage. On Azure SQL Database it needs Business Critical or Premium. Hyperscale supports only part of it.
+5. **Guardrail.** Test at twice the peak load, and alert on PAGELATCH waits grouped by `wait_resource`.
 
 ```sql
 ALTER INDEX PK_SensorReading ON dbo.SensorReading
@@ -2016,60 +2195,64 @@ WITH (ONLINE = ON, RESUMABLE = ON);
 
 | Option | Gain | Cost |
 |---|---|---|
-| Sequential-key flow control | One statement, no schema change | Fixes convoys, not the single page ceiling |
-| Batching upstream | Cheap, keeps the schema | Adds buffering latency and partial-batch handling |
-| Device-led clustered key | Spreads inserts, matches the read pattern | Mid-index page splits, lower page density, wider non-clustered rows |
-| Hash buckets | Even spread, KB-documented | Time queries scan every bucket; a date-based sliding window is harder |
-| Memory-optimised staging | Latch-free | Memory cap, a mover job, a tier constraint |
+| Sequential key flow control | One statement, no schema change | Fixes convoys, not the limit of a single page |
+| Batching before the database | Cheap, keeps the schema | Adds delay, and you must handle half-failed batches |
+| Clustered key starting with device | Spreads inserts, matches how data is read | Page splits in the middle of the index, emptier pages, wider non-clustered rows |
+| Hash buckets | Even spread, described in the KB | Time queries read every bucket. A moving window by date is harder. |
+| Memory-optimised staging table | No latches | Memory limit, a job to move data out, only some tiers |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Why not just use a random GUID as the clustered key and spread the inserts?
+> **Follow-up:** Why not use a random GUID as the clustered key, so the inserts are spread out?
 >
-> **Quick answer:** It does spread them, but Microsoft's KB doesn't recommend it: a 16-byte key copied into every non-clustered index, constant page splits and low page density. You swap a latch ceiling for a permanent buffer pool and storage tax, which is exactly the problem in [Q578](#sa-m12/h-q578-random-guid-clustered-keys-bloat-a-4-tb-crm).
+> **Quick answer:** It does spread them, but Microsoft's KB does not recommend it. The 16-byte key is copied into every non-clustered index. Pages split all the time and stay half empty. You remove the latch limit but pay for ever in memory and storage. That is exactly the problem in [Q578](#sa-m12/h-q578-random-guid-clustered-keys-bloat-a-4-tb-crm).
 
 > 🔗 **Go deeper:** [Choosing a clustered key](#db-indexing/h-choosing-a-clustered-key) · [B+ trees: the sorted, linked index](#db-storage-internals/h-b-trees-the-sorted-linked-index)
 
 ### Q578. Random GUID clustered keys bloat a 4 TB CRM
 
-> **Scenario.** A CRM vendor clusters its tables on random GUID primary keys because services generate IDs offline. The 4 TB database has low page density, the buffer pool holds less of the working set each month, and storage outgrows row counts. Do you switch to sequential keys, keep GUIDs non-clustered, or accept the cost?
+> **Scenario.** A customer system (CRM) vendor clusters tables on random GUID keys, because services create IDs offline. In the 4 TB database, pages are poorly filled, less of the active data fits in memory each month, and storage grows faster than rows. Do you use increasing keys, keep GUIDs non-clustered or accept the cost?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-A random `NEWID()`-style key sends each insert to a random leaf page. When that page is full it splits, and both halves end up about 50% full (Learn's own example). Pages then refill slowly and split again, so density settles well below 100%. Three costs follow:
+A random `NEWID()`-style key (GUID: a long random ID) sends each insert to a random leaf page. When that page is full, it splits in two. Each half is then about 50% full (Learn's own example). Pages fill again slowly and split again. So page density (how full pages are) stays well below 100%. This has three costs:
 
-- **Memory.** Inserts touch every page, so the whole index is "hot". You can't keep just the recent tail in memory. As the table grows, each cached page holds fewer useful rows, and the buffer pool covers less of the working set.
-- **Width.** Every non-clustered index row carries the clustering key: 16 bytes here, against 8 for a `bigint`.
-- **Log.** Each split is logged work. Low density also adds pages, which grows the B-tree and raises the I/O cost the optimiser sees.
+- **Memory.** Inserts touch every page, so the whole index is busy. You cannot keep only the newest end in memory. As the table grows, each cached page holds fewer useful rows. So the buffer pool covers less of the data you actually use.
+- **Width.** Every non-clustered index row also holds the clustering key. That is 16 bytes here, against 8 for a `bigint`.
+- **Log.** Each page split is written to the log. Half-empty pages also mean more pages. So the index tree (B-tree) grows, and the optimiser sees a higher IO cost.
 
-The real constraint is the "generated offline" requirement. `NEWSEQUENTIALID()` only works as a column `DEFAULT` on the server. Learn also warns it can restart from a lower range after a Windows restart, forms separate clusters of values after a failover, and produces guessable values.
+The real limit is the rule "IDs are created offline". `NEWSEQUENTIALID()` (GUIDs that go up in order) works only as a column `DEFAULT` on the server. Learn also warns that it:
+
+- can restart from a lower range after a Windows restart;
+- makes separate groups of values after a failover;
+- produces values that can be guessed.
 
 How to prove it:
 
-- `avg_page_space_used_in_percent` per large index in `sys.dm_db_index_physical_stats`.
-- `leaf_allocation_count` in `sys.dm_db_index_operational_stats`. For an index, Learn says each allocation is a page split.
-- Buffer pool share per index from `sys.dm_os_buffer_descriptors`.
+- `avg_page_space_used_in_percent` for each large index in `sys.dm_db_index_physical_stats`.
+- `leaf_allocation_count` in `sys.dm_db_index_operational_stats`. Learn says that for an index, each allocation is a page split.
+- The share of the buffer pool used by each index, from `sys.dm_os_buffer_descriptors`.
 
 **2. Production architectural fix**
 
-Don't pick one answer for all tables. Rank tables by size times write rate. Typically a handful hold most of the 4 TB (to be measured).
+Do not choose one answer for all tables. Rank tables by size times write rate. Usually a few tables hold most of the 4 TB (you need to measure this).
 
-1. **Contain growth now.**
-   - On Azure SQL Database or Managed Instance (Always-up-to-date policy), turn on automatic index compaction. It packs rows on recently modified pages back together.
-   - Give the worst GUID indexes a one-time reorganize to recover density.
-   - Learn notes a fill factor below 100 is justified mainly for indexes like these, with non-sequential GUID keys and heavy splits. Use it sparingly: it lowers density by design, and compaction won't fill the space it reserves.
-2. **New IDs: keep them offline, but make them ordered in SQL Server's sort order.**
-   - SQL Server compares `uniqueidentifier` values with the **last six bytes most significant**.
-   - .NET 9's `Guid.CreateVersion7()` puts its millisecond timestamp in the *first* bytes, so v7 IDs still land randomly in a SQL Server index.
-   - Either let EF Core's SQL Server provider generate GUID keys (Learn says it generates sequential GUIDs client-side), or put the timestamp in the last six bytes yourself.
-3. **Big tables: GUID non-clustered, surrogate clustered.**
-   - Add a `bigint` identity or sequence column as the clustered key, and keep the GUID as a non-clustered primary key, so foreign keys and APIs don't change.
-   - Only the narrow GUID index still takes random inserts. Every other index now carries 8 bytes, not 16.
-   - On a 4 TB estate, migrate expand-and-contract: build a new table, backfill in batches, dual-write or use change tracking, then swap per table. Changing the clustered key in place forces every non-clustered index to rebuild.
+1. **Slow the growth now.**
+   - On Azure SQL Database or Managed Instance (Always-up-to-date policy), turn on automatic index compaction. It packs rows on recently changed pages back together.
+   - Reorganize the worst GUID indexes once, to make pages fuller.
+   - A fill factor below 100 leaves free space on each page. Learn says it is justified mainly for indexes like these, with random GUID keys and many splits. Use it carefully. It makes pages emptier on purpose, and compaction will not fill the space it keeps free.
+2. **New IDs: still create them offline, but in the order SQL Server sorts them.**
+   - SQL Server compares `uniqueidentifier` values using the **last six bytes first**.
+   - .NET 9's `Guid.CreateVersion7()` (UUIDv7, a time-based ID) puts its millisecond time stamp in the *first* bytes. So v7 IDs still land at random places in a SQL Server index.
+   - Either let EF Core's SQL Server provider create the GUID keys, or put the time stamp in the last six bytes yourself. Learn says the provider creates sequential GUIDs in the app.
+3. **Big tables: keep the GUID as a non-clustered key, and cluster on a new number.**
+   - Add a `bigint` identity or sequence column as the clustered key. Keep the GUID as a non-clustered primary key. Then foreign keys and APIs do not change.
+   - Only the narrow GUID index still gets random inserts. Every other index now carries 8 bytes, not 16.
+   - With 4 TB of data, move in two phases (expand, then contract). Build a new table, copy old rows in batches, write to both or use change tracking, then swap one table at a time. Changing the clustered key in place rebuilds every non-clustered index.
    - Watch for last-page contention afterwards ([Q577](#sa-m12/h-q577-last-page-insert-contention-on-an-identity-key)).
-4. **Guardrail.** Add a schema lint that rejects new clustered keys on random GUIDs. Track density and buffer pool share per index quarterly.
+4. **Guardrail.** Add an automatic schema check that rejects new clustered keys on random GUIDs. Every quarter, track page density and buffer pool share for each index.
 
 ```csharp
 // Shape only — check the current docs. Timestamp in bytes 10-15 (SQL Server's
@@ -2089,57 +2272,57 @@ static Guid NewSqlOrderedGuid()
 
 | Option | Gain | Cost |
 |---|---|---|
-| Compaction plus targeted maintenance | No schema change, quick win | Splits continue; it only slows the decline |
-| SQL-ordered GUIDs from services | Keeps offline generation, appends near the end | Old data stays sparse; the timestamp is readable from the ID; many writers converge on one hot page |
-| Surrogate clustered key | Biggest density, memory and index-width win | A multi-week per-table migration, an extra column, possible last-page contention |
-| Accept the cost | Zero engineering | Storage and memory spend rise faster than rows, every month |
+| Compaction plus targeted maintenance | No schema change, quick win | Splits continue. It only slows the decline. |
+| GUIDs in SQL order, made by the services | IDs still made offline, new rows go near the end | Old data stays half empty. Anyone can read the time from the ID. Many writers meet on one hot page. |
+| New number as clustered key | Biggest gain in density, memory and index width | A move of several weeks per table, an extra column, possible last-page contention |
+| Accept the cost | No engineering work | Storage and memory costs grow faster than the rows, every month |
 
-Accept it only for tables whose whole working set already fits in memory.
+Accept the cost only for tables where all the data in use already fits in memory.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Couldn't we store UUIDv7 in a `binary(16)` column so the bytes sort in order?
+> **Follow-up:** Could we store UUIDv7 in a `binary(16)` column, so that the bytes sort in time order?
 >
-> **Quick answer:** Binary columns compare byte by byte, so a time-first layout can order correctly. But .NET's `Guid` stores its first three groups little-endian, so you must serialise the bytes deliberately and test the ordering. You also lose the `uniqueidentifier` type at every API and foreign key, which usually costs more than generating SQL-ordered GUIDs.
+> **Quick answer:** Binary columns compare byte by byte, so a layout with time first can sort correctly. But .NET's `Guid` stores its first three groups with the bytes reversed (little-endian). So you must write out the bytes on purpose and test the order. You also lose the `uniqueidentifier` type in every API and foreign key. That usually costs more than creating GUIDs in SQL order.
 
 > 🔗 **Go deeper:** [Why the random GUID hurt the buffer pool](#db-storage-internals/h-why-the-random-guid-hurt-the-buffer-pool) · [Page splits: what a random key really costs](#db-storage-internals/h-page-splits-what-a-random-key-really-costs) · [Expand and contract, step by step](#db-cheatsheet/h-expand-and-contract-step-by-step)
 
 ### Q579. Ascending date key and the one-row estimate
 
-> **Scenario.** A food-delivery firm's "orders in the last hour" dashboard is fast at 9 a.m. but times out by lunchtime every day, then recovers after the overnight statistics job. The plan estimates one row for today's orders. What is the statistics problem, and how do you fix it without updating statistics every five minutes?
+> **Scenario.** A food delivery company's "orders in the last hour" dashboard is fast at 9 a.m. but times out by lunch every day. It recovers after the nightly statistics job. The plan expects one row for today's orders. What is wrong with the statistics, and how do you fix it without updating them every five minutes?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-This is the **ascending key problem**. The histogram on `CreatedAt` ends at whatever the maximum was when the overnight job ran. Every order since then lies past the last step. Learn says that for ascending columns such as identities or timestamps, the inserted rows may be too few to trigger an automatic update. Queries on the newest rows then get poor estimates.
+This is the **ascending key problem** (new values are always higher than any SQL has seen). The histogram (value chart in the statistics) on `CreatedAt` ends at the highest value when the night job ran. Every order since then is beyond its last step. Learn says that for rising columns, such as identities or time stamps, the new rows may be too few to start an automatic update. So queries on the newest rows get bad estimates.
 
-Why doesn't auto-update rescue it? At compatibility level 130 and above, the threshold is `MIN(500 + 0.20n, SQRT(1000n))` modifications. For a 300-million-row orders table (illustrative), that is √(3 × 10¹¹), about 548,000 modifications, and a morning's orders don't reach it.
+Why does auto-update not help? At compatibility level 130 and above, an update starts after `MIN(500 + 0.20n, SQRT(1000n))` changes. Take an orders table with 300 million rows (illustrative). That is √(3 × 10¹¹), about 548,000 changes. A morning's orders do not reach it.
 
-The day then plays out like this:
+The day then goes like this:
 
-- **9 a.m.** A handful of rows lie past the histogram. "1 row" is nearly true, so nested loops and key lookups work.
-- **Lunchtime.** The last hour holds tens of thousands of rows, still estimated as one. The cached plan does tens of thousands of lookups with a tiny memory grant, and sorts spill.
-- **Overnight.** The statistics job rebuilds the histogram and triggers a recompile, so the morning looks fine again.
+- **9 a.m.** A few rows are beyond the histogram. An estimate of "1 row" is nearly true. So nested loops and key lookups work.
+- **Lunchtime.** The last hour holds tens of thousands of rows, still estimated as one. The cached plan does tens of thousands of lookups with a tiny memory grant, and sorts spill to disk.
+- **Night.** The statistics job rebuilds the histogram and forces a new plan. So the morning looks fine again.
 
-A one-row guess past the histogram is the classic legacy-estimator pattern. Learn says the CE 120+ model assumes ascending data can exceed the recorded maximum. Check `CardinalityEstimationModelVersion` in the plan. A value of 70 means compatibility level 110 or lower, `LEGACY_CARDINALITY_ESTIMATION`, or a hint is in play.
+A guess of one row for values beyond the histogram is typical of the old (legacy) estimator. Learn says the CE 120+ model assumes that rising data can go past the recorded maximum. CE means cardinality estimator, the part that guesses row counts. Check `CardinalityEstimationModelVersion` in the plan. A value of 70 means one of these is in use: compatibility level 110 or lower, `LEGACY_CARDINALITY_ESTIMATION`, or a hint.
 
 How to prove it:
 
-- `DBCC SHOW_STATISTICS` shows the last `RANGE_HI_KEY` is from last night.
-- `sys.dm_db_stats_properties` shows `modification_counter` climbing but below the threshold.
-- The actual plan shows estimated 1 against actual 40,000.
+- `DBCC SHOW_STATISTICS` shows that the last `RANGE_HI_KEY` is from last night.
+- `sys.dm_db_stats_properties` shows `modification_counter` going up but still below the limit.
+- The actual plan shows 1 estimated row against 40,000 real rows.
 
 **2. Production architectural fix**
 
-1. **Fix the estimator scope first.** If the plan says CE 70, find out why and move to the default model. Test with Query Store: compare the top queries before and after.
-2. **Add histogram amendment to this query only.** Set a Query Store hint (SQL Server 2022+, Azure SQL), so the application code doesn't change.
-   - `USE HINT('ENABLE_HIST_AMENDMENT_FOR_ASC_KEYS')`, equivalent to trace flag 4139, adjusts the histogram at compile time to the column's actual maximum.
-   - Add `RECOMPILE` too. Otherwise the plan compiled at 9 a.m. is reused all day. For a dashboard refreshed once a minute, the compile cost is trivial.
-   - Trace flags 2389 and 2390 apply only to the legacy estimator. On Azure SQL Database you can't set trace flags yourself (check the current docs), so the hint is the portable route.
-3. **Refresh one statistic by change, not by clock.** A small job runs hourly. It updates only the `CreatedAt` statistic, and only when `modification_counter` passes a level you choose (for example 20,000, illustrative). That is one statistics object with default sampling, not the whole database every five minutes.
-4. **If the table is partitioned by day**, use incremental statistics. `UPDATE STATISTICS ... WITH RESAMPLE ON PARTITIONS (n)` rescans only today's partition. They don't work for filtered indexes or non-aligned indexes.
-5. **Guardrail.** Alert on this query's duration in Query Store. Add a weekly check comparing estimated and actual rows on queries that filter on ascending keys.
+1. **Check the estimator setting first.** If the plan says CE 70, find out why and move to the default model. Test with Query Store: compare the top queries before and after.
+2. **Add histogram amendment (correction) to this query only.** Set a Query Store hint (SQL Server 2022+, Azure SQL), so the app code does not change.
+   - `USE HINT('ENABLE_HIST_AMENDMENT_FOR_ASC_KEYS')` is the same as trace flag 4139. When the plan is built, it extends the histogram to the real highest value in the column.
+   - Add `RECOMPILE` too. If not, the plan built at 9 a.m. is used all day. For a dashboard that refreshes once a minute, the cost of building a plan is tiny.
+   - Trace flags 2389 and 2390 work only with the old estimator. On Azure SQL Database you cannot set trace flags yourself (check the current docs). So the hint is the way that works everywhere.
+3. **Refresh one statistic when data changes, not by the clock.** A small job runs every hour. It updates only the `CreatedAt` statistic, and only when `modification_counter` passes a level you choose (for example 20,000, illustrative). That is one statistics object with default sampling, not the whole database every five minutes.
+4. **If the table is partitioned by day**, use incremental statistics (updated one partition at a time). `UPDATE STATISTICS ... WITH RESAMPLE ON PARTITIONS (n)` reads only today's partition. They do not work for filtered indexes or non-aligned indexes (split differently from the table).
+5. **Guardrail.** Alert on this query's duration in Query Store. Add a weekly check that compares estimated and real rows on queries that filter on rising keys.
 
 ```sql
 SELECT s.name, sp.last_updated, sp.rows, sp.modification_counter
@@ -2156,43 +2339,43 @@ EXEC sys.sp_query_store_set_hints @query_id = 4711,
 
 | Fix | Gain | Cost |
 |---|---|---|
-| Histogram amendment plus recompile | Estimates track the live maximum, with no jobs | A compile per run; a hint to re-check after upgrades |
-| Change-triggered statistics update | Cheap and targeted | Still lags between runs; recompiles dependants |
-| Incremental statistics | Seconds per partition | Needs aligned partitioning; not for filtered statistics |
-| Filtered statistics on "today" | Sharp histogram for the window | Predicates need constants, so it is recreated daily; an easy job to forget |
+| Histogram amendment plus recompile | Estimates follow the real maximum, with no jobs | Builds a plan on each run. Check the hint again after upgrades. |
+| Statistics update started by changes | Cheap and targeted | Still behind between runs. Plans that use it are rebuilt. |
+| Incremental statistics | Seconds per partition | Needs matching partitions. Not for filtered statistics. |
+| Filtered statistics on "today" | A sharp histogram for that time window | Filters need fixed values, so you re-create it daily. An easy job to forget. |
 
-If the dashboard only needs counts and totals, a per-minute summary table the ordering service maintains removes the estimation problem altogether.
+The dashboard may only need counts and totals. Then let the ordering service keep a summary table updated every minute. This removes the estimate problem completely.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Why not just turn on asynchronous auto-update so statistics refresh more often?
+> **Follow-up:** Why not turn on asynchronous auto-update, so that statistics are refreshed more often?
 >
-> **Quick answer:** Async changes *who waits* for an update, not *when* one triggers. The threshold is the same, so the histogram would still be stale at lunchtime. The fix is amendment or a targeted refresh.
+> **Quick answer:** Async (in the background) changes *who waits* for an update, not *when* it starts. The limit is the same, so the histogram would still be old at lunchtime. The fix is amendment or a targeted refresh.
 
 > 🔗 **Go deeper:** [Statistics: the optimiser's traffic data](#db-execution-plans/h-statistics-the-optimiser-s-traffic-data) · [Statistics freshness and modification counters](#db-execution-plans/h-5-statistics-freshness-and-modification-counters) · [Compatibility level, PSP and Query Store hints](#db-execution-plans/h-6-compatibility-level-psp-and-query-store-hints)
 
 ### Q580. Synchronous statistics update stalls check-in
 
-> **Scenario.** An airline's check-in service times out for 50 seconds at random peak moments. Query Store shows no plan change, but the stalls line up with automatic statistics updates on a 4-billion-row passenger-segment table, triggered by the very query that waits. Why does the query wait, and what do you change?
+> **Scenario.** An airline's check-in service times out for 50 seconds at random busy moments. Query Store shows no plan change. The pauses match automatic statistics updates on a 4 billion row passenger table, started by the waiting query itself. Why does the query wait, and what do you change?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Automatic statistics updates are **synchronous by default**. When a query compiles and finds a statistic it needs past its modification threshold, the optimiser updates that statistic first. Then it compiles and runs. Learn spells it out: with synchronous updates, the query optimiser waits for updated statistics before compiling and executing the query.
+Automatic statistics updates are **synchronous by default** (the query waits for them). A query compiles (gets its plan built). It may find that a statistic it needs has had too many changes. Then the optimiser updates that statistic first, and only then builds the plan and runs. Learn says it clearly: with synchronous updates, the optimiser waits for new statistics before compiling and running the query.
 
-The threshold arithmetic explains "random peak moments". At compatibility level 130 and above, the trigger is `MIN(500 + 0.20n, SQRT(1000n))`. For n = 4 billion that is √(4 × 10¹²), exactly 2,000,000 modifications. At an illustrative 1,000 segment updates a second at peak, the threshold is crossed about every 33 minutes. Whichever check-in request compiles next becomes the unlucky one.
+The limit explains the "random peak moments". At compatibility level 130 and above, an update starts after `MIN(500 + 0.20n, SQRT(1000n))` changes. For n = 4 billion, that is √(4 × 10¹²), exactly 2,000,000 changes. Say 1,000 segment updates happen each second at peak (illustrative). Then the limit is passed about every 33 minutes. Whichever check-in request compiles next is the unlucky one.
 
-Sampling a 4-billion-row table takes tens of seconds. It is worse if someone set `PERSIST_SAMPLE_PERCENT` with a high sample, because auto-update reuses the persisted rate.
+Sampling a 4-billion-row table takes tens of seconds. It is worse if someone set `PERSIST_SAMPLE_PERCENT` with a high sample, because auto-update reuses that saved sample rate.
 
-Query Store shows no plan change because none happened. The data distribution barely moved, so the new statistics produced the same plan. The time went into waiting *before* compilation.
+Query Store shows no plan change because there was none. The spread of the data hardly moved, so the new statistics gave the same plan. The time was spent waiting *before* the plan was built.
 
 How to prove it:
 
-- During a stall, `sys.dm_exec_requests` shows the request on `WAIT_ON_SYNC_STATISTICS_REFRESH` (SQL Server 2019 and later).
+- During a stall, `sys.dm_exec_requests` shows the request waiting on `WAIT_ON_SYNC_STATISTICS_REFRESH` (SQL Server 2019 and later).
 - `last_updated` in `sys.dm_db_stats_properties` matches the stall times.
-- An Extended Events session on automatic statistics events confirms which statistic and how long (check the event name for your platform).
-- `persisted_sample_percent` reveals any inherited large sample.
+- An Extended Events session on automatic statistics events shows which statistic and how long (check the event name for your platform).
+- `persisted_sample_percent` shows any large sample rate set long ago.
 
 ```mermaid
 sequenceDiagram
@@ -2210,17 +2393,17 @@ sequenceDiagram
 
 **2. Production architectural fix**
 
-1. **Switch to asynchronous updates.**
-   - Set `AUTO_UPDATE_STATISTICS_ASYNC ON`, with `AUTO_UPDATE_STATISTICS` still on. Queries then compile with the existing statistics while a background request refreshes them.
-   - Learn recommends this exactly when client timeouts come from queries waiting on statistics.
-2. **Remove the new blocking risk.** The background update needs a schema modification lock on the statistics to publish them, which can block compiles. Enable the `ASYNC_STATS_UPDATE_WAIT_AT_LOW_PRIORITY` database-scoped configuration (Azure SQL Database, Managed Instance and SQL Server 2022+). It queues that lock at low priority and gives up after several minutes rather than block.
-3. **Move the work off-peak.** A nightly job updates this table's important statistics with an explicit sample sized by testing. That resets `modification_counter`, so the 2-million threshold is rarely crossed during morning peaks.
-4. **If the table is partitioned by flight date**, make the statistics incremental. Then refresh only recent partitions with `RESAMPLE ON PARTITIONS`, not the full 4 billion rows.
-5. **Keep synchronous updates where they are right.** After bulk loads or mass updates, run `UPDATE STATISTICS` explicitly as the last step of the load.
+1. **Change to asynchronous (background) updates.**
+   - Set `AUTO_UPDATE_STATISTICS_ASYNC ON`, and keep `AUTO_UPDATE_STATISTICS` on. Queries then use the old statistics while a background request refreshes them.
+   - Learn recommends exactly this when client timeouts come from queries waiting for statistics.
+2. **Remove the new blocking risk.** To publish the new statistics, the background update needs a schema modification lock. That can block plan builds. Turn on the `ASYNC_STATS_UPDATE_WAIT_AT_LOW_PRIORITY` database setting (Azure SQL Database, Managed Instance and SQL Server 2022+). It waits for the lock at low priority, and gives up after several minutes instead of blocking others.
+3. **Do the work outside busy hours.** A nightly job updates this table's important statistics, with a sample size you choose by testing. This resets `modification_counter`. So the 2 million limit is rarely passed in the morning rush.
+4. **If the table is partitioned by flight date**, make the statistics incremental. Then refresh only recent partitions with `RESAMPLE ON PARTITIONS`, not all 4 billion rows.
+5. **Keep synchronous updates where they are right.** After bulk loads or large updates, run `UPDATE STATISTICS` yourself as the last step of the load.
 6. **Guardrail.**
    - Alert on any `WAIT_ON_SYNC_STATISTICS_REFRESH` time.
-   - Track the age of the hot table's statistics against its modification counter.
-   - Don't scatter `NORECOMPUTE`. Learn warns it can produce suboptimal plans.
+   - Track how old the busy table's statistics are against its change counter.
+   - Do not use `NORECOMPUTE` everywhere. Learn warns it can give poor plans.
 
 ```sql
 ALTER DATABASE CURRENT SET AUTO_UPDATE_STATISTICS_ASYNC ON;
@@ -2239,42 +2422,48 @@ WHERE s.object_id = OBJECT_ID(N'dbo.PassengerSegment');
 
 | Choice | Gain | Cost |
 |---|---|---|
-| Async auto-update | No request waits on statistics | First compiles after the threshold use stale statistics |
-| Low-priority lock wait | Compiles aren't blocked | An update can be abandoned and wait for the next trigger |
-| Scheduled off-peak updates | Peak stays clean and predictable | A job to own; it must finish before the morning wave |
-| Incremental statistics | Minutes, not a full table sample | Needs aligned partitions; the merged histogram is still 200 steps |
+| Async auto-update | No request waits for statistics | The first plans after the limit use old statistics |
+| Low-priority lock wait | Plan builds are not blocked | An update can be dropped and must wait for the next trigger |
+| Planned updates outside busy hours | Peak stays clean and predictable | A job to look after. It must finish before the morning rush. |
+| Incremental statistics | Minutes, not a sample of the whole table | Needs matching partitions. The merged histogram still has 200 steps. |
 
-Stay synchronous for tables whose distribution shifts sharply between loads. There, a stale plan costs more than the wait.
+Keep synchronous updates for tables where the spread of data changes a lot between loads. There, an old plan costs more than the wait.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Async is on, yet a stall recurs at a lower level. What else would you look at?
+> **Follow-up:** Async is on, but a stall still happens, at a lower level. What else would you check?
 >
-> **Quick answer:** Check whether the stall is now compile blocking behind the background request's schema lock, which the low-priority setting addresses. Also check whether the procedure loads a local temp table on that path: Learn says statistics on local temp tables always update synchronously, whatever the database setting.
+> **Quick answer:** Check whether plan builds now wait behind the background request's schema lock. The low-priority setting fixes that. Also check whether the procedure fills a local temp table on that path. Learn says statistics on local temp tables always update synchronously, whatever the database setting.
 
 > 🔗 **Go deeper:** [Statistics freshness and modification counters](#db-execution-plans/h-5-statistics-freshness-and-modification-counters) · [Query Store: the flight recorder](#db-execution-plans/h-query-store-the-flight-recorder)
 
 ### Q581. Automatic index creation across 300 tenants
 
-> **Scenario.** A SaaS team wants to switch on automatic index creation across 300 tenant databases because the missing-index views list 2,000 suggestions, although Azure SQL ships with that option off. What goes wrong with automatic or suggestion-driven indexing at this scale, and what process do you put in its place?
+> **Scenario.** A software team wants automatic index creation on 300 customer databases, because the missing index views list 2,000 suggestions. Azure SQL ships with this option off. What goes wrong with automatic or suggestion-based indexing at this size, and what process do you use instead?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The premise is right. Learn states the Azure defaults: FORCE_LAST_GOOD_PLAN on, CREATE_INDEX off, DROP_INDEX off. Automatic tuning itself is not reckless: it applies changes at low utilisation, validates them over 30 minutes to 72 hours, and reverts any change that doesn't help. The problem is that each database tunes alone, while a SaaS product needs one schema.
+The concern is correct. Learn gives the Azure defaults: FORCE_LAST_GOOD_PLAN on, CREATE_INDEX off, DROP_INDEX off. Automatic tuning itself is careful. It applies changes when the database is quiet, checks them for 30 minutes to 72 hours, and undoes any change that does not help. The problem is that each database tunes itself alone, but a SaaS product needs one schema.
 
-- **Schema drift.** 300 databases end up with 300 different index sets that exist in no migration. The next migration that alters an indexed column, or adds an overlapping index, behaves differently per tenant.
-- **The biggest tenants get nothing.** Learn says no index recommendation is made where the clustered index or heap is over 10 GB, or where the index would push space use past 90% of the maximum data size.
-- **The 2,000 suggestions are not 2,000 indexes.** Learn lists the limits of the missing-index feature. Each suggestion is an estimate for one query and is never tested afterwards. It gives no key-column order, does no cost-benefit check on wide INCLUDE lists, and repeats similar variants across queries. Collection stops at 600 groups, and the data is cleared on restart or failover, or whenever the table's metadata changes.
-- **Writes pay.** Learn notes that every nonclustered index adds cost to inserts, updates and deletes. No suggestion weighs that.
+- **Schema drift** (databases slowly becoming different). The 300 databases end up with 300 different sets of indexes that are in no migration script. The next migration that changes an indexed column, or adds a similar index, behaves differently for each tenant.
+- **The biggest tenants get nothing.** Learn says no index is recommended where the clustered index or heap (table with no clustered index) is over 10 GB. The same is true where the index would push space use past 90% of the maximum data size.
+- **The 2,000 suggestions are not 2,000 indexes.** Learn lists the limits of the missing-index feature:
+  - each suggestion is an estimate for one query, and is never tested afterwards;
+  - it gives no order for the key columns;
+  - it does not weigh cost against benefit for long INCLUDE column lists;
+  - it repeats similar versions across queries;
+  - it stops collecting at 600 groups;
+  - the data is cleared on restart or failover, or when the table's metadata changes.
+- **Writes pay.** Learn says every non-clustered index adds cost to inserts, updates and deletes. No suggestion counts that.
 
-How to prove it: group the suggestions by table and equality columns. A few dozen distinct shapes usually account for most rows. Then check `sys.dm_db_index_usage_stats` writes against reads on the hot tables.
+How to prove it: group the suggestions by table and by the "equals" columns. A few dozen different shapes usually cover most rows. Then compare writes and reads in `sys.dm_db_index_usage_stats` for the busy tables.
 
 **2. Production architectural fix**
 
-1. **Keep CREATE_INDEX off at the server and set every database to inherit.** Learn recommends server-level configuration for large fleets. Keep FORCE_LAST_GOOD_PLAN on. Advisor recommendations still appear when CREATE_INDEX is off, so use them as an input.
-2. **Harvest centrally.** A fleet job collects missing-index rows and Query Store plans that contain missing-index requests. Learn shows how to read these from Query Store, which survives failovers. Store them with the tenant, query hash and estimated improvement.
+1. **Keep CREATE_INDEX off at server level, and set every database to inherit it.** Learn recommends setting this at server level for large fleets. Keep FORCE_LAST_GOOD_PLAN on. Advisor recommendations still appear when CREATE_INDEX is off, so use them as input.
+2. **Collect in one place.** A job across all databases collects missing-index rows, and Query Store plans that contain missing-index requests. Learn shows how to read these from Query Store, which survives failovers. Store them with the tenant, query hash and estimated gain.
 
 ```sql
 -- Run per tenant by the fleet job (adapted from Learn's DMV query).
@@ -2290,57 +2479,71 @@ JOIN sys.dm_db_missing_index_details AS mid
   ON mid.index_handle = mig.index_handle;
 ```
 
-3. **Consolidate per table, not per query.** Rank shapes by how many tenants ask and by total reads. Merge overlapping variants, put equality columns first (most selective leftmost), trim the INCLUDE lists, and compare left prefixes with the existing indexes. Often the right answer is to widen an existing index with `DROP_EXISTING`.
-4. **Test on production-shaped copies.** Use one large tenant and one typical tenant. Record Query Store reads and duration before and after, plus write latency on the hot tables.
-5. **Ship as a normal migration.** Use one versioned script for every tenant, rolled out in rings (canary tenants first). Build the index online and, for big tables, resumably. Treat it like any other schema change, as in [Q473](#sa-m10/h-q473-start-up-migrations-crash-loop-24-replicas).
+3. **Combine for each table, not for each query.** Rank the shapes by how many tenants ask and by total reads. Then:
+   - merge versions that overlap;
+   - put "equals" columns first, with the most selective (narrowing) one leftmost;
+   - shorten the INCLUDE lists;
+   - compare the first key columns with those of existing indexes.
+
+   Often the right answer is to widen an existing index with `DROP_EXISTING`.
+4. **Test on copies that look like production.** Use one large tenant and one typical tenant. Record Query Store reads and time before and after, plus write delay on the busy tables.
+5. **Release it as a normal migration.** Use one versioned script for every tenant, released in rings (groups), with a few test tenants first. Build the index online and, for big tables, resumably. Treat it like any other schema change, as in [Q473](#sa-m10/h-q473-start-up-migrations-crash-loop-24-replicas).
 6. **Guardrails.**
-   - A nightly drift check compares `sys.indexes` with the schema manifest and flags extra or missing indexes.
-   - Set an index budget per hot table (for example five or six; illustrative).
-   - Run a quarterly unused-index review. Remember that the usage counters reset on restart.
+   - A nightly drift check compares `sys.indexes` with the list of expected schema objects. It flags extra or missing indexes.
+   - Set a maximum number of indexes for each busy table (for example five or six; illustrative).
+   - Review unused indexes every quarter. Remember that the usage counters reset on restart.
 
 **3. Key trade-offs**
 
 | Option | Gain | Cost |
 |---|---|---|
-| CREATE_INDEX on everywhere | No human effort, validated per database | Drift, no help above 10 GB, indexes outside source control |
-| Apply suggestions verbatim | Fast | Duplicates, wide indexes, write tax |
-| Consolidated, migrated indexes | One schema, tested, reversible | A DBA review cycle and rollout time |
+| CREATE_INDEX on everywhere | No human work, checked for each database | Drift, no help above 10 GB, indexes not in source control |
+| Apply suggestions exactly as given | Fast | Duplicates, wide indexes, slower writes |
+| Combined indexes released by migration | One schema, tested, can be undone | A DBA review and time to release |
 
-If the tenant databases really do differ (single-tenant installs with custom modules), turning on automatic tuning per database, with exported history, is reasonable. It isn't reasonable for a uniform product.
+The tenant databases may really be different, for example separate installs with custom modules. Then automatic tuning for each database, with its history exported, is reasonable. It is not reasonable for a product that is the same everywhere.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** One enterprise tenant needs an index that nobody else does. Do you add it everywhere?
+> **Follow-up:** One large business tenant needs an index that no other tenant needs. Do you add it to every database?
 >
-> **Quick answer:** No. Add it as a named, tenant-scoped migration recorded in the manifest, so the drift check expects it. If the list of exceptions grows, that tenant probably belongs on its own tier or pool with its own schema variant.
+> **Quick answer:** No. Add it as a named migration for that one tenant. Record it in the expected list, so the drift check knows about it. If the list of exceptions grows, that tenant probably needs its own tier or pool with its own schema version.
 
 > 🔗 **Go deeper:** [The missing-index DMVs: useful, and naive](#db-indexing/h-the-missing-index-dmvs-useful-and-naive) · [Write amplification: the index tax](#db-indexing/h-write-amplification-the-index-tax) · [Automatic tuning: what's on](#db-indexing/h-9-automatic-tuning-what-s-on)
 
 ### Q582. Temp table churn and tempdb latch waits
 
-> **Scenario.** A quick-service restaurant chain's ordering platform on SQL Server 2019 VMs creates and drops thousands of temp tables a second during promotions. CPU is moderate, yet sessions queue on PAGELATCH waits in tempdb. Which tempdb structures are contended, and which configuration and code changes do you make?
+> **Scenario.** A fast food chain's ordering platform on SQL Server 2019 VMs creates and drops thousands of temp tables a second during promotions. CPU is moderate, but sessions queue on PAGELATCH waits in tempdb. Which tempdb structures are being fought over, and which settings and code changes do you make?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-PAGELATCH waits are not disk waits. They are sessions queueing for the same in-memory page. Every temp table create and drop touches two kinds of shared page in tempdb:
+PAGELATCH waits are not disk waits. Sessions are queuing for the same page in memory. Every time you create or drop a temp table, SQL touches two kinds of shared page in tempdb:
 
-- **Allocation pages.** PFS (page 1 of each file, then every 8,088 pages), GAM (page 2) and SGAM (page 3) track which pages and extents are free. With few data files, every allocation hits the same few pages. SQL Server 2016 removed mixed extents in tempdb, and 2019 made PFS updates concurrent by default. The concurrent GAM and SGAM updates only arrived in SQL Server 2022, so on 2019 the GAM pages can still be hot.
-- **System metadata tables.** Each create and drop inserts and deletes rows in tempdb's catalog tables. At thousands a second, this temporary-object metadata contention is often the real limit on 2019.
+- **Allocation pages** (pages that track which space is free). These are PFS (page 1 of each file, then every 8,088 pages), GAM (page 2) and SGAM (page 3). With few data files, every request for space hits the same few pages.
+  - SQL Server 2016 removed mixed extents (shared 8-page blocks) in tempdb.
+  - SQL Server 2019 made PFS updates concurrent (several at once) by default.
+  - Concurrent GAM and SGAM updates only came in SQL Server 2022. So on 2019 the GAM pages can still be busy.
+- **System metadata tables** (tempdb's own list of objects). Each create and drop adds and removes rows in these tables. At thousands a second, this is often the real limit on 2019.
 
-That is why CPU stays moderate: the threads are waiting in line, not working.
+That is why CPU stays moderate. The threads are waiting in line, not working.
 
-How to prove it: decode `wait_resource` for the waiting requests. Learn's diagnostic query joins `sys.dm_exec_requests` to `sys.fn_PageResCracker` and `sys.dm_db_page_info`. It returns rows if the waits are on system tables (metadata contention). If instead the page types are PFS, GAM or SGAM, the contention is on allocation pages.
+How to prove it: decode `wait_resource` for the waiting requests. Learn's diagnostic query joins `sys.dm_exec_requests` to `sys.fn_PageResCracker` and `sys.dm_db_page_info`.
+
+- If it returns rows, the waits are on system tables (metadata contention).
+- If instead the page types are PFS, GAM or SGAM, the contention is on allocation pages.
 
 **2. Production architectural fix**
 
-1. **Fix the file layout first, because it's cheap.** Follow Learn's guidance:
-   - With eight or fewer logical processors, use one data file per processor. Above eight, start with eight files.
-   - If contention remains, add files in multiples of four.
-   - Make every file the same size with the same growth, because proportional fill favours the emptier file. Pre-size the files so promotions never autogrow.
-2. **Don't add trace flags 1117 or 1118.** Since 2016 their behaviour is the default for tempdb. Patch to the latest CU.
-3. **If the diagnostic shows metadata contention, enable memory-optimised tempdb metadata.** It needs a restart. Learn advises enabling it only when metadata contention significantly hurts, and binding tempdb to a resource pool to cap the XTP memory. Know the limits first: no columnstore indexes on temp tables, and error 41317 if a transaction touches memory-optimised tables in a user database and tempdb system views together.
+1. **Fix the file layout first, because it is cheap.** Follow Learn's advice:
+   - With eight or fewer logical processors, use one data file for each. With more than eight, start with eight files.
+   - If contention remains, add files four at a time.
+   - Give every file the same size and the same growth step. SQL fills emptier files more. Make the files large in advance, so they never grow during a promotion.
+2. **Do not add trace flags 1117 or 1118.** Since 2016, tempdb behaves that way by default. Install the latest CU (cumulative update).
+3. **If the diagnostic shows metadata contention, turn on memory-optimised tempdb metadata.** It needs a restart. Learn advises using it only when metadata contention causes serious harm. Also link tempdb to a resource pool, to limit the XTP (in-memory engine) memory. Know the limits first:
+   - no columnstore indexes on temp tables;
+   - error 41317 if one transaction uses memory-optimised tables in your database and also tempdb system views.
 
 ```sql
 -- Shape only: check the current docs. Needs a service restart.
@@ -2355,47 +2558,47 @@ CREATE TABLE #basket (LineId int NOT NULL PRIMARY KEY, Sku int NOT NULL,
                       Qty int NOT NULL, INDEX ix_sku NONCLUSTERED (Sku));
 ```
 
-4. **Let SQL Server reuse temp tables.** Since 2016, temp tables and table variables are cached, which cuts allocation and metadata work. Caching is lost when you run DDL on the table after creating it, or give it a named constraint. Declare indexes inline in `CREATE TABLE`, not with a later `CREATE INDEX`. Microsoft's guidance on these rules is in older material, so check them for your build. Create temp tables inside stored procedures rather than ad-hoc batches.
-5. **Remove tempdb from the hottest path.** Learn says memory-optimised table variables involve no tempdb use or contention. Turn the per-order scratch tables into a `MEMORY_OPTIMIZED` table type. On SQL Server that needs a `MEMORY_OPTIMIZED_DATA` filegroup. Better still, question each temp table: many basket-pricing steps can be one set-based statement.
-6. **Guardrail.** Alert on PAGELATCH waits on database ID 2, and load-test the next promotion's peak create rate before it goes live.
+4. **Let SQL Server reuse temp tables.** Since 2016, temp tables and table variables are cached (kept for reuse). This cuts allocation and metadata work. Caching is lost when you change the table's structure (DDL) after creating it, or give it a named constraint. So declare indexes inside `CREATE TABLE`, not with a later `CREATE INDEX`. Microsoft describes these rules in older material, so check them for your version. Create temp tables inside stored procedures, not in one-off batches.
+5. **Take tempdb out of the busiest path.** Learn says memory-optimised table variables cause no tempdb use or contention. Change the per-order scratch (working) tables into a `MEMORY_OPTIMIZED` table type. On SQL Server this needs a `MEMORY_OPTIMIZED_DATA` filegroup. Even better, ask whether each temp table is needed. Many basket pricing steps can be one statement that works on whole sets of rows.
+6. **Guardrail.** Alert on PAGELATCH waits on database ID 2. Test the next promotion's peak rate of table creation before it goes live.
 
 **3. Key trade-offs**
 
-- **More files:** no code change and quick. It barely helps metadata contention.
-- **Memory-optimised metadata:** often removes the metadata wall. It needs a restart, adds out-of-memory risk without a pool cap, and blocks columnstore on temp tables.
-- **Memory-optimised table types:** no tempdb at all. They need an index per type, a filegroup and memory headroom.
-- **Upgrading to 2022 or later:** gains concurrent GAM and SGAM updates. It's a project, not a hotfix.
+- **More files:** quick, with no code change. It hardly helps metadata contention.
+- **Memory-optimised metadata:** often removes the metadata limit. It needs a restart, can run out of memory without a pool limit, and blocks columnstore on temp tables.
+- **Memory-optimised table types:** no tempdb at all. They need an index on each type, a filegroup and spare memory.
+- **Upgrading to 2022 or later:** gives concurrent GAM and SGAM updates. It is a project, not a quick fix.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Would you swap every temp table for a table variable to avoid the contention?
+> **Follow-up:** Would you change every temp table into a table variable to avoid the waiting?
 >
-> **Quick answer:** No. Ordinary table variables also live in tempdb, so they hit the same pages. Only memory-optimised table variables avoid tempdb. Swapping blindly can also make plans worse on large row counts.
+> **Quick answer:** No. Ordinary table variables also live in tempdb, so they use the same pages. Only memory-optimised table variables avoid tempdb. Swapping without checking can also give worse plans for large row counts.
 
 > 🔗 **Go deeper:** [Extents and allocation maps: how pages are handed out](#db-storage-internals/h-extents-and-allocation-maps-how-pages-are-handed-out) · [Pages: the 8 KB crate](#db-storage-internals/h-pages-the-8-kb-crate)
 
 ### Q583. Runaway cross join fills a shared tempdb
 
-> **Scenario.** On a university's shared SQL Server reporting instance, one analyst's runaway cross join filled tempdb to 1.2 TB and every application on the instance failed for 40 minutes. How do SQL Server 2025's tempdb space resource governance and Resource Governor change your design, and what else do you need?
+> **Scenario.** On a university's shared SQL Server report server, one analyst's runaway cross join fills tempdb to 1.2 TB. Every app on the server fails for 40 minutes. How do SQL Server 2025's tempdb space limits and Resource Governor change your design? What else do you need?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-tempdb is one database shared by the whole instance. The cross join's sorts, hashes and spools spilled into internal worktables until the data files hit the disk limit. After that, every session that needed tempdb failed, including the applications' sorts, temp tables and RCSI version store.
+tempdb is one database shared by the whole server instance. The cross join (every row matched with every row) sorted and hashed far too much data. This work spilled into internal work tables until the data files reached the disk limit. After that, every session that needed tempdb failed. This included the apps' sorts, temp tables and the RCSI version store (old row copies).
 
-Before SQL Server 2025 there was no per-workload cap on tempdb space, only on CPU, memory grants and concurrency. Killing the query probably did not end the outage at once, because a huge transaction rollback takes time. Treat that part as a hypothesis and confirm it from the error log timeline.
+Before SQL Server 2025 you could not limit tempdb space for one group of users. You could only limit CPU, memory grants and the number of requests. Killing the query probably did not end the outage at once, because undoing (rolling back) a huge transaction takes time. Treat this last point as a theory and confirm it from the times in the error log.
 
 How to prove it:
 
-- `sys.dm_db_task_space_usage` and `sys.dm_db_session_space_usage` show the culprit's internal-object pages.
-- `tempdb.sys.dm_db_file_space_usage` splits usage into user objects, internal objects and version store.
+- `sys.dm_db_task_space_usage` and `sys.dm_db_session_space_usage` show the internal object pages used by the guilty query.
+- `tempdb.sys.dm_db_file_space_usage` splits the use into user objects, internal objects and version store.
 - The error log shows when space ran out and when it came back.
 
 **2. Production architectural fix**
 
-1. **Classify first, limit second.** Create workload groups for analysts, each application and maintenance. Write a classifier in `master` that routes by login, group or application name. Learn notes that `tempdb_data_space_kb` and `peak_tempdb_data_space_kb` in `sys.dm_resource_governor_workload_groups` are tracked even without limits. Watch them for a couple of weeks to find each group's real peak.
-2. **Cap the analysts' tempdb space.** Set `GROUP_MAX_TEMPDB_DATA_MB`, or `GROUP_MAX_TEMPDB_DATA_PERCENT`. When a request would push its group past the limit, Resource Governor aborts that request with error 1138. It also bumps `total_tempdb_data_limit_violation_count` and fires the `tempdb_data_workload_group_limit_reached` event. Other groups carry on.
+1. **Sort users into groups first, limit them second.** Create Resource Governor workload groups for analysts, each application and maintenance. Write a classifier function in `master` that sorts sessions by login, group or application name. Learn says that `tempdb_data_space_kb` and `peak_tempdb_data_space_kb` in `sys.dm_resource_governor_workload_groups` are recorded even with no limits. Watch them for a couple of weeks to find each group's real peak.
+2. **Limit the analysts' tempdb space.** Set `GROUP_MAX_TEMPDB_DATA_MB`, or `GROUP_MAX_TEMPDB_DATA_PERCENT`. When a request would push its group over the limit, Resource Governor stops that request with error 1138. It also adds to `total_tempdb_data_limit_violation_count` and raises the `tempdb_data_workload_group_limit_reached` event. Other groups carry on.
 
 ```sql
 -- Shape only: check the current docs. Sizes are illustrative.
@@ -2415,32 +2618,36 @@ ALTER RESOURCE GOVERNOR WITH (CLASSIFIER_FUNCTION = dbo.rg_classifier);
 ALTER RESOURCE GOVERNOR RECONFIGURE;
 ```
 
-3. **Get the percent rules right.** Percent limits are enforced only in two layouts: every data file has a finite `MAXSIZE` with autogrowth, or every file is pre-grown with growth set to zero. Otherwise you get warning 10989 and no enforcement. A new instance's default (unlimited `MAXSIZE`, growth on) does not qualify. After resizing files, run `RECONFIGURE` again.
-4. **Close what the feature doesn't cover.**
-   - The version stores are not governed. Neither is the tempdb log: Learn suggests enabling ADR in tempdb (new in 2025, restart needed).
-   - The limit governs data-file space, not the volume. Put tempdb on its own pre-sized volume.
-   - Avoid capping `default` unless the classifier routes everything else elsewhere. The group limits may add up to more than 100%.
-5. **Contain the rest of the blast radius.**
-   - Use `GROUP_MAX_REQUESTS` for analyst concurrency.
-   - `REQUEST_MAX_CPU_TIME_SEC` only raises an event on SQL Server, unless trace flag 2422 is on, in which case it aborts with error 10961.
-   - Resource Governor is now in Standard edition, so licensing no longer blocks this.
-6. **Separate workloads.** Ad-hoc analysis belongs on a readable secondary, a separate reporting copy, or a mirror into Fabric. The applications shouldn't share an instance with exploratory SQL.
-7. **Monitor.** Alert on tempdb free space and on each group's peak against its limit. Treat a burst of 1138 errors as a signal to coach the analyst, not to raise the cap.
+3. **Get the percent rules right.** Percent limits work only with one of two file layouts:
+   - every data file has a fixed `MAXSIZE` with autogrowth; or
+   - every file is made full size in advance, with growth set to zero.
+
+   If not, you get warning 10989 and no limit is applied. A new server's default (unlimited `MAXSIZE`, growth on) does not qualify. After you resize files, run `RECONFIGURE` again.
+4. **Cover what the feature does not.**
+   - Version stores are not limited. The tempdb log is not limited either. Learn suggests turning on ADR (accelerated database recovery) in tempdb (new in 2025, needs a restart).
+   - The limit covers data file space, not the disk. Put tempdb on its own disk, sized in advance.
+   - Do not limit the `default` group unless the classifier sends everything else elsewhere. The group limits can add up to more than 100%.
+5. **Limit other damage.**
+   - Use `GROUP_MAX_REQUESTS` to limit how many analyst queries run at once.
+   - `REQUEST_MAX_CPU_TIME_SEC` only raises an event on SQL Server, unless trace flag 2422 is on. Then it stops the request with error 10961.
+   - Resource Governor is now in Standard edition, so licences no longer prevent this.
+6. **Separate the workloads.** One-off analysis belongs on a readable secondary, a separate reporting copy, or a mirror into Fabric. Apps should not share a server with trial-and-error SQL.
+7. **Monitor.** Alert on tempdb free space, and on each group's peak against its limit. Many 1138 errors mean the analyst needs help, not a higher limit.
 
 **3. Key trade-offs**
 
 | Choice | Gain | Cost |
 |---|---|---|
-| Fixed MB cap | Simple, works with any file layout | Must change when tempdb is resized |
-| Percent cap | Scales with tempdb | Strict file-layout rules |
-| Tight analyst cap | Apps protected | Legitimate big reports fail with 1138 |
-| Separate reporting replica | Real isolation | Licences, replication lag, another estate to run |
+| Fixed MB limit | Simple, works with any file layout | You must change it when tempdb is resized |
+| Percent limit | Grows with tempdb | Strict rules on file layout |
+| Tight limit for analysts | Apps are protected | Valid big reports fail with 1138 |
+| Separate reporting replica | Real separation | Licences, copy delay, more servers to run |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Analysts share one service login through the BI tool. How do you classify them?
+> **Follow-up:** All the analysts use one shared service login through the BI tool. How do you sort them into groups?
 >
-> **Quick answer:** Classify on the application name or a dedicated connection-string login per tool, since a classifier sees only session attributes. Better still, have the BI tool connect with the user's own Entra identity, so you can route by group and audit by person.
+> **Quick answer:** Sort them by application name, or by a separate connection string login for each tool, because a classifier only sees session details. Even better, make the BI tool connect with each user's own Entra identity. Then you can sort by group and audit by person.
 
 > 🔗 **Go deeper:** [Hard boundaries and costs](#db-storage-internals/h-hard-boundaries-and-costs) · [Q47. ShopScale's tempdb fills up](#db-interview-tier3/h-q47-storage-used-on-shopscale-s-azure-sql-order-database-jumps-400-gb-in-six-hours-and-the-on-premises-warehouse-s-tempdb-fills-up-the-same-night-find-out-why)
 
@@ -2448,19 +2655,19 @@ ALTER RESOURCE GOVERNOR RECONFIGURE;
 
 ### Q584. New index that turned reads into deadlocks
 
-> **Scenario.** A pharmacy chain's stock service on SQL Server VMs logs 300 deadlocks an hour after a new non-clustered index made the stock-lookup query fast. Each deadlock pairs that SELECT with an UPDATE on the same rows. Why did a faster read path create deadlocks, and which fix do you pick?
+> **Scenario.** A pharmacy chain's stock service on SQL Server VMs logs 300 deadlocks an hour. This began after a new non-clustered index made the stock lookup fast. Each deadlock pairs that SELECT with an UPDATE on the same rows. Why did faster reads cause deadlocks, and which fix do you pick?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The new index changed the order in which the two statements lock the same row.
+A deadlock is two transactions each waiting for the other. The new index changed the order in which the two statements lock the same row.
 
-- **Before:** the SELECT scanned the clustered index. Reader and writer met on one structure, so they could block each other but never form a cycle.
-- **Now:** the SELECT seeks the new nonclustered index, then does a key lookup into the clustered index for the columns the index lacks: NCI first, then CI.
-- **The UPDATE:** it changes `QtyOnHand`, which the new index includes. So it takes X on the clustered row, then X on the matching index row: CI first, then NCI.
+- **Before:** the SELECT scanned the clustered index. Reader and writer met on one structure. So they could block each other, but never wait in a circle.
+- **Now:** the SELECT seeks (jumps into) the new non-clustered index. Then it does a key lookup into the clustered index for the columns the index does not have. So it locks the NCI (non-clustered index) first, then the CI (clustered index).
+- **The UPDATE:** it changes `QtyOnHand`, which the new index includes. So it takes an X (exclusive) lock on the clustered row, then X on the matching index row: CI first, then NCI.
 
-Under locking READ COMMITTED, the reader can hold its shared lock on the index row while it fetches the base row. Opposite orders on two resources form a cycle, and the deadlock monitor kills one with error 1205. Faster reads also meant more of them in flight, so the overlap window was hit 300 times an hour.
+Under READ COMMITTED with locking, the reader can hold its shared lock on the index row while it fetches the main row. Two resources locked in opposite order make a cycle. The deadlock monitor then kills one side with error 1205. Faster reads also meant more reads at once, so the two met 300 times an hour.
 
 ```mermaid
 sequenceDiagram
@@ -2475,12 +2682,12 @@ sequenceDiagram
     Note over R,U: Cycle. Deadlock monitor kills one with error 1205
 ```
 
-How to prove it: pull `xml_deadlock_report` from the `system_health` session. Each graph shows two KEY resources on the same object with different index IDs. The SELECT's plan in Query Store shows the Key Lookup operator.
+How to prove it: take `xml_deadlock_report` from the `system_health` session. Each graph shows two KEY resources on the same object with different index IDs. The SELECT's plan in Query Store shows the Key Lookup step.
 
 **2. Production architectural fix**
 
-1. **Mitigate.** Make sure both callers retry error 1205 with a short, randomised delay, as Learn recommends. The UPDATE path must be safe to repeat. See [Q462](#sa-m10/h-q462-retrying-strategy-rejects-explicit-transactions) for retries around explicit transactions in EF Core.
-2. **Pick the index fix first.** Learn calls nonclustered index tuning the lowest-risk way to prevent deadlocks, because it needs no query rewrite. Make the index covering, so the SELECT never touches the clustered index and the cycle can't form:
+1. **Reduce the harm.** Make sure both callers retry error 1205 after a short random delay, as Learn recommends. The UPDATE path must be safe to run again. See [Q462](#sa-m10/h-q462-retrying-strategy-rejects-explicit-transactions) for retries around explicit transactions in EF Core.
+2. **Fix the index first.** Learn calls tuning non-clustered indexes the lowest-risk way to prevent deadlocks, because you do not rewrite queries. Make the index covering (holding every column the query needs). Then the SELECT never touches the clustered index, and the cycle cannot form:
 
 ```sql
 -- Online builds need an edition that supports them; check the current docs.
@@ -2490,46 +2697,46 @@ INCLUDE (QtyOnHand, QtyReserved, BinLocation, ReorderLevel)
 WITH (DROP_EXISTING = ON, ONLINE = ON);
 ```
 
-   Check the INCLUDE list against the full SELECT list, including columns added since. If the index exists only for a lookup that doesn't need `QtyOnHand`, the alternative is to remove that column from the index. Then the UPDATE no longer touches it.
-3. **Then turn on RCSI as the durable fix.** With `READ_COMMITTED_SNAPSHOT` on, readers take no shared locks, and Learn recommends it unless the application relies on readers blocking. Before switching, find any code that reads stock and then decides. That logic must use a conditional `UPDATE ... WHERE QtyOnHand >= @n` or an `UPDLOCK` read, not a plain SELECT. RCSI adds version-store load in tempdb, so size tempdb for it.
-4. **On SQL Server 2025, consider optimized locking.** It needs ADR. Locks are released as each row is updated, which further cuts writer-writer deadlocks. It's off by default on SQL Server.
+   Check the INCLUDE list against the full SELECT list, including columns added since. Maybe the index exists only for a lookup that does not need `QtyOnHand`. Then you can instead remove that column from the index. The UPDATE then no longer touches it.
+3. **Then turn on RCSI as the lasting fix.** RCSI is read committed snapshot isolation. With `READ_COMMITTED_SNAPSHOT` on, readers take no shared locks. Learn recommends it unless the app depends on readers blocking. Before you switch, find any code that reads stock and then decides. That code must use a conditional `UPDATE ... WHERE QtyOnHand >= @n` or an `UPDLOCK` read, not a plain SELECT. RCSI adds version store work in tempdb, so size tempdb for it.
+4. **On SQL Server 2025, think about optimized locking.** It needs ADR (accelerated database recovery). Each row lock is released as soon as that row is updated. This cuts deadlocks between writers even more. It is off by default on SQL Server.
 5. **Guardrails.**
-   - Add a deadlock-rate alert on the `system_health` data.
-   - Add a pre-release check: any new index on a hot write table gets a concurrency test with the real read and write mix, not just a read benchmark.
+   - Add a deadlock rate alert on the `system_health` data.
+   - Add a check before release. Any new index on a busy write table gets a test with the real mix of reads and writes, not only a read speed test.
 
 **3. Key trade-offs**
 
 | Fix | Gain | Cost |
 |---|---|---|
-| Covering index | Kills this cycle, no code change | Wider index, more write cost, must track the SELECT list |
-| RCSI | Removes reader-writer deadlocks broadly | Semantics change, version store in tempdb |
-| NOLOCK on the SELECT | Quick | Dirty and missed reads on stock figures; reject |
-| DEADLOCK_PRIORITY LOW on the SELECT | The UPDATE always wins | Deadlocks continue; it only picks the victim |
+| Covering index | Ends this cycle, no code change | Wider index, more write cost, must follow the SELECT list |
+| RCSI | Removes reader-writer deadlocks in general | Behaviour changes, version store in tempdb |
+| NOLOCK on the SELECT | Quick | Reads unsaved data and can miss rows in stock figures. Reject it. |
+| DEADLOCK_PRIORITY LOW on the SELECT | The UPDATE always wins | Deadlocks still happen. It only chooses who loses. |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** After RCSI, a few deadlocks remain between two UPDATE paths. Why?
+> **Follow-up:** After you turn on RCSI, a few deadlocks still happen between two UPDATE paths. Why?
 >
-> **Quick answer:** RCSI removes reader locks only, so writers still conflict. Learn notes that under RCSI, deadlocks shift to writer-writer pairs. Make both writers touch rows in the same order (for example sorted by StoreId and Sku), keep transactions short, and on 2025 test optimized locking.
+> **Quick answer:** RCSI removes only reader locks, so writers still conflict. Learn says that under RCSI, the remaining deadlocks are between two writers. Make both writers touch rows in the same order (for example sorted by StoreId and Sku). Keep transactions short. On 2025, test optimized locking.
 
 > 🔗 **Go deeper:** [Non-clustered indexes and the key lookup](#db-indexing/h-non-clustered-indexes-and-the-key-lookup) · [Reading a deadlock graph](#db-concurrency/h-reading-a-deadlock-graph) · [A systematic method for eliminating deadlocks](#db-concurrency/h-a-systematic-method-for-eliminating-deadlocks)
 
 ### Q585. Serializable upsert that deadlocks under load
 
-> **Scenario.** A media-subscription service upserts entitlements with `IF NOT EXISTS` followed by INSERT inside a SERIALIZABLE transaction, as its fix for duplicate rows. During a promotion spike, 8% of upserts die as deadlock victims. What lock pattern causes this, and how do you make the upsert both safe and deadlock-free?
+> **Scenario.** A media subscription service adds or updates access rights with `IF NOT EXISTS` then INSERT inside a SERIALIZABLE transaction, to stop duplicate rows. During a promotion rush, 8% of these fail as deadlock victims. What lock pattern causes this? How do you make it safe and free of deadlocks?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-SERIALIZABLE did stop the duplicates, but it also created a classic conversion deadlock on a key range.
+An upsert means "update the row, or insert it if it is missing". SERIALIZABLE (the strictest isolation level) did stop the duplicates. But it also created a classic conversion deadlock on a key range. A conversion deadlock happens when both sessions hold a lock and both want a stronger one.
 
-1. Session A runs `IF NOT EXISTS (SELECT ... WHERE SubscriberId = @s AND ProductCode = @p)`. The row doesn't exist, so under SERIALIZABLE it takes a **RangeS-S** lock on the next key in the index. That protects the gap where the row would go.
-2. Session B runs the same check for the same or a nearby key. Learn's compatibility matrix shows RangeS-S is compatible with RangeS-S, so B gets its own lock on the same gap.
-3. A tries to INSERT and needs **RangeI-N** on that gap. That is incompatible with B's RangeS-S, so A waits.
+1. Session A runs `IF NOT EXISTS (SELECT ... WHERE SubscriberId = @s AND ProductCode = @p)`. The row does not exist. So under SERIALIZABLE it takes a **RangeS-S** lock (a shared lock on a range) on the next key in the index. This protects the gap where the row would go.
+2. Session B runs the same check for the same key or a nearby one. Learn's compatibility table shows that two RangeS-S locks can exist together. So B gets its own lock on the same gap.
+3. A tries to INSERT and needs **RangeI-N** on that gap. This cannot exist with B's RangeS-S, so A waits.
 4. B tries to INSERT and waits on A's RangeS-S. That is a cycle, and one session dies with error 1205.
 
-Why 8% and not just true duplicates? The range lock covers the whole gap up to the next existing key, not one value. During a promotion, new entitlements for different subscribers with neighbouring keys share gaps, plus client retries and double-taps. Learn's own example: looking up a missing "Bill" locks the range from "Ben" to "Bing".
+Why 8%, and not only true duplicates? The range lock covers the whole gap up to the next existing key, not one value. During a promotion, new entitlements (access rights) for different subscribers with nearby keys share gaps. Client retries and double taps add to it. Learn's own example: looking for a missing "Bill" locks the range from "Ben" to "Bing".
 
 ```mermaid
 sequenceDiagram
@@ -2543,12 +2750,12 @@ sequenceDiagram
     Note over A,B: Cycle. One victim gets error 1205
 ```
 
-How to prove it: the deadlock graph shows RangeS-S held and RangeI-N requested on the same KEY resource by both sessions.
+How to prove it: the deadlock graph shows both sessions holding RangeS-S and asking for RangeI-N on the same KEY resource.
 
 **2. Production architectural fix**
 
-1. **Put the safety net in the schema.** Add a unique index on `(SubscriberId, ProductCode)`. Correctness should never rest on isolation level alone.
-2. **Take the right lock up front.** Read with `UPDLOCK, HOLDLOCK`; Learn notes HOLDLOCK is equivalent to SERIALIZABLE. That takes **RangeS-U**, which Learn's matrix shows is *not* compatible with another RangeS-U. So B waits at the check instead of deadlocking at the insert. When A commits, B finds the row and updates it. Learn's general advice for conversion deadlocks is the same: select with `UPDLOCK`, then modify. Keep the session at READ COMMITTED and scope the hint to this one table:
+1. **Put the safety net in the schema.** Add a unique index on `(SubscriberId, ProductCode)`. Correct data should never depend only on the isolation level.
+2. **Take the right lock at the start.** Read with `UPDLOCK, HOLDLOCK`. Learn says HOLDLOCK is the same as SERIALIZABLE. This takes **RangeS-U**. Learn's table shows that two RangeS-U locks *cannot* exist together. So B waits at the check, instead of deadlocking at the insert. When A commits, B finds the row and updates it. Learn gives the same general advice for conversion deadlocks: select with `UPDLOCK`, then change. Keep the session at READ COMMITTED and put the hint only on this one table:
 
 ```sql
 SET XACT_ABORT ON;
@@ -2562,51 +2769,58 @@ IF @@ROWCOUNT = 0
 COMMIT;
 ```
 
-   "Update first" makes the common path (the row exists) a single statement.
-3. **Or skip range locks entirely: insert first, catch the duplicate.** Under READ COMMITTED, try the INSERT. On error 2627 or 2601 (duplicate key), run the UPDATE. The unique index serialises the race. This works best when most upserts are new rows.
-4. **Avoid MERGE as the "atomic upsert".** Learn says HOLDLOCK on a MERGE prevents unique-key violations. It also warns that MERGE can bring complex concurrency issues at scale and should be tested thoroughly. The two-statement pattern is easier to reason about.
-5. **Make the caller idempotent.** Give each grant a key, such as the promotion and subscriber, so a retried request is harmless. See [Q215](#sa-m05/h-q215-idempotency-keys-for-a-timed-out-debit). Keep the transaction to these statements only, with no remote calls inside. Retry 1205 with jitter as a backstop.
-6. **Guardrails.** Alert on deadlocks per minute. Before each promotion, load-test with skewed keys and duplicate submissions.
+   "Update first" means the common case (the row exists) is a single statement.
+3. **Or avoid range locks completely: insert first, and catch the duplicate.** Under READ COMMITTED, try the INSERT. On error 2627 or 2601 (duplicate key), run the UPDATE. The unique index makes the two racing sessions take turns. This works best when most upserts are new rows.
+4. **Do not use MERGE as the "atomic (all-in-one) upsert".** Learn says HOLDLOCK on a MERGE prevents unique key errors. It also warns that MERGE can bring hard concurrency problems at scale, and you should test it well. The two-statement pattern is easier to understand.
+5. **Make the caller idempotent** (safe to repeat). Give each grant a key, such as promotion plus subscriber, so a repeated request does no harm. See [Q215](#sa-m05/h-q215-idempotency-keys-for-a-timed-out-debit). Keep only these statements in the transaction, with no remote calls inside. Retry 1205 with jitter (random delay) as a last safety.
+6. **Guardrails.** Alert on deadlocks per minute. Before each promotion, test with uneven keys and repeated submissions.
 
 **3. Key trade-offs**
 
-| Pattern | Safe | Deadlock-free | Cost |
+| Pattern | Safe | No deadlocks | Cost |
 |---|---|---|---|
 | IF NOT EXISTS under SERIALIZABLE | Yes | No | Today's 8% |
-| UPDLOCK, HOLDLOCK check | Yes | For this pattern | Same-gap upserts queue briefly |
-| Insert, catch duplicate | Yes, via the unique index | Yes | Exception cost when collisions are common |
-| MERGE with HOLDLOCK | Yes | Usually | Harder to reason about; test heavily |
+| Check with UPDLOCK, HOLDLOCK | Yes | For this pattern | Upserts in the same gap wait briefly |
+| Insert, then catch duplicate | Yes, because of the unique index | Yes | Errors cost time when clashes are common |
+| MERGE with HOLDLOCK | Yes | Usually | Harder to understand. Test heavily. |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Does optimized locking in SQL Server 2025 remove this deadlock without code changes?
+> **Follow-up:** Does optimized locking in SQL Server 2025 remove this deadlock with no code changes?
 >
-> **Quick answer:** Don't count on it. Learn says lock hints and SERIALIZABLE are still honoured, and lock after qualification is skipped when hints like `UPDLOCK` or `HOLDLOCK` are used. The range locks that cause this cycle remain. Fix the pattern, then enjoy optimized locking elsewhere.
+> **Quick answer:** Do not count on it. Learn says lock hints and SERIALIZABLE are still obeyed. "Lock after qualification" is skipped when you use hints like `UPDLOCK` or `HOLDLOCK`. The range locks that cause this cycle remain. Fix the pattern, and enjoy optimized locking elsewhere.
 
 > 🔗 **Go deeper:** [Lock modes and compatibility](#db-concurrency/h-lock-modes-and-compatibility) · [Isolation levels and the anomalies they allow](#db-concurrency/h-isolation-levels-and-the-anomalies-they-allow) · [The atomic reserve and the batched expiry](#db-concurrency/h-7-the-atomic-reserve-and-the-batched-expiry)
 
 ### Q586. RCSI breaks a check-then-insert policy number
 
-> **Scenario.** A pension provider upgrading a 15-year-old administration app to SQL Server 2025 wants RCSI and optimized locking to end years of blocking. Some code relies on readers waiting for writers, including a check-then-insert that issues policy numbers. Do you switch them on, and how do you find what breaks first?
+> **Scenario.** A pension provider upgrading a 15-year-old admin app to SQL Server 2025 wants RCSI and optimized locking to end years of blocking. Some code relies on readers waiting for writers, including a check-then-insert that creates policy numbers. Do you turn them on, and how do you find what breaks first?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Under locking READ COMMITTED, the default in SQL Server, a reader takes shared locks and waits behind any uncommitted writer. For 15 years that wait has been an invisible serialiser. Picture `SELECT MAX(PolicyNo) + 1`, followed by an INSERT. Session B's SELECT reaches session A's uncommitted row and waits. When A commits, B sees A's number and picks the next one.
+Under READ COMMITTED with locking, the default in SQL Server, a reader takes shared locks. It waits for any writer that has not committed. For 15 years that wait has quietly made requests take turns.
 
-RCSI removes the wait. Learn says reads then take only schema-stability locks and read the last committed version. Both sessions read the same old maximum and compute the same number. You get a duplicate policy number, or a key violation if a constraint exists.
+Think of `SELECT MAX(PolicyNo) + 1`, followed by an INSERT. Session B's SELECT reaches session A's unsaved row and waits. When A commits, B sees A's number and picks the next one.
 
-Optimized locking adds a second change. In SQL Server 2025 it is off by default, needs accelerated database recovery (ADR), and its lock-after-qualification (LAQ) part only works under RCSI. With LAQ, an `UPDATE ... WHERE` checks its predicate against the latest committed version without waiting. Learn's own example shows a different final result from the same two transactions. Learn also warns that apps relying on strict execution order under RCSI should use stricter isolation or hints.
+RCSI removes the wait. Learn says reads then take only schema stability locks, and read the last committed version. Both sessions read the same old maximum and get the same number. You get a duplicate policy number, or a key error if there is a constraint.
 
-So the switch is right, but the risk lives in the code, not the setting. How to prove where it bites:
+Optimized locking adds a second change. In SQL Server 2025 it is off by default and needs accelerated database recovery (ADR). Its "lock after qualification" (LAQ) part works only under RCSI. With LAQ, an `UPDATE ... WHERE` tests its filter against the latest committed version, without waiting. Learn's own example shows a different final result from the same two transactions. Learn also warns this: apps under RCSI that depend on a strict order should use stricter isolation or hints.
 
-- **Before the change,** turn on the blocked process report and capture an Extended Events session over a busy week. Every SELECT that waits behind a writer today is a statement whose behaviour will change.
-- **Grep the code** for `MAX(...)+1`, `IF EXISTS` / `IF NOT EXISTS` followed by INSERT, SELECT-then-UPDATE in one transaction, `READPAST` queue reads, and triggers that validate by reading other rows.
+So the switch is right. But the risk is in the code, not in the setting. How to find where it will hurt:
+
+- **Before the change,** turn on the blocked process report, and record an Extended Events session for a busy week. Every SELECT that waits behind a writer today will behave differently.
+- **Search the code** for:
+  - `MAX(...)+1`;
+  - `IF EXISTS` or `IF NOT EXISTS` followed by INSERT;
+  - SELECT then UPDATE in one transaction;
+  - `READPAST` queue reads;
+  - triggers that check data by reading other rows.
 
 **2. Production architectural fix**
 
-1. **Fix the known hazard first.** Every business key gets a unique constraint, so a duplicate fails loudly and never lands silently. Move policy numbers to a `SEQUENCE`. If the regulator needs gap-free numbers, use a counter row that you update atomically. That statement takes an exclusive lock, so it serialises under any isolation level:
+1. **Fix the known danger first.** Every business key gets a unique constraint. Then a duplicate fails loudly and never gets in quietly. Move policy numbers to a `SEQUENCE` (a number generator). If the regulator needs numbers with no gaps, use a counter row that you update in one step. That statement takes an exclusive lock, so requests take turns under any isolation level:
 
 ```sql
 -- Shape only — check the current docs.
@@ -2622,60 +2836,66 @@ UPDATE dbo.Counter SET @n = NextValue, NextValue = NextValue + 1
 WHERE  Name = N'PolicyNo';
 ```
 
-2. **Patch the rest by category.** Where code truly must wait for a writer, add `READCOMMITTEDLOCK` on that table. Learn's FAQ names this hint as the way to force blocking under RCSI. Use `UPDLOCK` for read-then-update, or make it one atomic statement. Learn notes these hints switch LAQ off for that table only, so use them sparingly.
-3. **Enable in stages,** each with a soak period. Learn says each option needs no other active connections, so plan maintenance windows:
-   - ADR first, then watch the persistent version store (PVS) in the user database. You can place it on its own filegroup.
+2. **Fix the rest by type.**
+   - Where code really must wait for a writer, add `READCOMMITTEDLOCK` on that table. Learn's FAQ names this hint as the way to force blocking under RCSI.
+   - Use `UPDLOCK` for read-then-update, or make it one atomic (all-in-one) statement.
+
+   Learn says these hints turn LAQ off for that table only, so use them only where needed.
+3. **Turn things on in stages,** with a test period after each. Learn says each option needs no other active connections, so plan maintenance windows:
+   - ADR first. Then watch the persistent version store (PVS: old row versions kept in the database). You can put it on its own filegroup.
    - RCSI next.
    - `OPTIMIZED_LOCKING = ON` last.
-4. **Test what changed, not just what's fast.** Replay a captured production workload against a copy. Run concurrency tests that fire two sessions at every hazard on the list, and assert invariants: no duplicate numbers, balances reconcile.
+4. **Test what changed, not only what is fast.** Replay a recorded production workload on a copy. Run tests where two sessions hit every danger on the list at once. Check the rules that must always be true: no duplicate numbers, and balances match.
 5. **Guardrails.**
-   - A code-review rule bans `MAX()+1` and unguarded check-then-act.
-   - A nightly duplicate-key query runs against every business key.
+   - A code review rule bans `MAX()+1` and unprotected check-then-act.
+   - A nightly query looks for duplicate business keys.
    - Dashboards track PVS size, `LCK_M_S_XACT` waits, and the `lock_after_qual_stmt_abort` event.
 
 **3. Key trade-offs**
 
 | Choice | Gain | Cost |
 |---|---|---|
-| RCSI plus optimized locking | Readers stop blocking writers; far fewer locks and escalations | Behaviour change in hidden code paths; version store I/O and space |
-| Hints on hot spots | Keeps the old semantics where they matter | Loses LAQ on those tables; hints become folklore |
+| RCSI plus optimized locking | Readers stop blocking writers. Far fewer locks and escalations. | Hidden code behaves differently. Version store uses IO and space. |
+| Hints on the risky places | Keeps the old behaviour where it matters | Loses LAQ on those tables. People forget why the hints are there. |
 | SEQUENCE | No contention | Gaps after rollbacks or restarts |
-| Counter row | Gap-free | One hot row serialises all policy issuance |
-| Opt-in SNAPSHOT only | Zero change for legacy code | Legacy readers still block, and LAQ needs RCSI |
+| Counter row | No gaps | One busy row makes all policy issue go one at a time |
+| SNAPSHOT only where code asks for it | No change for old code | Old readers still block, and LAQ needs RCSI |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Can you roll back if month-end batch breaks after go-live?
+> **Follow-up:** The month-end batch breaks after you go live. Can you go back?
 >
-> **Quick answer:** Yes. `READ_COMMITTED_SNAPSHOT` and `OPTIMIZED_LOCKING` can both be turned off again, though each needs exclusive access to the database. Rehearse the rollback, and leave ADR on, since disabling ADR requires optimized locking off first. Data written under the new behaviour stays written, which is why the unique constraints go in first.
+> **Quick answer:** Yes. You can turn off both `READ_COMMITTED_SNAPSHOT` and `OPTIMIZED_LOCKING`, but each needs exclusive access to the database. Practise the rollback. Leave ADR on, because turning ADR off requires optimized locking to be off first. Data written under the new behaviour stays written. That is why the unique constraints go in first.
 
 > 🔗 **Go deeper:** [RCSI and snapshot isolation: reading old versions](#db-concurrency/h-rcsi-and-snapshot-isolation-reading-old-versions) · [Optimized locking: TID locking and lock after qualification](#db-concurrency/h-optimized-locking-tid-locking-and-lock-after-qualification) · [Isolation, versioning and optimized locking settings](#db-concurrency/h-6-isolation-versioning-and-optimized-locking-settings)
 
 ### Q587. SQL job queue blocking with 40 pollers
 
-> **Scenario.** A print-and-mail company uses a SQL table as its job queue: 40 workers poll it every second with `SELECT TOP 1 ... ORDER BY Priority`, and blocking chains grow with every worker added. Do you fix the queue in SQL with locking hints and indexes, or move to a message broker?
+> **Scenario.** A print and mail company uses a SQL table as its job queue. 40 workers check it every second with `SELECT TOP 1 ... ORDER BY Priority`, and blocking chains grow with each worker added. Do you fix the queue in SQL with lock hints and indexes, or move to a message broker?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The queue is built as "read, then claim": `SELECT TOP 1 ... ORDER BY Priority`, then an `UPDATE` to mark the job taken. Three things go wrong.
+The queue works as "read, then claim". First `SELECT TOP 1 ... ORDER BY Priority`, then an `UPDATE` to mark the job as taken. Three things go wrong.
 
-- **Everyone wants the same row.** All 40 workers race for the job at the head of the queue. Without RCSI, each SELECT's shared locks queue behind the previous worker's exclusive lock, and the chain grows by one with every worker. With RCSI, they all read the same job. Two of them may claim it, or the losers block on the UPDATE.
-- **No supporting index.** If no index matches `ORDER BY Priority` with the "ready" filter, every poll scans and sorts the table, touching and locking far more rows than one.
-- **Two statements, one transaction.** Locks are held across the gap between read and claim, which also invites deadlocks.
+- **Everyone wants the same row.** All 40 workers race for the first job in the queue.
+  - Without RCSI, each SELECT's shared locks wait behind the last worker's exclusive lock. The chain grows by one with every worker.
+  - With RCSI, they all read the same job. Two of them may claim it, or the losers block on the UPDATE.
+- **No index that helps.** If no index matches `ORDER BY Priority` with the "ready" filter, every poll (check for work) scans and sorts the table. It touches and locks far more than one row.
+- **Two statements, one transaction.** Locks are held between the read and the claim. This also invites deadlocks.
 
-Learn's own description of `READPAST` covers this case: it exists "primarily" for work queues, so a reader skips rows other transactions have locked. One trap: under RCSI a plain SELECT takes no row locks, so READPAST skips nothing. It works when combined with a locking hint such as `UPDLOCK`, or in the target table of an UPDATE or DELETE.
+Learn's description of the `READPAST` hint covers this case. It says READPAST exists "primarily" for work queues, so a reader skips rows that others have locked. One trap: under RCSI, a plain SELECT takes no row locks, so READPAST skips nothing. It works together with a locking hint such as `UPDLOCK`, or on the target table of an UPDATE or DELETE.
 
 How to prove it:
 
 - The blocking chain shows workers waiting on KEY locks for the same index key.
-- The plan for the poll shows a scan plus a sort.
-- Duplicate-print complaints match jobs claimed twice.
+- The plan for the poll shows a scan and a sort.
+- Complaints of double printing match jobs that were claimed twice.
 
 **2. Production architectural fix**
 
-1. **Claim in one atomic statement.** Lock, skip and claim in a single UPDATE, and lease the job instead of holding a transaction open while printing:
+1. **Claim in one all-in-one statement.** Lock, skip and claim in a single UPDATE. Lease the job (hold it for a limited time), instead of keeping a transaction open while printing:
 
 ```sql
 -- Shape only — check the current docs.
@@ -2693,48 +2913,58 @@ CREATE INDEX IX_PrintJob_Ready ON dbo.PrintJob (Priority, CreatedAt)
     WHERE Status = 0;                    -- small: claimed jobs leave it
 ```
 
-2. **Make the lease the visibility timeout.**
-   - A reaper resets `Status = 0` where `LeaseUntil` has passed.
-   - Completion deletes the row, or moves it to a history table in small batches.
-   - After N attempts, a job goes to a "poison" status for a human to look at.
-   - Printing is not idempotent, so the worker records the printed batch ID before it confirms. A late duplicate is then detected, not reprinted.
-3. **Stop polling empty tables every second.** Back off when nothing is found (illustrative: 1 s rising to 10 s), and keep the hot path short. Forty polls a second is trivial for an index seek.
-4. **Decide on a broker with criteria, not fashion:**
-   - **Stay in SQL** when jobs are created in the same transaction as the order, so there is no dual write. Also stay when operators need to query, reprioritise or cancel jobs with SQL, and when throughput is in the hundreds a second, not thousands.
-   - **Move to Service Bus** when consumers span services, throughput grows, or you want dead-lettering, scheduled retries and peek-lock without building them. Then write jobs through a transactional outbox. Note that a Service Bus queue doesn't order by priority. Learn's Priority Queue pattern uses separate queues, or a topic with filtered subscriptions, each with its own consumers.
+2. **The lease is the time limit after which others can see the job again.**
+   - A clean-up task sets `Status = 0` again where `LeaseUntil` has passed.
+   - When a job is done, delete the row, or move it to a history table in small batches.
+   - After N tries, set a job to a "poison" (keeps failing) status for a person to check.
+   - Printing is not safe to repeat. So the worker records the printed batch ID before it confirms. A late duplicate is then found, not printed again.
+3. **Stop checking empty tables every second.** Wait longer each time nothing is found (illustrative: 1 s rising to 10 s). Keep the busy path short. Forty checks a second is nothing for an index seek.
+4. **Decide about a message broker (queue service) with clear tests, not fashion:**
+   - **Stay in SQL** when jobs are created in the same transaction as the order, so you do not write to two systems. Also stay when staff need to search, re-prioritise or cancel jobs with SQL, and when volume is hundreds a second, not thousands.
+   - **Move to Service Bus** when consumers belong to several services, volume grows, or you want some features without building them. These are dead-lettering (a side queue for failed messages), planned retries and peek-lock (read and hold until done). Then write jobs through a transactional outbox (a table of messages to send). Note that a Service Bus queue does not sort by priority. Learn's Priority Queue pattern uses separate queues, or a topic with filtered subscriptions, each with its own consumers.
 5. **Guardrails.**
-   - Alert on the age of the oldest ready job, on expired leases and on the poison count.
-   - Load-test with double today's workers. A correct queue holds latency flat as workers are added.
+   - Alert on the age of the oldest ready job, on expired leases and on the number of poison jobs.
+   - Test with twice today's workers. A correct queue keeps the same delay as you add workers.
 
 **3. Key trade-offs**
 
 | Option | Gain | Cost |
 |---|---|---|
-| SQL queue with hints | Transactional with business data, queryable, no new service | You own leases, retries, poison handling and polling cost; hints are easy to break in review |
-| Service Bus | Peek-lock, DLQ, scheduling and scale built in | Outbox needed; priority means several queues; no ad hoc queries over jobs |
-| Hybrid | SQL holds job state, Service Bus carries wake-up signals | Two systems to reconcile |
+| SQL queue with hints | Same transaction as business data, can be queried, no new service | You manage leases, retries, poison jobs and polling cost. Hints are easy to break in code review. |
+| Service Bus | Peek-lock, dead-letter queue (DLQ), planned delivery and scale are built in | Needs an outbox. Priority means several queues. No free queries over jobs. |
+| Mix of both | SQL holds job state, Service Bus sends wake-up signals | Two systems to keep matched |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Strict FIFO within a priority matters for some mail runs. Does READPAST break it?
+> **Follow-up:** For some mail runs, jobs of the same priority must finish in strict first-in order. Does READPAST break this?
 >
-> **Quick answer:** Yes, slightly. A worker skips a locked job and takes the next one, so completion order isn't strict. If a run must stay ordered, give it a sequence and claim whole runs, not single jobs, or use Service Bus sessions keyed by run so one consumer owns it.
+> **Quick answer:** Yes, a little. A worker skips a locked job and takes the next one. So jobs do not finish in strict first-in, first-out (FIFO) order. If a run must stay in order, give it a sequence and claim whole runs, not single jobs. Or use Service Bus sessions keyed by run, so one consumer owns it.
 
 > 🔗 **Go deeper:** [PeekLock: a library loan with a due date](#messaging-service-bus/h-peeklock-a-library-loan-with-a-due-date) · [Question zero: do you need a broker at all?](#messaging-choosing/h-question-zero-do-you-need-a-broker-at-all) · [Q212. Outbox relay polling a 90-million-row table](#sa-m05/h-q212-outbox-relay-polling-a-90-million-row-table)
 
 ### Q588. Partition-level lock escalation causes purge deadlocks
 
-> **Scenario.** To stop a nightly purge escalating to a table lock, a fleet-telematics team set LOCK_ESCALATION to AUTO on its partitioned trips table. Blocking dropped, but deadlocks between the purge and trip ingestion jumped from none to 200 a night. Why did partition-level escalation cause this, and what do you do instead?
+> **Scenario.** To stop a nightly delete job locking the whole table, a vehicle tracking team set LOCK_ESCALATION to AUTO on its partitioned trips table. Blocking fell, but deadlocks between the delete and trip inserts rose from none to 200 a night. Why did partition-level locking cause this, and what do you do instead?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Escalation triggers when one statement takes about 5,000 locks on one table reference, or on one partition when `LOCK_ESCALATION = AUTO`. With the default `TABLE` setting, the purge escalated to one exclusive table lock. That caused heavy blocking, but almost no deadlocks: there was one resource, so everyone simply queued.
+Lock escalation means SQL swaps many small locks for one big lock. It starts when one statement takes about 5,000 locks on one table reference, or on one partition when `LOCK_ESCALATION = AUTO`.
 
-`AUTO` escalates to the HoBT, which means the partition. That creates several independent coarse resources, and two sessions can now each own one and want the other's. Learn's locking guide states this risk outright: HoBT locks "usually increase concurrency", but bring the potential for deadlocks when transactions locking different partitions each want to extend their exclusive locks to other partitions. It adds that `TABLE` granularity can occasionally perform better.
+- With the default `TABLE` setting, the purge (delete of old data) escalated to one exclusive table lock. That blocked a lot, but almost never deadlocked. There was one resource, so everyone simply queued.
+- `AUTO` escalates to the HoBT, which here means the partition. That creates several separate big locks. Now two sessions can each own one and want the other's.
 
-Here, the purge deletes trips older than the cutoff across several old partitions, partition by partition. Ingestion is mostly current, but late uploads from vehicles that were offline insert or close trips in older partitions. The purge holds an escalated X lock on partition 3 and moves on to partition 4. Ingestion already holds row locks in partition 4 and now needs a row in partition 3. That is a cycle, so error 1205. Before, escalation needed the whole table, so it either got it or failed and carried on with row locks.
+Learn's locking guide says this risk clearly. HoBT locks "usually increase concurrency". But deadlocks can happen when transactions that lock different partitions each want to extend their exclusive locks to other partitions. It adds that `TABLE` level can sometimes work better.
+
+Here is what happens:
+
+- The purge deletes trips older than the cut-off across several old partitions, one partition at a time.
+- New data mostly goes to current partitions. But vehicles that were offline upload late, and insert or close trips in older partitions.
+- The purge holds a big X (exclusive) lock on partition 3 and moves on to partition 4.
+- The data load already holds row locks in partition 4 and now needs a row in partition 3.
+
+That is a cycle, so error 1205. Before, escalation needed the whole table. So it either got it, or failed and carried on with row locks.
 
 ```mermaid
 sequenceDiagram
@@ -2754,68 +2984,68 @@ sequenceDiagram
 
 How to prove it:
 
-- Deadlock graphs from the `system_health` session, or Azure SQL's deadlock capture, show HoBT-level lock resources with partition IDs on one side and KEY locks on the other.
-- The `lock_escalation` Extended Event, or `sys.dm_db_index_operational_stats` escalation counts, line up with the purge.
+- Deadlock graphs from the `system_health` session, or Azure SQL's deadlock capture, show HoBT lock resources with partition IDs on one side and KEY locks on the other.
+- The `lock_escalation` Extended Event, or the escalation counts in `sys.dm_db_index_operational_stats`, match the purge times.
 
 **2. Production architectural fix**
 
-1. **Make the purge never escalate.** Delete in batches of about 2,000–4,000 rows (illustrative), each in its own short transaction. The lock threshold is never reached, and the partition-lock deadlock can't form. Set `DEADLOCK_PRIORITY LOW` on the purge so ingestion survives any leftover deadlock. Retry the purge batch on 1205.
-2. **Purge by metadata, not rows.** Retention by trip date is exactly what partitioning is for:
-   - `TRUNCATE TABLE ... WITH (PARTITIONS (n))` empties whole expired partitions.
-   - Or switch them out to an archive table.
-   - Both need aligned indexes and take a short Sch-M lock. Give SWITCH a `WAIT_AT_LOW_PRIORITY` clause, and run TRUNCATE under a short `LOCK_TIMEOUT`, so neither queues in front of ingestion.
-   - Then merge the empty boundary.
+1. **Make sure the purge never escalates.** Delete in batches of about 2,000–4,000 rows (illustrative), each in its own short transaction. The lock limit is never reached, so the partition lock deadlock cannot form. Set `DEADLOCK_PRIORITY LOW` on the purge, so the data load survives any remaining deadlock. Retry the purge batch on 1205.
+2. **Purge whole partitions, not rows.** Keeping data by trip date is exactly what partitioning is for:
+   - `TRUNCATE TABLE ... WITH (PARTITIONS (n))` empties whole old partitions.
+   - Or switch them out (move them by metadata only) to an archive table.
+   - Both need aligned indexes (split the same way as the table) and take a short Sch-M lock (schema modification lock). Give SWITCH a `WAIT_AT_LOW_PRIORITY` clause, and run TRUNCATE with a short `LOCK_TIMEOUT`. Then neither waits in front of the data load.
+   - Then merge the empty boundary (partition edge).
 
-   This needs the partition key to match the purge key. If the table is partitioned on upload time but purged on trip start, fix the key.
-3. **Then return `LOCK_ESCALATION` to `TABLE`.** Once nothing escalates, `AUTO` buys nothing. `DISABLE` only trades this risk for lock memory.
-4. **Make ingestion touch partitions in a fixed order.** Sort each late-upload batch by trip date before writing. The Learn guidance on deadlocks is consistent access order.
-5. **Use optimized locking where you can.** It is always on in Azure SQL Database and opt-in on SQL Server 2025. Locks are released as each row is modified, so Learn says escalation becomes far less likely. It does not remove opposite-order deadlocks.
-6. **Guardrails.** Alert on deadlocks per night and on escalation events. Add a pre-production check that fails if any purge or backfill job runs a statement touching more than the batch size.
+   This needs the partition key to match the purge key. If the table is partitioned by upload time but purged by trip start, change the key.
+3. **Then set `LOCK_ESCALATION` back to `TABLE`.** Once nothing escalates, `AUTO` gives nothing. `DISABLE` only swaps this risk for more lock memory.
+4. **Make the data load touch partitions in a fixed order.** Sort each late upload batch by trip date before writing. Learn's deadlock advice is to access things in the same order every time.
+5. **Use optimized locking where you can.** It is always on in Azure SQL Database and optional on SQL Server 2025. Each lock is released as each row is changed. So Learn says escalation becomes far less likely. It does not remove deadlocks from opposite order.
+6. **Guardrails.** Alert on deadlocks per night and on escalation events. Add a test before production that fails if any purge or backfill job has a statement that touches more rows than the batch size.
 
 **3. Key trade-offs**
 
 | Option | Gain | Cost |
 |---|---|---|
-| Batched purge | Simple; no escalation, no new DDL | Runs longer, generates more log, and needs throttling |
-| TRUNCATE or SWITCH by partition | Near-instant, minimal log | Needs aligned indexes and a matching partition key; a brief Sch-M lock |
-| AUTO escalation | Less table-wide blocking | New deadlock class across partitions |
-| DISABLE escalation | No escalation deadlocks | Lock memory pressure; Learn says table locks are still possible |
+| Purge in batches | Simple. No escalation, no new table changes. | Runs longer, makes more log, and needs speed control |
+| TRUNCATE or SWITCH by partition | Almost instant, very little log | Needs aligned indexes and a matching partition key. A short Sch-M lock. |
+| AUTO escalation | Less blocking of the whole table | A new kind of deadlock across partitions |
+| DISABLE escalation | No escalation deadlocks | Pressure on lock memory. Learn says table locks are still possible. |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Why not just add retry logic to ingestion and keep AUTO?
+> **Follow-up:** Why not add retries to the data load and keep AUTO?
 >
-> **Quick answer:** Retries hide 200 failures a night and add latency to late uploads. And without idempotent writes, a retried "close trip" can double-apply. Remove the cause, then keep idempotent retries as a backstop.
+> **Quick answer:** Retries hide 200 failures a night and make late uploads slower. And if writes are not safe to repeat, a retried "close trip" can apply twice. Remove the cause, then keep safe retries as a backup.
 
 > 🔗 **Go deeper:** [Lock escalation](#db-concurrency/h-lock-escalation) · [A systematic method for eliminating deadlocks](#db-concurrency/h-a-systematic-method-for-eliminating-deadlocks) · [The atomic reserve and the batched expiry](#db-concurrency/h-7-the-atomic-reserve-and-the-batched-expiry)
 
 ### Q589. Open reporting transaction grows the version store
 
-> **Scenario.** A property portal's Azure SQL database grows by 600 GB in two days and nears its size limit, although row counts barely changed. A reporting session opened a transaction on Friday and never closed it. What is growing, why can it not be cleaned up, and what guardrails do you add?
+> **Scenario.** A property website's Azure SQL database grows 600 GB in two days and nears its size limit, though row counts hardly changed. A reporting session opened a transaction on Friday and never closed it. What is growing, why can it not be cleaned up, and what safety rules do you add?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The growth is the **persistent version store (PVS)**, not the data. Accelerated database recovery (ADR) is always on in Azure SQL Database, and RCSI is on by default. Learn says that with ADR the version store lives in the user database, not tempdb. So every UPDATE and DELETE writes an old row version into the database's own data space.
+The growth is the **persistent version store (PVS)**, not your data. The PVS keeps old row versions inside the database. Accelerated database recovery (ADR) is always on in Azure SQL Database, and RCSI is on by default. Learn says that with ADR, the version store is in your database, not in tempdb. So every UPDATE and DELETE writes an old copy of the row into the database's own data space.
 
-Listing prices, availability flags and view counters change all day, so row counts stay flat while versions pile up.
+Listing prices, availability flags and view counters change all day. So the row counts stay the same while old versions pile up.
 
-A background cleaner removes versions that no active transaction could still need. The cleanup low-water mark is pinned by the oldest active transaction, and the reporting session's Friday transaction is that oldest one. Learn lists the causes of a large PVS:
+A background cleaner removes versions that no running transaction could still need. The oldest running transaction sets how far the cleaner can go. Here, the oldest one is the reporting session's transaction from Friday. Learn lists these causes of a large PVS:
 
 - long-running active transactions;
 - long snapshot scans;
 - long queries on secondary replicas;
-- aborted transactions.
+- aborted (cancelled) transactions.
 
-Learn calls PVS large when it is far above its baseline or near 50% of database size.
+Learn calls the PVS large when it is far above its normal level, or near 50% of the database size.
 
-Learn's locking guide also says Azure SQL Database terminates transactions that haven't written to the log for six hours. So don't assume it will save you. Whatever kept this one alive, such as a tool that writes inside its own transaction or a snapshot scan, the DMV will tell you. Check the current docs for the exact rule.
+Learn's locking guide also says that Azure SQL Database ends transactions that have not written to the log for six hours. Do not assume this will save you. Something kept this one alive. It may be a tool that writes inside its own transaction, or a snapshot scan. The system view will tell you. Check the current docs for the exact rule.
 
-Second-order effects of the growth:
+Further effects of the growth:
 
-- Version chains get longer, so queries read more versions and burn CPU.
-- If space runs out, Learn says UPDATE and DELETE fail while reads and INSERTs continue. For a portal, that means agents can't edit listings.
+- Chains of old versions get longer. So queries read more versions and use more CPU.
+- If space runs out, Learn says UPDATE and DELETE fail, while reads and INSERTs still work. For a property portal, that means agents cannot edit listings.
 
 How to prove it, using Learn's diagnostic query:
 
@@ -2836,63 +3066,63 @@ WHERE pvss.database_id = DB_ID();
 
 **2. Production architectural fix**
 
-1. **Mitigate now.** Confirm that the session and its host and program name belong to the reporting tool, tell its owner, and then `KILL` it. Learn's remedy is exactly that, "if allowed". Then:
-   - Watch `persistent_version_store_size_kb` fall.
-   - Use `sys.sp_persistent_version_cleanup` to start cleanup sooner.
-   - Used space comes back first. Allocated space may stay until you shrink, so check the current docs before you shrink.
-   - If the database is about to hit its limit before cleanup finishes, raise the max size temporarily.
+1. **Reduce the harm now.** Confirm that the session, its host and its program name belong to the reporting tool. Tell the tool's owner, and then `KILL` it. Learn's fix is exactly that, "if allowed". Then:
+   - Watch `persistent_version_store_size_kb` go down.
+   - Use `sys.sp_persistent_version_cleanup` to start clean-up sooner.
+   - Used space comes back first. Space given to the files may stay until you shrink, so check the current docs before you shrink.
+   - If the database will reach its limit before clean-up ends, raise the maximum size for a while.
 2. **Fix the reporting connection.**
-   - The tool must not wrap reads in `BEGIN TRAN`; use autocommit reads.
+   - The tool must not wrap reads in `BEGIN TRAN`. Use autocommit reads (each read is its own transaction).
    - Set a command timeout, and close idle connections in the tool's pool.
-   - Give it a dedicated login, so you can find and limit it.
-3. **Move reporting off the primary.** Use read scale-out with `ApplicationIntent=ReadOnly`, or a replica or copy sized for it. Learn notes that long queries on secondaries can also hold up cleanup, so the same time limits apply there.
-4. **Elastic pools.** Learn notes snapshot scans can delay PVS cleanup in other databases in the same pool. Isolate databases with long snapshot readers.
+   - Give it its own login, so you can find and limit it.
+3. **Move reporting off the primary.** Use read scale-out with `ApplicationIntent=ReadOnly`, or a replica or copy sized for reporting. Learn says long queries on secondaries can also delay clean-up. So use the same time limits there.
+4. **Elastic pools.** Learn says snapshot scans can delay PVS clean-up in other databases in the same pool. Separate the databases that have long snapshot readers.
 5. **Guardrails.**
-   - Alert when the oldest active transaction is older than a threshold, for example 15 minutes (illustrative). Learn's sample uses 900 seconds as its duration threshold.
-   - Alert when PVS is more than, say, 2× baseline.
-   - Alert when used space is above 80% of max size.
-   - Run an automated job that kills sessions from reporting logins with transactions older than one hour, and log what it killed.
-   - Add a runbook step: check PVS first whenever size jumps without row growth.
+   - Alert when the oldest running transaction is older than a limit, for example 15 minutes (illustrative). Learn's sample uses 900 seconds as its time limit.
+   - Alert when the PVS is more than, say, 2× its normal size.
+   - Alert when used space is above 80% of the maximum size.
+   - Run an automatic job that kills sessions from reporting logins with transactions older than one hour, and records what it killed.
+   - Add a runbook step: when size jumps but row counts do not, check the PVS first.
 
 **3. Key trade-offs**
 
 | Choice | Gain | Cost |
 |---|---|---|
-| Kill on a threshold | Bounded PVS | A long legitimate report dies; needs agreement and an exemption list |
-| Read replica for reports | Primary isolated | Replica cost; replica queries can still delay cleanup |
-| Raise max size | Buys time | Pays for space you'll reclaim; hides the cause |
-| SNAPSHOT for reports | Consistent multi-query reports | Holds versions for the whole transaction, so keep them short |
+| Kill after a time limit | PVS stays limited | A long, valid report is killed. Needs agreement and a list of exceptions. |
+| Read replica for reports | Primary is separated | Replica cost. Queries on the replica can still delay clean-up. |
+| Raise the maximum size | Buys time | You pay for space you will free later. It hides the cause. |
+| SNAPSHOT for reports | All queries in a report see the same data | Holds old versions for the whole transaction, so keep them short |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Would turning RCSI off have prevented this?
+> **Follow-up:** Would turning RCSI off have stopped this from happening?
 >
-> **Quick answer:** Not reliably. With ADR always on in Azure SQL Database, the PVS also backs rollback and recovery, and any long open transaction pins cleanup. Turning RCSI off would bring back reader-writer blocking for every user to protect against one badly behaved tool. Limit the tool, not the engine.
+> **Quick answer:** Not reliably. ADR is always on in Azure SQL Database, so the PVS also supports rollback and recovery. Any long open transaction stops clean-up. Turning RCSI off would bring back reader-writer blocking for every user, only to protect against one badly behaved tool. Limit the tool, not the engine.
 
 > 🔗 **Go deeper:** [RCSI and snapshot isolation: reading old versions](#db-concurrency/h-rcsi-and-snapshot-isolation-reading-old-versions) · [Log health: usage, VLFs and what blocks reuse](#db-storage-internals/h-7-log-health-usage-vlfs-and-what-blocks-reuse) · [Q460. Anti-cheat call inside a transaction drains the pool](#sa-m10/h-q460-anti-cheat-call-inside-a-transaction-drains-the-pool)
 
 ### Q590. New index breaks the monthly partition switch
 
-> **Scenario.** A card issuer's monthly job switches the oldest partition of a 6 TB transactions table out to an archive table. This month the switch failed and the fallback DELETE blocked authorisations for nine hours; a new index had been added that sprint. What broke the switch, and how do you make the sliding window robust?
+> **Scenario.** A card company's monthly job moves (switches) the oldest partition of a 6 TB transaction table into an archive table. This month the switch failed, and the backup DELETE blocked card approvals for nine hours. A new index was added that sprint. What broke the switch, and how do you make the monthly rolling job reliable?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-`ALTER TABLE ... SWITCH` is a metadata operation, so it only works when source and target have the same shape. Learn says the engine can switch quickly "when a table and its nonclustered indexes are in alignment". The long-standing SWITCH requirements on Learn (documented in the SQL Server 2008 R2 era; check the current docs) add more:
+`ALTER TABLE ... SWITCH` moves a partition from one table to another. It changes only metadata (data about the tables), so it works only when source and target have the same shape. Learn says the engine can switch quickly "when a table and its nonclustered indexes are in alignment". Aligned means the index is split the same way as its table. Older SWITCH requirements on Learn (written in the SQL Server 2008 R2 era; check the current docs) add more:
 
 - The same columns and clustered index on both sides, on the same filegroup.
-- Every nonclustered index on the target defined identically on the source, and every index aligned with its table.
-- Compatible CHECK constraints.
+- Every non-clustered index on the target is defined the same way on the source, and every index is aligned with its table.
+- CHECK constraints that are compatible.
 
-The sprint's index most likely broke one of these in one of two ways:
+The sprint's new index most likely broke one of these in one of two ways:
 
-1. **Non-aligned.** A unique index on, say, `AuthorisationRef` can't be partitioned without adding the partition column. Learn says a unique partitioned index must contain it. So the developer built it on PRIMARY, which leaves the table with a non-aligned index, and every SWITCH fails. `TRUNCATE ... WITH PARTITIONS` also needs aligned indexes, so that fallback is closed too.
-2. **Schema drift.** The index was aligned but reached the archive table with different keys, or not at all.
+1. **Not aligned.** A unique index on, say, `AuthorisationRef` cannot be partitioned without adding the partition column. Learn says a unique partitioned index must contain it. So the developer built it on PRIMARY. That leaves the table with a non-aligned index, and every SWITCH fails. `TRUNCATE ... WITH PARTITIONS` also needs aligned indexes, so that backup option is closed too.
+2. **Schema drift** (the two tables became different). The index was aligned, but it reached the archive table with different keys, or not at all.
 
-The fallback did the real damage. An unbounded `DELETE` of a month of rows escalates to a table X lock, because `TABLE` is the default escalation, and authorisation inserts queue behind it while the log balloons. The developer did nothing wrong: the pipeline never checked the monthly job's preconditions.
+The backup step did the real damage. A `DELETE` of a whole month of rows, with no limit, escalates to an exclusive lock on the whole table. That is because `TABLE` is the default escalation. Card approval inserts then wait behind it, while the log grows very large. The developer did nothing wrong. The pipeline never checked what the monthly job needs.
 
-How to prove it: the job's error names the index, and `sys.indexes` joined to `sys.data_spaces` shows any index on a filegroup rather than the partition scheme.
+How to prove it: the job's error names the index. Also, `sys.indexes` joined to `sys.data_spaces` shows any index that is on a filegroup instead of the partition scheme (the rule that places partitions).
 
 ```mermaid
 flowchart LR
@@ -2907,15 +3137,15 @@ flowchart LR
 
 **2. Production architectural fix**
 
-1. **Mitigate.** Kill the DELETE and let its rollback finish. Rebuild the index on the partition scheme, then retry the switch in a quiet window. If `AuthorisationRef` must be globally unique, enforce it with a narrow non-partitioned lookup table written in the same transaction, or a key unique by construction. Never keep a non-aligned index on a sliding-window table.
-2. **Make the archive table a generated twin.** Build its DDL from the source's metadata, or keep it in the same migration as the live table, so an index change ships to both or to neither.
-3. **Add a CI and deployment check.** Fail the build if any index on a partitioned table isn't on the table's partition scheme, or if the source and archive index and constraint sets differ.
-4. **Harden the job:**
-   - **Preflight.** Compare the shapes, check that the target is empty and on the same filegroup, and check the CHECK constraint.
-   - **Switch with a bounded wait.** Use `WAIT_AT_LOW_PRIORITY (MAX_DURATION = 5 MINUTES, ABORT_AFTER_WAIT = SELF)`. SWITCH needs a Sch-M lock on both tables, and SELF gives up rather than blocking authorisations.
+1. **Reduce the harm.** Kill the DELETE and let its rollback finish. Rebuild the index on the partition scheme, then try the switch again at a quiet time. `AuthorisationRef` may need to be unique across the whole table. If so, use a small non-partitioned look-up table written in the same transaction, or a key that is unique by the way it is built. Never keep a non-aligned index on a sliding window table (new partition added, oldest removed).
+2. **Generate the archive table as a twin.** Build its table definition (DDL) from the source's metadata, or keep it in the same migration as the live table. Then an index change goes to both or to neither.
+3. **Add a check in CI and deployment.** Fail the build if any index on a partitioned table is not on the table's partition scheme. Also fail it if the source and archive tables have different indexes or constraints.
+4. **Make the job stronger:**
+   - **Check before starting.** Compare the shapes, confirm that the target is empty and on the same filegroup, and check the CHECK constraint.
+   - **Switch with a limited wait.** Use `WAIT_AT_LOW_PRIORITY (MAX_DURATION = 5 MINUTES, ABORT_AFTER_WAIT = SELF)`. SWITCH needs a Sch-M (schema modification) lock on both tables. SELF means the switch gives up instead of blocking card approvals.
    - **Then move the window.** MERGE the old boundary and SPLIT the next one while those partitions are empty, so no data moves.
-   - **No fallback DELETE.** If it fails, page a human. If rows must go urgently, use a throttled batch delete of a few thousand rows per transaction, outside peak hours.
-5. **Guardrails.** Rehearse the switch on a staging copy, alert two days ahead if preflight fails, and track empty future partitions so SPLIT never moves data.
+   - **No backup DELETE.** If it fails, alert a person. If rows must go urgently, delete in batches of a few thousand rows per transaction, at a controlled speed, outside busy hours.
+5. **Guardrails.** Practise the switch on a staging copy. Alert two days early if the pre-check fails. Keep track of empty future partitions, so SPLIT never moves data.
 
 ```sql
 -- Shape only — check the current docs.
@@ -2927,49 +3157,55 @@ WITH (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 5 MINUTES, ABORT_AFTER_WAIT = SELF));
 
 | Choice | Gain | Cost |
 |---|---|---|
-| Strict alignment rule | Index shape never blocks SWITCH or TRUNCATE | Global unique keys need another mechanism |
-| ABORT_AFTER_WAIT = SELF | Never blocks authorisations | The job may need several attempts |
-| ABORT_AFTER_WAIT = BLOCKERS | Always completes | Kills in-flight authorisations; wrong for a card issuer |
-| No DELETE fallback | Bounded blast radius | Retention may slip a day; agree that with compliance |
+| Strict alignment rule | An index never blocks SWITCH or TRUNCATE | Keys unique across the table need another method |
+| ABORT_AFTER_WAIT = SELF | Never blocks card approvals | The job may need several tries |
+| ABORT_AFTER_WAIT = BLOCKERS | Always finishes | Kills card approvals that are running. Wrong for a card issuer. |
+| No backup DELETE | The damage is limited | Removal of old data may be a day late. Agree this with compliance. |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Compliance says archived transactions must stay queryable for seven years. Does switching out break that?
+> **Follow-up:** Compliance says people must be able to query archived transactions for seven years. Does switching partitions out break that?
 >
-> **Quick answer:** No. The archive table is still a table. Keep it partitioned by month with the same scheme, switching into it rather than into a heap, so old months can later go to cheaper storage or be purged with `TRUNCATE ... WITH PARTITIONS`. Put a view over the live and archive tables for investigators.
+> **Quick answer:** No. The archive table is still a table. Keep it partitioned by month with the same scheme, and switch into it, not into a heap. Then old months can later move to cheaper storage, or be removed with `TRUNCATE ... WITH PARTITIONS`. Give investigators a view over both the live and archive tables.
 
 > 🔗 **Go deeper:** [Online index operations in SQL Server and Azure SQL](#db-schema-migrations/h-online-index-operations-in-sql-server-and-azure-sql) · [Lock timeouts: the one setting that would have saved five minutes](#db-schema-migrations/h-lock-timeouts-the-one-setting-that-would-have-saved-five-minutes) · [Lock escalation](#db-concurrency/h-lock-escalation)
 
 ### Q591. Date partitioning that slowed customer queries
 
-> **Scenario.** A retailer partitioned its 2 TB orders table by order date to speed up queries, and its customer-history API got three times slower. Most queries filter by customer ID, and the team had to widen the primary key to include the date. Was partitioning the wrong tool, and what would you have done instead?
+> **Scenario.** A shop partitioned its 2 TB orders table by order date to speed queries, and its customer history API became three times slower. Most queries filter by customer ID, and the primary key had to include the date. Was partitioning the wrong tool? What would you have done instead?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Yes, for the stated goal it was the wrong tool. Learn lists partitioning's benefits as mostly manageability: switching subsets in and out, per-partition rebuilds, compression and truncation, and partition-level lock escalation. It says partitioning only *might* improve query performance, and only for queries that let the engine skip partitions. That is **partition elimination**, and it needs a predicate on the partitioning column.
+Yes, for the goal you gave, it was the wrong tool. Learn says partitioning mostly helps you manage data. You can switch parts in and out. You can rebuild, compress and empty one partition at a time. Lock escalation can work at partition level. It says partitioning only *might* make queries faster, and only for queries that let SQL skip partitions. This is called **partition elimination**, and it needs a filter on the partitioning column.
 
-The customer-history API filters on `CustomerId`, not `OrderDate`. Nonclustered indexes on a partitioned table are aligned by default, one B-tree per partition, so a seek on `CustomerId = @c` becomes one seek per partition, then a merge. Learn states it bluntly: a single-row seek or small range scan without the partitioning column "will need to perform as many seeks or scans as there are partitions", so partitioning "rarely improves performance in OLTP systems". `TOP`, `MIN` and `MAX` on other columns must also evaluate every partition. With, say, 36 monthly partitions (illustrative), a 3x slowdown is about what you'd expect.
+The customer history API filters on `CustomerId`, not `OrderDate`. Non-clustered indexes on a partitioned table are aligned by default, so there is one index tree (B-tree) per partition. So one seek on `CustomerId = @c` becomes one seek in every partition, then a merge.
 
-The widened key is the second cost. A unique clustered index must explicitly include the partitioning column, so `(OrderId)` became `(OrderId, OrderDate)`. Uniqueness of `OrderId` alone is no longer enforced, foreign keys must carry the date, and every nonclustered row locator got wider.
+Learn says it clearly. A single-row seek or small range scan without the partitioning column "will need to perform as many seeks or scans as there are partitions". So partitioning "rarely improves performance in OLTP systems" (live transaction systems). `TOP`, `MIN` and `MAX` on other columns must also check every partition. With, say, 36 monthly partitions (illustrative), a 3x slowdown is about what you would expect.
+
+The wider key is the second cost. A unique clustered index must include the partitioning column. So `(OrderId)` became `(OrderId, OrderDate)`. Now nothing enforces that `OrderId` alone is unique. Foreign keys must carry the date, and every non-clustered index row got wider.
 
 How to prove it:
 
-- In the actual plan, compare the partitions-accessed count before and after for the top customer query.
-- `SET STATISTICS IO ON` shows logical reads growing with the partition count.
-- Query Store's duration and reads for that query ID, before and after the change date.
+- In the actual plan of the top customer query, compare the number of partitions read, before and after.
+- `SET STATISTICS IO ON` shows logical reads (pages read) growing with the number of partitions.
+- Query Store's duration and reads for that query ID, before and after the date of the change.
 
 **2. Production architectural fix**
 
-1. **Ask what partitioning was for.** If nobody needs to archive by date, switch partitions out or tier old data, undo it. Rebuild the clustered index onto a non-partitioned scheme with `CREATE ... WITH (DROP_EXISTING = ON, ONLINE = ON)`. Restore a narrow `(OrderId)` primary key and an index on `(CustomerId, OrderDate DESC) INCLUDE (...)`. On 2 TB this is a size-of-data operation: run it in a quiet window, and check whether your statement qualifies for `RESUMABLE` (check the current docs).
-2. **If you do need the sliding window, keep partitioning, but design for both workloads:**
-   - Make the API pass a date range. "Last 24 months" lets the optimiser eliminate partitions.
-   - Use fewer, coarser partitions (yearly, not monthly), so queries that can't eliminate any do fewer seeks.
-   - Keep `OrderId` unique with a **non-aligned** unique nonclustered index. Learn names exactly this case as a reason for a non-aligned index.
-3. **Know what non-aligned costs.** A partition switch needs the table and its indexes aligned, so every switch has to drop or disable the non-aligned index first, then rebuild it. Pick one design per table and write it down.
-4. **On Azure SQL Database,** every partition sits on `PRIMARY`, the only filegroup provided. Filegroup tiering and piecemeal restore aren't available there, which removes two classic reasons to partition.
-5. **Guardrail.** No partitioning change ships without the top 20 Query Store queries and their predicates. If most don't filter on the partitioning column, stop.
+1. **Ask what partitioning was for.** Maybe nobody needs to archive by date, switch partitions out or move old data to cheaper storage. Then undo it.
+   - Rebuild the clustered index without partitioning, with `CREATE ... WITH (DROP_EXISTING = ON, ONLINE = ON)`.
+   - Bring back a narrow `(OrderId)` primary key, and an index on `(CustomerId, OrderDate DESC) INCLUDE (...)`.
+
+   On 2 TB, the time grows with the data size. Run it at a quiet time, and check whether your statement can be `RESUMABLE` (check the current docs).
+2. **If you do need the sliding window, keep partitioning, but design for both kinds of work:**
+   - Make the API pass a date range. "Last 24 months" lets the optimiser skip partitions.
+   - Use fewer, bigger partitions (yearly, not monthly). Then queries that cannot skip any do fewer seeks.
+   - Keep `OrderId` unique with a **non-aligned** unique non-clustered index. Learn names exactly this case as a reason for one.
+3. **Know what a non-aligned index costs.** A partition switch needs the table and its indexes aligned. So before every switch, you must drop or disable the non-aligned index, then rebuild it. Choose one design for each table and write it down.
+4. **On Azure SQL Database,** every partition is on `PRIMARY`, the only filegroup provided. So you cannot put old data on other filegroups or restore one part at a time. This removes two classic reasons to partition.
+5. **Guardrail.** No partitioning change goes out without a review of the top 20 Query Store queries and their filters. If most do not filter on the partitioning column, stop.
 
 ```sql
 -- Shape only — check the current docs. Option 2: keep partitions, add one non-aligned
@@ -2995,18 +3231,18 @@ ORDER BY OrderDate DESC;
 
 | Option | Gain | Cost |
 |---|---|---|
-| Un-partition, good indexes | One seek per customer query, narrow key | A 2 TB rebuild; archiving becomes batched deletes |
-| Partitioned, aligned only | Instant switch-out, per-partition maintenance | Seeks multiply by partition count |
+| Remove partitions, add good indexes | One seek per customer query, narrow key | A 2 TB rebuild. Archiving becomes deletes in batches. |
+| Partitioned, aligned indexes only | Instant switch-out, maintenance per partition | Seeks are multiplied by the number of partitions |
 | Partitioned plus non-aligned index | Fast customer seeks, unique OrderId | Drop or disable the index before every switch |
-| Coarser partitions | Fewer seeks per query | Bigger units to switch and rebuild |
+| Bigger partitions | Fewer seeks per query | Bigger pieces to switch and rebuild |
 
-Choose partitioning when the dominant problem is moving or maintaining data by date. Choose indexes when the problem is finding rows.
+Choose partitioning when the main problem is moving or looking after data by date. Choose indexes when the problem is finding rows.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Could you partition by customer ID instead, so the API gets elimination?
+> **Follow-up:** Could you partition by customer ID instead, so that the API can skip partitions?
 >
-> **Quick answer:** You'd get elimination for customer queries, but you'd lose the date sliding window. Hash-like spreads of customer IDs also make range boundaries awkward and skew-prone. If customer-scoped isolation matters that much, it's a sharding question, not a partitioning one, and a good index on `CustomerId` already gives one seek.
+> **Quick answer:** Customer queries would skip partitions, but you would lose the date sliding window. Spreading customer IDs evenly, like a hash, also makes range boundaries awkward and likely to be uneven. If separating customers matters that much, that is a sharding (splitting across databases) question, not a partitioning one. A good index on `CustomerId` already gives one seek.
 
 > 🔗 **Go deeper:** [Q31. How and when do you partition a 2-billion-row table?](#db-interview-tier2/h-q31-how-and-when-do-you-partition-a-2-billion-row-table) · [Composite column order: what an index can seek on](#db-indexing/h-composite-column-order-what-an-index-can-seek-on) · [Partitioning: vertical vs horizontal](#sd-replication-sharding/h-partitioning-vertical-vs-horizontal)
 
@@ -3014,19 +3250,26 @@ Choose partitioning when the dominant problem is moving or maintaining data by d
 
 ### Q592. Witness in the primary site loses quorum
 
-> **Scenario.** A building society runs a two-node Always On availability group across two data centres, with a file-share witness in the primary site. A power failure there takes the whole cluster offline, and the healthy DR replica will not come up as primary. Why not, and how do you redesign quorum and failover?
+> **Scenario.** A building society runs a two-node Always On availability group across two data centres, with a file share witness (tie-break vote) in the main site. A power failure there takes the whole cluster offline, and the healthy recovery copy will not take over. Why not, and how do you redesign voting and failover?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The cluster has three votes: node A, node B and the file-share witness. Two of them, node A and the witness, sit in the primary data centre. When that site loses power, node B holds one vote out of three, which is not a majority. Learn is explicit: if the quorum vote fails, the WSFC cluster is set offline as a precaution, every SQL Server instance registered with it stops, and manual intervention is needed to bring it back.
+A cluster decides by vote. Quorum means enough votes are present, more than half. This cluster has three votes: node A, node B and the file share witness (a third voter). Two of them, node A and the witness, are in the primary data centre. When that site loses power, node B has one vote out of three, which is not more than half.
 
-Dynamic quorum doesn't help. It adjusts votes as nodes leave one at a time, but Learn says it can't survive the *simultaneous* loss of most voting members, and a site power cut is exactly that.
+Learn is clear. If the quorum vote fails, the WSFC (Windows Server Failover Clustering) cluster is taken offline as a safety step. Every SQL Server instance registered with it stops, and a person must bring it back.
 
-There is a second problem. A DR replica in another data centre is almost always asynchronous commit, so even with quorum it would never fail over automatically. And Learn states that the only time you can't force failover is when the cluster lacks quorum. Recovery is two manual steps, in order: force quorum, then force the availability group over with possible data loss. Nobody had rehearsed either.
+Dynamic quorum does not help. It changes the votes as nodes leave one at a time. But Learn says it cannot survive losing most voting members *at the same moment*. A power cut at a site does exactly that.
 
-Learn's own guidance says a file-share witness should be physically separate from the cluster sites.
+There is a second problem. A DR (disaster recovery) replica in another data centre almost always uses asynchronous commit (the primary does not wait for it). So even with quorum, it would never fail over automatically. And Learn says the only time you cannot force failover is when the cluster has no quorum. Recovery takes two manual steps, in order:
+
+1. force quorum;
+2. force the availability group over to node B, with possible data loss.
+
+Nobody had practised either one.
+
+Learn's own advice says a file share witness should be physically separate from the cluster sites.
 
 ```mermaid
 flowchart LR
@@ -3049,19 +3292,19 @@ flowchart LR
 
 How to prove it:
 
-- Read the cluster log and the System event log for the quorum-loss sequence.
+- Read the cluster log and the System event log for the steps that lost quorum.
 - `Get-ClusterNode` shows NodeWeight and DynamicWeight. `sys.dm_hadr_cluster` and `sys.dm_hadr_cluster_members` show the quorum state from SQL Server.
 
 **2. Production architectural fix**
 
 1. **Recover now, in this order.**
-   - Fence the primary site so no client can reach node A; Learn warns of split brain otherwise.
-   - Force quorum on node B: `Start-ClusterNode -FixQuorum` (or `net start clussvc /forcequorum`), then set its NodeWeight to 1.
+   - Fence off (cut off) the primary site, so no client can reach node A. Learn warns of split brain (two primaries at once) if you do not.
+   - Force quorum on node B: `Start-ClusterNode -FixQuorum` (or `net start clussvc /forcequorum`). Then set its NodeWeight to 1.
    - Run `ALTER AVAILABILITY GROUP ... FORCE_FAILOVER_ALLOW_DATA_LOSS` on node B.
-2. **When the primary site returns.** Its databases come back as `SUSPENDED` secondaries. Before you resume them, take a database snapshot on node A. It holds the transactions node B never received, so you can reconcile them. Suspended secondaries delay log truncation on the new primary, so don't leave them for days. Once node A is `SYNCHRONIZED`, make a planned failover back.
-3. **Move the witness to a third failure domain.** A cloud witness in Azure Storage is a supported scenario for stretched multi-site clusters and for SQL Server Always On. It needs a Standard general-purpose v2 account and outbound HTTPS on port 443 from every node. Now losing either site costs one vote of three, and the survivor keeps quorum.
-4. **Decide failover authority explicitly.** With asynchronous commit, cross-site failover may lose data, so it's a business decision: keep it manual, scripted and rehearsed. For automatic local HA, add a second synchronous replica in the primary site. Learn then advises no votes for DR-site nodes, which makes forced quorum the planned path for a full site loss.
-5. **Guardrails.** Run `Test-Cluster` quorum validation after every topology change, alert when the witness is offline, and drill a site loss twice a year.
+2. **When the primary site comes back.** Its databases return as `SUSPENDED` (paused) secondaries. Before you resume them, take a database snapshot (frozen copy) on node A. It holds the transactions node B never received, so you can compare and recover them. Paused secondaries also stop the new primary's log from being cleared, so do not leave them for days. When node A is `SYNCHRONIZED`, do a planned failover back.
+3. **Move the witness to a third, separate place.** A cloud witness in Azure Storage is supported for clusters stretched over several sites and for SQL Server Always On. It needs a Standard general-purpose v2 account and outbound HTTPS on port 443 from every node. Now losing either site costs one vote of three, and the other side keeps quorum.
+4. **Decide clearly who may fail over.** With asynchronous commit, a failover to another site may lose data. So it is a business decision: keep it manual, scripted and practised. For automatic failover inside one site, add a second synchronous replica (the primary waits for it) in the primary site. Learn then advises no votes for DR site nodes. Then forced quorum is the planned path when a whole site is lost.
+5. **Guardrails.** Run `Test-Cluster` quorum checks after every change to the set-up. Alert when the witness is offline. Practise losing a site twice a year.
 
 ```powershell
 # Shape only — check the current docs. Run on the DR node after fencing the primary site.
@@ -3076,55 +3319,55 @@ Start-ClusterNode -Name "SQLDR01" -FixQuorum
 
 **3. Key trade-offs**
 
-- **Cloud witness:** cheap, and needs no third data centre. But it relies on outbound internet or private connectivity to Azure Storage, and a storage access key to rotate.
-- **Synchronous commit to DR:** zero data loss on failover, but every commit pays the round trip between data centres.
-- **DR nodes with no vote:** a DR-side failure can't take down a healthy primary, but a full site loss always needs forced quorum.
-- **Forced quorum:** fast recovery, but split-brain risk if the old site rejoins unfenced.
+- **Cloud witness:** cheap, with no third data centre needed. But it depends on internet or private network access to Azure Storage, and on a storage access key that you must change regularly.
+- **Synchronous commit to DR:** no data loss on failover, but every commit pays the trip between data centres and back.
+- **DR nodes with no vote:** a failure at the DR site cannot take down a healthy primary. But losing a whole site always needs forced quorum.
+- **Forced quorum:** fast recovery, but a risk of split brain if the old site rejoins without being fenced off.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** The network link between the two data centres fails, but both sites stay up. What happens with a cloud witness?
+> **Follow-up:** The network link between the two data centres fails, but both sites keep running. What happens with a cloud witness?
 >
-> **Quick answer:** Both nodes race to arbitrate through the witness blob. The node that reaches it holds two of three votes and keeps running, while the other loses quorum and stops its cluster resources. Exactly one primary survives, which is the whole point of the witness.
+> **Quick answer:** Both nodes race to claim the deciding vote through the witness blob (file in Azure Storage). The node that reaches it has two of three votes and keeps running. The other loses quorum and stops its cluster resources. Exactly one primary survives, which is the whole purpose of the witness.
 
 > 🔗 **Go deeper:** [Failover and split brain, in brief](#sd-replication-sharding/h-failover-and-split-brain-in-brief) · [Q246. Quorum placement for a two-region lock cluster](#sa-m05/h-q246-quorum-placement-for-a-two-region-lock-cluster) · [Failover and failback: runbooks, split brain, and who presses the button](#sd-multi-region/h-failover-and-failback-runbooks-split-brain-and-who-presses-the-button)
 
 ### Q593. Logins and jobs lost after AG failover
 
-> **Scenario.** After an availability group failover, a car-insurance aggregator's API cannot log in and its SQL Agent jobs stop. On-call restores service by granting the app login sysadmin on every replica, and an auditor finds it a month later. What was never replicated, and how do contained availability groups and least privilege fix both problems?
+> **Scenario.** After an availability group failover, a car insurance comparison site's API cannot log in, and its SQL Agent jobs stop. The on-call person restores service by giving the app login full admin (sysadmin) on every replica. An auditor finds it a month later. What was never copied? How do contained availability groups and least privilege fix both?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-An availability group replicates user databases and nothing else. Logins, server-level permissions, linked servers and credentials live in `master`. SQL Agent jobs, schedules and proxies live in `msdb`. Learn says logins and jobs must be reproduced on every instance hosting a replica, and points to a longer list of server metadata that also doesn't travel.
+An availability group (AG) copies your databases and nothing else. Logins, server-level permissions, linked servers and credentials are kept in `master`. SQL Agent jobs, schedules and proxies are kept in `msdb`. Learn says you must create logins and jobs again on every server that hosts a replica. It also links to a longer list of server settings that do not travel.
 
-- **Login failures.** The app uses SQL authentication. Its login either didn't exist on the new primary, or it existed with a different SID. The database user carries the old SID, so it is *orphaned*. Domain accounts don't hit this, because their SID is the same on every machine.
-- **Jobs stopped.** They existed only in the old primary's `msdb`, or they ran without checking whether the local replica was primary.
+- **Login failures.** The app uses SQL authentication. On the new primary, its login either did not exist, or existed with a different SID (the login's internal ID). The database user still has the old SID, so it is *orphaned* (not linked to any login). Domain accounts do not have this problem, because their SID is the same on every machine.
+- **Jobs stopped.** They existed only in the old primary's `msdb`, or they ran without checking whether this replica was the primary.
 
-Why sysadmin "fixed" it: a sysadmin member connects to every database as `dbo`, so the broken user-to-login mapping stops mattering. The app now held unrestricted control of the instance, including the power to change auditing, and the grant raised no alert for a month.
+Why did sysadmin "fix" it? A member of sysadmin connects to every database as `dbo` (database owner). So the broken link between user and login no longer matters. The app now had full control of the server, including the power to change auditing. The grant raised no alert for a month.
 
 How to prove it:
 
-- Compare `sys.server_principals.sid` across replicas against `sys.database_principals.sid` in the availability database.
-- `sys.server_role_members` lists who holds sysadmin.
-- The error log shows the login failures at the failover time.
+- Compare `sys.server_principals.sid` on each replica with `sys.database_principals.sid` in the availability database.
+- `sys.server_role_members` lists who has sysadmin.
+- The error log shows the login failures at the time of the failover.
 
 **2. Production architectural fix**
 
-1. **Fix the mapping, then remove sysadmin (same change).** Create the login on every replica with the *same SID* as the primary, or remap the user with `ALTER USER ... WITH LOGIN`. Then drop the app login from sysadmin. Rotate the app's password if it was shared during the incident.
-2. **Adopt a contained availability group (SQL Server 2022 and later).** It carries its own `master` and `msdb`, named after the group (for example `AgQuotes_master`). Logins, users, permissions and Agent jobs created through the **listener** replicate with the group. Its jobs run only on the primary. Points to check before you commit:
-   - Apps must connect through the listener or to a database in the group. Connect to the instance name and you're back in the instance's `master`.
-   - Learn says a contained AG is **not a security boundary**: it keeps configuration consistent, it doesn't isolate.
-   - Server audits must be created inside each contained AG. TDE needs its key material in the contained `master`.
-   - Any form of SQL Server replication is unsupported, as are SSIS packages and maintenance plans.
-   - Learn doesn't spell out linked-server behaviour. Test yours through the listener, or script them to each replica.
-3. **If you can't move yet.** Use contained database users, or domain identities (or Microsoft Entra, where your SQL Server version supports it), so no SQL login SID can drift. Script jobs to every replica with a primary check (below).
-4. **Least privilege.** The app login gets a database user in a custom role with `EXECUTE` on its schema, or `db_datareader` plus `db_datawriter` at most. It gets no server roles. On-call gets a time-bound break-glass account, not ad hoc grants.
+1. **Fix the link, then remove sysadmin (in the same change).** Create the login on every replica with the *same SID* as on the primary, or link the user again with `ALTER USER ... WITH LOGIN`. Then remove the app login from sysadmin. Change the app's password if it was shared during the incident.
+2. **Use a contained availability group (SQL Server 2022 and later).** It has its own `master` and `msdb`, named after the group (for example `AgQuotes_master`). Logins, users, permissions and Agent jobs created through the **listener** (the group's shared connection name) are copied with the group. Its jobs run only on the primary. Check these points before you commit:
+   - Apps must connect through the listener, or to a database in the group. If they connect to the server name, they use the server's own `master` again.
+   - Learn says a contained AG is **not a security boundary**. It keeps settings the same. It does not separate users.
+   - You must create server audits inside each contained AG. TDE (transparent data encryption) needs its keys in the contained `master`.
+   - No form of SQL Server replication is supported. Nor are SSIS packages or maintenance plans.
+   - Learn does not say clearly how linked servers behave. Test yours through the listener, or script them to each replica.
+3. **If you cannot move yet.** Use contained database users (no server login), or domain identities (or Microsoft Entra, where your SQL Server version supports it). Then no SQL login SID can differ. Script the jobs to every replica with a check for the primary (below).
+4. **Least privilege (only the rights needed).** The app login gets a database user in a custom role with `EXECUTE` on its schema. At most, give `db_datareader` plus `db_datawriter`. It gets no server roles. The on-call engineer gets a break-glass (emergency) account for a limited time, not one-off grants.
 5. **Guardrails.**
-   - A server audit with `SERVER_ROLE_MEMBER_CHANGE_GROUP` feeds your SIEM and pages on any sysadmin change.
-   - A nightly job diffs logins, SIDs and jobs across replicas.
-   - The post-failover smoke test logs in *as the app* and checks that the critical jobs exist.
+   - A server audit with `SERVER_ROLE_MEMBER_CHANGE_GROUP` sends events to your SIEM (security monitoring system) and alerts on any sysadmin change.
+   - A nightly job compares logins, SIDs and jobs across replicas.
+   - The test after failover logs in *as the app* and checks that the important jobs exist.
 
 ```sql
 -- Shape only — check the current docs.
@@ -3148,52 +3391,54 @@ IF sys.fn_hadr_is_primary_replica(N'Quotes') <> 1 RETURN;
 
 | Option | Gain | Cost |
 |---|---|---|
-| Contained AG | Logins and jobs fail over with the group | Listener-only context, no replication or SSIS, audits per AG, migration effort |
-| Same-SID scripts | Works on any version | Drift between runs; it's a process, not a guarantee |
-| Contained database users | No server login to sync | Database-scoped only; can't own Agent jobs |
-| Least-privilege app role | Small blast radius | Needs grant reviews when the app gains features |
+| Contained AG | Logins and jobs fail over with the group | Must use the listener, no replication or SSIS, audits for each AG, work to move |
+| Scripts with the same SID | Works on any version | Replicas drift apart between runs. It is a process, not a promise. |
+| Contained database users | No server login to keep matched | Works only inside the database. Cannot own Agent jobs. |
+| App role with least rights | Damage stays small | Grants need review when the app gains features |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** The aggregator also runs on Azure SQL Managed Instance in a failover group. Does the same problem exist there?
+> **Follow-up:** The same system also runs on Azure SQL Managed Instance in a failover group. Does it have the same problem?
 >
-> **Quick answer:** Yes. Learn states that system databases aren't replicated in an MI failover group, and shows creating logins on the secondary with an identical SID. Agent jobs must be kept in sync too. Microsoft Entra principals avoid the SID drift, but jobs still need a sync process.
+> **Quick answer:** Yes. Learn says system databases are not copied in a Managed Instance (MI) failover group. It shows how to create logins on the secondary with the same SID. You must keep Agent jobs matched too. Microsoft Entra identities avoid the SID problem, but jobs still need a sync process.
 
 > 🔗 **Go deeper:** [Least privilege and blast radius](#services-security/h-least-privilege-and-blast-radius) · [Azure SQL: contained users for each identity](#sec-managed-identity/h-2-azure-sql-contained-users-for-each-identity)
 
 ### Q594. Half-size geo-secondary throttles the primary
 
-> **Scenario.** To save money, a ride-hailing company sized its failover group's geo-secondary at half the primary's compute. Each night's index maintenance now slows writes on the primary, and replication lag reaches 20 minutes. Why can a smaller secondary throttle the primary, and how do you size and schedule for DR?
+> **Scenario.** To save money, a taxi company made its failover group's second-region copy half the size of the main one. Each night, index maintenance slows writes on the main database, and copy lag reaches 20 minutes. Why can a smaller copy slow the main one, and how do you size and schedule for disaster recovery?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Failover groups sit on active geo-replication. That ships the primary's transaction log asynchronously, and the geo-secondary must redo every record. Redo is real work: CPU, data I/O and log writes on the secondary. Index rebuilds are fully logged, online or offline, so the nightly maintenance is the biggest log burst of the day. A secondary with half the compute can't redo it as fast as the primary produces it.
+Failover groups are built on active geo-replication (a live copy in another region). It sends the primary's transaction log to the geo-secondary asynchronously (without waiting). The geo-secondary must replay (redo) every record. Redo is real work: CPU, data IO and log writes on the secondary. Index rebuilds are fully logged, online or offline. So the nightly maintenance is the biggest burst of log in the day. A secondary with half the compute cannot replay it as fast as the primary makes it.
 
-Learn describes what happens next. A geo-secondary at a lower compute size "might not be able to keep up", and to protect it, geo-replication **reduces (throttles) the primary's transaction log rate**. The wait type is `HADR_THROTTLE_LOG_RATE_MISMATCHED_SLO`, which Learn describes as geo-replication feedback control. So the cost-saving secondary slows the primary's writes. Whatever throttling doesn't absorb shows up as lag. Twenty minutes of lag means that a forced failover at that moment loses up to 20 minutes of rides and payments.
+Learn describes what happens next. A geo-secondary with a smaller compute size "might not be able to keep up". To protect it, geo-replication **slows (throttles) the primary's log rate**. The wait type is `HADR_THROTTLE_LOG_RATE_MISMATCHED_SLO`. Learn calls it geo-replication feedback control. So the cheaper secondary makes the primary's writes slow.
 
-The bigger risk comes after a failover. The new primary has half the capacity, and Learn warns that scaling it then takes time and ends with a failover of its own. Learn also lists it as a known limitation that you might not be able to scale a geo-secondary after an unplanned failover while the old primary is down.
+Whatever the slowing does not absorb shows up as lag (the copy being behind). With 20 minutes of lag, a forced failover at that moment loses up to 20 minutes of rides and payments.
+
+The bigger risk comes after a failover. The new primary has half the capacity. Learn warns that making it bigger then takes time, and ends with another short failover. Learn also lists this as a known limit: after an unplanned failover, you may not be able to resize a geo-secondary while the old primary is down.
 
 How to prove it:
 
-- During the maintenance window, `HADR_THROTTLE_LOG_RATE_MISMATCHED_SLO` climbs in `sys.dm_os_wait_stats` and `sys.dm_exec_requests` on the primary.
+- In the maintenance window, `HADR_THROTTLE_LOG_RATE_MISMATCHED_SLO` grows in `sys.dm_os_wait_stats` and `sys.dm_exec_requests` on the primary.
 - `sys.dm_db_resource_stats.avg_log_write_percent` peaks on the primary.
 - `replication_lag_sec` in `sys.dm_geo_replication_link_status` rises with it.
 - On the secondary, `sys.dm_database_replica_states` shows `redo_queue_size` and `secondary_lag_seconds` growing.
 
 **2. Production architectural fix**
 
-1. **Mitigate tonight.** Pause the running rebuild (`ALTER INDEX ... PAUSE`) if it was started as resumable, and let the lag drain. Scale the **secondary up first**, then leave the primary alone. Learn's order for scaling up is secondary first, primary second.
-2. **Size for the peak log rate, not average CPU.** Learn requires the same service tier on both sides, and strongly recommends the same compute tier, compute size and backup storage redundancy. Its sizing rule for any exception: a P6 primary (1,000 DTU) sustaining 50% log I/O needs at least a P4 (500 DTU) secondary. Apply it to the maintenance window, which is the peak. If it shows that half isn't enough, it isn't.
-3. **Save money the supported way.** If the secondary serves no reads, designate it a **standby replica** to cut licensing costs while keeping full compute. That's the real lever the team was reaching for.
-4. **Make maintenance log-friendly.**
-   - Rebuild only what page density or measured scan cost justifies. Many nightly rebuilds buy nothing.
-   - Use `RESUMABLE = ON` with `MAX_DURATION`, so each night does a bounded slice. Resumable operations avoid one huge transaction, so the log can truncate as they go.
-   - Lower `MAXDOP` on the rebuild to slow log generation.
-   - Run it in the lowest-traffic window. Learn's redo guidance says to avoid large rebuilds at peak, because Sch-M locks can block redo on the secondary.
-   - Consider `ELEVATE_RESUMABLE` so nobody accidentally starts an offline, non-resumable rebuild.
-5. **Guardrails.** Alert when `replication_lag_sec` exceeds the RPO budget, and on any `HADR_THROTTLE_LOG_RATE_MISMATCHED_SLO` wait. Run a quarterly planned failover under real load to prove the secondary can carry production.
+1. **Reduce the harm tonight.** If the running rebuild was started as resumable, pause it (`ALTER INDEX ... PAUSE`) and let the lag clear. Make the **secondary bigger first**, and leave the primary alone. Learn's order for scaling up is secondary first, primary second.
+2. **Size for the peak log rate, not average CPU.** Learn requires the same service tier on both sides. It strongly recommends the same compute tier, compute size and backup storage redundancy. Its rule for any exception: a P6 primary (1,000 DTU) holding 50% log IO needs at least a P4 (500 DTU) secondary. Apply this to the maintenance window, which is the peak. If it shows half is not enough, then it is not.
+3. **Save money the supported way.** If the secondary serves no reads, mark it as a **standby replica**. This lowers licence costs while keeping full compute. This is what the team really wanted.
+4. **Make maintenance produce less log at once.**
+   - Rebuild only where page density or measured scan cost justifies it. Many nightly rebuilds gain nothing.
+   - Use `RESUMABLE = ON` with `MAX_DURATION`, so each night does a limited piece. Resumable operations avoid one huge transaction, so the log can be cleared as they go.
+   - Lower `MAXDOP` (threads) on the rebuild to make log more slowly.
+   - Run it at the quietest time. Learn's redo advice says to avoid large rebuilds at peak, because Sch-M locks can block redo on the secondary.
+   - Think about `ELEVATE_RESUMABLE`, so nobody starts an offline, non-resumable rebuild by mistake.
+5. **Guardrails.** Alert when `replication_lag_sec` goes over your RPO (recovery point objective: how much data you may lose). Alert on any `HADR_THROTTLE_LOG_RATE_MISMATCHED_SLO` wait. Run a planned failover every quarter under real load, to prove the secondary can carry production.
 
 ```sql
 -- Shape only — check the current docs.
@@ -3214,38 +3459,38 @@ REBUILD WITH (ONLINE = ON, RESUMABLE = ON, MAX_DURATION = 60 MINUTES, MAXDOP = 2
 
 | Choice | Gain | Cost |
 |---|---|---|
-| Equal-size secondary | No throttling, safe failover capacity | Full compute cost in two regions |
-| Equal size plus standby designation | Same safety, lower licensing | The secondary can't serve reads |
-| Smaller secondary | Lower bill | Throttled writes, lag that eats into RPO, undersized after failover |
-| Resumable, sliced maintenance | Bounded log bursts | Indexes take several nights; paused rebuilds tax DML |
+| Secondary of equal size | No slowing, safe capacity after failover | Full compute cost in two regions |
+| Equal size, marked as standby | Same safety, lower licence cost | The secondary cannot serve reads |
+| Smaller secondary | Lower bill | Slower writes, lag that uses up the RPO, too small after failover |
+| Resumable maintenance in pieces | Limited bursts of log | Indexes take several nights. A paused rebuild slows data changes. |
 
-On Managed Instance the same rule applies: Learn says the primary and secondary configuration should match.
+Managed Instance has the same rule: Learn says the primary and secondary set-up should match.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Could you just turn index maintenance off entirely?
+> **Follow-up:** Could you just turn off index maintenance completely?
 >
-> **Quick answer:** For many OLTP tables on SSD-backed storage, mostly yes. Fragmentation matters less than page density and statistics freshness, and updating statistics generates little log. Keep targeted rebuilds for indexes where you can show low page density or a measured scan cost, and slice those.
+> **Quick answer:** For many transaction tables on SSD storage, mostly yes. Fragmentation matters less than how full pages are and how fresh statistics are. Updating statistics makes little log. Keep targeted rebuilds for indexes where you can show emptier pages or a measured scan cost, and do them in pieces.
 
 > 🔗 **Go deeper:** [Azure SQL failover groups](#sd-multi-region/h-azure-sql-failover-groups) · [6. Building indexes online, resumably](#db-indexing/h-6-building-indexes-online-resumably) · [7. Log health: usage, VLFs and what blocks reuse](#db-storage-internals/h-7-log-health-usage-vlfs-and-what-blocks-reuse)
 
 ### Q595. Customer-managed failover for a 15-minute RTO
 
-> **Scenario.** A wealth-management platform's failover group uses a Microsoft-managed failover policy with a one-hour grace period, while its regulator expects a 15-minute RTO and near-zero data loss. Do you switch to customer-managed failover, and how do you design the decision, the forced-failover data-loss risk and the drill?
+> **Scenario.** A wealth platform's failover group lets Microsoft decide when to fail over, after a one-hour wait. Its regulator expects recovery in 15 minutes (RTO) and almost no data loss. Do you switch to your own failover control? How do you design the decision, the data loss risk of forced failover and the drill?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Yes, switch. The current policy can't meet the target, by design:
+Yes, switch. RTO (recovery time objective) is how fast you must be back. The current policy cannot meet 15 minutes, because of how it is designed:
 
-- **The grace period alone breaks the RTO.** Learn says the grace period can't be set below one hour, so a Microsoft-managed failover can't even begin inside 15 minutes.
-- **It may never fire for you.** Microsoft initiates it only for a widespread regional outage affecting many databases. It then fails over *all* failover groups in the region with that policy, and the actual time "can vary significantly".
-- **Learn advises against relying on it.** It calls customer managed "(recommended)" and says not to rely on Microsoft-managed failover. It also lists "an unknown amount of data loss" as something you must accept to use it.
+- **The waiting time alone breaks the RTO.** Learn says the grace period (waiting time before automatic failover) cannot be set below one hour. So a Microsoft-managed failover cannot even start within 15 minutes.
+- **It may never start for you.** Microsoft starts it only for a large regional outage that affects many databases. It then fails over *all* failover groups in the region with that policy. The actual time "can vary significantly".
+- **Learn advises against depending on it.** It calls customer managed "(recommended)" and says not to rely on Microsoft-managed failover. It also says that to use it, you must accept "an unknown amount of data loss".
 
-Customer managed (`Manual` in the CLI, and the CLI default) puts the trigger in your hands. Learn gives its database-level RTO as typically under 60 seconds. The application end to end is your problem: DNS, compute, secrets and dependencies.
+With customer managed (`Manual` in the CLI, and the CLI default), you start the failover yourself. Learn gives a database RTO that is typically under 60 seconds. The rest of the application is your job: DNS, compute, secrets and other services it depends on.
 
-"Near-zero data loss" is the harder half. Geo-replication is asynchronous, so a forced failover loses whatever hadn't been hardened on the secondary. Learn gives the RPO as "equal to or greater than 0". You can't promise zero for every write. You can measure the exposure continuously and protect the transactions that matter.
+"Near-zero data loss" is the harder half. Geo-replication is asynchronous (the primary does not wait). So a forced failover loses whatever had not been saved on the secondary. Learn gives the RPO (how much data can be lost) as "equal to or greater than 0". You cannot promise zero for every write. You can measure the risk all the time, and protect the transactions that matter.
 
 ```mermaid
 flowchart TB
@@ -3262,59 +3507,62 @@ flowchart TB
 
 **2. Production architectural fix**
 
-1. **Change the policy:** `az sql failover-group update --failover-policy Manual`. It's a configuration change with no data movement.
-2. **Budget the 15 minutes** (illustrative): detection 5, decision 3, database failover 2, application cut-over and verification 5. Measure each step in drills.
-3. **Make the decision mechanical.** Run probes from the *secondary* region. A runbook hosted in the failed region dies with it, which is the trap in [Q187](#sa-m04/h-q187-primary-region-outage-freezes-the-management-plane). Ship `replication_lag_sec` every few seconds to a store outside the primary region, so the last known lag *is* the data-loss estimate. Pre-authorise the on-call lead to force failover when lag is within tolerance. Above it, a named executive decides within a fixed time.
-4. **Execute with one command.** `az sql failover-group set-primary --try-planned-before-forced-failover` attempts a lossless failover first and forces only if that fails. The plain `--allow-data-loss` flag goes straight to forced.
-5. **Shrink the loss window.**
-   - Size the secondary identically (see Q594).
+1. **Change the policy:** `az sql failover-group update --failover-policy Manual`. It is only a setting change, and no data moves.
+2. **Plan how to spend the 15 minutes** (illustrative): detection 5, decision 3, database failover 2, application switch and checks 5. Measure each step in practice drills.
+3. **Make the decision automatic to follow.**
+   - Run health checks from the *secondary* region. A runbook hosted in the failed region dies with it. That is the trap in [Q187](#sa-m04/h-q187-primary-region-outage-freezes-the-management-plane).
+   - Send `replication_lag_sec` every few seconds to a store outside the primary region. Then the last known lag *is* your estimate of data loss.
+   - Approve in advance that the on-call lead may force failover when lag is within the limit. Above the limit, a named manager decides within a fixed time.
+4. **Run it with one command.** `az sql failover-group set-primary --try-planned-before-forced-failover` first tries a failover with no data loss, and forces only if that fails. The plain `--allow-data-loss` flag goes straight to forced.
+5. **Make the possible loss smaller.**
+   - Make the secondary the same size (see Q594).
    - Alert on lag.
-   - For money-movement commits, call `sp_wait_for_database_copy_sync` after commit. It blocks until the transaction is hardened on the secondary, at a latency cost, so reserve it for those writes.
-   - Make writes idempotent and replayable from upstream sources, such as custodian files and payment-rail events, so the loss window can be rebuilt.
+   - For commits that move money, call `sp_wait_for_database_copy_sync` after the commit. It waits until the transaction is saved on the secondary. This adds delay, so use it only for those writes.
+   - Make writes safe to repeat, and able to be replayed from their sources, such as custodian files and payment-rail (payment network) events. Then you can rebuild the lost period.
 6. **Fail over the whole application.**
-   - Apps use the read-write listener, whose DNS TTL is 30 seconds. Clients must drop pooled connections and re-resolve; see [Q178](#sa-m04/h-q178-clients-ignore-a-30-second-ttl-during-failover).
-   - Compute, Key Vault, messaging and identity must already be warm in the secondary region.
-7. **Drill and evidence.** Run quarterly **planned failovers in production**. Learn names them as the way to run DR drills without data loss, and recommends planned failover over forced for drills. Record the measured RTO, the lag at the switch, and the activity-log entries. That pack is what the regulator reviews.
+   - Apps use the read-write listener, whose DNS TTL (cache time) is 30 seconds. Clients must drop pooled connections and look up the name again. See [Q178](#sa-m04/h-q178-clients-ignore-a-30-second-ttl-during-failover).
+   - Compute, Key Vault, messaging and identity must already be running in the secondary region.
+7. **Practise and keep proof.** Run **planned failovers in production** every quarter. Learn names them as the way to run DR (disaster recovery) drills without data loss, and recommends planned over forced for drills. Record the measured recovery time, the lag at the switch, and the activity log entries. The regulator reviews this pack.
 
 **3. Key trade-offs**
 
 | Choice | Gain | Cost |
 |---|---|---|
-| Customer managed | Meets a 15-minute RTO, selective failover | You own detection, the decision and 24x7 cover |
-| Microsoft managed | No on-call decision | An RTO of an hour or more, region-wide scope, unknown loss |
-| Waiting for sync on critical commits | Near-zero loss for those writes | Cross-region latency on each of them |
-| Try planned, then forced | Lossless when the primary still answers | Takes longer when the primary is half-alive |
+| Customer managed | Meets a 15-minute RTO, and you choose what fails over | You own detection, the decision and 24x7 cover |
+| Microsoft managed | No on-call decision | Recovery takes an hour or more, covers the whole region, unknown data loss |
+| Waiting for sync on key commits | Almost no loss for those writes | Delay between regions on each one |
+| Try planned, then forced | No data loss when the primary still answers | Takes longer when the primary is half working |
 
-Zone redundancy handles zonal failures, with an RPO of 0 in Learn's table. Keep region failover for real regional events.
+Zone redundancy handles the failure of one zone, with an RPO of 0 in Learn's table. Keep region failover for real region-wide events.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** After a forced failover, the old primary comes back. What happens to the transactions that never replicated?
+> **Follow-up:** After a forced failover, the old primary comes back. What happens to the transactions that were never copied?
 >
-> **Quick answer:** Learn says the old primary reconnects automatically as the new secondary and is reseeded from the current primary, so those transactions are gone from the database. Recover them from upstream: the outbox, payment-rail and custodian records for the loss window, which you bound from the last shipped `replication_lag_sec`. Then replay them idempotently.
+> **Quick answer:** Learn says the old primary reconnects by itself as the new secondary, and is copied again from the current primary. So those transactions are gone from the database. Recover them from the sources: the outbox, payment-rail and custodian records for the lost period. You find that period from the last `replication_lag_sec` you sent. Then replay them safely.
 
 > 🔗 **Go deeper:** [RPO and RTO: the two numbers that design everything](#sd-multi-region/h-rpo-and-rto-the-two-numbers-that-design-everything) · [DR drills and game days](#sd-multi-region/h-dr-drills-and-game-days) · [A region-evacuation runbook (outline)](#sd-multi-region/h-a-region-evacuation-runbook-outline)
 
 ### Q596. Managed Instance link as the first DR step
 
-> **Scenario.** A pharmaceutical distributor's plan to move its SQL Server 2025 estate to SQL Managed Instance relied on the retired Azure DMS (classic), and it now wants MI as its DR site first. Do you use the CU9 preview that extends an availability group to SQL MI, or the established Managed Instance link, and why?
+> **Scenario.** A drug distributor's plan to move SQL Server 2025 to SQL Managed Instance relied on the retired Azure DMS (classic). It now wants Managed Instance as its recovery site first. Do you use the CU9 preview that extends an availability group to SQL MI, or the established Managed Instance link, and why?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Two premises in the plan are out of date.
+Two ideas in the plan are out of date.
 
-- **The tool is gone.** Azure DMS (classic) stopped supporting SQL Server scenarios on 15 March 2026, so the migration plan has no engine.
-- **There is no separate "CU9 preview" to choose.** On Learn, extending an availability group to MI *is* the Managed Instance link, run in **multiple-database link mode**. It was in preview from September 2026 and became GA in November 2026. Learn lists **SQL Server 2025 CU11** (or 2022 CU28) as the minimum build, on Enterprise or Developer edition only. I can find no CU9 build or CU9 preview for this on Learn. So the real choice is between the link's two GA modes, not between a preview and an established product.
+- **The tool is gone.** Azure DMS (classic) stopped supporting SQL Server moves on 15 March 2026. So the migration plan has no tool to do the work.
+- **There is no separate "CU9 preview" to choose.** On Learn, extending an availability group to MI *is* the Managed Instance link (a live copy link from SQL Server to MI). It runs in **multiple-database link mode**. It was in preview from September 2026 and became GA (generally available) in November 2026. Learn lists **SQL Server 2025 CU11** (or 2022 CU28) as the lowest build, on Enterprise or Developer edition only. CU means cumulative update. I can find no CU9 build or CU9 preview for this on Learn. So the real choice is between the link's two GA modes, not between a preview and a proven product.
 
-Both modes build a distributed availability group between SQL Server and MI. The constraints that actually decide the DR design are these:
+Both modes build a distributed availability group (a link between two groups) between SQL Server and MI. These limits really decide the DR (disaster recovery) design:
 
-- **Failback needs matching engines.** Two-way DR between SQL Server 2025 and MI needs the MI on the **SQL Server 2025 update policy**. On Always-up-to-date you can fail over to MI, but you can never replicate or fail back.
-- **Only user databases travel.** Logins, Agent jobs and server-level objects don't replicate. There's no listener either, so after a failover you repoint connection strings yourself.
-- **MI-side limits.** An MI with a link can't also be in a failover group, and databases with multiple log files or FILESTREAM can't be linked.
+- **Failing back needs matching engines.** Two-way DR between SQL Server 2025 and MI needs MI on the **SQL Server 2025 update policy**. On Always-up-to-date you can fail over to MI, but you can never copy back or fail back.
+- **Only user databases travel.** Logins, Agent jobs and server-level objects are not copied. There is no listener (shared connection name) either. So after a failover you change the connection strings yourself.
+- **Limits on the MI side.** An MI with a link cannot also be in a failover group. Databases with several log files, or with FILESTREAM, cannot be linked.
 
-To prove where you stand, check the build and edition on every replica (snippet below) and the target MI's update policy before you seed.
+To see where you stand, check the build and edition on every replica (code below). Also check the target MI's update policy before you do the first copy (seeding).
 
 ```mermaid
 flowchart LR
@@ -3330,18 +3578,18 @@ flowchart LR
 
 **2. Production architectural fix**
 
-1. **Pick the mode per availability group.**
-   - If the databases already live in multi-database AGs on Enterprise, and every replica can run CU11 or later, use **multiple-database mode**: one link per AG, with no splitting.
-   - Otherwise use **single-database mode**: one link per database. It works from SQL Server 2025 RTM and on Standard edition.
-   - The two modes can't coexist on one SQL Server instance.
-2. **Provision MI for DR, not for convenience.**
-   - Set the SQL Server 2025 update policy, and choose Business Critical if any database uses In-Memory OLTP.
-   - Check capacity: 100 databases per GP or BC instance, 500 on Next-gen General Purpose.
-   - Turn on **Hybrid failover rights** so the passive replica carries no SQL licence charge.
-3. **Prepare the plumbing.** Private connectivity to the MI subnet, certificate trust, and TDE keys moved to Key Vault before linking. Learn recommends trace flag 12381 during seeding so log truncation doesn't break it.
-4. **Replicate what the link won't.** Script logins, Agent jobs, credentials and linked servers into MI from the same pipeline that deploys SQL Server, so DR doesn't drift.
-5. **Write and drill the runbook.** Use planned (lossless) failover for drills and forced failover for disasters. Repoint a DNS alias you own, fail back online, and record the RTO you achieve each quarter.
-6. **Reuse it for the migration.** The same link is the minimal-downtime migration path: cut over with a failover that breaks the link.
+1. **Choose the mode for each availability group.**
+   - The databases may already be in multi-database AGs (availability groups) on Enterprise, and every replica can run CU11 or later. Then use **multiple-database mode**: one link per AG, with no splitting.
+   - If not, use **single-database mode**: one link per database. It works from SQL Server 2025 RTM (the first release) and on Standard edition.
+   - One SQL Server instance cannot use both modes.
+2. **Set up MI for DR, not for convenience.**
+   - Set the SQL Server 2025 update policy. Choose Business Critical if any database uses In-Memory OLTP.
+   - Check capacity: 100 databases per General Purpose or Business Critical instance, 500 on Next-gen General Purpose.
+   - Turn on **Hybrid failover rights**, so the passive replica has no SQL licence charge.
+3. **Prepare the connections.** You need private network access to the MI subnet, certificate trust, and TDE (encryption) keys moved to Key Vault before linking. Learn recommends trace flag 12381 during the first copy, so log clearing does not break it.
+4. **Copy what the link does not.** Script logins, Agent jobs, credentials and linked servers into MI from the same pipeline that deploys SQL Server. Then the DR site does not drift apart.
+5. **Write the runbook and practise it.** Use planned failover (no data loss) for drills, and forced failover for disasters. Point a DNS alias (a name you own) at the new server, fail back online, and record the recovery time you reach each quarter.
+6. **Use the same link for the migration.** It is also the migration path with the least downtime. You switch over with a failover that breaks the link.
 
 ```sql
 -- On every SQL Server replica (multiple-database mode needs 2025 CU11+ and Enterprise)
@@ -3356,67 +3604,67 @@ EXEC sys.sp_multidb_milink;    -- returns 1 when enabled
 | Choice | Gain | Cost |
 |---|---|---|
 | Multiple-database mode | One link per AG, no AG redesign | Enterprise only, CU11 on every replica, all databases or none |
-| Single-database mode | Any edition, any 2025 build, per-database control | Many links to run and monitor |
-| 2025 update policy on MI | Two-way DR and failback | Newer engine features arrive later than on Always-up-to-date |
-| Always-up-to-date MI | Newest features | One-way only, so it's a migration target, not a DR site |
+| Single-database mode | Any edition, any 2025 build, control per database | Many links to run and watch |
+| 2025 update policy on MI | Two-way DR and failback | New engine features arrive later than on Always-up-to-date |
+| Always-up-to-date MI | Newest features | One direction only, so it is a migration target, not a DR site |
 
-For a regulated distributor, pick GA modes with a tested failback over anything you can only roll forward.
+For a regulated distributor, choose GA modes with a tested way back over anything that only goes forward.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** After the final cut-over, the business wants MI-to-MI DR in a second region. Can you keep the link and add a failover group?
+> **Follow-up:** After the final switch, the business wants disaster recovery between two Managed Instances in a second region. Can you keep the link and add a failover group?
 >
-> **Quick answer:** No. Learn says an MI with a link can't join a failover group, and vice versa. Remove the link after cut-over, create the failover group, and re-run the drill, because the listener and failover semantics change.
+> **Quick answer:** No. Learn says an MI with a link cannot join a failover group, and the other way round. Remove the link after the cut-over, create the failover group, and run the drill again. The listener and the failover behaviour change.
 
 > 🔗 **Go deeper:** [Choosing the target: Hyperscale or Managed Instance?](#db-cloud-migrations/h-choosing-the-target-hyperscale-or-managed-instance) · [Instant rollback with reverse replication](#db-cloud-migrations/h-step-7-instant-rollback-with-reverse-replication) · [Failover and failback runbooks](#sd-multi-region/h-failover-and-failback-runbooks-split-brain-and-who-presses-the-button)
 
 ### Q597. TRUSTWORTHY turns db owner into sysadmin
 
-> **Scenario.** After a housing association's rent system moved to SQL Managed Instance, the vendor insisted on TRUSTWORTHY ON and a database owned by sa. A penetration tester holding only db_owner on that database becomes sysadmin on the instance. How did they escalate, and how do you meet the vendor's needs without it?
+> **Scenario.** A housing association moved its rent system to SQL Managed Instance. The supplier insisted on TRUSTWORTHY ON and a database owned by sa. A security tester with only db_owner on that database becomes full server admin. How did they gain these rights, and how do you meet the supplier's needs without this?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Learn's TRUSTWORTHY page states the condition exactly. When the property is ON *and* the database owner is in **sysadmin**, a member of **db_owner** can elevate to sysadmin. Both conditions are needed, and the vendor asked for both.
+TRUSTWORTHY is a database setting that tells the server to trust code from that database. Learn's page states the risk exactly. When the setting is ON *and* the database owner is in **sysadmin**, a member of **db_owner** can raise their rights to sysadmin. Both conditions are needed, and the vendor asked for both.
 
-The mechanism, at the level a defender needs:
+Here is how it works, at the level a defender needs:
 
-- **db_owner can act as dbo.** A db_owner can impersonate any user in its database, including **dbo**, and dbo maps to the owner's login, here sa.
-- **Normally that stays sandboxed.** Database-scoped impersonation (`EXECUTE AS USER`, or a module marked `EXECUTE AS`) stops at the database boundary, because the instance doesn't trust the database as an *authenticator*.
-- **TRUSTWORTHY ON lifts the sandbox.** The instance now trusts the database's authenticator, which is dbo, which is sa. So code running as dbo carries sa's server-level rights, including changing server role membership.
+- **db_owner can act as dbo.** A db_owner can impersonate (act as) any user in the database, including **dbo**. dbo maps to the owner's login, here sa (the built-in admin).
+- **Normally that stays inside the database.** Impersonation at database level (`EXECUTE AS USER`, or a module marked `EXECUTE AS`) stops at the database edge. This is because the server does not trust the database to say who someone is (as an *authenticator*).
+- **TRUSTWORTHY ON removes that wall.** The server now trusts the database's authenticator. That is dbo, which is sa. So code running as dbo has sa's server rights, including changing who is in server roles.
 
-The tester didn't break anything. The configuration made db_owner equal to sysadmin. Learn's advice is to leave TRUSTWORTHY OFF, have distinct non-sysadmin database owners and "confer trust selectively".
+The tester broke nothing. The settings made db_owner equal to sysadmin. Learn advises: keep TRUSTWORTHY OFF, use separate database owners that are not sysadmin, and "confer trust selectively" (give trust only where needed).
 
 How to prove it, and how far it went:
 
-- Run Learn's query that lists databases with `is_trustworthy_on = 1` whose owner is in sysadmin, and list every member of db_owner.
-- In MI server auditing (blob or Log Analytics), search for server-role membership changes and new logins since the migration.
+- Run Learn's query that lists databases with `is_trustworthy_on = 1` whose owner is in sysadmin. List every member of db_owner.
+- In MI server auditing (blob or Log Analytics), search for server role membership changes and new logins since the migration.
 
 **2. Production architectural fix**
 
-1. **Contain now.**
-   - Check sysadmin membership against an approved list.
-   - In a change window, set TRUSTWORTHY OFF and hand ownership to a dedicated, disabled, low-privilege login.
-   - Smoke-test the vendor's functions in staging first, because whatever breaks is exactly what they were leaning on.
+1. **Contain the risk now.**
+   - Compare the sysadmin members with an approved list.
+   - In a change window, set TRUSTWORTHY OFF. Give ownership to a special login that is disabled and has few rights.
+   - Test the vendor's functions in staging first. Whatever breaks is exactly what depended on the setting.
 2. **Find what really needs trust.** It is usually one of three things:
    - CLR assemblies.
-   - Cross-database access, for example to an archive or a reporting database.
+   - Access across databases, for example to an archive or reporting database.
    - A few procedures that need a server-level permission.
 
-   Inventory `sys.assemblies`, modules with `EXECUTE AS`, and cross-database references.
-3. **Replace blanket trust with module signing.**
+   List `sys.assemblies`, modules with `EXECUTE AS`, and references across databases.
+3. **Replace the wide trust with module signing** (signing code with a certificate).
    - Sign each procedure that needs extra rights with a certificate.
-   - Create a user from that certificate in the *target* database, or a login from it in `master` for a server permission, and grant only the permission needed.
-   - Learn describes signing as the way "to avoid enabling the `TRUSTWORTHY` database setting". Unlike `EXECUTE AS`, it adds permissions without changing the caller's identity, so the audit still shows the real user.
-   - Any `ALTER` drops the signature, so re-sign in the deployment pipeline.
-4. **Sign the CLR too.** Under `clr strict security`, Learn recommends signing assemblies with a certificate whose login holds `UNSAFE ASSEMBLY`, not TRUSTWORTHY. That page is written for SQL Server, so confirm MI's CLR behaviour against your assemblies.
-5. **Take db_owner away from people and apps.** The app's Entra identity gets a role with `EXECUTE` on its schemas. The vendor's support access becomes PIM-activated and time-boxed.
+   - Create a user from that certificate in the *target* database. For a server permission, create a login from it in `master`. Grant only the permission needed.
+   - Learn describes signing as the way "to avoid enabling the `TRUSTWORTHY` database setting". Unlike `EXECUTE AS`, it adds permissions without changing who the caller is. So the audit still shows the real user.
+   - Any `ALTER` removes the signature, so sign again in the deployment pipeline.
+4. **Sign the CLR code too.** Under `clr strict security`, Learn recommends signing assemblies with a certificate whose login has `UNSAFE ASSEMBLY`, instead of using TRUSTWORTHY. That page is written for SQL Server. So confirm how MI behaves with your assemblies.
+5. **Remove db_owner from people and apps.** The app's Entra identity gets a role with `EXECUTE` on its schemas. The vendor's support access is switched on through PIM for a limited time.
 6. **Guardrails.**
-   - A contract clause that bans sa ownership and TRUSTWORTHY.
-   - A weekly check of the query above.
-   - An alert on server-role changes in the audit stream.
-   - A Defender for SQL vulnerability assessment baseline.
+   - A contract clause that forbids sa ownership and TRUSTWORTHY.
+   - A weekly run of the query above.
+   - An alert on server role changes in the audit stream.
+   - A Defender for SQL vulnerability assessment baseline (agreed starting state).
 
 ```sql
 -- Shape only — check the current docs. Run as an instance admin.
@@ -3436,60 +3684,60 @@ ADD SIGNATURE TO dbo.usp_ExportArrears
 
 **3. Key trade-offs**
 
-- **Signing costs release discipline.** Every procedure change needs a re-sign, and the private key needs custody. That beats an unbounded blast radius.
-- **Granular grants mean more objects.** Each certificate user is one more principal to review, but each is scoped to one job.
-- **Vendor friction.** Support contracts may say "unsupported" for a while. Ask for their permission list in writing, and treat refusal as a supplier-risk issue.
-- **When TRUSTWORTHY is tolerable.** Only if the owner is a non-sysadmin login, which is still a risk, and only as a dated exception with compensating audit.
+- **Signing needs care at every release.** Every procedure change needs a new signature, and someone must guard the private key. That is better than damage with no limit.
+- **Narrow grants mean more objects.** Each certificate user is one more identity to review, but each has only one job.
+- **Friction with the vendor.** The support contract may say "unsupported" for a while. Ask for their list of needed permissions in writing. If they refuse, treat it as a supplier risk.
+- **When TRUSTWORTHY can be accepted.** Only if the owner is a login that is not sysadmin, which is still a risk. And only as an exception with an end date and extra auditing.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** The vendor says its upgrade scripts fail without sysadmin. What do you do?
+> **Follow-up:** The supplier says its upgrade scripts fail without sysadmin. What do you do?
 >
-> **Quick answer:** Run upgrades through a time-boxed elevation. Activate an Entra group mapped to an elevated login through PIM for the change window only, with auditing on, then deactivate it. Standing sysadmin for a vendor, or an sa-owned trusted database, isn't the answer.
+> **Quick answer:** Raise their rights for a limited time only. Use PIM to switch on an Entra group, linked to a higher login, just for the change window, with auditing on. Then switch it off. Permanent sysadmin for a vendor, or a trusted database owned by sa, is not the answer.
 
 > 🔗 **Go deeper:** [Least privilege and blast radius](#services-security/h-least-privilege-and-blast-radius) · [Just-in-time access and PIM](#sec-zero-trust/h-just-in-time-access-and-pim)
 
 ### Q598. UK-only DR and backup redundancy
 
-> **Scenario.** A UK public-sector body must keep citizen data in the UK, yet its Azure SQL failover group pairs with a region outside the UK and its backups use geo-redundant storage. How do you redesign DR and backup redundancy to meet residency rules, and what resilience do you give up?
+> **Scenario.** A UK public body must keep citizens' data in the UK. But its Azure SQL failover group pairs with a region outside the UK, and its backups use geo-redundant storage. How do you redesign recovery and backup copies to meet data location rules, and what resilience do you give up?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Two different copies are in play, and only one of them is really the problem.
+There are two different kinds of copy, and only one is really the problem.
 
-- **The failover group is the breach.** A failover group keeps a continuously updated geo-secondary on a server in another region. If that region is outside the UK, a full copy of citizen data lives there every second. After a failover, the *primary* is there too. Learn recommends paired regions, but nothing forces them, so the partner is whatever someone chose at creation.
-- **Geo-redundant backups are not automatically a breach.** Learn says GRS backups are copied "to a paired region". The pair for UK South is **UK West**, and both sit in the United Kingdom geography. A UK South database with GRS keeps its backups in the UK. The risk sits elsewhere:
-  - **The overseas secondary's own backups** follow *its* region's pair.
+- **The failover group breaks the rule.** A failover group keeps a geo-secondary (a live copy in another region), updated all the time. If that region is outside the UK, a full copy of citizen data is stored there every second. After a failover, the *primary* is there too. Learn recommends paired regions, but nothing forces it. So the partner is whatever someone chose when creating it.
+- **Geo-redundant backups do not automatically break the rule.** Geo-redundant (GRS) means copied to a second region. Learn says GRS backups are copied "to a paired region". The pair for UK South is **UK West**, and both are in the United Kingdom geography. So a UK South database with GRS keeps its backups in the UK. The risk is elsewhere:
+  - **The backups of the overseas secondary** follow *its* region's pair.
   - **Geo-restore** can create a database "on any existing server in any Azure region".
-  - **LTR backups** inherit the configured redundancy, and existing ones stay where they were written.
+  - **LTR backups** (long-term retention) take the configured redundancy. Existing ones stay where they were written.
 
-How to prove the estate's state:
+How to prove the current state:
 
-- `az sql failover-group list` shows the partner locations.
-- Each database's backup storage redundancy shows where backups go.
-- An Azure Resource Graph query for every `Microsoft.Sql` resource whose location isn't `uksouth` or `ukwest` finds the rest.
+- `az sql failover-group list` shows where the partners are.
+- Each database's backup storage redundancy shows where its backups go.
+- An Azure Resource Graph query finds the rest. It lists every `Microsoft.Sql` resource whose location is not `uksouth` or `ukwest`.
 
 **2. Production architectural fix**
 
-1. **Freeze the risky path.** Make sure the failover policy is customer-managed, so nobody, Microsoft included, fails over abroad. Record the interim position with the data protection officer.
-2. **Build a UK West secondary.**
+1. **Stop the risky path.** Make sure the failover policy is customer-managed, so nobody, including Microsoft, fails over abroad. Record the temporary position with the data protection officer.
+2. **Build a secondary in UK West.**
    - Create a server in UK West with the same network, Entra and firewall set-up.
-   - Create a new failover group to it. Let seeding finish and watch `sys.dm_geo_replication_link_status`.
-   - Repoint apps to the new listener, then remove the old group and the overseas secondary.
-   - Plan one connection-string change, because failover group names are globally unique.
-3. **Choose backup redundancy deliberately.**
-   - **GRS on UK South** lands in UK West, which is UK-resident and keeps geo-restore.
-   - If the rule says one region only, use **ZRS** in UK South (three zones). Learn warns that geo-restore is disabled as soon as you move to LRS or ZRS.
-   - UK West has **no availability zones**, so the DR server's databases can't use ZRS or zone redundancy there.
-   - Changes apply to future backups only and can take up to 48 hours. Hyperscale redundancy is fixed at creation, so use geo-replication or a database copy to change it.
-4. **Handle the copies already abroad.** Existing overseas backups and LTR copies remain until retention expires. Decide with legal whether to wait, or to delete and re-create inside the UK.
+   - Create a new failover group to it. Let the first copy finish and watch `sys.dm_geo_replication_link_status`.
+   - Point apps to the new listener, then remove the old group and the overseas secondary.
+   - Plan one change to the connection string, because failover group names are unique across the world.
+3. **Choose backup redundancy on purpose.**
+   - **GRS on UK South** goes to UK West. That stays in the UK and keeps geo-restore.
+   - If the rule says one region only, use **ZRS** (zone-redundant storage) in UK South, across three zones. Learn warns that geo-restore is turned off as soon as you move to LRS (locally redundant) or ZRS.
+   - UK West has **no availability zones**. So the databases on the DR server there cannot use ZRS or zone redundancy.
+   - Changes apply only to future backups, and can take up to 48 hours. Hyperscale redundancy is fixed when the database is created. To change it, use geo-replication or a database copy.
+4. **Deal with copies already abroad.** Existing overseas backups and LTR copies remain until retention ends. Decide with the legal team: wait, or delete them and create new ones inside the UK.
 5. **Guardrails.**
-   - Assign **Allowed locations** (UK South, UK West) at the management group.
-   - If the rule demands it, add the built-in "Azure SQL DB should avoid using GRS backup" policy.
-   - Learn notes Azure Policy isn't enforced for T-SQL `CREATE DATABASE`, so set `BACKUP_STORAGE_REDUNDANCY` explicitly in scripts.
-   - Drill failover to UK West twice a year.
+   - Assign the **Allowed locations** policy (UK South, UK West) at the management group.
+   - If the rule requires it, add the built-in policy "Azure SQL DB should avoid using GRS backup".
+   - Learn says Azure Policy is not enforced for T-SQL `CREATE DATABASE`. So set `BACKUP_STORAGE_REDUNDANCY` clearly in scripts.
+   - Practise failover to UK West twice a year.
 
 ```bash
 # Shape only — check the current docs for flag names
@@ -3506,56 +3754,56 @@ az sql db update -g rg-citizen -s sql-citizen-uks -n citizendb \
 
 What you give up:
 
-- **No cover for a UK-wide event.** Both regions sit in one geography, with shared national infrastructure and one legal jurisdiction.
-- **A weaker DR site.** UK West has no zones, so after a failover you run without zone redundancy until you fail back. Check SKU and capacity availability there too.
-- **Geo-restore, if you choose ZRS or LRS.** You're left with only the failover group for regional loss. Its RPO is set by asynchronous replication, and its RTO by your runbook.
+- **No cover for a UK-wide event.** Both regions are in one geography, with shared national infrastructure and one legal system.
+- **A weaker DR site.** UK West has no zones. So after a failover you run without zone redundancy until you fail back. Also check there that the SKU (size) and capacity are available.
+- **Geo-restore, if you choose ZRS or LRS.** For the loss of a region, only the failover group is left. Its RPO (data you may lose) depends on asynchronous copying. Its RTO (time to recover) depends on your runbook.
 
-Choose differently only if the legal rule is "UK or EU adequacy" rather than "UK only". Then a West Europe partner might be lawful, but that is a legal call, not a technical one.
+Choose differently only if the legal rule is "UK or a place with EU adequacy (approved data protection)", not "UK only". Then a West Europe partner might be legal. That is a legal decision, not a technical one.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** The security team says an Allowed locations policy is enough. Is it?
+> **Follow-up:** The security team says an Allowed locations policy is enough. Is that true?
 >
-> **Quick answer:** No. It blocks new resources in other regions, but it doesn't move existing ones, it doesn't govern where GRS replicates, and it doesn't cover T-SQL-created databases. Pair it with an inventory query, explicit redundancy settings and a scheduled compliance report.
+> **Quick answer:** No. It blocks new resources in other regions. But it does not move existing ones, does not control where GRS copies go, and does not cover databases created with T-SQL. Add a query that lists resources, clear redundancy settings and a planned compliance report.
 
 > 🔗 **Go deeper:** [Data residency and sovereignty](#sd-multi-region/h-data-residency-and-sovereignty) · [Region pairs and non-paired regions](#az-bcdr/h-region-pairs-and-non-paired-regions) · [Azure SQL failover groups](#sd-multi-region/h-azure-sql-failover-groups)
 
 ### Q599. Ledger tables for prize-payout integrity
 
-> **Scenario.** After an internal fraud case, a national lottery operator's auditor wants proof that nobody, DBAs included, altered prize-payout records. The payouts table is an ordinary Azure SQL table whose triggers write to an audit table that DBAs can also edit. Do you adopt ledger tables, and what do they prove and not prove?
+> **Scenario.** After an internal fraud, a national lottery's auditor wants proof that nobody, including database admins, changed prize payment records. The payments table is a normal Azure SQL table with triggers writing to an audit table that admins can also edit. Do you use ledger tables, and what do they prove and not prove?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Today's evidence sits in the same trust domain as the data it is meant to check. Anyone who can alter a payout can also:
+Today, the proof is kept under the same control as the data it should check. Anyone who can change a payout can also:
 
-- disable the trigger;
+- turn off the trigger;
 - edit the audit table;
-- or do both and re-enable the trigger.
+- or do both and turn the trigger back on.
 
-So the trail proves only that nobody *careless* changed anything.
+So the audit trail only proves that no *careless* person changed anything.
 
-**Ledger** changes the trust model:
+**Ledger** (a SQL feature that makes tampering detectable) changes who you must trust:
 
-- Each transaction's row versions are SHA-256 hashed into a Merkle tree, and blocks are chained.
-- A **database digest**, the hash of the latest block, is pushed every 30 seconds, when there are transactions, to storage the DBAs can't rewrite.
-- Verification recomputes the hashes and compares them with those digests.
+- Each transaction's row versions are turned into SHA-256 hashes (fingerprints) in a Merkle tree (a tree of hashes), and blocks are chained together.
+- A **database digest** is the hash of the latest block. When there are transactions, it is sent every 30 seconds to storage that the DBAs cannot rewrite.
+- Verification computes the hashes again and compares them with those digests.
 
 Learn calls this *forward integrity*.
 
 What ledger **proves**:
 
-- After a digest was stored, ledger rows and history weren't changed except through normal, recorded transactions.
-- Each transaction's commit time and the identity that ran it are kept in `sys.database_ledger_transactions`, and every prior row version sits in the history table.
-- Dropped ledger tables aren't erased. They are renamed and recorded in `sys.ledger_table_history`, and `TRUNCATE` is blocked.
+- After a digest was stored, ledger rows and history were not changed, except by normal, recorded transactions.
+- `sys.database_ledger_transactions` keeps each transaction's commit time and the identity that ran it. Every earlier row version is in the history table.
+- Dropped ledger tables are not erased. They are renamed and recorded in `sys.ledger_table_history`, and `TRUNCATE` is blocked.
 
 What it does **not** prove:
 
-- **Correctness at write time.** A fraudulent payout entered through the app by an authorised user is recorded faithfully, not stopped.
-- **Anything before adoption.** An existing table can't be converted, so the migrated rows are only today's state, which may already be tampered with.
-- **Prevention.** Learn says someone with control of the machine can still tamper with the files. Ledger guarantees *detection* at the next verification.
-- **Coverage beyond ledger tables**, or the integrity of the digest store itself.
+- **That data was correct when written.** A false payout entered through the app by an authorised user is recorded exactly, not stopped.
+- **Anything before you started using it.** An existing table cannot be converted. So the moved rows are only today's state, which may already be changed by fraud.
+- **Prevention.** Learn says someone who controls the machine can still change the files. Ledger promises that the next verification will *detect* it.
+- **Anything outside ledger tables**, or the safety of the place where digests are stored.
 
 ```mermaid
 flowchart LR
@@ -3568,23 +3816,23 @@ flowchart LR
 
 **2. Production architectural fix**
 
-1. **Preserve the fraud-period evidence first.** Point-in-time restore a forensic copy, export the audit logs and keep the LTR backups for the period. Ledger can't speak for it.
-2. **Create a ledger table and migrate into it.**
-   - Payouts change status, so use an **updatable** ledger table, or keep an append-only table of payout events plus an updatable status table.
-   - Copy the data with `sys.sp_copy_data_in_batches`, which uses small transactions so verification stays parallel, then swap names in a window.
-   - Generate a digest at cut-over and have the auditor witness it as the baseline.
-3. **Store digests out of the DBAs' reach.**
-   - Learn says **Azure Confidential Ledger** has the stronger guarantee against privileged administrators.
-   - Or use immutable Blob with a **locked** time-based policy that allows protected append writes. LRS isn't allowed for this.
-   - Put the store in a subscription the audit team owns. The server's managed identity gets write, and DBAs get nothing.
+1. **First keep the evidence from the fraud period.** Restore a copy for investigators to a point in time, export the audit logs and keep the LTR backups for that period. Ledger cannot tell you anything about it.
+2. **Create a ledger table and move the data into it.**
+   - Payouts change status. So use an **updatable** ledger table. Or keep an append-only (add rows only) table of payout events, plus an updatable status table.
+   - Copy the data with `sys.sp_copy_data_in_batches`. It uses small transactions, so verification can still run in parallel. Then swap the table names in a planned window.
+   - Create a digest at the switch, and have the auditor witness it as the starting point.
+3. **Store digests where the DBAs cannot reach them.**
+   - Learn says **Azure Confidential Ledger** gives the stronger protection against privileged administrators.
+   - Or use immutable Blob storage with a **locked** time-based policy that allows protected append writes. LRS storage is not allowed for this.
+   - Put the store in a subscription owned by the audit team. The server's managed identity can write, and DBAs get no access.
 4. **Verify on a schedule.**
    - Run `sp_verify_database_ledger_from_digest_storage` from Elastic Jobs or Azure Automation. It needs `ALLOW_SNAPSHOT_ISOLATION`.
-   - Alert on failure, and check that `sys.database_ledger_digest_locations` hasn't been re-pointed.
+   - Alert on failure. Also check that `sys.database_ledger_digest_locations` has not been pointed somewhere else.
    - Give the auditor `VIEW LEDGER CONTENT`.
-5. **Add the prevention that ledger lacks.**
-   - Named Entra identities only, so the "who" in the ledger means something.
-   - No standing write rights for DBAs on payouts; use PIM.
-   - Four-eyes approval in the app above a threshold.
+5. **Add the prevention that ledger does not give.**
+   - Use only named Entra identities, so the "who" in the ledger means something.
+   - No permanent write rights on payouts for DBAs. Use PIM.
+   - In the app, require a second person to approve payouts above a limit.
 
 ```sql
 -- Shape only — check the current docs
@@ -3606,58 +3854,62 @@ EXEC sys.sp_verify_database_ledger_from_digest_storage @locs;
 
 **3. Key trade-offs**
 
-- **Storage only grows.** History can't be deleted, which clashes with retention limits and erasure requests.
-- **Operational limits.** No `TRUNCATE`, no partition `SWITCH`, no transactional replication, and only nullable columns can be added.
-- **Verification cost.** It recomputes every hash, so run it off-peak or table by table.
-- **One-way door.** A ledger table can't go back to a normal table.
+- **Storage only grows.** History cannot be deleted. This conflicts with data retention limits and erasure requests.
+- **Limits on operations.** No `TRUNCATE`, no partition `SWITCH`, no transactional replication, and you can add only columns that allow NULL.
+- **Verification uses resources.** It computes every hash again. So run it outside busy hours, or one table at a time.
+- **No way back.** A ledger table cannot become a normal table again.
 
-For an operator under audit, those costs are worth it. For high-churn, non-evidential tables they aren't. Event sourcing, as in [Q209](#sa-m05/h-q209-tamper-evident-saga-log-for-card-reversals), is the alternative when you need the business history, not just integrity.
+For an operator under audit, these costs are worth it. For tables that change a lot and are not evidence, they are not. The other option is event sourcing (storing every change as an event), as in [Q209](#sa-m05/h-q209-tamper-evident-saga-log-for-card-reversals). Use it when you need the business history, not only proof of no tampering.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** A winner asks for their personal data to be erased, and ledger history can't be deleted. Now what?
+> **Follow-up:** A prize winner asks you to erase their personal data, but ledger history cannot be deleted. What now?
 >
-> **Quick answer:** Keep personal data out of the ledger. The ledger row holds a pseudonymous winner reference, amount and status. Name and bank details live in an ordinary table that can be erased. Confirm with the DPO, because gambling regulation may still require retention.
+> **Quick answer:** Keep personal data out of the ledger. The ledger row holds only a code that stands for the winner, the amount and the status. The name and bank details are in an ordinary table that can be erased. Confirm with the DPO, because gambling rules may still require you to keep the data.
 
 > 🔗 **Go deeper:** [Taming Azure SQL for the ledger](#sd-storage-engines/h-taming-azure-sql-for-the-ledger) · [Event sourcing or CRUD for a 7-year audit trail](#sa-m05/h-q225-event-sourcing-or-crud-for-a-7-year-audit-trail)
 
 ### Q600. Range and partial search on encrypted columns
 
-> **Scenario.** A visa-processing agency stores passport numbers and dates of birth with deterministic Always Encrypted. Caseworkers now need range searches on date of birth and partial matches on passport number, and the team proposes decrypting the columns. Do you use secure enclaves, change the encryption type or tokenise elsewhere, and what does each expose?
+> **Scenario.** A visa agency stores passport numbers and birth dates with deterministic Always Encrypted. Staff now need date range searches and partial passport number matches, and the team proposes removing the encryption. Do you use secure enclaves, change the encryption type or replace values with tokens elsewhere? What does each expose?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-With plain Always Encrypted, the engine only ever sees ciphertext. Learn is explicit that the only operation it can do is **equality**, and only on deterministic columns, because the same plaintext always gives the same ciphertext. `BETWEEN` on a date or `LIKE` on a passport number needs plaintext, so the query can't run.
+With plain Always Encrypted, the engine only ever sees encrypted text (ciphertext). Learn says clearly that the only test it can do is **equals**, and only on deterministic columns. Deterministic means the same plain value always gives the same ciphertext. `BETWEEN` on a date, or `LIKE` on a passport number, needs the plain value. So the query cannot run.
 
-Deterministic encryption also leaks. Dates of birth have low cardinality, so equal ciphertexts reveal who shares a birthday, and frequency analysis narrows identities. Learn advises randomised encryption "where possible".
+Deterministic encryption also leaks information. Dates of birth have few different values. So equal ciphertexts show who shares a birthday, and counting how often values appear helps to identify people. Learn advises randomised encryption (different ciphertext each time) "where possible".
 
 Each option exposes something different:
 
-- **Decrypt.** DBAs, backups, exports, query logs and anyone with `SELECT` see the data. The threat model is gone.
-- **Secure enclaves.** In Azure SQL Database, confidential queries support comparisons, `BETWEEN`, `IN`, `LIKE`, `DISTINCT`, joins, `ORDER BY` and `GROUP BY`. But they need **randomised** encryption with **enclave-enabled keys**, and deterministic columns can't use them. **VBS** enclaves protect against attacks inside the VM, not from privileged host accounts. In Azure SQL Database they **don't support attestation**. An enclave index also leaks **order**: Learn's example is a DBA finding the maximum encrypted salary.
-- **Tokenise elsewhere.** The database holds tokens and a separate vault holds the mapping. A range needs order-preserving tokens (leaks order) or coarse buckets (less precise). Partial match needs precomputed search tokens (leaks those fragments).
+- **Decrypt.** DBAs, backups, exports, query logs and anyone with `SELECT` see the data. The protection you wanted is gone.
+- **Secure enclaves** (a protected area of memory where the server can work on plain values). In Azure SQL Database, confidential queries support comparisons, `BETWEEN`, `IN`, `LIKE`, `DISTINCT`, joins, `ORDER BY` and `GROUP BY`.
+  - But they need **randomised** encryption with **enclave-enabled keys**. Deterministic columns cannot use them.
+  - **VBS** (virtualisation-based security) enclaves protect against attacks inside the virtual machine, not from privileged accounts on the host machine.
+  - In Azure SQL Database they **do not support attestation** (proof that the enclave is genuine).
+  - An enclave index also leaks the **order** of values. Learn's example is a DBA finding the highest encrypted salary.
+- **Tokenise elsewhere** (replace values with stand-in codes). The database holds the codes, and a separate vault holds the real values. A range search needs codes that keep the order (which leaks order), or wide groups (less exact). Partial matching needs search codes made in advance (which leaks those pieces).
 
-First check the platform. Learn lists enclaves for SQL Server 2019 and later and for Azure SQL Database, not for SQL Managed Instance. Avoid SGX: it reaches end of support on 31 October 2027.
+First check the platform. Learn lists enclaves for SQL Server 2019 and later and for Azure SQL Database, not for SQL Managed Instance. Do not use SGX (Intel's enclave type): its support ends on 31 October 2027.
 
 **2. Production architectural fix**
 
-Assuming Azure SQL Database, I'd move to **randomised encryption with a VBS enclave**, and tightly scope how it's queried.
+Assuming you use Azure SQL Database, I would move to **randomised encryption with a VBS enclave**, and limit tightly how it is queried.
 
-1. **Enable the enclave.** Set `preferredEnclaveType` to VBS (`az sql db update --preferred-enclave-type VBS`). Set the compatibility level to 160 or higher. Character columns need a BIN2 or UTF-8 collation.
+1. **Turn on the enclave.** Set `preferredEnclaveType` to VBS (`az sql db update --preferred-enclave-type VBS`). Set the compatibility level to 160 or higher. Text columns need a BIN2 or UTF-8 collation (sorting rule).
 2. **Make the keys enclave-enabled.**
-   - Create a column master key in Key Vault with `ENCLAVE_COMPUTATIONS`.
-   - Rotate the existing CMK to it. A CEK wrapped by an enclave-enabled CMK is enclave-enabled.
+   - Create a column master key (CMK) in Key Vault with `ENCLAVE_COMPUTATIONS`.
+   - Change (rotate) the existing CMK to this one. A column encryption key (CEK) protected by an enclave-enabled CMK is also enclave-enabled.
    - Only the caseworker app's managed identity gets key permissions. DBAs get none.
-3. **Re-encrypt in place.** `ALTER TABLE … ALTER COLUMN` changes deterministic to randomised inside the enclave, with no round-trip to a client. It is heavy on large tables, so schedule it.
-4. **Index.** Add nonclustered indexes on the enclave-enabled columns. Randomised enclave columns can't be clustered keys, primary keys, foreign keys or unique keys. Learn recommends ADR, which is on by default in Azure SQL.
-5. **Change the client.** Turn on column encryption, set the attestation protocol to None for VBS, and parameterise every predicate.
-6. **Constrain the capability.**
-   - Prefix-only `LIKE` with a minimum length.
-   - Date ranges capped at, say, 12 months (illustrative).
-   - Rate limits, and an audit log of every search.
-   - This stops a caseworker account becoming an enumeration tool.
+3. **Encrypt again in place.** `ALTER TABLE … ALTER COLUMN` changes deterministic to randomised inside the enclave, without sending data to a client. It is heavy on large tables, so plan it.
+4. **Index.** Add non-clustered indexes on the enclave-enabled columns. Randomised enclave columns cannot be clustered keys, primary keys, foreign keys or unique keys. Learn recommends ADR (accelerated database recovery), which is on by default in Azure SQL.
+5. **Change the client.** Turn on column encryption, set the attestation protocol to None for VBS, and use parameters in every filter.
+6. **Limit what searches can do.**
+   - `LIKE` only from the start of the value, with a minimum length.
+   - Date ranges of at most, say, 12 months (illustrative).
+   - Limits on request rate, and an audit log of every search.
+   - This stops a caseworker account from being used to list everyone's data.
 
 ```csharp
 // Shape only — check the current docs (Microsoft.Data.SqlClient, VBS in Azure SQL Database)
@@ -3679,20 +3931,20 @@ cmd.Parameters.Add("@prefix", SqlDbType.Char, 9).Value = prefix + "%";
 
 **3. Key trade-offs**
 
-| Option | Queries enabled | What it exposes |
+| Option | Queries you can run | What it exposes |
 |---|---|---|
-| Decrypt | Everything | Plaintext to DBAs, backups, logs and exports |
-| Enclave, randomised (VBS) | Range, LIKE, sort, equality | Order via indexes; no attestation, so you trust the host |
-| Tokenisation service | What you precompute | Order or fragments you choose to leak, plus a new critical service |
-| Keep deterministic | Equality only | Equality patterns; fails the requirement |
+| Decrypt | Everything | Plain values to DBAs, backups, logs and exports |
+| Enclave, randomised (VBS) | Range, LIKE, sort, equals | Order, through indexes. No attestation, so you trust the host machine. |
+| Tokenisation service | What you prepare in advance | The order or pieces you choose to leak, plus a new critical service |
+| Keep deterministic | Equals only | Which values are equal. Does not meet the requirement. |
 
-Choose tokenisation if the database must be MI, or if the threat model includes the cloud host operator.
+Choose tokenisation if the database must be Managed Instance, or if you also need protection from the cloud provider's own staff.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Why not keep the deterministic passport column for exact lookups and add a randomised copy for partial matches?
+> **Follow-up:** Why not keep the deterministic passport column for exact searches, and add a randomised copy for partial matches?
 >
-> **Quick answer:** The deterministic copy keeps leaking equality patterns, and you double the keys, rotation and storage. An enclave-enabled randomised column with an index serves equality, range and `LIKE` through the enclave, so one copy does the whole job with less exposure.
+> **Quick answer:** The deterministic copy still leaks which values are equal. You also double the keys, key changes and storage. One randomised, enclave-enabled column with an index handles equals, range and `LIKE` through the enclave. So one copy does the whole job and exposes less.
 
 > 🔗 **Go deeper:** [Key Vault: for the secrets that must exist](#sec-managed-identity/h-key-vault-for-the-secrets-that-must-exist) · [Least privilege and blast radius](#services-security/h-least-privilege-and-blast-radius)
 
