@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: Why the safest secret is the one that doesn't exist, how managed identities get tokens from IMDS and the App Service identity endpoint, when to use system- or user-assigned identities, why ManagedIdentityCredential beats DefaultAzureCredential in production, how to reach Azure SQL, Storage, Service Bus and Cosmos DB with no connection strings, how workload identity federation removes secrets from GitHub Actions, Azure Pipelines and AKS, and how to run Key Vault for the few secrets that remain.
 ---
 
+This chapter shows how to remove passwords and keys from your services. You'll learn about **managed identities**, which are identities that Azure looks after for your app. It matters, because a secret that doesn't exist can't be stolen.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain how a service gets a token without a stored secret
+- Choose between a system-assigned and a user-assigned identity
+- Connect to Azure data services without connection strings
+- Remove secrets from pipelines and AKS with federation
+- Protect the few secrets that remain in Key Vault
+
 ## In short
 
 A **secret** is a string that gives power to whoever holds it. It does not care who you are, where you are or why you want it. It can be copied, pasted, logged, committed, screenshotted and emailed. Every copy is as powerful as the first one. That is why secrets leak, and why "be more careful" never fixes the problem.
@@ -46,6 +58,8 @@ Key facts to remember:
 | Data plane | Using the data itself, not managing the resource |
 
 ## The breach or audit failure
+
+This story shows how many secrets a company can collect without noticing. It explains why "be more careful" is not a fix.
 
 ### Month 2, Tuesday 10:12: the push
 
@@ -166,6 +180,11 @@ flowchart LR
 *The order of choice: remove, federate, delete, vault. Detection covers all of them, because something will always get through.*
 
 ## The protocol and mechanism, step by step
+
+This section follows how a token is issued to a service. Then it covers data services, pipelines and Key Vault.
+
+> [!IMPORTANT]
+> Changing the code is not enough. Turn off local key authentication too, so that a leaked key is useless.
 
 ### What a managed identity really is
 
@@ -866,6 +885,11 @@ mindmap
 
 ## Boundaries, trade-offs and traps
 
+Here you learn where managed identities help, where they don't and which habits weaken them.
+
+> [!CAUTION]
+> An identity can do everything its roles allow. Don't share one powerful identity across many apps.
+
 ### When to use it
 
 - **Managed identity** for every workload hosted in Azure that calls an Azure service that accepts Entra tokens. Trust boundary: from workload to Azure's control or data plane. Compliance reasons: SOC 2 CC6.1 and CC6.6, PCI DSS requirement 8 (unique IDs for system parts) and requirement 3/4 (protecting authentication data).
@@ -915,6 +939,8 @@ mindmap
 </details>
 
 ## Templates, policies and threat models
+
+These are things you can copy, such as policies, checks and a list of threats.
 
 ### Template 1: the secret inventory and disposition register
 
@@ -1005,6 +1031,8 @@ How Azure RBAC works is in [RBAC in one page](#az-governance-policy/h-rbac-in-on
 8. **Blameless review** within five working days.
 
 ## Microsoft Entra and Azure implementation
+
+This section shows the set-up in code, pipelines and infrastructure files.
 
 ### 1. C#: one credential, every data service
 
@@ -1552,6 +1580,8 @@ How policy as code works, including fixing resources with a managed identity, is
 
 ## War stories
 
+These short stories show surprises with role timing, shared identities and deleted vaults. Read each lesson.
+
 > **War story:** *The 403 that fixed itself.* A team deployed a new Function with a system-assigned identity. They added its Storage role assignment in the next pipeline stage. The first requests failed with 403. An engineer spent two hours checking firewall rules and SAS settings. By the time they had opened a support ticket, it worked. The first token had been issued and cached before the role assignment existed and had spread. **Lesson:** create user-assigned identities and their roles first, then deploy the app. Wait ten minutes before you spend an hour debugging a new 403.
 
 > **War story:** *One identity for everything.* A company created one user-assigned identity, `id-platform`, and attached it to 30 Function apps "to keep it simple". It had Contributor on two subscriptions, because one app needed to restart VMs. A flaw in a dependency let an attacker run code in an unimportant webhook Function. With `id-platform`'s token, they listed storage account keys and read everything. **Lesson:** an identity can do everything anyone ever needed it to do. Use one identity per service, data-plane roles only, and nothing that can list keys.
@@ -1559,6 +1589,8 @@ How policy as code works, including fixing resources with a managed identity, is
 > **War story:** *The vault that was deleted twice.* During a cost clean-up, an engineer's script deleted an "unused" resource group. It held the Key Vault with the customer-managed keys for three Storage accounts. Soft delete and purge protection were on. The vault was recovered within the hour, and the Storage accounts never noticed. A week later, the same script hit a test environment without purge protection. A follow-up step purged its vault, and the test data was lost for ever. **Lesson:** purge protection and delete locks cost nothing, until the day they save everything.
 
 ## Interview corner
+
+Practise explaining how you would remove a secret. Then compare with the model answer.
 
 **Q1. System-assigned vs user-assigned managed identity: which do you choose, and why?**
 
@@ -1666,6 +1698,11 @@ Key Vault, with an owner, an expiry date and two-secret checking during rotation
 5. **Federate every pipeline and pod.** GitHub Actions, Azure Pipelines and AKS all support it. Tie subjects to protected environments and locked-down namespaces.
 6. **Key Vault: RBAC (the default for new vaults from API 2026-02-01), purge protection, private endpoint, expiry dates and near-expiry events.** Rotate in two phases.
 7. **Push protection is the safety net under everything.** When something does leak, cancel it first.
+
+## Next steps
+
+- [Chapter 5 · Zero Trust network and application architecture](#sec-zero-trust)
+- [Chapter 9 · Secure SDLC, supply chain and security incident response](#sec-devsecops)
 
 ## Sources
 

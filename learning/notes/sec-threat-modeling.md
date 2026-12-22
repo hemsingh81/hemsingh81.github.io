@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: How to run a 60-minute threat-modelling session before code is written, draw data-flow diagrams with trust boundaries, apply STRIDE per element, build attack trees, score risk honestly, map mitigations to controls and keep the model alive, with a complete, filled-out threat model for VaultPay's instant payouts and a blank template to copy.
 ---
 
+This chapter shows how to think about attacks before you write the code. A **threat model** is a planned review of what could go wrong and what you'll do about it. It matters, because a missing question in design can become a real incident later.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Ask the four questions of threat modelling
+- Draw a data-flow diagram and mark its trust boundaries
+- Apply STRIDE to each part of the diagram
+- Score risks and match each one to a fix with an owner
+- Run a short session and keep the model up to date
+
 ## In short
 
 Threat modelling is **thinking about what could go wrong while it is still cheap to change**. It is not a document for auditors, a tool you buy or a week-long workshop. At its smallest, it is four questions. The people building the thing ask them, before they build it:
@@ -52,6 +64,8 @@ This chapter follows VaultPay's **instant payouts** feature. It starts at "we sh
 
 ## The breach or audit failure
 
+This story shows features that were each built correctly but were risky together. It shows why someone must look at the whole design.
+
 ### Month 4, Thursday 17:20: "We ship on Monday"
 
 It is 17:20 and the office is emptying. The big screen by the payments team shows the launch checklist for Monday. It has eleven green ticks: load test passed, feature flag created, runbook written, support briefed. Row twelve says "Threat model: link", and the cell next to it is empty. Nobody has noticed, because nobody reads row twelve.
@@ -92,6 +106,11 @@ Three things changed at VaultPay. This chapter is about them:
 - **Every accepted risk goes to the risk register** with an owner and an expiry date. So "we will fix it later" has a date.
 
 ## The protocol and mechanism, step by step
+
+This section walks through the method on VaultPay's instant payouts, from scope to mitigations.
+
+> [!IMPORTANT]
+> The useful result is a fix with an owner. A long list of threats that nobody owns changes nothing.
 
 ### What threat modelling is, in plain English
 
@@ -782,6 +801,8 @@ The mitigations: the receiver accepts the old version only until a fixed date, a
 
 ## Boundaries, trade-offs and traps
 
+Here you learn when threat modelling is worth the time, and how it can go wrong.
+
 ### When to use it
 
 This is VaultPay's definition of a **significant change**. Such a change needs a threat model before it goes into the release calendar:
@@ -830,6 +851,11 @@ This is VaultPay's definition of a **significant change**. Such a change needs a
 > </details>
 
 ## Templates, policies and threat models
+
+These are a filled example and a blank template you can copy.
+
+> [!TIP]
+> Keep the session short and repeat it when the design changes. Small and frequent works better than big and rare.
 
 ### The complete threat model: VaultPay instant payouts
 
@@ -1063,6 +1089,8 @@ Print these, or paste them into the meeting chat. There is one card per STRIDE l
 > - Evidence (the model's Git history, linked work items and register entries) is kept for the audit period.
 
 ## Microsoft Entra and Azure implementation
+
+This section turns the planned fixes into settings and code in Azure.
 
 Threat modelling is a practice, not a product. The Azure work is in two places: **storing and tracking the model** so it stays up to date, and **building the protections** it asks for. Here is what VaultPay built for instant payouts.
 
@@ -1408,6 +1436,8 @@ With the 24-hour waiting time in place, this should never fire for a *new* bank 
 
 ## War stories
 
+These stories show what a threat model can catch, and how the practice can fail.
+
 ### The BOLA that a threat model would have asked about
 
 Back in week 1, before this track's story starts, the invoices API let one merchant read another's invoices by changing an ID. In this chapter's terms, that is T05 and T11. Revati's team had a design document, a code review and passing tests. Nobody had asked the **I** question at the invoices process: "Can one tenant see another tenant's data here?"
@@ -1431,6 +1461,8 @@ Before the threat model, that endpoint accepted any well-formed JSON, and a "fai
 > **War story:** The most useful sentence in a threat modelling session often comes from the product manager, not the engineers. At VaultPay, it was "Wait, can they really change the bank account and pay out in the same minute?" Engineers had built both features correctly, in different sprints, for different reasons. Only the person who knew what a fraudster *wanted* saw the two together.
 
 ## Interview corner
+
+Practise walking through a design and naming its risks. Then compare with the model answer.
 
 **Q1. What is STRIDE, and how do you use it in practice?**
 
@@ -1539,6 +1571,11 @@ Because it comes over a less trusted channel and can be fake, repeated or out of
 - **Accepted risks go to the risk register with an expiry.**
 - **Treat webhooks as notifications, fail closed when a dependency breaks, and make check-and-change one step.** Those three alone would have saved VaultPay's launch.
 - **Keep the model in the repository, with triggers and a review date.** A model with a Git history is the best audit evidence you can have.
+
+## Next steps
+
+- [Chapter 7 · OWASP Top 10 for web and APIs, with exploits and fixes](#sec-owasp-web-api)
+- [Chapter 9 · Secure SDLC, supply chain and security incident response](#sec-devsecops)
 
 ## Sources
 

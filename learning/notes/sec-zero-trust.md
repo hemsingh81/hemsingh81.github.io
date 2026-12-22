@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: How VaultPay went from a flat network with a public SQL endpoint and IP-trusted "internal" services to a Zero Trust design where every request carries a verified identity, every data store sits behind a Private Endpoint, and the edge, the gateway, the network and the humans each enforce their own layer.
 ---
 
+This chapter is about **Zero Trust**, which means checking every request, even from inside your own network. You'll see what the edge, the gateway, the network and your people each protect. It matters, because an internal address alone doesn't prove who is calling.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain the three Zero Trust principles
+- Say what each layer of the design is responsible for
+- Keep data services private with Private Endpoints and correct DNS
+- Control incoming and outgoing traffic
+- Give people access only when they need it
+
 ## In short
 
 Zero Trust is one sentence: **never trust a request because of where it came from. Trust it only because of what it can prove.** A packet from `10.0.4.17` proves nothing. Compare a token signed by Microsoft Entra ID. It was given to a known workload, for this exact API, with this exact role, and has not expired. That proves a lot.
@@ -52,6 +64,8 @@ This chapter takes VaultPay from "the network is the security" to "the network i
 | Penetration test | A hired tester attacks your system and reports what they find |
 
 ## The breach or audit failure
+
+This story shows a flat network where being inside was treated as being trusted. It sets the problems this chapter fixes.
 
 ### Month 3, Monday 08:50: the report nobody wanted
 
@@ -113,6 +127,11 @@ You get the room: Mukund, Shobha, Revati, Aniket Pawar from identity, and Keshav
 Then you say the sentence that helps Revati relax: "This is not about blame. The platform let us build it this way. We are changing the platform so that the safe way is the easy way."
 
 ## The protocol and mechanism, step by step
+
+This section starts with the principles and then adds one layer at a time.
+
+> [!IMPORTANT]
+> An IP address is a filter, not an identity. Every request still needs a token that you check.
 
 ### Never trust, always verify: the hotel keycard
 
@@ -714,6 +733,11 @@ timeline
 
 ## Boundaries, trade-offs and traps
 
+Here you learn where each control is worth its cost, and where it adds risk or work for little gain.
+
+> [!CAUTION]
+> Before you turn off public access, check that the service name resolves to the private address from the calling subnet.
+
 ### When to use it
 
 - **Client type: anything that calls an API.** Every browser, mobile app, service and partner gets an identity and a token. There are no exceptions for "internal".
@@ -781,6 +805,8 @@ quadrantChart
 
 ## Templates, policies and threat models
 
+These are rules and checklists you can adapt for your own network.
+
 ### Template 1: VaultPay's Zero Trust rulebook
 
 Copy this into your architecture standards. Each rule has a test. So a pipeline or a policy can check it, not only a reviewer's memory.
@@ -844,6 +870,8 @@ A quick STRIDE pass (a way to list threats) on only the edge and gateway. [Chapt
 - [ ] Has a threat model from [Chapter 6](#sec-threat-modeling), reviewed in the last 12 months.
 
 ## Microsoft Entra and Azure implementation
+
+This section builds the design with Azure networking, API Management and Entra features.
 
 ### APIM: merchant API with `validate-jwt`
 
@@ -1414,6 +1442,8 @@ Turn the first and last queries into Azure Policy assignments with **deny** effe
 
 ## War stories
 
+These stories cover private DNS, a firewall that blocked real payouts and a tool that wasn't needed.
+
 ### The Private Endpoint that resolved publicly
 
 In month 3, week 2, Keshav adds a Private Endpoint for the Key Vault and turns off its public access. Ten minutes later, every service in the payments spoke fails to start: "Public network access is disabled and request is not from a trusted service nor via an approved private link."
@@ -1439,6 +1469,8 @@ The honest answer is "an attacker on the network reading traffic between service
 VaultPay spent the time on egress control and PIM instead, which closed two real findings. The mesh talk will return when the platform moves to containers at large scale, for traffic management and monitoring. That is the right time to have it.
 
 ## Interview corner
+
+Practise explaining which layer stops which attack. Then compare with the model answer.
 
 **Q1. What is Zero Trust, in one sentence, and what are its three principles?**
 
@@ -1538,6 +1570,11 @@ Least privilege: the extra rights exist only when activated, for a short time. I
 - **Inside, use managed identity tokens with app roles. At partner boundaries, use mTLS.** mTLS everywhere costs a lot and gives little back.
 - **Egress control turns an SSRF bug from a data breach into a line in a log.**
 - **No permanent admin.** PIM, phishing-resistant MFA and Bastion close the doors that attackers use most.
+
+## Next steps
+
+- [Chapter 6 · Practical threat modelling with STRIDE](#sec-threat-modeling)
+- [Chapter 4 · Eliminating secrets: managed identities, workload identity and Key Vault](#sec-managed-identity)
 
 ## Sources
 

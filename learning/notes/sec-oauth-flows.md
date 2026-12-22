@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: A mobile app that collects passwords, an SPA with tokens in localStorage and services that pass the user's token straight through; learn every OAuth 2.0 and OpenID Connect flow with the exact HTTP on the wire, Authorization Code with PKCE, the BFF token-handler pattern, client credentials with managed identity, On-Behalf-Of, device code, refresh-token rotation, why implicit and ROPC are gone, scopes, roles and consent, and how to keep an SPA signed in across a page refresh without exposing refresh tokens to XSS.
 ---
 
+This chapter explains the OAuth 2.0 and OpenID Connect flows. A **flow** is the set of steps an app follows to get a token. You'll learn which flow to use for each kind of app, and which old flows to remove.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Name the four roles in OAuth and the two kinds of client
+- Explain Authorization Code with PKCE step by step
+- Choose a flow for a web app, mobile app, device or background service
+- Explain why the implicit grant and ROPC must go
+- Keep a browser app signed in without exposing tokens
+
 ## In short
 
 OAuth 2.0 lets one piece of software get a **limited key** to an API, which can be cancelled, without ever seeing the user's password. OpenID Connect (OIDC) is a thin layer on top that also tells the app **who signed in**. Each "flow" is just a different way to hand over that key. Each way suits a different type of client (app).
@@ -45,6 +57,8 @@ What VaultPay gets in this chapter:
 | XSS | An attacker's script runs inside your page |
 
 ## The breach or audit failure
+
+This story shows several weak sign-in choices in one company. Each one gives an attacker an easier way in.
 
 ### Week 2, Monday, 09:15: MFA breaks the mobile app
 
@@ -145,6 +159,11 @@ timeline
 | Support CLI for engineers | Copies tokens from the browser | Tokens in tickets, as in Chapter 1 | Device code flow, restricted by Conditional Access |
 
 ## The protocol and mechanism, step by step
+
+This section shows each flow and the messages it sends. Start with the roles, then pick the flows you need.
+
+> [!IMPORTANT]
+> Use Authorization Code with PKCE when a person signs in. It is the default for browser, mobile, desktop and web apps.
 
 ### OAuth in one picture: four roles and two kinds of client
 
@@ -1123,6 +1142,11 @@ The scope lets the app act **for** a user. Only the role says that this user may
 
 ## Boundaries, trade-offs and traps
 
+Here you learn when each flow is right, when it is wrong and what it costs.
+
+> [!CAUTION]
+> Tokens stored in `localStorage` can be read by any script on the page. For browser apps, prefer a backend that holds the tokens.
+
 ### When to use it
 
 | Flow | Client type | Trust boundary | Typical compliance trigger |
@@ -1170,6 +1194,8 @@ The scope lets the app act **for** a user. Only the role says that this user may
 > **One rule:** If a person is present, use Authorization Code with PKCE through the identity provider's own pages. Keep the tokens on a server that you control, unless you have written down why you cannot. If no person is present, let the platform prove the workload's identity with a managed identity or federation. When an API needs another API, swap the token with OBO. Never pass it on.
 
 ## Templates, policies and threat models
+
+These are reusable tools for choosing a flow and checking it for risks.
 
 ### Template 1: the OAuth flow decision matrix
 
@@ -1228,6 +1254,8 @@ Run it on every app registration every quarter, and on every new one before it g
 The full method is in [Chapter 6](#sec-threat-modeling).
 
 ## Microsoft Entra and Azure implementation
+
+This section sets up the flows with Microsoft Entra ID and Azure services.
 
 ### 1. MSAL Angular, for a browser-only client
 
@@ -1675,6 +1703,8 @@ Then add a Conditional Access policy that blocks the device code flow for everyo
 
 ## War stories
 
+These short stories show how sign-in choices go wrong in real use. Read the lesson after each one.
+
 > **War story:** *The MFA exclusion that never ended.* An organisation turned on MFA and found that its field-sales app broke, because it used ROPC. The fix was "remove the app's client ID from the policy until the next release". Two years later, the exclusion was still there, and a password-spraying attack found it. It was the one endpoint in the tenant where a password alone still gave a token. **Lesson:** an MFA exclusion for an app lets every attacker skip MFA. Fix the flow. If you must have an exception, give it an owner and an expiry date in the risk register. VaultPay rebuilt its mobile sign-in in two sprints instead.
 
 > **War story:** *Fourteen refreshes and a wave of sign-outs.* A shop turned on refresh-token rotation with reuse detection, which is good practice. Within an hour, its SPA had signed out hundreds of shoppers. Every API call that got a 401 started its own refresh. The first one rotated the token, and the other thirteen looked exactly like stolen tokens used again. **Lesson:** rotation needs single-flight refresh in the client. Move tokens to a BFF and let one cache on the server do the refreshing. The Angular track tells this story in full in [HTTP, interceptors and security](#ng-http/h-how-it-works-in-plain-english).
@@ -1682,6 +1712,8 @@ Then add a Conditional Access policy that blocks the device code flow for everyo
 > **War story:** *VaultPay's token that could write to the ledger.* Back to Wednesday. The tester did not need XSS to do damage. The SPA's own token, readable in `localStorage`, carried `Ledger.ReadWrite` because the invoices API passed it on. With it, the tester could post ledger changes directly, past every rule in the invoices API. **Lesson:** a token's power should match the screen that asked for it. With OBO, each API asks for exactly what *it* needs, so the browser never holds a key to a system that it does not call. Revati's team released OBO in four days. The ledger now rejects any token whose `azp` is not on its allow list.
 
 ## Interview corner
+
+Practise saying which flow you would choose and why. Then compare with the model answer.
 
 **Q1. Why do we need PKCE if we already have `state`?**
 `state` protects the *client* from CSRF: it ties the authorisation response to the browser session that started it. PKCE protects the *code*: it ties the code to the client instance that asked for it, so nobody can redeem a caught code without the verifier. They stop different attacks. RFC 9700 recommends PKCE for every client, also confidential ones, because it also stops code injection. More is in [Interview bank tier 1](#sec-interview-tier1).

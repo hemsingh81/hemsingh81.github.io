@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: How VaultPay's AI expense assistant was prompt-injected through a receipt image into issuing refunds, and how you rebuilt it around the OWASP Top 10 for LLM Applications 2025 with Prompt Shields, least-privilege tools, human approval, output validation, tenant-filtered retrieval and token limits at the APIM AI gateway.
 ---
 
+This chapter is about securing AI features that use a large language model. You'll see how hidden text in a document can steer a model, and how to limit the harm. It matters, because an assistant that can act may act on an attacker's words.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why a model can't reliably separate instructions from data
+- Describe the OWASP Top 10 risks for LLM applications
+- Limit what tools a model can use and add human approval
+- Check model output before you use it
+- Set token limits and keep each tenant's data separate
+
 ## In short
 
 A language model cannot tell **instructions** from **data**. The context window is everything the model reads for one answer. It holds your system prompt (your standing rules). It also holds the user's question, the text on a receipt, a help article that was found, and a tool's result. All of it arrives as one stream of tokens (small pieces of text). Any part of it can change what the model does next.
@@ -50,6 +62,8 @@ This chapter is about the security design. The deep testing work comes later in 
 | Red team | People who attack your own system to find weak spots |
 
 ## The breach or audit failure
+
+This story shows how a receipt image led VaultPay's assistant to issue refunds. It explains what the design trusted.
 
 It is month 6. In month 4, VaultPay's product team released **VaultPay Assist**, and merchants love it. An employee at a merchant takes a photo of a receipt in the mobile app. Assist reads it, fills in the expense, suggests a category and finds duplicate card charges. It also answers questions such as "can I claim this taxi under our policy?" To do that, it searches the merchant's own expense policy and VaultPay's help articles.
 
@@ -116,6 +130,11 @@ You draw the same picture as in Chapter 7, and add one box.
 > **Auditor's view:** For SOC 2 (a security audit report), I will ask how changes are reviewed and approved. I mean changes to an AI feature's prompts, tools and permissions. I ask the same about code. For PCI DSS (the card data rules), I will ask whether card data ever enters a prompt, a log or an index. If it does, the model provider, the logs and the index are now part of your cardholder-data environment. An AI system may have access to payments. Then I want the same proof of least privilege and dual control (two people needed) as for a person with that access.
 
 ## The protocol and mechanism, step by step
+
+This section explains each risk and the control for it, then shows the rebuilt assistant.
+
+> [!IMPORTANT]
+> Assume the model can be fooled. Design so that the worst it can do is suggest something a person rejects.
 
 ### How VaultPay Assist was built
 
@@ -739,6 +758,11 @@ Every arrow into the model is checked or typed. Every arrow out of the model goe
 
 ## Boundaries, trade-offs and traps
 
+Here you learn what these defences can't do and what they cost.
+
+> [!CAUTION]
+> Human approval only works if the person really reads. Watch for approvals that happen in a few seconds.
+
 ### When to use it
 
 - **An LLM feature with read-only tools and tenant-filtered search:** a good fit for answering questions, summarising and writing drafts. A wrong or tricked answer is visible to the user and cheap to correct. Most of Assist's value is here.
@@ -796,6 +820,8 @@ The chart shows the story of the new design. Prompt injection is still *likely*.
 **The model may read what the user can read and suggest what the user can suggest. Fixed code decides, using the user's own rights and under strict limits. A person approves anything that moves money, changes access or sends data outside.**
 
 ## Templates, policies and threat models
+
+These are tool registers and checklists you can reuse for your own AI features.
 
 ### Template 1: LLM threat model for an AI feature (VaultPay Assist, filled in)
 
@@ -885,6 +911,8 @@ The AI Red Teaming Agent in Microsoft Foundry can automate much of this. It is b
 > 🔗 **Deep dive:** the Agentic SDLC track's [red-team test plan](#agentic-security/h-6-red-team-test-plan) and the Azure AI Playbook's [red teaming](#azure-production/h-red-teaming) section.
 
 ## Microsoft Entra and Azure implementation
+
+This section builds the controls with Azure services and .NET code.
 
 ### Calling Prompt Shields with a managed identity
 
@@ -1138,6 +1166,8 @@ az cognitiveservices account deployment list --name aif-vaultpay-prod --resource
 
 ## War stories
 
+These short stories show weak approvals, poisoned content and runaway usage. Read each lesson.
+
 > **War story:** *The approval button nobody read.* Two months after the new design, Revati's team checks the refund-proposal dashboard. One large merchant's finance approver has approved 412 of 414 proposals. The median (middle value) time from opening the screen to clicking "Approve" was 3 seconds. The person was no longer *in* the loop, deciding. They were only *on* the loop, clicking. The fix had three parts:
 >
 > - Low-risk proposals now go through an **automatic rule-based path**, with no LLM in the decision at all. These are exact duplicate charges, found by fixed rules, under a small amount, refunded to the original card. So people only see the unclear ones.
@@ -1151,6 +1181,8 @@ az cognitiveservices account deployment list --name aif-vaultpay-prod --resource
 > **War story:** *The weekend bill.* The retry loop that called Assist 9,000 times was not an attack. A merchant's developer had added a retry rule that retried on *any* non-200 answer. That included the 400 error Assist returned for a too-long message. So the same too-long message was sent again and again. With `llm-token-limit` in place, it happened on a second weekend. The merchant got 429s within two minutes, and the token alert fired. On Monday, VaultPay's support team called the merchant with the exact request pattern. The bill for that weekend was tiny.
 
 ## Interview corner
+
+Practise explaining prompt injection and how you would limit it. Then compare with the model answer.
 
 **Q1. Why can't prompt injection be fixed the way SQL injection was?**
 
@@ -1261,6 +1293,11 @@ Send clear cases through fixed rules. Show the approver the facts side by side a
 - **Limit the bill at the gateway** with `llm-token-limit` and token measures per tenant, plus limits in the orchestrator.
 - **People in the loop must really decide.** Measure approval rates, group by risk and send the obvious cases through fixed rules.
 - **This chapter is the security design. Deep testing is the LLMOps track**, which will cover golden datasets, groundedness scoring and continuous attack testing.
+
+## Next steps
+
+- [Chapter 6 · Practical threat modelling with STRIDE](#sec-threat-modeling)
+- [Chapter 7 · OWASP Top 10 for web and APIs, with exploits and fixes](#sec-owasp-web-api)
 
 ## Sources
 

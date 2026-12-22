@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: How VaultPay worked through a month-5 penetration test (BOLA, BFLA, SQL injection, stored XSS, CSRF, a CORS wildcard, SSRF into the instance metadata service, MD5 password hashes and mass assignment) by learning the mechanism behind each finding, fixing it in .NET and Azure, and mapping it to OWASP Top 10:2025 and the API Security Top 10 2023.
 ---
 
+This chapter explains the most common security bugs in web apps and APIs. You'll see how each one happens and how to fix it in your code. It matters, because many of them come from the server trusting something it should have checked.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain the common findings in the OWASP web and API lists
+- Check access at token, function, object and property level
+- Stop injection and cross-site scripting
+- Protect browser requests with CSRF and CORS controls
+- Store passwords safely and block server-side request forgery
+
 ## In short
 
 A penetration test report (a report from hired attackers) looks like a list of unrelated bugs. It is not. Almost every finding on it is the same mistake in a different form: **the server trusted something it should have checked.**
@@ -55,6 +67,8 @@ The frontend parts of XSS, CSRF and CSP are in the framework tracks. This chapte
 | WAF | Web application firewall. It blocks known bad web requests |
 
 ## The breach or audit failure
+
+A penetration test is a planned attack by hired testers. This story shows what such a test found at VaultPay.
 
 The report arrives at 07:12 on a Monday: 64 pages and eleven findings, two marked **Critical** in red. Revati opens it on the train. She reaches page 3, reads the word "export", and misses her stop.
 
@@ -128,6 +142,11 @@ You stand up and draw three columns.
 "Eleven findings, three habits," you say. "We fix the habits, then we fix the eleven, then we write the tests that stop the twelfth."
 
 ## The protocol and mechanism, step by step
+
+This section takes one weakness at a time. For each, you learn how it works and how to close it.
+
+> [!IMPORTANT]
+> Only the service that owns the data can check access to an object. A gateway or firewall can't do that for you.
 
 ### The two OWASP lists, and how they fit together
 
@@ -1496,6 +1515,11 @@ The WAF catches the *general* attacks: common SQL injection and XSS text pattern
 
 ## Boundaries, trade-offs and traps
 
+Here you learn what each defence can and can't do.
+
+> [!WARNING]
+> Don't switch off a whole group of firewall rules to stop false alarms. You remove protection for every path you exclude.
+
 ### When to use each control
 
 - **Resource-based authorisation handlers and tenant-limited queries:** every API that returns or changes an object owned by a tenant, user or account. No exceptions for "internal" APIs, because SSRF and taken-over services make internal callers untrusted too. The compliance reason is direct: BOLA on cardholder or invoice data is a confidentiality failure you must report under SOC 2, and a PCI DSS access control failure.
@@ -1558,6 +1582,8 @@ Mukund used the chart to explain the order of work to Brijesh. Everything in the
 **Decide on the server, as close to the data as possible, with a deny-by-default policy. Treat every input, header, URL and dependency failure as hostile.** Then add edge controls (WAF, APIM, CSP, firewall) as cheap, wide protection, never as the decision itself.
 
 ## Templates, policies and threat models
+
+These are checklists and patterns you can use in code review and testing.
 
 ### Template 1: pen-test finding remediation tracker (VaultPay, month 5)
 
@@ -1696,6 +1722,8 @@ timeline
 ```
 
 ## Microsoft Entra and Azure implementation
+
+This section applies the fixes in .NET and Azure.
 
 ### The merchant API's `Program.cs`
 
@@ -1975,6 +2003,8 @@ Check the current Defender for APIs and Defender CSPM docs for which plans inclu
 
 ## War stories
 
+These short stories show how good controls can be weakened or break real users. Read each lesson.
+
 > **War story:** *The WAF exclusion that removed a whole group.* The WAF went into Prevention mode. Then merchants' invoice notes with phrases like "select one of the options below" were blocked again and again by SQL injection rules. To stop the support tickets, someone added an exclusion that turned off the whole SQL injection rule group for `/api/*`.
 >
 > For three weeks the WAF gave no protection against SQL injection on any API, including the reports endpoint that had F5. The fix:
@@ -1996,6 +2026,8 @@ Check the current Defender for APIs and Defender CSPM docs for which plans inclu
 > The attacker now controlled `promo.theirapp.example`, which is the **same site** as `app.theirapp.example`. SameSite cookies were sent on requests from it, and a form there could change account settings. Anti-forgery tokens on the app would have stopped it. So would a DNS check for records that point to nothing. VaultPay has both now.
 
 ## Interview corner
+
+Practise naming the bug, the cause and the fix. Then compare with the model answer.
 
 **Q1. What's the difference between BOLA, BFLA and BOPLA, and how do you prevent them across 20 microservices rather than one endpoint at a time?**
 
@@ -2118,6 +2150,11 @@ Up to 30 attempts, because each instance counts separately. The attempt counter 
 - **Hash passwords with Argon2id** (at least m = 19 MiB, t = 2, p = 1). Move old hashes by wrapping them, and prefer not to store passwords at all.
 - **Fail closed and say little.** Badly handled errors (A10) are where fail-open authorisation and information leaks hide.
 - **A WAF is wide, not deep.** DRS 2.2 at Front Door is worth having. It could not have caught seven of the eleven findings.
+
+## Next steps
+
+- [Chapter 6 · Practical threat modelling with STRIDE](#sec-threat-modeling)
+- [Chapter 8 · OWASP Top 10 for LLMs and securing AI systems](#sec-owasp-llm)
 
 ## Sources
 

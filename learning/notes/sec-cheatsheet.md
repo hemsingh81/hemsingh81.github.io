@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: One page to keep open in design reviews and interviews, with the OAuth flow decision matrix, token lifetimes, the JWT validation checklist, authorisation and identity choosers, Zero Trust mapped to Azure, a STRIDE template, the three OWASP lists, password storage settings, security headers and rules of thumb.
 ---
 
+This page is a quick reference for security and identity work. Keep it open in design reviews and before interviews. For the full explanation of any item, read the matching chapter.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Choose the right OAuth flow for a type of app
+- Check a JWT against the validation checklist
+- Choose an authorisation model and a kind of managed identity
+- Match Zero Trust principles to Azure controls
+- Look up STRIDE, the OWASP lists, password settings and security headers
+
 ## In short
 
 VaultPay's engineers keep this page open all the time. It does not teach. The chapters do the teaching. This page **helps you decide**: which OAuth flow, which token lifetime, which identity type, which authorisation model, which header. Every row links to the chapter that explains why.

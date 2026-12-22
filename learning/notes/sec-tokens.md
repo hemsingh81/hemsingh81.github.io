@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: How a token that was only decoded, never verified, leaked a merchant's data, and how a 30-day token outlived the employee it belonged to; learn authentication vs authorisation, sessions vs tokens, JWT anatomy, signing algorithms and their attacks, JWKS and key rotation, the full validation order, access vs ID vs refresh tokens, opaque tokens, revocation and sender-constrained tokens, then fix it all with Microsoft Entra ID and Microsoft.Identity.Web.
 ---
 
+This chapter is about tokens, the small pieces of data that prove identity or access. You'll learn what is inside them and how an API must check them. It matters, because a token that is read but never verified can be faked.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain the difference between authentication and authorisation
+- Describe the three parts of a JWT and how signing works
+- Check a token in the right order
+- Tell access, ID and refresh tokens apart
+- Plan for key rotation and revocation
+
 ## In short
 
 A token is a signed note. It says: "the person who holds this note is this person. This authority wrote the note, for this audience (the system it is meant for), until this time." This whole chapter comes from reading that sentence slowly.
@@ -45,6 +57,8 @@ What VaultPay gets in this chapter:
 | Secret | A password or key that must stay hidden |
 
 ## The breach or audit failure
+
+This story shows what happens when a token is only decoded and never verified. It also shows a long-lived token that outlived its owner's job.
 
 ### Week 1, Monday, 10:20: "it decodes fine"
 
@@ -125,6 +139,11 @@ timeline
 ```
 
 ## The protocol and mechanism, step by step
+
+This section builds up from the basic ideas to the full set of checks. Take it one step at a time.
+
+> [!IMPORTANT]
+> Decoding a token is not validating it. Anyone can write a token, so check the signature before you trust any claim.
 
 ### Authentication vs authorisation: the hotel
 
@@ -906,6 +925,11 @@ quadrantChart
 
 ## Boundaries, trade-offs and traps
 
+Here you learn where each approach fits, and which mistakes make a token unsafe.
+
+> [!CAUTION]
+> Sharing one HS256 secret between services lets every service that can check tokens also create them.
+
 ### When to use it
 
 - **Self-contained JWT access tokens** when many APIs, or many instances of one API, must validate the same caller without asking the issuer on every request. This is VaultPay's case: 20 microservices behind Azure API Management.
@@ -977,6 +1001,8 @@ flowchart TD
 ```
 
 ## Templates, policies and threat models
+
+These are things you can reuse, such as checklists and a list of threats to think about.
 
 ### Template 1: the JWT validation checklist
 
@@ -1051,6 +1077,8 @@ max_token_size_bytes: 4096
 ```
 
 ## Microsoft Entra and Azure implementation
+
+This section shows how to do the checks in .NET with Microsoft Entra ID and Microsoft.Identity.Web.
 
 This is the code that VaultPay releases in weeks 2 and 3. The goal is simple:
 
@@ -1468,6 +1496,8 @@ public async Task Forged_or_misdirected_tokens_are_rejected(string kind)
 
 ## War stories
 
+These short stories show token mistakes that are easy to miss in review and testing. Read the lesson after each one.
+
 > **War story:** *The jwt.io commit.* Back to Monday. The reporting endpoint passed code review, because the reviewer also checked the token in jwt.io and it looked right. Nobody asked "who verified the signature?" because the token "came from our login". **Lesson:** in review, do not ask "does the token look right?". Ask "which line of code would reject a fake token that I made?". If nobody can point to it, it does not exist. VaultPay added the fake-token tests to the API template and made them required before merge.
 
 > **War story:** *The certificate that someone pinned (fixed in config).* At 02:00 one Sunday, a partner organisation's API stopped accepting every token. Months earlier, an engineer had copied Entra ID's signing certificate into the API's config "to avoid a network call at startup". Microsoft changed the key, as it does from time to time, and the API could not learn the new one. The fix took ten minutes. Finding the problem took four hours, because the error said "signature validation failed", which sounds like an attack. **Lesson:** never pin issuer signing keys. Use discovery and JWKS, alert on `kid not found`, and write in the runbook that key rotation is an expected event.
@@ -1475,6 +1505,8 @@ public async Task Forged_or_misdirected_tokens_are_rejected(string kind)
 > **War story:** *The roles that disappeared for the most senior people.* An organisation gave access to its finance app based on Entra group membership in the token. It worked in testing. In production, the finance director and two auditors could see nothing. Each of them was in more than 200 groups. So their tokens had an overage marker instead of a groups claim, and the app treated "no groups" as "no access". **Lesson:** use app roles for authorisation. If you must use groups, handle overage by calling Microsoft Graph, and test with an account that is in many groups.
 
 ## Interview corner
+
+Practise explaining these ideas aloud. Try each answer before you read the model one.
 
 **Q1. What's the difference between decoding and validating a JWT?**
 Decoding means base64url-decoding the header and payload to read them. Anyone can do it, and it proves nothing. Validating means verifying the signature with a key that the validator chose from the trusted issuer's JWKS, with an algorithm that the validator fixed. Then you check issuer, audience, expiry, not-before and any tenant, scope or role rules. Only after validation can you trust any claim. More basics are in [Interview bank tier 1](#sec-interview-tier1).

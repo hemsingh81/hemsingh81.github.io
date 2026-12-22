@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: Twenty-two applied security and identity questions, from PKCE mechanics, native-app sign-in and the BFF token handler to On-Behalf-Of, Entra External ID, multi-tenant tid validation, Conditional Access, managed identity, workload identity federation, Key Vault, BOLA, BFLA, mass assignment, SSRF to IMDS, JWT validation pitfalls, CSP, APIM rate limiting and STRIDE, each with a VaultPay answer and CISO follow-ups.
 ---
 
+This page has twenty-two practical interview questions about security and identity. They cover sign-in flows, Microsoft Entra, managed identity and common API bugs. Use it once you're comfortable with the basics.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Choose safe sign-in and token storage for web and mobile apps
+- Explain Entra tenants, roles and Conditional Access
+- Use managed identity and federation in place of secrets
+- Explain and fix common API authorisation and validation bugs
+- Describe how you would limit requests and model threats
+
 ## In short
 
 This is part 2 of the Security and Identity interview bank: **Q19–Q40**. Tier 1 asked "do you know what a token is and how the classic web attacks work?" Tier 2 asks a harder question: **can you design and defend a real system?** These questions show whether a senior engineer has built identity and API security in production, or has only read about it.
@@ -81,6 +93,8 @@ Keep the [cheat sheet and OAuth flow decision matrix](#sec-cheatsheet) open. For
 ## Browser and mobile clients
 
 ### Q19. How does PKCE work, step by step, and what attack does it actually stop?
+
+> **The idea:** PKCE links the code to the app that asked for it. A code stolen on its own is then not enough to get tokens.
 
 **Short answer:** PKCE (RFC 7636, said "pixy") ties an authorization code to the client **instance** (the exact app copy) that started the sign-in.
 
@@ -162,6 +176,8 @@ var challenge = Base64UrlEncoder.Encode(SHA256.HashData(Encoding.ASCII.GetBytes(
 ---
 
 ### Q20. VaultPay's mobile app used ROPC. How should a native mobile app sign users in?
+
+> **The idea:** An app should never handle the user's password itself. The system browser does the sign-in, and the app gets tokens back.
 
 **Short answer:** Use **authorization code with PKCE in the system browser** (RFC 8252, "OAuth 2.0 for Native Apps"): `ASWebAuthenticationSession` on iOS, Custom Tabs on Android. MSAL handles this for you. Use **claimed HTTPS redirect URIs** (Universal Links, App Links). Keep tokens in the **Keychain** or storage backed by the **Android Keystore** (the phone's secure store). Use refresh tokens that are rotated or tied to the device. Never use ROPC (RFC 9700: **MUST NOT**). Never use a WebView (a browser inside the app) for sign-in, because the app can read everything typed into it.
 
@@ -247,6 +263,8 @@ Then measure. VaultPay's passkey test cut sign-in time and support tickets, and 
 
 ### Q21. Compare the options for storing tokens in a browser app. Where should VaultPay's Angular app keep them?
 
+> **The idea:** Any script on a page can reach what the page can reach. So the safest choice is to keep tokens out of the browser.
+
 **Short answer:** In order of preference:
 
 1. **Do not store OAuth tokens in the browser at all.** Use a BFF with an `HttpOnly`, `Secure`, `SameSite` session cookie.
@@ -313,6 +331,8 @@ If you can run a backend, the BFF is simpler and stronger. VaultPay thought abou
 ---
 
 ### Q22. Explain the BFF token handler pattern. How does it work, and what does it cost?
+
+> **The idea:** A small server holds the tokens for your web app. The browser keeps only a cookie, which scripts can't read.
 
 **Short answer:** A **Backend for Frontend** is a small server component on the **same site** as the app. It acts as a **confidential OAuth client**.
 
@@ -450,6 +470,8 @@ I would end with: "The real cause is not the reload. A public client in a browse
 
 ### Q23. What is refresh token rotation, and how does reuse detection catch a stolen token?
 
+> **The idea:** Each refresh token works once. If an old one comes back, two parties hold the chain, so the whole chain is cancelled.
+
 **Short answer:** With **rotation**, every time a client uses a refresh token, the server gives a **new** one and **cancels the old one**. With **reuse detection**, if an old, used token is shown again, the server assumes theft, because two parties hold the same token chain (family). It **cancels the whole family**, which signs out both the attacker and the real user, and logs it. RFC 9700 requires refresh tokens for **public clients** to be **sender-constrained** (tied to the client: DPoP or mTLS) or **rotated**. Confidential clients like a BFF prove their identity when they use the token, which is already a strong tie.
 
 **Full answer:**
@@ -526,6 +548,8 @@ Where you control the authorization server (for example, a partner API with its 
 ## Service-to-service identity and Microsoft Entra
 
 ### Q24. What is the On-Behalf-Of flow, and why is passing the user's token straight through to downstream services wrong?
+
+> **The idea:** A token is meant for one API. Each next step should get its own token, with only the rights it needs.
 
 **Short answer:** **On-Behalf-Of (OBO)** works like this. A middle API receives a user's access token. It swaps it at Entra for a **new** token for the **next** API (downstream). The new token is still for the same user, names the next API as its audience. It has only the scopes the middle API is allowed.
 
@@ -618,6 +642,8 @@ var entry = await _downstream.PostForUserAsync<LedgerEntryRequest, LedgerEntry>(
 
 ### Q25. Microsoft Entra ID vs Entra External ID: what's the difference, and how should VaultPay split staff, merchants and partners?
 
+> **The idea:** Staff and customers need different sign-up, rules and control. So keep them in separate tenants.
+
 **Short answer:**
 
 - **Entra ID (workforce tenant)** is for **your own employees** and their apps. Invited partners use B2B collaboration (guest accounts).
@@ -701,6 +727,8 @@ The worst result would be one scheme that accepts "any of these issuers" and com
 ---
 
 ### Q26. Your multi-tenant app accepts tokens from any Entra tenant. What must you validate, and what goes wrong if you don't check `tid`?
+
+> **The idea:** A valid signature shows that Entra issued the token, not that the sender is your customer. You must check the tenant too.
 
 **Short answer:** A **multi-tenant** app registration ("accounts in any organisational directory") accepts sign-ins from **every Entra tenant in the world** by default. The token's signature is valid, its issuer is a real Microsoft issuer for the user's tenant, and its audience is your app. So you must also check the **tenant**. Compare the `tid` claim (and the issuer, which contains it) with a **list of customer tenants that have joined**. Map `tid` to your own customer ID before any data access. Without this, anyone who creates a free Entra tenant can sign in to your app. If your permission checks trust roles or emails from the token, they may reach other customers' data.
 
@@ -802,6 +830,8 @@ You can also switch off a tenant's mapping at once, which blocks every token fro
 
 ### Q27. App roles vs security groups in tokens: which should an API use for authorisation?
 
+> **The idea:** App roles are meaningful inside your app. Group IDs describe the whole company directory and are harder to manage.
+
 **Short answer:** Prefer **app roles**. The **application** defines them. They appear in the `roles` claim only for that app, have clear names (`Merchant.Admin`) and can be given to users, groups or apps. **Group claims** put group **object IDs** (long random IDs) in the token for every group the user is in. That covers the whole directory and is hard to read. It also hits the **overage limit**: above **200 groups** in a JWT, Entra leaves the groups out and adds an overage marker, so the app must ask Microsoft Graph. Give groups **the** app roles to get both benefits: groups for management, roles in the token.
 
 **Full answer:**
@@ -879,6 +909,8 @@ The fix:
 ---
 
 ### Q28. What is Conditional Access, and what does Continuous Access Evaluation add?
+
+> **The idea:** One checks rules when a token is issued. The other lets some services react to changes before that token expires.
 
 **Short answer:** **Conditional Access (CA)** is Entra's rules engine at **sign-in and token issue**: "**if** this user, app, location, device state and risk, **then** block, or allow with conditions". Conditions can be MFA, a company-approved device, a sign-in strength or session limits. It runs when tokens are issued. So a one-hour access token carries the old decision for up to an hour.
 
@@ -979,6 +1011,8 @@ Entra owns **how** the user proves it. The API owns **when** it is needed.
 
 ### Q29. System-assigned vs user-assigned managed identity: what's the difference, and which would you choose?
 
+> **The idea:** The choice is about lifetime and sharing. One kind lives and dies with a resource, and the other is managed on its own.
+
 **Short answer:** A **system-assigned** managed identity is **created with one Azure resource and tied to it**. Delete the resource and the identity (and its role assignments) disappear. One resource, one identity.
 
 A **user-assigned** managed identity is a **separate Azure resource**. You create it first and **attach it to one or many** resources. It survives redeployments, can get roles **before** the compute exists, and is the type that supports **federated identity credentials**.
@@ -1059,6 +1093,8 @@ resource kvSecretsUser 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
 
 ### Q30. What are the pitfalls of `DefaultAzureCredential` in production?
 
+> **The idea:** It tries several ways to sign in, which is handy on a laptop. In production you want to know exactly which identity is used.
+
 **Short answer:** `DefaultAzureCredential` tries a **chain** of sign-in methods in order and uses the first that works. The order is environment variables, workload identity, managed identity, then developer tools (Visual Studio, Azure CLI, Azure PowerShell and Azure Developer CLI). Check the current order. That is great on a laptop and risky in production:
 
 - you **cannot predict** which one wins (a forgotten `AZURE_CLIENT_SECRET` silently beats the managed identity);
@@ -1132,6 +1168,8 @@ Newer `Azure.Identity` versions also let you limit the chain with an environment
 ---
 
 ### Q31. What is workload identity federation, and how does it remove secrets from GitHub Actions and AKS?
+
+> **The idea:** A platform you trust already knows the workload's identity. Entra accepts its token in exchange, so no secret is stored.
 
 **Short answer:** **Workload identity federation** lets a program outside Entra (a GitHub Actions job, a Kubernetes pod, another cloud) swap tokens. It gives a **token from its own trusted issuer** and gets an Entra access token, **with no secret**.
 
@@ -1229,6 +1267,8 @@ jobs:
 
 ### Q32. Key Vault: Azure RBAC or access policies? What changed recently?
 
+> **The idea:** The question is how finely you can give access and who can change it. Role-based access gives you more control than old vault-wide policies.
+
 **Short answer:** Use **Azure RBAC** (role-based access). Access policies are an old model for the whole vault. A policy allows, say, "get and list **all** secrets in this vault". It cannot target one secret, has no PIM and no deny or conditions. Also, anyone who can **change the vault resource** (for example a Contributor) can add a policy that gives themselves access to the data. That is a way to gain extra rights.
 
 RBAC gives role assignments per vault or **per secret**, PIM, Azure Policy and one audit model. From management API **version 2026-02-01**, **new vaults use RBAC by default** (`enableRbacAuthorization` defaults to true). Existing vaults do not change. **Management API versions before 2026-02-01 retire on 27 February 2027** (reading and writing the data is not affected).
@@ -1321,6 +1361,8 @@ The first should show only `id-payouts-prod` and a PIM-eligible emergency group.
 ## API attacks
 
 ### Q33. What is BOLA? Walk me through VaultPay's invoice leak and the complete fix.
+
+> **The idea:** The API trusted an ID from the client. It must also check that this caller may use that particular object.
 
 **Short answer:** **Broken Object Level Authorization** (**API1** in the OWASP API Security Top 10 2023). It happens when an API takes an **object ID from the client**. The API then returns or changes that object **without checking that the caller may use it**. VaultPay's invoices API returned any invoice to any signed-in merchant who changed the ID. The fix is an **ownership check on every object access**, based on the **checked token** (never on the request). Best is to build it into the data layer (tenant-limited queries, global query filters, Row-Level Security). Add automatic cross-tenant tests and detection of someone trying many IDs.
 
@@ -1436,6 +1478,8 @@ public async Task Merchant_A_cannot_touch_merchant_B_objects(string method, stri
 
 ### Q34. What is BFLA, and how is it different from BOLA?
 
+> **The idea:** One is about which object you touch, and the other is about which action you may call at all.
+
 **Short answer:** **Broken Function Level Authorization** (**API5** in the OWASP API Security Top 10 2023). It is when a user can call a **function** they should not have. A function means an endpoint or HTTP method. They should not have at all. Examples: a merchant calls an admin endpoint, a viewer calls `DELETE`, a user calls an internal-only route.
 
 - **BOLA** is "right function, **wrong object**" (my invoice endpoint, your invoice).
@@ -1514,6 +1558,8 @@ Together, "remember to add the attribute" becomes "the build will not pass until
 ---
 
 ### Q35. What is mass assignment, and why does OWASP now group it under "Broken Object Property Level Authorization"?
+
+> **The idea:** Accepting a whole object from the client lets them change fields you never meant to offer. Take only the fields you expect.
 
 **Short answer:** **Mass assignment** happens when an API copies the client's JSON **straight onto an internal object**. Then the client can set properties it was never meant to set: `kycStatus`, `payoutLimit`, `merchantId`, `isAdmin`.
 
@@ -1608,6 +1654,8 @@ app.MapPatch("/v2/merchants/me", async (UpdateMerchantProfile body, MerchantsDbC
 ---
 
 ### Q36. What is SSRF, and why is the Azure Instance Metadata Service the classic target?
+
+> **The idea:** An attacker who makes your server fetch an address borrows the server's network position. Limit where it can go and what identity it has.
 
 **Short answer:** **Server-side request forgery** happens when an attacker makes **your server** send a request to an address they choose. It usually uses a feature that downloads a URL (webhooks, image downloads, PDF makers, link previews). The server is **inside** your network. So it can reach things the attacker cannot: internal APIs, private endpoints, and the **Instance Metadata Service (IMDS)** at `169.254.169.254`. IMDS gives out **managed identity tokens** at `/metadata/identity/oauth2/token`.
 
@@ -1718,6 +1766,8 @@ Remove the identity's role assignments. Then change any secrets it could read. R
 
 ### Q37. What are the classic JWT validation pitfalls? Explain `alg: none`, algorithm confusion and `kid` injection.
 
+> **The idea:** These bugs happen when the token decides how it is checked. The server must choose the algorithm and keys.
+
 **Short answer:** Most JWT breaches come from **letting the token tell you how to check it**.
 
 - **`alg: none`**: a library that obeys the header accepts an unsigned token.
@@ -1820,6 +1870,8 @@ builder.Services.AddAuthentication().AddJwtBearer("Partner", o =>
 
 ### Q38. What does a good Content Security Policy look like for VaultPay's web apps, and how do you roll it out without breaking production?
 
+> **The idea:** A Content Security Policy tells the browser which scripts may run. Test it in report-only mode before you enforce it.
+
 **Short answer:** A **strict CSP based on a nonce** (a one-time random value): `script-src 'nonce-{random}' 'strict-dynamic'`, `object-src 'none'`, `base-uri 'none'`, `frame-ancestors 'none'` (or a named allowed list), plus an address that receives violation reports.
 
 A script only runs if it carries this response's **nonce** (or is loaded by a script that did). So injected inline scripts and event handlers do not run. Add **Trusted Types** (`require-trusted-types-for 'script'`) to block dangerous places for DOM XSS. Release with **`Content-Security-Policy-Report-Only`** first, collect and fix violations, then enforce. CSP is a **second line** of defence: it limits XSS damage and does not replace output encoding.
@@ -1910,6 +1962,8 @@ For a payments page, PCI DSS v4.0.1 also expects you to list and approve the scr
 
 ### Q39. How would you design rate limiting for VaultPay's APIs at Azure API Management?
 
+> **The idea:** Different layers can see different things. Count limits by the key that fits the abuse you want to stop.
+
 **Short answer:** Limit requests in **layers**, counting by the **right key**:
 
 - **Azure Front Door WAF** rate rules for rough per-IP floods at the edge.
@@ -1995,6 +2049,8 @@ APIM and application logs go to Microsoft Sentinel for this analysis. Then respo
 ---
 
 ### Q40. Explain STRIDE. How would you use it on VaultPay's new instant-payouts feature?
+
+> **The idea:** STRIDE gives you six kinds of threat to ask about. Apply them to each part of the design, starting with the money path.
 
 **Short answer:** **STRIDE** is Microsoft's memory word for types of threat. Each letter breaks a security property:
 
@@ -2155,6 +2211,14 @@ The useful point for the interview: STRIDE types overlap. The value is in the fi
 - [Cheat sheet and OAuth flow decision matrix](#sec-cheatsheet).
 - Chapters: [tokens](#sec-tokens), [OAuth flows](#sec-oauth-flows), [Entra and authorisation](#sec-entra-authz), [eliminating secrets](#sec-managed-identity), [Zero Trust](#sec-zero-trust), [threat modelling](#sec-threat-modeling), [OWASP web and API](#sec-owasp-web-api), [OWASP for LLMs](#sec-owasp-llm), [secure SDLC](#sec-devsecops).
 - Related tracks: [Services: security, secrets and governance](#services-security), [Services: gateways](#services-gateways), [Design Patterns: gatekeeper and federated identity](#dp-ops-security), [Azure: Policy and RBAC](#az-governance-policy), [Azure: hub-and-spoke](#az-hub-spoke), [Agentic SDLC: agent security](#agentic-security), [Azure AI: production-ready](#azure-production).
+
+## Summary
+
+- Keep OAuth tokens out of the browser where you can, with a BFF.
+- In multi-tenant apps, check the tenant as well as the signature.
+- Use managed identity and federation instead of stored secrets.
+- Check the object, the function and the fields on each API call.
+- The server, not the token, decides how a token is checked.
 
 ## Sources
 

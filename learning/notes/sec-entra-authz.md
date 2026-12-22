@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: How to split workforce and customer identity between Microsoft Entra ID and Entra External ID, how app registrations, service principals, consent, scopes, app roles and groups really work, why a multi-tenant API must check the tid claim, how Conditional Access, phishing-resistant MFA and CAE harden sign-in, and how to answer "can this user see this invoice" with RBAC, ABAC and ReBAC in .NET.
 ---
 
+This chapter is about who your users are and what they may do. You'll learn how Microsoft Entra handles staff, customers and apps. It matters, because a correct sign-in can still give a person access to the wrong data.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Choose between Entra ID and Entra External ID
+- Explain app registrations, service principals and consent
+- Tell scopes, app roles and groups apart
+- Harden sign-in with Conditional Access and phishing-resistant MFA
+- Decide if a user may see a specific item with RBAC, ABAC or ReBAC
+
 ## In short
 
 Authentication (checking identity) tells you **who** is calling. After that comes **authorisation** (deciding what they may do).
@@ -41,6 +53,8 @@ It decides what this person may do to this one record. The answer depends on the
 | ReBAC | Access decided by how you are related to the object |
 
 ## The breach or audit failure
+
+This story shows how access goes wrong when identity is not designed on purpose. It sets the problems this chapter fixes.
 
 ### Month 1, Monday 09:20: the merchant in the people picker
 
@@ -127,6 +141,11 @@ flowchart LR
 *Month 1 as it was: one directory for everyone. A multi-tenant API trusts any tenant. Roles are used in place of relationships.*
 
 ## The protocol and mechanism, step by step
+
+This section explains tenants, apps, consent, sign-in rules and authorisation models, one at a time.
+
+> [!IMPORTANT]
+> A multi-tenant API must check the `tid` claim against its own customer list. A valid signature is not enough.
 
 ### Tenants: the walled city
 
@@ -993,6 +1012,11 @@ mindmap
 
 ## Boundaries, trade-offs and traps
 
+Here you learn when each model fits and which shortcuts create security holes.
+
+> [!TIP]
+> Try a new Conditional Access policy in report-only mode first. You can see who it would block before it blocks them.
+
 ### When to use it
 
 - **Workforce tenant (Entra ID)** for anyone on VaultPay's payroll or under contract. Also for partners who need to work *inside* VaultPay's tools (auditors, pen testers), as B2B guests with access reviews and an end date. Compliance reasons: SOC 2 CC6 logical access, and PCI DSS requirements 7 and 8 for anyone who touches the cardholder data environment.
@@ -1042,6 +1066,8 @@ A relationship: a direct share from the admin to one user for one object, with a
 </details>
 
 ## Templates, policies and threat models
+
+These are policies and checklists you can adapt for your own tenant.
 
 ### Template 1: tenant and app registration standard
 
@@ -1122,6 +1148,8 @@ The full STRIDE method (a way to list threats) is in [Chapter 6](#sec-threat-mod
 | **E**levation of privilege | Standing Global Administrator for three engineers | PIM, phishing-resistant MFA, access reviews | Mukund Saran |
 
 ## Microsoft Entra and Azure implementation
+
+This section shows the set-up in Entra and the authorisation code in .NET.
 
 The code below is for .NET 8 or later with **Microsoft.Identity.Web 4.x** (the current major version at the time of writing). Check property names marked "shape only" against the current docs.
 
@@ -1631,6 +1659,8 @@ When the payout API needs that context, it returns a claims challenge asking for
 
 ## War stories
 
+These short stories show how app ownership, roles and policies go wrong. Read the lesson after each one.
+
 > **War story:** *The admin who left, and the app that stayed.* An engineer at a mid-sized SaaS company registered a multi-tenant integration app in the workforce tenant. They added a client secret "for testing". A year later they left the company. Their account was disabled. But the app registration, its secret and its consents in 60 customer tenants were not, because nobody else was an owner. An internal audit found the secret in an old CI variable. **Lesson:** app registrations need at least two owners, owner reviews when people leave, and no secrets. Disabling a user does not disable what they built.
 
 > **War story:** *The token that said "Global Reader".* A team built an internal dashboard. It read the `wids` claim (directory role template IDs). It made the user an "admin" in the app if they had *any* directory role. A helpdesk technician with the Password Administrator role became an admin of the finance dashboard. **Lesson:** directory roles are for running Entra, not your app. Define app roles for your app and assign them on purpose.
@@ -1638,6 +1668,8 @@ When the payout API needs that context, it returns a claims challenge asking for
 > **War story:** *Report-only saved the weekend.* VaultPay's first draft of CA04 (compliant device for internal apps) targeted "all cloud apps", not just the internal ones. In report-only mode, the sign-in logs showed a problem. It would have blocked every contractor from the HR system. It would also have blocked the auditors from the evidence portal on the Monday Usha's fieldwork started. Aniket made the target resources narrower and enforced it a week later with no incident. **Lesson:** every CA policy starts in report-only, and someone reads the report.
 
 ## Interview corner
+
+Practise explaining these choices in plain words. Then compare with the model answer.
 
 **Q1. What's the difference between an app registration and an enterprise application?**
 
@@ -1746,6 +1778,11 @@ On its service principal (the enterprise application), which your tenant owns. T
 5. **Scopes limit clients. App roles limit users. Groups feed role assignments.** Avoid groups in tokens.
 6. **Conditional Access decides when a token is issued. CAE closes some of the gap later,** for resources that support it. Phishing-resistant MFA is the goal for staff.
 7. **RBAC for abilities, ABAC for conditions, ReBAC for relationships.** Enforce all of them next to the data, in one tested handler, and log refusals.
+
+## Next steps
+
+- [Chapter 4 · Eliminating secrets: managed identities, workload identity and Key Vault](#sec-managed-identity)
+- [Chapter 7 · OWASP Top 10 for web and APIs, with exploits and fixes](#sec-owasp-web-api)
 
 ## Sources
 

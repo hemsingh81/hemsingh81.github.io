@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: Eighteen foundation security and identity questions, from authentication vs authorisation and JWT anatomy to OAuth roles, the authorization code flow, password storage, XSS, CSRF, SQL injection, CORS and TLS, each with a short answer, a full VaultPay answer, red flags and CISO-style follow-ups.
 ---
 
+This page has eighteen basic interview questions about security and identity. Each one has a short answer, a full answer and follow-up questions. Use it to check that you can explain the basics clearly.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain authentication, authorisation, sessions and tokens
+- Describe how a JWT is built and checked
+- Explain the main OAuth 2.0 and OpenID Connect ideas
+- Store passwords safely
+- Explain and prevent XSS, CSRF and SQL injection
+
 ## In short
 
 This is part 1 of the Security and Identity interview bank: **Q1–Q18, the basics**. Almost every interview for a security architect, identity engineer or senior backend role starts with these:
@@ -99,6 +111,8 @@ mindmap
 ## Identity and token basics
 
 ### Q1. What's the difference between authentication and authorisation? Give an example where getting them confused caused a breach.
+
+> **The idea:** One question is who you are, and the other is what you may do. Passing the first says nothing about the second, so check access on every request and object.
 
 **Short answer:** **Authentication (authn)** answers "who are you?" and proves it, with a password plus MFA, a passkey, a certificate or a signed token. **Authorisation (authz)** answers "what are you allowed to do, to *which* thing, right now?" Authentication happens once per session or token. Authorisation must happen on **every request and every object**. The classic breach is an API that checks identity perfectly and then forgets to check permission. VaultPay's BOLA leak was like this: any signed-in merchant could read any other merchant's invoice by changing an ID.
 
@@ -203,6 +217,8 @@ Usha keeps the test reports and alert history as audit evidence for the period.
 
 ### Q2. Sessions vs tokens: what's the difference, and when would you choose each?
 
+> **The idea:** The difference is where the facts live. A session keeps them on the server, while a self-contained token carries them with it.
+
 **Short answer:** A **session** is data kept on the server. The server stores "session 8c1e belongs to Shobha, signed in at 09:02". It gives the browser only a random **session ID** with no meaning, in a cookie. A **self-contained token** (usually a JWT) carries the claims (facts about the user) itself, signed by the issuer. Any service with the public key can check it **without looking anything up**.
 
 Sessions are easy to cancel and keep secrets off the client. Tokens work across many services and domains, but are hard to cancel before they expire. Browsers talking to their own backend should use **sessions in secure cookies**. APIs called by other services and native apps (installed apps) use **tokens**.
@@ -285,6 +301,8 @@ Another option: ASP.NET Core can keep the session in an **encrypted, signed cook
 ---
 
 ### Q3. Walk me through the anatomy of a JWT. What's in each part, and how is it validated?
+
+> **The idea:** A JWT has a header, a payload and a signature. You can read the first two easily, so trust them only after the checks pass.
 
 **Short answer:** A JWT (JSON Web Token, RFC 7519) has three parts joined by dots, each **base64url-encoded** (turned into URL-safe text):
 
@@ -419,6 +437,8 @@ builder.Services.AddAuthorization(o =>
 
 ### Q4. What's the difference between signing and encryption? Is a JWT encrypted?
 
+> **The idea:** Signing stops others changing data without you noticing. Encryption stops others reading it, and these are separate jobs.
+
 **Short answer:** **Signing** proves **integrity and origin**. Anyone can read the content, but nobody can change it without breaking the signature, and the signature proves who made it. **Encryption** gives **confidentiality** (secrecy): only holders of the right key can read it. A normal JWT is a **JWS**: signed, not encrypted. Its payload is only base64url, and anyone can read it. An encrypted JWT is a **JWE** (RFC 7516), and it is rare. With public and private key pairs:
 
 - you **sign with the private key and check with the public key**;
@@ -491,6 +511,8 @@ The full list of JWT checking mistakes is Tier 2, Q37.
 
 ### Q5. What's the difference between an access token, an ID token and a refresh token?
 
+> **The idea:** Each token has one reader and one job. Ask who it is for: the API, the client app or the server that issues new tokens.
+
 **Short answer:**
 
 - An **access token** is for the **API** (its `aud` is the API). The client sends it to call that API. Whoever holds it can use it, and it lives a short time.
@@ -561,6 +583,8 @@ VaultPay's own APIs do not read CAE events. So Mukund's answer to the auditor is
 
 ### Q6. Name the four OAuth 2.0 roles, and map them to a real system.
 
+> **The idea:** OAuth splits the work between the user, the app, the server that issues tokens and the API. Naming them helps you follow any flow.
+
 **Short answer:**
 
 - **Resource owner:** the user who owns the data.
@@ -621,6 +645,8 @@ Sonal's iOS and Android apps are public clients. The React admin tools became co
 ---
 
 ### Q7. Walk me through the authorization code flow, request by request.
+
+> **The idea:** The app gets a short-lived code through the browser first, then swaps it for tokens in a direct call. This keeps tokens out of the redirect.
 
 **Short answer:**
 
@@ -709,6 +735,8 @@ builder.Services
 
 ### Q8. Why is the implicit flow deprecated? What replaced it?
 
+> **The idea:** A token placed in a web address can be seen in too many places. The replacement returns only a code there, protected by PKCE.
+
 **Short answer:** The implicit flow (`response_type=token`) returned the **access token directly in the URL fragment** (the part after `#`) of the redirect. That showed tokens to browser history, injected scripts and referrer leaks. It could not prove the client's identity or tie the token to it, and could not safely issue refresh tokens. **RFC 9700 (January 2025) says the implicit grant SHOULD NOT be used.** It was a 2012 workaround for browsers that could not send POSTs to another origin (site). CORS (the browser's cross-site rules) fixed that years ago. The replacement is **authorization code with PKCE**, best run by a **BFF** so tokens never reach the browser.
 
 **Full answer:**
@@ -778,6 +806,8 @@ RFC 9700 says it **MUST NOT** be used. The fix for mobile is authorization code 
 ---
 
 ### Q9. What is the client credentials flow, and when should you use it?
+
+> **The idea:** Some programs act with no user present. They prove their own identity and get permissions given to the application itself.
 
 **Short answer:** **Client credentials** is OAuth for **machines with no user**. The client proves its own identity to the token endpoint (`grant_type=client_credentials`). It gets an access token with **application permissions** (`roles` in Entra), not delegated scopes (rights used for a user). Use it for background services, background jobs and service-to-service calls with no user, such as VaultPay's nightly reconciliation job (matching the accounts). On Azure, prefer a **managed identity** or a **federated credential** over a client secret, so there is no secret to leak.
 
@@ -849,6 +879,8 @@ Least privilege applies to apps exactly as to people.
 
 ### Q10. What's the difference between OAuth 2.0 and OpenID Connect?
 
+> **The idea:** OAuth gives an app permission to call an API. OpenID Connect adds a standard way to learn who signed in.
+
 **Short answer:** **OAuth 2.0 is for passing on permission.** It gives a client an access token to call an API, and says nothing standard about *who the user is*. **OpenID Connect (OIDC)** is an **identity layer on top of OAuth 2.0**. Ask for the `openid` scope and you also get an **ID token**, a signed JWT that tells the client who signed in, when and how. It also gives a standard **UserInfo** endpoint and a **discovery** document. Use OIDC to sign users in. Use OAuth access tokens to call APIs.
 
 **Full answer:**
@@ -901,6 +933,8 @@ sequenceDiagram
 ---
 
 ### Q11. What's the difference between scopes and roles? Which one should an API check?
+
+> **The idea:** One describes what an app may do for a user, and the other what a user or app is. An API may need to check both, plus ownership.
 
 **Short answer:**
 
@@ -972,6 +1006,8 @@ public async Task<IActionResult> Approve(Guid id)
 
 ### Q12. What's the difference between hashing, encryption and encoding?
 
+> **The idea:** Ask two questions: does it need a key, and can it be reversed? The answers separate the three.
+
 **Short answer:**
 
 - **Encoding** (base64, URL encoding, UTF-8) changes how data is **written**, so it travels safely. It uses no key, and anyone can reverse it. So it is **not security**.
@@ -1036,6 +1072,8 @@ var signature = Convert.ToHexString(hmac.ComputeHash(signed));
 ---
 
 ### Q13. How should you store passwords in 2026? What do NIST and OWASP say?
+
+> **The idea:** The safest password store is none. If you must keep passwords, make each guess slow and costly for an attacker.
 
 **Short answer:** Best of all, **do not store them at all**. Use Entra ID for staff and Entra External ID for customers, and move towards passkeys (sign-in with a device key instead of a password). If you must store them, use a slow, memory-heavy, salted password hash:
 
@@ -1132,6 +1170,8 @@ byte[] hash = argon2.GetBytes(32);
 
 ### Q14. What is XSS? Explain stored, reflected and DOM-based XSS, and how you prevent each.
 
+> **The idea:** The bug happens when data is treated as code in a browser. Prevent it by keeping data as data when you show it.
+
 **Short answer:** **Cross-site scripting** means data from an attacker is run as **code** in another user's browser. So the attacker's script runs with that user's session on your site. There are three types:
 
 - **Stored:** saved on the server and shown to others (VaultPay's merchant notes).
@@ -1208,6 +1248,8 @@ sequenceDiagram
 ---
 
 ### Q15. What is CSRF, why does it work, and how do you prevent it?
+
+> **The idea:** A browser sends cookies by itself, so another site can try to use your sign-in. You need proof that your own app meant to send the request.
 
 **Short answer:** **Cross-site request forgery** tricks a user's browser into sending a request that changes data to a site where they are signed in. It works because browsers **add cookies automatically** to requests to that site, even when the request starts on another site. Defences:
 
@@ -1296,6 +1338,8 @@ Keep `SameSite`, add a token or custom-header check for changes, and check `Orig
 
 ### Q16. What is SQL injection, and how do you prevent it in .NET?
 
+> **The idea:** The problem is mixing input into the query text. Send values separately as parameters, so they can't change what the query does.
+
 **Short answer:** **SQL injection** happens when untrusted input is joined into a SQL statement as text. Then the input changes the **shape** of the query instead of being treated as data. The fix is **parameterised queries** everywhere (EF Core LINQ, `FromSqlInterpolated`, Dapper parameters, `SqlParameter`). For things that cannot be parameters (column names, sort order), use a list of allowed values. Give the database account **least privilege**. Add a WAF (web application firewall) as an extra layer, never as the fix.
 
 **Full answer:**
@@ -1372,6 +1416,8 @@ Extra layers to limit the damage:
 
 ### Q17. What is CORS? Does it protect your API?
 
+> **The idea:** CORS is a rule that browsers follow about which sites may read a response. It doesn't stop other programs calling your API.
+
 **Short answer:** **CORS (Cross-Origin Resource Sharing)** is a browser feature that lets a server **loosen** the **same-origin policy** for certain sites. It decides whether JavaScript on `https://app.vaultpay.example` may **read** responses from `https://api.vaultpay.example`. It does not control access to your API. It does not stop `curl`, scripts, servers or attackers from calling you. Simple requests are still **sent**, even when the browser blocks reading the answer. The dangerous setup is **echoing back any `Origin` with `Access-Control-Allow-Credentials: true`**. Then any website can read signed-in responses as the user.
 
 **Full answer:**
@@ -1435,6 +1481,8 @@ builder.Services.AddCors(o => o.AddPolicy("web", p => p
 ---
 
 ### Q18. What happens during an HTTPS connection? What does TLS actually protect?
+
+> **The idea:** TLS protects data while it travels and proves which server you reached. It doesn't fix bugs in what happens at either end.
 
 **Short answer:** TLS gives you three things:
 
@@ -1561,6 +1609,14 @@ Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
 - [Cheat sheet and OAuth flow decision matrix](#sec-cheatsheet).
 - Chapters: [tokens](#sec-tokens), [OAuth flows](#sec-oauth-flows), [Entra and authorisation](#sec-entra-authz), [eliminating secrets](#sec-managed-identity), [Zero Trust](#sec-zero-trust), [threat modelling](#sec-threat-modeling), [OWASP web and API](#sec-owasp-web-api), [OWASP for LLMs](#sec-owasp-llm), [secure SDLC](#sec-devsecops).
 - Related tracks: [Services: security, secrets and governance](#services-security), [Services: gateways](#services-gateways), [Design Patterns: gatekeeper and federated identity](#dp-ops-security).
+
+## Summary
+
+- Authentication proves identity. Authorisation decides access to each object.
+- Decoding a JWT is not validating it.
+- Use authorisation code with PKCE for user sign-in.
+- Store passwords only if you must, with a slow salted hash.
+- Keep data separate from code to stop XSS and SQL injection.
 
 ## Sources
 

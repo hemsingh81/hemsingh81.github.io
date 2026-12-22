@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: A poisoned npm package, unsigned container images and a chaotic first incident teach VaultPay to put security gates in the pipeline, generate SBOMs, sign and verify every image, pin and age-gate dependencies, and run security incidents with clear roles, preserved evidence, lawful notifications and a blameless review.
 ---
 
+This chapter is about protecting the way your software is built and released, and handling security incidents. It matters, because much of your production code was written by other people.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Place security checks at the right points in your pipeline
+- Explain what SBOMs, signing and provenance prove
+- Protect builds from harmful packages and leaked secrets
+- Run a security incident with clear roles and preserved evidence
+- Know who must be told after an incident, and when
+
 ## In short
 
 VaultPay ships a lot of code, and most of it was written by other people. The React admin tools use about 1,400 npm packages (npm is the JavaScript package site). The .NET services use a few hundred NuGet packages (.NET's package site). The container images start from a base image that someone else built. The pipeline runs actions and tasks that someone else published. Each of these is a door into production. In month 7, an attacker walks through one of them.
@@ -14,13 +26,6 @@ In this chapter, a compromised npm package (one that an attacker has taken over)
 - Nobody can say which images contain the bad package, because there is no **SBOM** (a list of all software parts).
 - Nobody can prove which images came from the real pipeline, because nothing is **signed**.
 - Nobody knows who is in charge, because there is no practised **incident response** plan.
-
-You'll learn:
-
-- the **secure SDLC gates** (security checks during development) and what each one really catches: threat model, SAST, SCA, secret scanning with push protection, IaC scanning and DAST;
-- **dependency hygiene** (care with outside packages): lockfiles, pinning, control of install scripts, age gates, and how to run Dependabot or Renovate (update bots) without letting them merge harmful code for you;
-- **SBOMs** in SPDX and CycloneDX formats, **SLSA** build levels and provenance. Also **signing** images in Azure Container Registry with Sigstore or Notation, then checking them before they run;
-- the **security incident lifecycle**: roles, severity, the first hour, evidence you must not destroy, duties to notify (in general terms). Then a review afterwards that fixes systems instead of blaming people.
 
 > **Aha!** Supply-chain security is chain of custody (a record of who handled something). You cannot check every package by hand. But you *can* make sure every build output in production has three things. A label (SBOM), a seal (signature) and a delivery note (provenance). The loading dock refuses anything without all three.
 
@@ -47,6 +52,8 @@ This chapter is the main reference on this site for pipeline security and incide
 | Containment | Stopping the attacker from doing more |
 
 ## The breach or audit failure
+
+This story starts with a harmful package and ends with a confused first response. It shows two gaps at once: the pipeline and the incident process.
 
 ### Month 7, Monday 10:12: the package that phoned home
 
@@ -170,6 +177,11 @@ timeline
 ```
 
 ## The protocol and mechanism, step by step
+
+This section follows the code from a developer to production, and then covers incident response.
+
+> [!IMPORTANT]
+> Keep secrets out of build jobs. Then a harmful install script has nothing valuable to steal.
 
 ### The software factory as a chain of custody
 
@@ -1033,6 +1045,11 @@ quadrantChart
 
 ## Boundaries, trade-offs and traps
 
+Here you learn what each scan or control can't see, and what it costs.
+
+> [!CAUTION]
+> Don't wipe or rebuild affected systems before you keep the evidence you need.
+
 ### When to use it
 
 - **Everything in this chapter applies to every team that ships software.** The question is how far to go. That depends on the trust boundary and what is behind it.
@@ -1073,6 +1090,8 @@ Federation. It removes the thing that month 7's attacker actually took. So the n
 </details>
 
 ## Templates, policies and threat models
+
+These are policies and checklists for your pipeline and your incident process.
 
 Copy these, then fill them in for your own systems. Each one is filled in for VaultPay.
 
@@ -1225,6 +1244,8 @@ Incident commander: <name>    Scribe: <name>    Date of review: <date>
 ```
 
 ## Microsoft Entra and Azure implementation
+
+This section builds the gates, signing and checks with Azure and pipeline tools.
 
 Everything below is the general shape VaultPay uses. Product features in this area change quickly. **Property names and task inputs marked "shape only" need checking against the current docs.**
 
@@ -1606,6 +1627,8 @@ The `ManagedIdentityId` method shown is the newer `Azure.Identity` form. Older v
 
 ## War stories
 
+These short stories show how packages, signing and containment can go wrong. Read each lesson.
+
 > **War story: the worm in the registry.** In 2025, npm saw harmful code that spread by itself (a worm). Attackers took over maintainer accounts and published poisoned versions. Their install scripts collected tokens from developers' machines and CI. Then they used any stolen npm publish tokens to publish poisoned versions of *other* packages. Teams that ran `npm install` with open version ranges and had publish tokens in CI were victims and, for a short time, also spread it. The teams that came through without trouble had three things in common. They used `npm ci` from lockfiles. They ran no install scripts by default. And they had no long-lived publish tokens in CI (they used short-lived publishing with provenance instead). Check the public reports for details. The lesson does not depend on them.
 
 > **War story: the signed image that wasn't ours.** A payments company (not VaultPay) was proud that it checked signatures at deploy time. During a planned exercise, the red team managed to run code in a build job through a harmful test data file. They simply ran the signing step themselves, because every step of that job could use the signing key. The admission controller (deploy checker) accepted their image, because its signature was fully valid. The fix was in the design, not the cryptography. They made a separate signing job with its own identity, which starts only after tests pass. Its provenance records which source commit was built. Before that, "signed" had really meant "built somewhere near our keys".
@@ -1613,6 +1636,8 @@ The `ManagedIdentityId` method shown is the newer `Azure.Identity` form. Older v
 > **War story: the 3 a.m. rotation that locked out the responders.** During an incident with stolen passwords, an engineer cancelled all sessions for every admin in the tenant to "kick the attacker out". It worked. It also kicked out every responder. The only accounts that could get back in were the two break-glass accounts. Their FIDO2 keys (physical sign-in keys) were in a safe in an office nobody could reach until morning. Containment needs a plan, not a quick reaction. Decide who stays signed in, test break-glass access every quarter, and keep the emergency steps where responders can reach them. Break-glass design is covered in the [Tier 3 interview bank](#sec-interview-tier3).
 
 ## Interview corner
+
+Practise explaining your pipeline checks and your first hour of an incident. Then compare with the model answer.
 
 **Q1. What's the difference between SCA and an SBOM, and why do you need both?**
 
@@ -1725,6 +1750,11 @@ Builds are separated from each other, and signing keys are out of reach of build
 > 🔗 **Frontend implementation:** for supply-chain defences in the browser, see the React track's [React2Shell section](#react-security/h-react2shell-what-the-advisory-taught) and [supply-chain checks in CI](#react-security/h-9-supply-chain-checks-in-ci). They cover Subresource Integrity, CSP and what the React2Shell warning taught about server-side web frameworks.
 
 > 🔗 **Deep dive:** for agents in your pipeline, see the Agentic SDLC track's [agent security chapter](#agentic-security). It covers prompt injection through issues, the MCP server supply chain and agent incident response. For the incident playbook for microservices, see the Services track's [incident response playbook](#services-security/h-first-stop-the-bleeding-the-incident-response-playbook). For governance and proof for auditors, see Enterprise Architecture's [continuous compliance](#ea-governance/h-continuous-compliance-and-evidence).
+
+## Next steps
+
+- [Chapter 4 · Eliminating secrets: managed identities, workload identity and Key Vault](#sec-managed-identity)
+- [Chapter 6 · Practical threat modelling with STRIDE](#sec-threat-modeling)
 
 ## Sources
 

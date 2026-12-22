@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: Eighteen principal-level security and identity scenarios, from OBO chains and multi-tenant isolation to signing-key compromise, ReBAC, PCI scope and a live payments threat model, each answered with VaultPay sequence diagrams, red flags and hard CISO follow-ups.
 ---
 
+This page has eighteen design and response scenarios for principal-level interviews. They cover tenant isolation, migrations, incidents, Zero Trust and audits. Use it to practise explaining trade-offs.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Design sign-in, sessions and tenant isolation for a large product
+- Plan identity migrations and key rotation without downtime
+- Lead the response to a stolen key or a compromised library
+- Stop a class of bug across many services
+- Explain how to reduce audit scope and review another company
+
 ## In short
 
 Tier 1 checked that you know what a JWT is. Tier 2 checked that you can choose the right OAuth flow and fix a BOLA bug. Tier 3 checks whether **you can be trusted with the security design of a whole company**: its identity system, its keys, its audit and its worst day.
@@ -68,6 +80,8 @@ Each question below has a **Short answer**, a **Full answer** with VaultPay diag
 ## Part A · Identity architecture at scale
 
 ### Q41. A merchant action flows through five services, and each one uses the on-behalf-of flow to call the next. Latency is up, tokens are huge and Entra is throttling you. Redesign it.
+
+> **The idea:** Pass the user's identity only where the next service must check the user's own rights. Elsewhere, a service identity is simpler.
 
 **Short answer:** OBO (on-behalf-of) is the right tool when the next service must check **the user's own permissions** on something it protects. It is the wrong tool for every step of an internal chain.
 
@@ -160,6 +174,8 @@ You would notice from that reconciliation (entries with no matching approval). A
 ---
 
 ### Q42. VaultPay is a multi-tenant SaaS. Design tenant isolation end to end, from sign-in to the database, for 40,000 merchants, including a few large enterprises with their own Entra tenants.
+
+> **The idea:** Decide which tenant a request belongs to from a trusted source. Then enforce that at every layer, down to the data.
 
 **Short answer:** The tenant (customer company) is a **security boundary**. So it must come from a trusted source (the token plus VaultPay's list of members), never from the URL or a header. Enforce it at every layer:
 
@@ -263,6 +279,8 @@ Claims without proof do not get through a customer's buying checks.
 
 ### Q43. Design authentication for VaultPay's Angular SPA, its mobile apps, 30 partner integrations and its internal machine-to-machine traffic.
 
+> **The idea:** Start by listing who is signing in and from what kind of client. Each kind then gets the flow that suits it.
+
 **Short answer:** One identity provider for each audience, and one flow for each type of client.
 
 - **Web app:** a backend-for-frontend with authorisation code and PKCE (a one-time proof per sign-in). Tokens stay on the server, and the browser gets a cookie session.
@@ -340,6 +358,8 @@ For `Payouts.Initiate`, VaultPay requires access tokens **tied to the client's c
 ---
 
 ### Q44. VaultPay's consumer-facing sign-in runs on Azure AD B2C. Plan the migration to Entra External ID.
+
+> **The idea:** A safe migration lets old and new sign-in work side by side. Keep a stable user ID that doesn't depend on either provider.
 
 **Short answer:** Do not panic. Plan. B2C (Azure AD B2C) stopped being sold to new customers on 1 May 2025 . It is supported until at least May 2030, with no new features. Move carefully:
 
@@ -419,6 +439,8 @@ Results of checks are recorded without the password. When the move is complete, 
 ---
 
 ### Q45. Design session management for a merchant who uses the web console, two phones and the admin app. They want to see every active session and sign out of any one, and a payout must need fresh proof.
+
+> **The idea:** To show and end sessions, you must keep a record of them. Short access tokens make ending a session take effect quickly.
 
 **Short answer:** Make sessions **real records** that VaultPay owns, not only tokens that are out in the world. Each device session has an ID, a refresh token, a sign-in strength and a last-seen time. Cancelling a session deletes it and its refresh token. Access tokens are short-lived, so cancelling works quickly. "Sign out everywhere" also cancels the user's refresh tokens at the identity provider. Payouts require **step-up** (a stronger, fresh sign-in check) through an authentication context, checked on the server.
 
@@ -500,6 +522,8 @@ sequenceDiagram
 
 ### Q46. "To read a secret from the vault, I need a credential. Where does that credential live?" Solve the secret-zero problem for VaultPay's AKS workloads, pipelines and the one on-premises settlement server.
 
+> **The idea:** If a secret unlocks your secrets, you still have a first secret to protect. Let the platform prove the workload's identity instead.
+
 **Short answer:** Do not store the first secret at all. Let the **platform vouch for the workload's identity** (a workload is a running app or job):
 
 - managed identity on Azure compute;
@@ -568,6 +592,8 @@ They do not get a reusable credential to take away. The token expires in about a
 ---
 
 ### Q47. Design key and secret rotation across VaultPay so that nothing goes down when a key changes.
+
+> **The idea:** Change keys with an overlap period. Both old and new must be accepted while everyone switches over.
 
 **Short answer:** Changing keys without downtime has one rule: **overlap**. At every moment, the checker accepts both the old and the new key while the signer switches. That means:
 
@@ -652,6 +678,8 @@ Apps must **read the latest version with a short cache** (minutes, not "only at 
 ---
 
 ### Q48. At 06:40 you learn that a private key VaultPay uses to sign partner access tokens may have been copied from a backup. Walk me through the response.
+
+> **The idea:** Whoever holds a signing key can make tokens you'll trust. So stop trusting it first, and investigate next.
 
 **Short answer:** Treat it as SEV1 (the highest incident level). Anyone who has that key can create tokens your APIs will believe.
 
@@ -743,6 +771,8 @@ For VaultPay's partner API at its volume, this is a reasonable balance: short-li
 ---
 
 ### Q49. Design break-glass access and privileged identity management for VaultPay's Entra tenant and Azure estate.
+
+> **The idea:** Admin power should be switched on only when needed, and for a short time. Keep a tested emergency way in for when normal sign-in fails.
 
 **Short answer:** **Nobody holds permanent admin rights except two emergency accounts.** Everyone else is only *allowed to request* a role through Privileged Identity Management. They turn it on when needed, with MFA, a reason, approval for the most powerful roles and a short time limit. The two break-glass (emergency) accounts are cloud-only, use phishing-resistant sign-in stored separately. They are left out of the Conditional Access rules that could lock them out. They alert on every sign-in and are tested every quarter.
 
@@ -841,6 +871,8 @@ The auditor checks samples and confirms each had a ticket. Proof made by the sys
 
 ### Q50. VaultPay fixed the BOLA bug in the invoices API. There are 20 services and about 400 endpoints that take object IDs. How do you make sure BOLA never ships again?
 
+> **The idea:** One fix closes one hole. To stop the bug returning, make safe access the default and test every endpoint.
+
 **Short answer:** Fix the **pattern**, not one bug. Make the safe way the normal way:
 
 - a data access layer that cannot query without naming a tenant;
@@ -923,6 +955,8 @@ This is exactly why layer 3 exists: row-level security in the database would hav
 ---
 
 ### Q51. Design an authorisation service for VaultPay: merchants, teams, external accountants, approval limits by amount, and invoices shared between organisations.
+
+> **The idea:** Permissions that depend on relationships and amounts are hard to express as roles alone. Model who is related to what, then add conditions.
 
 **Short answer:**
 
@@ -1033,6 +1067,8 @@ sequenceDiagram
 
 ### Q52. The receipt-image fetcher had an SSRF that could reach the instance metadata service. Design SSRF defences for a cloud environment, not just this one bug.
 
+> **The idea:** Don't rely on checking addresses in one place. Limit what the fetching service can reach and what identity it holds.
+
 **Short answer:** Best: **do not download URLs that users give you** at all. Accept uploads, or download only from an allowed list of hosts. If you must, isolate the download service:
 
 - its own compute with **no managed identity** (or one with no roles);
@@ -1114,6 +1150,8 @@ Other Azure compute types have their own identity address. App Service and Funct
 ---
 
 ### Q53. VaultPay wants its AI expense assistant to issue refunds and update expense policies through tools. Design the security architecture.
+
+> **The idea:** Treat the model's output as a suggestion from someone you don't trust. Rules outside the model decide what really happens.
 
 **Short answer:** Treat the model as an **untrusted part that suggests actions**, never one that holds power.
 
@@ -1206,6 +1244,8 @@ These go into Sentinel with a response plan: set aside the source document and t
 ## Part D · Zero Trust, compliance and the supply chain
 
 ### Q54. VaultPay has 20 services on Azure, an office network, a VPN everyone uses, an on-premises Active Directory synced to Entra, and a legacy settlement server in a colocation facility. Design Zero Trust for this hybrid estate, and tell me what you'd do first.
+
+> **The idea:** Network location stops being proof. Identity and device health decide access, and you start where the risk is highest.
 
 **Short answer:** Zero Trust means **every access decision uses identity, device health and context, never just which network you are on**.
 
@@ -1304,6 +1344,8 @@ The network detail is in the Azure Infrastructure track's [hub-and-spoke chapter
 ---
 
 ### Q55. The PCI DSS assessment is in five months. VaultPay's whole Azure estate is currently considered in scope. How do you reduce PCI scope?
+
+> **The idea:** The less card data touches your systems, the less you must protect and prove. Remove it first, then separate what is left.
 
 **Short answer:** **You do not have to protect card numbers you never touch.**
 
@@ -1404,6 +1446,8 @@ flowchart LR
 
 ### Q56. A widely used library in VaultPay's .NET services is reported compromised at 09:00. You don't yet know if you're affected. Lead the response.
 
+> **The idea:** You can't respond until you know where the library is used. Use build records to find it, then contain and check.
+
 **Short answer:** Declare an incident and find the scope **with data**.
 
 1. Search the SBOM index (the list of parts in each build) for the package and bad versions.
@@ -1476,6 +1520,8 @@ sequenceDiagram
 ## Part E · Live architecture rounds
 
 ### Q57. Threat-model VaultPay's instant payouts feature, live, in 30 minutes. I'll play the product manager.
+
+> **The idea:** With little time, agree the scope and follow a fixed timetable. Spend most effort where money can move.
 
 **Short answer:** Set strict times:
 
@@ -1581,6 +1627,8 @@ Also feed incidents back in: every incident or pen test finding about this featu
 ---
 
 ### Q58. VaultPay is acquiring a 15-person startup that does AI receipt extraction. You have two weeks to review its security architecture before the deal closes and integration begins. How do you run it, and what do you deliver?
+
+> **The idea:** You can't fix everything before a deal closes. Find what could harm you, and block connections until it is fixed.
 
 **Short answer:** Review **risk to VaultPay**, not perfection. What could the startup bring into VaultPay (stolen identities, leaked secrets, weak code, legal duties about data)? What must be true before any connection of network, identity or data?
 
@@ -1702,6 +1750,14 @@ At principal level, your questions are part of the assessment. Good questions sh
 | 10 | [Chapter 9, secure SDLC and incident response](#sec-devsecops) | Q48 and Q56 as tabletop exercises |
 | 11 | [Tier 1](#sec-interview-tier1) and [Tier 2](#sec-interview-tier2) | Rapid-fire, one minute per answer |
 | 12 | This page | Q49, Q51, Q55, then Q58 as a full mock with a friend playing the CISO |
+
+## Summary
+
+- Take the tenant from a trusted source and enforce it at every layer.
+- Rotate keys with overlap, and stop trusting a stolen key first.
+- Fix bug patterns with safe defaults and automatic tests.
+- Treat AI model output as an untrusted suggestion.
+- Reduce audit scope by not handling data you don't need.
 
 ## Sources
 

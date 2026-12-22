@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: The premise, cast, crisis map and identity estate behind a story-driven security and identity masterclass, plus a map of where every app-specific security topic lives on this site and what this track centralises.
 ---
 
+This page tells the story behind the security and identity track. You'll meet VaultPay, its people and the problems each chapter solves. Read it first, because every later chapter uses this story.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Describe the two security problems from VaultPay's first week
+- Explain the difference between authentication and authorisation
+- Find the chapter that covers the problem you have
+- Choose a reading path that fits your role
+
 ## In short
 
 This track teaches **security and identity architecture**, which means how to design who can sign in and what they can do. It is told as one story. You are the new principal (very senior) security and identity architect at **VaultPay**, a fintech (financial technology company). VaultPay has just leaked a secret and leaked a merchant's invoices. It has also promised an auditor that it will be ready in six months.
@@ -39,6 +50,11 @@ Every chapter follows the same steps: a breach or audit failure, the protocol st
 | Threat model | A planned review of how a system could be attacked |
 
 ## Week 1: the email, the invoice and the clock
+
+These events start the whole course. A storage key is found in a public copy of code, and one merchant can read another's invoice.
+
+> [!IMPORTANT]
+> A valid token tells you who is calling. It doesn't tell you whether they may see this item, so your code must check.
 
 ### Monday, 08:52: "I think this is yours"
 
@@ -144,6 +160,8 @@ That is the problem for month 1. You write it on the board and draw a box around
 
 ## The premise
 
+This section describes VaultPay and its parts. It also says why the site explains security in one place.
+
 ### What VaultPay is
 
 VaultPay sells payments and expense management to small and medium-sized businesses. It offers card payments, invoicing, expense cards for staff, receipt capture and payouts. It is six years old and makes a profit in two of its markets. It is growing fast. For three years, security has been "next quarter's project".
@@ -189,6 +207,8 @@ VaultPay's code looked like that too: twenty services with twenty slightly diffe
 
 ## Meet the cast
 
+Each person has one fixed role across the track. Knowing who does what will help you follow their decisions.
+
 Each person has one fixed role on every page of this track.
 
 | Who | Role | Where they shine | What they care about |
@@ -216,6 +236,8 @@ And the people outside VaultPay, all named by their role:
 > **Watch out!** Keshav appears in the first and fourth chapters because he made the commit. He is not the bad person in the story. If your review after an incident gives you a name instead of a control, the same incident will happen again with another name.
 
 ## The crisis map
+
+This section lists the problem that opens each chapter. Use it to jump to the topic you need.
 
 Every chapter opens with a breach, a near miss or an audit failure. Here is the whole list, in story order:
 
@@ -274,6 +296,8 @@ quadrantChart
 > **Auditor's view:** A risk register is not a list of worries. It is a record of decisions: who accepted which risk, until when, and with what compensating control (another protection that reduces the risk). Usha's first request to Mukund is to add an owner and an expiry date to every row. VaultPay uses the [risk register template](#ea-governance/h-template-5-risk-register-entry) from the Enterprise Architecture track.
 
 ## VaultPay's identity estate, before and after
+
+An **identity estate** is all the accounts, apps and keys that can reach your systems. This section compares it before and after the work.
 
 This is the whiteboard from Friday of week 1, made tidy. Every problem on it becomes a chapter.
 
@@ -396,6 +420,8 @@ In this picture you can see the BOLA bug, once you know where to look. An invoic
 
 ## The 5-step loop
 
+Every chapter follows the same five steps. Once you know them, you can find what you need quickly.
+
 Every chapter teaches with the same five steps, in the same order:
 
 ```mermaid
@@ -450,6 +476,8 @@ The VaultPay incidents are illustrative. They are the types of failure that happ
 Check the current docs before you build.
 
 ## The cross-link map
+
+Some security code is built in other tracks of this site. These tables show where it is, and what this track explains.
 
 This track has one most important rule: **explain security once, here, and link to the code where it is.** When a chapter touches something that another track already builds, it does three things:
 
@@ -547,6 +575,8 @@ The [LLMOps](#llmops-story), [Databases](#db-story), [Kubernetes and AKS](#k8s-s
 
 ## Master table of contents
 
+Here are all the pages of this track in one place.
+
 | # | Page | One line |
 |---|---|---|
 | — | [The VaultPay story and cross-link map](#sec-story) | The premise, cast, crisis map, identity estate and every link out of this track (you are here) |
@@ -592,6 +622,8 @@ mindmap
 ```
 
 ## Choose your reading path
+
+You don't have to read everything in order. Pick the path that matches what you need now.
 
 Start from what you need this month:
 
@@ -691,6 +723,8 @@ flowchart TB
 
 ## A promise before you begin
 
+This short section says what the track will show you honestly, including decisions that are not perfect.
+
 This track will not just say that security is everyone's job and stop there. It will show you exactly which job belongs to whom: what the protocol guarantees, what the platform does for you, and what your code must still do itself.
 
 It also will not pretend that VaultPay does everything right. Aniket's first tenant design is wrong in month 1 and fixed in month 2. A firewall rule that looked sensible in month 3 blocks payouts for an hour. Mukund accepts two risks on paper, with expiry dates, because fixing them before the audit would cost more than they are worth. That is not failure. Real security architecture looks like this.
@@ -705,6 +739,40 @@ The goal is not to memorise RFC numbers. The goal is to look at any design and a
 Now back to week 1. There is a storage key in a fork, another merchant's invoice only one digit away, and three lines on a whiteboard. We start with the token that everyone trusted without checking.
 
 **Next:** [Chapter 1 · Authentication, authorisation and tokens under the hood](#sec-tokens)
+
+## Check your knowledge
+
+**1. A developer deletes a key file in a new commit. Why is the key still not safe?**
+
+<details><summary>Show answer</summary>
+
+Git keeps history, and a fork can keep it too. The key must be replaced, not just deleted.
+
+</details>
+
+**2. Why could the garden centre see another business's invoice?**
+
+<details><summary>Show answer</summary>
+
+The API checked who the caller was, but not whether the invoice belonged to them. This bug is called BOLA.
+
+</details>
+
+**3. What are the three lines on the whiteboard about?**
+
+<details><summary>Show answer</summary>
+
+Use identity instead of secrets, authorise every object, and keep evidence that controls work.
+
+</details>
+
+## Summary
+
+- A secret that a person can read should be expected to leak.
+- Check access to each object, not only to each endpoint.
+- Keep proof that an auditor can test later.
+- Fix the system instead of blaming a person.
+- This track explains the why and the which, and links to code elsewhere.
 
 ## Sources
 
