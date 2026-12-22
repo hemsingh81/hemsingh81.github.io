@@ -7,16 +7,32 @@ summary: One page to keep open in design reviews, incidents and interviews, with
 
 ## In short
 
-This is the page OmniRetail Data's engineers keep pinned. It doesn't teach. The chapters do that. It **decides**: which load pattern, which ingestion method, which trigger, which orchestrator, which fix for a slow Spark stage, which Delta command, which platform. Every section links to the chapter that explains why.
+This is the page that OmniRetail Data's engineers keep open. It does not teach. The chapters do that. This page helps you **decide**:
 
-Four things on this page settle most arguments:
+- which load pattern and which way to copy data;
+- which trigger and which orchestrator (the tool that runs jobs in order);
+- which fix for a slow Spark stage;
+- which Delta command and which platform.
 
-1. **The idempotency table.** If a load isn't on it, it isn't safe to re-run.
-2. **Watermark vs CDC vs Change Tracking.** Most ingestion bugs are a watermark used where deletes matter.
-3. **The four Spark killers.** Skew, spill, OOM and small files explain almost every slow job OmniRetail had.
-4. **The rules of thumb.** Thirty-odd sentences the team now quotes back at each other in reviews.
+Every section links to the chapter that explains why.
 
-Versions and statuses here were checked in early December 2026: Apache Spark 4.3.0, Delta Lake 4.4.1, Apache Iceberg 1.12.0 with a final v3 spec, Airflow 3.4.0 with Airflow 2 past end of life, dbt v2 GA, Fabric Runtime 2.0 GA. These move monthly. Treat every number here as a starting point and check the current docs before you build.
+Four things on this page end most arguments:
+
+1. **The idempotency table.** Idempotent means safe to run again. If a load is not in the table, it is not safe to run again.
+2. **Watermark vs CDC vs Change Tracking.** Most bugs in data copying come from using a watermark where deletes matter.
+3. **The four Spark killers.** Skew, spill, OOM and small files explain almost every slow job that OmniRetail had.
+4. **The rules of thumb.** About thirty short rules that the team now repeats to each other in reviews.
+
+Versions and statuses here were checked in early December 2026:
+
+- Apache Spark 4.3.0
+- Delta Lake 4.4.1
+- Apache Iceberg 1.12.0, with a final v3 spec
+- Airflow 3.4.0, and Airflow 2 is past end of life
+- dbt v2 GA (generally available)
+- Fabric Runtime 2.0 GA
+
+These change every month. Use every number here as a starting point only. Check the current docs before you build.
 
 ## How to use this page
 
@@ -42,16 +58,22 @@ Versions and statuses here were checked in early December 2026: Apache Spark 4.3
 
 ### The difference in one table
 
-**ETL** reshapes data on the way in: extract, transform in a separate engine, load the finished result. **ELT** lands the data first and transforms it inside the platform. On a lakehouse, ELT is the default, because storage is cheap, compute is elastic and keeping the raw copy makes every mistake recoverable.
+**ETL** (extract, transform, load) changes the data on the way in. A separate engine transforms it, and then you load the finished result. **ELT** (extract, load, transform) saves the data first and transforms it inside the platform.
+
+On a lakehouse, ELT is the normal choice:
+
+- storage is cheap;
+- compute (servers) can grow and shrink;
+- you keep the raw copy, so you can fix every mistake.
 
 | Question | ETL | ELT |
 |---|---|---|
 | Where does transformation run? | In a separate engine before the target: SSIS, ADF Mapping Data Flows, a Python script | Inside the platform: Spark, SQL warehouse, dbt, Lakeflow pipelines |
 | Is the raw data kept? | Usually not | Yes, in bronze |
-| A bug in the transform last month? | Re-extract from the source, if it still has the data | Rebuild silver and gold from bronze |
-| Upstream schema change | Breaks the transform before load, or worse, loads wrong data silently | Lands in bronze; caught by schema checks before silver |
-| Load on the source system | Often higher: transform logic may query the source repeatedly | One extract, ideally of changes only |
-| Choose it when | Personal data must be masked or dropped before it lands anywhere; the target can't transform; a strict file format is required on the way in | Almost everything else on Databricks, Fabric or Snowflake |
+| A bug in the transform last month? | Get the data from the source again, if it still has it | Rebuild silver and gold from bronze |
+| The source changes its schema (data shape) | The transform fails before the load. Worse, it may load wrong data without any sign | The data lands in bronze; schema checks catch it before silver |
+| Load on the source system | Often higher: the transform logic may query the source many times | One copy, best if it takes only the changes |
+| Choose it when | Personal data must be hidden or removed before it is saved anywhere; the target cannot transform; the input must have a strict file format | Almost everything else on Databricks, Fabric or Snowflake |
 
 ```mermaid
 flowchart LR
@@ -64,35 +86,35 @@ flowchart LR
   end
 ```
 
-> **Aha!** ELT doesn't mean "no transformation before landing". OmniRetail still hashes a few personal-data columns in flight for the loyalty feed, because Kalpana won't allow raw email addresses in bronze. ELT is the default; ETL is the exception you choose for a reason ([Chapter 1](#de-elt-medallion)).
+> **Aha!** ELT does not mean "no change before saving". For the loyalty feed, OmniRetail still hashes (scrambles) a few personal-data columns while the data is moving. Kalpana does not allow plain email addresses in bronze. ELT is the normal choice. ETL is the exception, and you need a reason for it ([Chapter 1](#de-elt-medallion)).
 
 ### Batch or streaming
 
 | Question | Batch | Micro-batch streaming | Real-time streaming |
 |---|---|---|---|
 | Typical latency | Hours | Seconds to minutes | Milliseconds |
-| Spark trigger | `availableNow=True` on a schedule | `processingTime="1 minute"` or default | `realTime="5 minutes"` on Databricks (the value is a checkpoint interval, not a latency) |
-| Cost profile | Pay only while it runs | Always-on compute unless you use `availableNow` | Always-on, sized for peak |
-| Good for at OmniRetail | `gold.fact_sales`, finance, most dashboards | Stock levels, order status, product changes for the chatbot | Fraud signals and personalisation, if a business case appears |
+| Spark trigger | `availableNow=True` on a schedule | `processingTime="1 minute"` or default | `realTime="5 minutes"` on Databricks (the value is how often progress is saved, not the delay) |
+| Cost | Pay only while it runs | Servers always on, unless you use `availableNow` | Always on, sized for the busiest time |
+| Good for at OmniRetail | `gold.fact_sales`, finance, most dashboards | Stock levels, order status, product changes for the chatbot | Fraud warning signs and personal offers, if there is a business reason |
 
-A rule OmniRetail adopted: **write the pipeline as a stream, schedule it as a batch.** A Structured Streaming query with `availableNow=True` processes everything new and stops. Move to a continuous trigger later by changing one line, not rewriting the job.
+A rule that OmniRetail adopted: **write the pipeline as a stream, schedule it as a batch.** A Structured Streaming query with `availableNow=True` processes everything new and then stops. Later you can move to a continuous trigger. You change one line. You do not rewrite the job.
 
-> 🔗 **Deep dive:** The general batch-versus-stream decision is in [System Design Ch 10 · Part C: batch versus stream processing](#sd-data-pipelines/h-part-c-batch-versus-stream-processing). This page adds the Spark triggers and their costs.
+> 🔗 **Deep dive:** The general choice between batch and streaming is in [System Design Ch 10 · Part C: batch versus stream processing](#sd-data-pipelines/h-part-c-batch-versus-stream-processing). This page adds the Spark triggers and their costs.
 
 ## Medallion layer rules
 
 | Rule | Bronze | Silver | Gold |
 |---|---|---|---|
-| **Purpose** | Land exactly what arrived | Clean, typed, deduplicated, conformed | Business-shaped for a known set of questions |
-| **Write pattern** | Append only | `MERGE` on business keys; SCD2 for history | Slice rebuild or `MERGE`; materialised views |
-| **Schema** | Source schema plus metadata columns; unknown fields kept in a rescued-data column | Enforced and typed; evolution is a reviewed change | Contracted; breaking changes need a new version |
+| **Purpose** | Save exactly what arrived | Clean, correct types, no copies, matching formats | Shaped for the business, for a known set of questions |
+| **Write pattern** | Only add rows | `MERGE` (update or insert) on business keys; SCD2 to keep history | Rebuild one slice or `MERGE`; materialised views (saved query results) |
+| **Schema** | The source schema plus metadata (extra information) columns; unknown fields kept in a rescued-data column | Enforced and typed; a change must be reviewed | Set by a contract; a change that breaks users needs a new version |
 | **Metadata columns** | `_run_id`, `_ingested_at`, `_source_file` or offset | `_run_id` of the last update, `_valid_from`, `_valid_to` for SCD2 | Owner, contract version, certification |
-| **Bad data** | Kept as is | Quarantined to a side table with the reason, never silently dropped | Blocked by a quality gate before publish |
+| **Bad data** | Kept as it is | Moved to a side table with the reason, never dropped without telling anyone | Stopped by a quality check before publishing |
 | **Who reads it** | Data engineers | Engineers, data scientists, analysts building new products | Dashboards, semantic layer, AI, finance |
-| **Personal data** | Restricted access; mask or hash in flight where policy says so | Masked by policy (ABAC or views) | Only what the consumer is entitled to |
+| **Personal data** | Limited access; hide or hash while moving, where the policy says so | Hidden by policy (ABAC or views) | Only what the reader is allowed to see |
 | **OmniRetail names** | Container `bronze`, schema `omni.bronze` | Container `silver`, schema `omni.silver`, for example `silver.dim_customer` | Container `gold`, schema `omni.gold`, for example `gold.fact_sales` |
 
-A row's life through the layers, including the paths people forget:
+The life of a row through the layers, including the paths that people forget:
 
 ```mermaid
 stateDiagram-v2
@@ -109,24 +131,24 @@ stateDiagram-v2
   Published --> [*]
 ```
 
-> **Watch out!** "Gold" isn't a quality badge you award a table because it's important. A table is gold when it has an owner, a contract and quality gates that block a bad publish. Until then it's silver with a nicer name.
+> **Watch out!** "Gold" is not a prize for an important table. A table is gold when it has an owner, a contract and quality checks that stop a bad publish. Until then it is only silver with a better name.
 
 ## Idempotency patterns
 
-A load is **idempotent** when running it twice leaves the same result as running it once. Every OmniRetail load uses at least one of these:
+A load is **idempotent** when running it twice gives the same result as running it once. Every OmniRetail load uses at least one of these:
 
-| Pattern | How it works | Use it for | The trap |
+| Pattern | How it works | Use it for | The risk |
 |---|---|---|---|
-| **Slice overwrite** | Replace exactly the rows for one well-defined slice, such as one `order_date`, in one atomic commit: Delta `replaceWhere`, partition switch in SQL Server | Daily facts rebuilt from silver | The slice predicate must match what you wrote, or you delete rows you didn't reload |
-| **MERGE on a business key** | Update if the key exists, insert if not; deduplicate the source first | Silver tables fed by CDC or incremental extracts | Delta `MERGE` fails when several source rows match one target row; deduplicate by key and latest change first |
-| **Run ledger** | Record each `run_id` and its slice in a control table; skip or replace if already done | Any job an orchestrator might retry | Write the ledger entry in the same commit as the data, or after it, never before |
-| **Stage and swap** | Load into a staging table, validate, then swap names or switch partitions atomically | Warehouse tables read by dashboards during the load | A swap across two transactions isn't atomic; readers can see neither or both |
-| **File-level exactly-once** | The ingestion engine records which files it loaded: Auto Loader's checkpoint, `COPY INTO`'s load history | Landing files into bronze | Re-uploading a fixed file under the same name may be skipped; use a new name or force a reload deliberately |
-| **Transactional streaming writes** | In `foreachBatch`, pass `txnAppId` and `txnVersion` (the batch id) so Delta ignores a repeated batch | Streaming upserts into Delta | Starting from a new checkpoint needs a new `txnAppId`, or every batch is skipped |
-| **Deterministic keys and values** | Surrogate keys from a hash of business keys; no `current_timestamp()` or random values in data | Dimensions and facts rebuilt from scratch | Identity columns give different keys on every rebuild |
-| **Watermark after commit** | Advance `etl.watermarks` only after the target commit succeeds | Every incremental extract | Advancing first loses rows forever when the load fails |
+| **Slice overwrite** | Replace exactly the rows of one clear slice, such as one `order_date`, in one atomic (all or nothing) commit: Delta `replaceWhere`, or partition switch in SQL Server | Daily fact tables rebuilt from silver | The slice condition must match what you wrote. If not, you delete rows that you did not reload |
+| **MERGE on a business key** | Update if the key exists, insert if not; first remove copies from the source | Silver tables fed by CDC or by copying changes only | Delta `MERGE` fails when several source rows match one target row. First keep only the latest change for each key |
+| **Run ledger** | Save each `run_id` and its slice in a control table; skip or replace if already done | Any job that an orchestrator might retry | Write the ledger entry in the same commit as the data, or after it, never before |
+| **Stage and swap** | Load into a staging (holding) table, check it, then swap names or switch partitions in one step | Warehouse tables that dashboards read during the load | A swap over two transactions is not atomic; readers can see neither table or both |
+| **File-level exactly-once** | The loading engine records which files it loaded: Auto Loader's checkpoint (saved progress), or the load history of `COPY INTO` | Loading files into bronze | A fixed file uploaded again with the same name may be skipped; use a new name, or force a reload on purpose |
+| **Transactional streaming writes** | In `foreachBatch`, pass `txnAppId` and `txnVersion` (the batch id) so that Delta ignores a repeated batch | Streaming upserts (update or insert) into Delta | If you start from a new checkpoint, you need a new `txnAppId`, or every batch is skipped |
+| **Deterministic keys and values** | Make keys from a hash of business keys, so they are always the same; no `current_timestamp()` or random values in data | Dimensions and facts rebuilt from nothing | Identity (auto-number) columns give different keys on every rebuild |
+| **Watermark after commit** | Move `etl.watermarks` forward only after the target commit succeeds | Every job that copies only changes | If you move it first and the load fails, rows are lost for ever |
 
-A retry-safe nightly load, as OmniRetail runs it after Chapter 1:
+A nightly load that is safe to retry, as OmniRetail runs it after Chapter 1:
 
 ```mermaid
 sequenceDiagram
@@ -145,7 +167,7 @@ sequenceDiagram
   Note over O,W: A crash at any step is followed by a full retry of the same run, which rewrites the same slice and moves nothing twice
 ```
 
-The three snippets that cover most cases (PySpark and Spark SQL on Delta; table and column names from the story):
+These three code samples cover most cases (PySpark and Spark SQL on Delta; table and column names from the story):
 
 ```python
 # 1. Slice overwrite: rebuild one day of gold.fact_sales atomically
@@ -181,48 +203,52 @@ def upsert(batch_df, batch_id):
        .saveAsTable("omni.silver.orders_events"))
 ```
 
-`UPDATE SET *` and `INSERT *` assume matching columns; list them explicitly once metadata columns differ.
+`UPDATE SET *` and `INSERT *` expect the columns to match. When the metadata columns are different, list the columns by name.
 
-> 🔗 **Deep dive:** Idempotency keys for APIs and message consumers are in [Services Ch 5 · How an idempotency key works](#services-resilience/h-how-an-idempotency-key-works) and [Messaging Ch 2 · Idempotency: making repeats harmless](#messaging-delivery/h-idempotency-making-repeats-harmless). The batch patterns above are the same idea applied to tables.
+> 🔗 **Deep dive:** For idempotency keys in APIs and message readers, see [Services Ch 5 · How an idempotency key works](#services-resilience/h-how-an-idempotency-key-works) and [Messaging Ch 2 · Idempotency: making repeats harmless](#messaging-delivery/h-idempotency-making-repeats-harmless). The batch patterns above use the same idea on tables.
 
-> **Mini-challenge:** OmniRetail's loyalty load appends yesterday's transactions to `silver.loyalty_txn` and then advances the watermark. The append succeeds; the watermark update fails on a network blip. The orchestrator retries the whole pipeline. What happens, and what's the smallest change that fixes it?
+> **Mini-challenge:** OmniRetail's loyalty load adds yesterday's transactions to `silver.loyalty_txn`. Then it moves the watermark forward. The add succeeds. The watermark update fails because of a short network problem. The orchestrator retries the whole pipeline. What happens? What is the smallest change that fixes it?
 
 <details><summary>Answer</summary>
 
-The retry reads from the old watermark and appends the same transactions again, so the day is doubled. The smallest fix is to make the write itself idempotent: replace the append with a `MERGE` on `transaction_id`, or a `replaceWhere` on the transaction date slice. Then the watermark becomes an optimisation, not a correctness guarantee, and a retry is harmless whichever step failed.
+The retry reads from the old watermark and adds the same transactions again. So the day is counted twice.
+
+The smallest fix is to make the write itself idempotent. Replace the plain add with a `MERGE` on `transaction_id`, or a `replaceWhere` on the slice for that transaction date.
+
+Then the watermark only saves work. Correct results no longer depend on it. A retry does no harm, whichever step failed.
 
 </details>
 
 ## Watermark vs CDC vs Change Tracking
 
-Three ways to read only what changed in an operational database. The difference that matters most: **a watermark can't see a row that's gone.**
+There are three ways to read only what changed in an operational (live app) database. The most important difference: **a watermark cannot see a row that is gone.**
 
 | Question | High-watermark query | Change Tracking (Azure SQL, SQL Server) | CDC (Azure SQL and SQL Server CDC, PostgreSQL logical replication) |
 |---|---|---|---|
-| **How it works** | `WHERE modified_at > @last` on an indexed column | The engine records the keys of changed rows and a version number; you join back to the table for current values | A log reader turns committed transaction-log records into change rows with before and after values |
-| **Sees deletes?** | No, unless the app soft-deletes | Yes, as key plus operation `D` | Yes, with the deleted row's values |
-| **Sees every intermediate change?** | No, only the latest state at read time | No, only that a row changed | Yes, every insert and update, in commit order |
-| **Load on the source** | One range query per run; heavy without the right index | Small synchronous overhead on every write | Asynchronous log reading; storage for change tables or retained WAL |
+| **How it works** | `WHERE modified_at > @last` on an indexed column | The engine records the keys of changed rows and a version number; you join back to the table to get current values | A log reader turns saved transaction-log records into change rows with old and new values |
+| **Sees deletes?** | No, unless the app soft-deletes (only marks rows as deleted) | Yes, as the key plus operation `D` | Yes, with the values of the deleted row |
+| **Sees every change in between?** | No, only the latest state when you read | No, only that a row changed | Yes, every insert and update, in commit order |
+| **Load on the source** | One range query for each run; slow without the right index | A small extra cost on every write | The log is read later, in the background; needs storage for change tables or kept WAL (write-ahead log) |
 | **Setup** | A reliable `modified_at` or `rowversion` column, plus an index | Enable on the database and each table, with a retention period | Enable CDC per table on SQL; on PostgreSQL set `wal_level = logical`, then a publication and a replication slot |
-| **Falls over when** | Clocks or long transactions commit rows with older timestamps than the watermark | The reader falls behind retention; check the minimum valid version and fully reload | A PostgreSQL slot's consumer stops, so WAL piles up until the disk fills; SQL CDC cleanup removes changes you hadn't read |
-| **Choose it for** | Append-mostly tables with no hard deletes, such as clickstream or audit logs | Medium-change tables where you need deletes but not history | High-change tables, deletes that matter, history, or event-driven consumers |
+| **Fails when** | Clocks or long transactions save rows with times older than the watermark | The reader is slower than the retention period (how long changes are kept); check the minimum valid version and reload everything | The reader of a PostgreSQL slot stops, so WAL grows until the disk is full; SQL CDC clean-up removes changes that you had not read |
+| **Choose it for** | Tables that mostly add rows and never really delete them, such as clickstream or audit logs | Tables with a medium amount of change, where you need deletes but not history | Tables that change a lot, where deletes or history matter, or systems that react to events |
 
-Mechanism details that are easy to get wrong:
+Details that people often get wrong:
 
-- **`rowversion` beats `datetime`.** On Azure SQL a `rowversion` column increases on every change and doesn't depend on application clocks. A `modified_at` set by the app can be wrong, late or missing.
-- **SQL CDC retention.** The cleanup job's default retention is about three days. If ingestion is down longer, changes are gone. Check the current default and set it to cover your worst outage.
-- **Azure SQL Database runs CDC without SQL Agent**, on a built-in scheduler. Tier and scaling requirements apply; check the current docs before enabling it on a small database.
-- **PostgreSQL slots hold WAL forever** if nobody reads them. Alert on retained WAL per slot, and drop slots that no longer have a consumer. On flexible server, `wal_level` is a server parameter that needs a restart.
+- **`rowversion` is better than `datetime`.** On Azure SQL a `rowversion` column goes up on every change. It does not depend on application clocks. A `modified_at` set by the app can be wrong, late or missing.
+- **SQL CDC retention.** By default, the clean-up job keeps changes for about three days. If copying is down for longer, changes are gone. Check the current default. Set it to cover your longest possible failure.
+- **Azure SQL Database runs CDC without SQL Agent.** It uses a built-in scheduler. There are rules about service tier and scaling. Check the current docs before you turn it on for a small database.
+- **PostgreSQL slots keep WAL for ever** if nobody reads them. Set an alert on the WAL kept for each slot. Delete slots that no longer have a reader. On flexible server, `wal_level` is a server setting that needs a restart.
 
-> 🔗 **Deep dive:** Why the WAL is the source of truth, and why a stalled slot or long transaction hurts the whole server, is in [Databases Ch 5 · The write-ahead log: write the diary first](#db-postgres-mvcc/h-the-write-ahead-log-write-the-diary-first) and [The xmin horizon: who's holding it back](#db-postgres-mvcc/h-the-xmin-horizon-who-s-holding-it-back). CDC options on Azure, including Debezium into Event Hubs, are compared in [Messaging Ch 3 · Change data capture options on Azure](#messaging-outbox/h-change-data-capture-options-on-azure).
+> 🔗 **Deep dive:** To learn why the WAL is the true record, and why a stuck slot or a long transaction hurts the whole server, read [Databases Ch 5 · The write-ahead log: write the diary first](#db-postgres-mvcc/h-the-write-ahead-log-write-the-diary-first) and [The xmin horizon: who's holding it back](#db-postgres-mvcc/h-the-xmin-horizon-who-s-holding-it-back). [Messaging Ch 3 · Change data capture options on Azure](#messaging-outbox/h-change-data-capture-options-on-azure) compares the CDC options on Azure, including Debezium into Event Hubs.
 
 ### The ingestion chooser
 
 ```mermaid
 flowchart TD
   a{"Do hard deletes<br/>matter downstream?"}
-  b{"Is there a reliable<br/>change column?"}
-  c{"Do you need every<br/>intermediate change?"}
+  b{"Is there a change column<br/>you can trust?"}
+  c{"Do you need every<br/>change in between?"}
   d{"Is the source<br/>SQL Server family?"}
   wm["High-watermark query<br/>on rowversion or modified_at"]
   full["Full snapshot with hash compare<br/>small tables only"]
@@ -244,58 +270,58 @@ flowchart TD
   cdcsql -.-> mir
 ```
 
-Managed options, December 2026 status (check before you design around them):
+Managed options (run for you by a vendor), with their status in December 2026. Check before you design around them:
 
-| Option | What it does | Status worth knowing |
+| Option | What it does | Status you should know |
 |---|---|---|
-| **Fabric mirroring** | Replicates a source into Delta in OneLake, as fast as every 15 seconds, with a SQL analytics endpoint | GA for Azure SQL Database, SQL Managed Instance, SQL Server, Azure Database for PostgreSQL, Cosmos DB, Snowflake, Oracle, BigQuery and others; replication stops if the capacity is paused |
-| **Fabric Copy job** | Copies without a pipeline: full, watermark-incremental or CDC, writing append, overwrite, merge or SCD Type 2 | CDC, SCD Type 2 and audit columns went GA in September 2026; runs behind an on-premises or VNet gateway |
-| **Lakeflow Connect** | Managed connectors into Databricks | Query-based connectors (cursor column, no CDC) for SQL Server, PostgreSQL, Oracle and others GA since May 2026; a PostgreSQL integrated CDC pipeline is Beta |
-| **Debezium** | Open-source CDC into Kafka, Event Hubs (through Debezium Server) or other sinks | 3.7.x is current; set `plugin.name=pgoutput` explicitly for managed PostgreSQL |
+| **Fabric mirroring** | Keeps a copy of a source as Delta in OneLake, as often as every 15 seconds, with a SQL analytics endpoint (a place to query it) | GA for Azure SQL Database, SQL Managed Instance, SQL Server, Azure Database for PostgreSQL, Cosmos DB, Snowflake, Oracle, BigQuery and others; copying stops if the capacity is paused |
+| **Fabric Copy job** | Copies without a pipeline: full, only new rows by watermark, or CDC. It can append, overwrite, merge or write SCD Type 2 | CDC, SCD Type 2 and audit columns went GA in September 2026; runs behind an on-premises or VNet gateway |
+| **Lakeflow Connect** | Managed connectors into Databricks | Query-based connectors (they follow a column, with no CDC) for SQL Server, PostgreSQL, Oracle and others are GA since May 2026; a PostgreSQL integrated CDC pipeline is in Beta |
+| **Debezium** | Free open-source CDC into Kafka, Event Hubs (through Debezium Server) or other targets | 3.7.x is current; set `plugin.name=pgoutput` yourself for managed PostgreSQL |
 
 ### Watermark rules that prevent lost rows
 
-1. **Read with an overlap.** Use `>=` on the last value, or subtract a small safety window, and deduplicate downstream with `MERGE`. A strict `>` loses rows that share the boundary value.
-2. **Bound the upper end.** Capture `@to = MAX(rowversion)` or the current time at the start, read `> @from AND <= @to`, and store `@to`. Otherwise rows committed during the read are skipped next time.
-3. **Advance after commit.** Update `etl.watermarks` only after the target write commits. See the [idempotency patterns](#de-cheatsheet/h-idempotency-patterns).
-4. **Index the column.** Without an index on the watermark column, every incremental read is a full scan, and Umesh is right to say no.
+1. **Read with an overlap.** Use `>=` on the last value, or go back a small safety period. Then remove copies later with `MERGE`. A strict `>` loses rows that have the same value as the boundary.
+2. **Set an upper limit.** At the start, save `@to = MAX(rowversion)` or the current time. Read `> @from AND <= @to`, and store `@to`. If not, rows saved during the read are skipped next time.
+3. **Move forward after commit.** Update `etl.watermarks` only after the target write is committed. See the [idempotency patterns](#de-cheatsheet/h-idempotency-patterns).
+4. **Index the column.** Without an index on the watermark column, every read of changes is a full scan (reads the whole table). Then Umesh is right to say no.
 
-> 🔗 **Deep dive:** Why the hourly `SELECT *` blocked checkout, and what RCSI does and doesn't solve, is in [Databases Ch 4 · RCSI and snapshot isolation: reading old versions](#db-concurrency/h-rcsi-and-snapshot-isolation-reading-old-versions). [Chapter 2](#de-oltp-ingestion) turns it into an ingestion design.
+> 🔗 **Deep dive:** To learn why the hourly `SELECT *` blocked checkout, and what RCSI does and does not solve, read [Databases Ch 4 · RCSI and snapshot isolation: reading old versions](#db-concurrency/h-rcsi-and-snapshot-isolation-reading-old-versions). [Chapter 2](#de-oltp-ingestion) turns it into a design for copying data.
 
 ## ADF activity and trigger chooser
 
-Azure Data Factory is still supported and documented. Microsoft recommends **Fabric Data Factory** for new work and offers upgrade paths for existing factories. OmniRetail runs ADF today, so this section covers ADF first and the Fabric equivalent last.
+Azure Data Factory (ADF) is still supported and documented. Microsoft recommends **Fabric Data Factory** for new work and offers ways to upgrade existing factories. OmniRetail runs ADF today. So this section covers ADF first and the Fabric versions last.
 
 ### Activities
 
 | You need to | Use | Watch out for |
 |---|---|---|
-| Move data from A to B | **Copy** | Pick the integration runtime deliberately; use a staged copy for some sink types |
-| Read config rows, such as `etl.ingestion_control` | **Lookup** | Lookup returns a limited number of rows and bytes; check the current limit and page through larger control tables |
-| Loop over sources | **ForEach** | Parallel by default with a batch-count limit; ForEach can't contain another ForEach, so put the inner loop in a child pipeline |
+| Move data from A to B | **Copy** | Choose the integration runtime (the compute that moves data) with care; some targets need a staged copy (through temporary storage) |
+| Read settings rows, such as `etl.ingestion_control` | **Lookup** | Lookup returns only a limited number of rows and bytes; check the current limit, and read larger control tables in pages |
+| Loop over sources | **ForEach** | Runs in parallel by default, with a limit on the batch count; ForEach cannot contain another ForEach, so put the inner loop in a child pipeline |
 | Call a child pipeline | **Execute Pipeline** | Set "wait on completion" when the parent must know the result |
-| Branch | **If Condition**, **Switch** | Keep expressions short; move complex logic into a stored procedure or notebook |
-| Wait for a file or condition | **Validation**, **Until**, **Get Metadata** | Always set a timeout, or a missing file waits for days |
-| Run SQL | **Stored Procedure**, **Script** | Use them to advance watermarks and write the run ledger |
-| Run Spark | **Databricks Notebook**, **Python** or **Jar** activity | Use job clusters or serverless, not an always-on all-purpose cluster |
+| Choose a path | **If Condition**, **Switch** | Keep expressions short; move hard logic into a stored procedure or notebook |
+| Wait for a file or condition | **Validation**, **Until**, **Get Metadata** | Always set a time limit, or a missing file makes it wait for days |
+| Run SQL | **Stored Procedure**, **Script** | Use them to move watermarks forward and write the run ledger |
+| Run Spark | **Databricks Notebook**, **Python** or **Jar** activity | Use job clusters or serverless, not a general cluster that is always on |
 | Transform without code | **Mapping Data Flow** | Runs on Spark; Memory Optimized compute retires on 2027-04-01, so use General Purpose |
-| Stop with a clear message | **Fail** | Use it in error paths so alerts say what failed, not just that something did |
+| Stop with a clear message | **Fail** | Use it in error paths so that alerts say what failed, not only that something failed |
 
 ### Triggers
 
 | Trigger | Fires | Backfill? | Use it for | Trap |
 |---|---|---|---|---|
-| **Schedule** | On a wall-clock schedule | No | Most nightly and hourly jobs | Overlapping runs if a run takes longer than the interval |
-| **Tumbling window** | For fixed, non-overlapping time slices, past and future | Yes, from the start time | Slice-based loads that must cover every window exactly once, with dependencies between windows | A start time months in the past plus high concurrency launches hundreds of windows at once: the backfill storm |
-| **Storage event** | When a blob is created or deleted, through Event Grid | No | Files that arrive unpredictably, such as the ERP export | Partial uploads; trigger on a completion marker file, not the data file |
-| **Custom event** | When an Event Grid custom topic receives an event | No | Upstream systems announcing "data ready" | Event schema becomes a contract; version it |
-| **Manual or API** | When called | n/a | Reruns and backfills under control | Nobody remembers who ran it; log the caller |
+| **Schedule** | At set clock times | No | Most nightly and hourly jobs | Runs overlap if one run takes longer than the gap between runs |
+| **Tumbling window** | For fixed time slices that do not overlap, past and future | Yes, from the start time | Loads by time slice that must cover every window exactly once, where windows depend on each other | A start time months in the past, plus high concurrency (many runs at once), starts hundreds of windows together: the backfill storm |
+| **Storage event** | When a blob (file) is created or deleted, through Event Grid | No | Files that arrive at any time, such as the ERP export | Half-uploaded files; trigger on a "finished" marker file, not the data file |
+| **Custom event** | When an Event Grid custom topic receives an event | No | Source systems that announce "data ready" | The event's shape becomes a contract; give it versions |
+| **Manual or API** | When called | n/a | Reruns and backfills that you control | Nobody remembers who ran it; log the caller |
 
-> **Watch out!** A tumbling window trigger with a start time far in the past and high concurrency queues every missing window at once. That's OmniRetail's month-2 backfill storm, told in [Chapter 3](#de-adf-orchestration). Use a realistic start time, low concurrency, and a separate, throttled backfill pipeline.
+> **Watch out!** A tumbling window trigger with a start time far in the past and high concurrency puts every missing window in the queue at once. That is OmniRetail's backfill storm in month 2, told in [Chapter 3](#de-adf-orchestration). Use a sensible start time and low concurrency. Use a separate backfill pipeline with a speed limit.
 
 ### The metadata-driven pattern
 
-One parameterised pipeline replaces hundreds of hand-built ones. The control table says what to load; the pipeline says how.
+One pipeline with parameters replaces hundreds of hand-built ones. The control table says what to load. The pipeline says how.
 
 ```mermaid
 flowchart LR
@@ -320,11 +346,11 @@ flowchart LR
 
 | In ADF | In Fabric Data Factory | Note |
 |---|---|---|
-| Pipelines with a publish step | Pipelines with no publish step and no datasets | About 90% of ADF activities are available, per Microsoft |
+| Pipelines with a publish step | Pipelines with no publish step and no datasets | Microsoft says about 90% of ADF activities are available |
 | Linked services | Connections | |
 | Azure IR, auto-resolve IR | Not needed | |
 | Self-hosted IR | On-premises data gateway | Windows only, no containers, up to 10 nodes |
-| Managed VNet | VNet data gateway in your VNet | Managed VNets and private endpoints in Fabric Data Factory are "to be determined" |
+| Managed VNet | VNet data gateway in your VNet | Managed VNets and private endpoints in Fabric Data Factory are "to be determined" (not decided yet) |
 | Mapping Data Flows | Dataflow Gen2 "MDF transforms" on Spark | Upgraded automatically where eligible |
 | ADF CDC items | Copy job | |
 | Global parameters | Variable libraries | |
@@ -336,12 +362,12 @@ flowchart LR
 | | **ADF** | **Fabric Data Factory** | **Databricks Lakeflow Jobs** | **Airflow 3** | **Dagster** |
 |---|---|---|---|---|---|
 | **Model** | Low-code pipelines and activities | Low-code pipelines, Copy job, Dataflow Gen2, dbt job, Airflow job | Jobs of tasks inside Databricks | Python DAGs of tasks, with Assets for data-aware scheduling | Software-defined assets with built-in lineage |
-| **Best at** | Moving data from many sources, including on-premises through a self-hosted IR | The same, inside Fabric capacity and OneLake | Orchestrating notebooks, pipelines, SQL and dbt on Databricks, with table-update and file-arrival triggers | Cross-system workflows in code, with a huge provider ecosystem | Asset-centric platforms where "is this table fresh?" is the main question |
-| **Weak at** | Complex logic in expressions; code review of JSON | New-instance networking options still maturing; SSIS | Orchestrating things outside Databricks | You run it, or pay a managed service; Python skills needed | Smaller ecosystem; a different mental model to learn |
+| **Best at** | Moving data from many sources, including on-premises (your own servers) through a self-hosted IR | The same, inside Fabric capacity and OneLake | Running notebooks, pipelines, SQL and dbt in order on Databricks, starting when a table changes or a file arrives | Work that crosses many systems, written in code, with a very large set of connectors | Platforms built around data assets (tables), where the main question is "is this table fresh?" |
+| **Weak at** | Hard logic inside expressions; reviewing JSON code | Network options for new setups are still not complete; SSIS | Running things outside Databricks | You run it yourself, or pay for a managed service; needs Python skills | Fewer add-ons; a different way of thinking to learn |
 | **2026 status** | Supported; Fabric recommended for new work | Strategic for Microsoft; dbt job GA September 2026 | Renamed from Workflows; up to 1,000 tasks per job | 3.4.0 current; Airflow 2 end of life since 2026-04-22 | 1.13.x current |
-| **Choose it when** | You already run it, or need SSIS or a self-hosted IR today | New Microsoft-centric work on Fabric | Most of the work is already on Databricks | Many systems, a code-first team, and someone to own the platform | Greenfield teams who think in tables, not tasks |
+| **Choose it when** | You already run it, or need SSIS or a self-hosted IR today | New work on Fabric for a team that uses Microsoft | Most of the work is already on Databricks | Many systems, a team that likes code, and someone to own the platform | New projects where the team thinks in tables, not tasks |
 
-How they sit relative to each other (positions are a judgement, not a measurement):
+How they compare to each other (the positions are an opinion, not a measurement):
 
 ```mermaid
 quadrantChart
@@ -360,25 +386,25 @@ quadrantChart
   Prefect 3: [0.9, 0.65]
 ```
 
-> **Interview tip:** "Which orchestrator is best?" has no answer. "Which one for *this* team and *these* systems?" does. Name the systems it must reach, the team's skills, and who gets paged at 2 a.m. Then pick, and mention that Airflow 2 is past end of life.
+> **Interview tip:** "Which orchestrator is best?" has no answer. "Which one for *this* team and *these* systems?" has an answer. Name the systems it must connect to, the team's skills, and who gets the alert at 2 a.m. Then choose, and say that Airflow 2 is past end of life.
 
 ## The four Spark killers
 
-Almost every slow Spark job at OmniRetail came down to one of four things. Learn their fingerprints in the Spark UI.
+Almost every slow Spark job at OmniRetail had one of four causes. Learn what each one looks like in the Spark UI (the Spark monitoring pages).
 
-| Killer | Fingerprint in the Spark UI | Root cause | Fixes, in the order to try them |
+| Killer | What you see in the Spark UI | Root cause | Fixes, in the order to try them |
 |---|---|---|---|
-| **Skew** | One task in a stage runs far longer than the median, with far more shuffle-read bytes; often ends in OutOfMemory | One join or group-by key has most of the rows: the online channel `ONL-001` (about 38% of order lines), one mega-store, or `NULL` keys | Check AQE skew-join handling is on and the hot partition crosses its thresholds; broadcast the small side; filter or separate `NULL` keys; salt the hot key; process the hot key in its own branch |
-| **Spill** | "Spill (memory)" and "Spill (disk)" columns non-zero on a stage; long GC times | A task's data doesn't fit in its share of executor memory | More, smaller shuffle partitions (AQE advisory size); prune columns and filter rows before the shuffle; a memory-heavier node type; fix skew first, because skew causes most spill |
-| **OOM** | `OutOfMemoryError`, `ExecutorLostFailure`, container killed; or the driver dies | Executor: skew or rows that can't be split, such as a huge `collect_list` per key. Driver: `collect()`, `toPandas()`, an oversize broadcast, planning over millions of files | Find out who ran out of memory first; remove the cause (fix skew, write to tables instead of the driver, cap broadcasts); then size executors and driver for the real need |
-| **Small files** | Thousands of tasks for little data; long listing time before the first task; tiny average file size in `DESCRIBE DETAIL` | Over-partitioned writes, frequent small appends, streaming with short triggers | Optimized writes and auto compaction; liquid clustering instead of partitioning; scheduled `OPTIMIZE` where predictive optimization doesn't run |
+| **Skew** (uneven data) | One task in a stage runs much longer than the middle task, and reads far more shuffle data; often ends in OutOfMemory | One join or group-by key has most of the rows: the online channel `ONL-001` (about 38% of order lines), one very big store, or `NULL` keys | Check that AQE skew-join handling is on and the big partition is over its limits; broadcast the small side; filter or separate `NULL` keys; salt the busy key; process the busy key in its own branch |
+| **Spill** (writing to disk) | "Spill (memory)" and "Spill (disk)" columns are not zero on a stage; long GC (memory clean-up) times | A task's data does not fit in its share of executor memory | More and smaller shuffle partitions (AQE advisory size); remove unused columns and filter rows before the shuffle; a node type with more memory; fix skew first, because skew causes most spill |
+| **OOM** (out of memory) | `OutOfMemoryError`, `ExecutorLostFailure`, container killed; or the driver dies | Executor (worker): skew, or rows that cannot be split, such as a huge `collect_list` for one key. Driver (the main process): `collect()`, `toPandas()`, a broadcast that is too big, planning over millions of files | First find out who ran out of memory; remove the cause (fix skew, write to tables instead of the driver, limit broadcasts); then size the executors and driver for the real need |
+| **Small files** | Thousands of tasks for little data; a long time listing files before the first task; very small average file size in `DESCRIBE DETAIL` | Writes split into too many partitions, many small appends, streaming with short triggers | Optimized writes and auto compaction (joining small files); liquid clustering instead of partitioning; scheduled `OPTIMIZE` where predictive optimization does not run |
 
-AQE settings worth knowing (Apache Spark 4.3 docs; AQE has been on by default since Spark 3.2):
+AQE (Spark re-plans the query while it runs) settings you should know. They come from the Apache Spark 4.3 docs. AQE is on by default since Spark 3.2:
 
 | Setting | Default | What it does |
 |---|---|---|
-| `spark.sql.adaptive.enabled` | `true` | Turns on runtime re-planning |
-| `spark.sql.adaptive.advisoryPartitionSizeInBytes` | 64 MB | Target size when coalescing or splitting shuffle partitions |
+| `spark.sql.adaptive.enabled` | `true` | Turns on re-planning while the query runs |
+| `spark.sql.adaptive.advisoryPartitionSizeInBytes` | 64 MB | The size to aim for when joining or splitting shuffle partitions |
 | `spark.sql.adaptive.skewJoin.enabled` | `true` | Splits skewed partitions in sort-merge joins |
 | `spark.sql.adaptive.skewJoin.skewedPartitionFactor` | 5 | A partition is skewed if it's more than 5 times the median... |
 | `spark.sql.adaptive.skewJoin.skewedPartitionThresholdInBytes` | 256 MB | ...**and** larger than this |
@@ -397,7 +423,7 @@ flowchart TD
   sp["Spill<br/>resize partitions and memory"]
   sh["OOM<br/>executor or driver, then the cause"]
   sf["Small files<br/>compact and cluster"]
-  other["Look elsewhere<br/>exploding joins, Python UDFs,<br/>source throttling"]
+  other["Look somewhere else<br/>joins that multiply rows, Python UDFs,<br/>source throttling"]
   s --> q1
   q1 -->|"yes"| sk
   q1 -->|"no"| q2
@@ -409,7 +435,7 @@ flowchart TD
   q4 -->|"no"| other
 ```
 
-> **Aha!** Skew and spill usually arrive together. The skewed task gets far more data than the others, so it's the one that spills and the one that runs out of memory. Adding memory to every executor treats the symptom on 100 tasks to help one. Fix the distribution instead. [Chapter 4](#de-spark-internals) walks through OmniRetail's 45-minute task end to end.
+> **Aha!** Skew and spill usually come together. The skewed task gets far more data than the others. So it is the one that spills and the one that runs out of memory. More memory on every executor treats the sign of the problem on 100 tasks to help one. Fix how the data is spread instead. [Chapter 4](#de-spark-internals) goes through OmniRetail's 45-minute task from start to end.
 
 ### Fixes in PySpark
 
@@ -430,26 +456,26 @@ joined = orders_salted.join(promos_salted, ["store_id", "salt"]).drop("salt")
 spark.conf.set("spark.sql.adaptive.skewJoin.enabled", "true")
 ```
 
-Salting multiplies the other side by the salt count, so use it only when that side is modest, and only on the hot keys if you can identify them. For an aggregation rather than a join, salt, aggregate partially, then aggregate again without the salt.
+Salting (adding a random number to the key) multiplies the other side by the salt count. So use it only when that side is not too big, and only on the busy keys if you can find them. For a total instead of a join: add the salt, make partial totals, then total again without the salt.
 
 ## Delta commands
 
-The commands OmniRetail runs, what they do and when not to run them. Syntax is Databricks SQL on Unity Catalog managed tables; open-source Delta supports most of it, with the differences noted.
+These are the commands that OmniRetail runs, what they do and when not to run them. The syntax is Databricks SQL on Unity Catalog managed tables. Open-source Delta supports most of it. The differences are noted.
 
 | Command | What it does | Use it when | Don't |
 |---|---|---|---|
-| `CREATE TABLE ... CLUSTER BY (order_date, store_id)` | Liquid clustering on up to four keys | Every new table that's filtered or joined on known columns | Combine it with `PARTITIONED BY` or `ZORDER`; you can't |
-| `ALTER TABLE ... CLUSTER BY AUTO` | Predictive optimization picks and changes the keys from query history | UC managed tables on DBR 15.4 or later where access patterns shift | Expect it on external tables |
-| `ALTER TABLE ... CLUSTER BY (new_keys)` | Changes keys without rewriting existing data | Query patterns changed | Expect existing files to be reclustered before `OPTIMIZE` runs |
-| `OPTIMIZE t` | Compacts small files; for clustered tables, clusters incrementally | Tables without predictive optimization, after big loads | Run it every few minutes on a streaming table |
-| `OPTIMIZE t FULL` | Forces a full recluster | After changing clustering keys (DBR 16.0 or later) | Schedule it nightly on large tables |
-| `OPTIMIZE t ZORDER BY (col)` | Legacy multi-column layout | Older tables you haven't migrated yet | Use it on new tables: liquid clustering replaces it |
-| `VACUUM t` | Deletes unreferenced data files older than the retention period (default 7 days) | Regularly, if predictive optimization isn't doing it | Lower retention below what time travel and readers need |
+| `CREATE TABLE ... CLUSTER BY (order_date, store_id)` | Liquid clustering (keeps related rows together) on up to four keys | Every new table that you filter or join on known columns | Combine it with `PARTITIONED BY` or `ZORDER`; you cannot |
+| `ALTER TABLE ... CLUSTER BY AUTO` | Predictive optimization chooses and changes the keys, based on past queries | UC managed tables on DBR 15.4 or later, where the way people query changes | Expect it on external tables |
+| `ALTER TABLE ... CLUSTER BY (new_keys)` | Changes keys without rewriting existing data | Query patterns changed | Expect old files to be clustered again before `OPTIMIZE` runs |
+| `OPTIMIZE t` | Joins small files into bigger ones; for clustered tables, clusters new data only | Tables without predictive optimization, after big loads | Run it every few minutes on a streaming table |
+| `OPTIMIZE t FULL` | Forces the whole table to be clustered again | After changing clustering keys (DBR 16.0 or later) | Schedule it every night on large tables |
+| `OPTIMIZE t ZORDER BY (col)` | Old way to lay out data by several columns | Older tables that you have not moved yet | Use it on new tables: liquid clustering replaces it |
+| `VACUUM t` | Deletes data files that the table no longer uses, if older than the retention period (default 7 days) | Regularly, if predictive optimization is not doing it | Set retention shorter than time travel and readers need |
 | `DESCRIBE HISTORY t` | Lists versions, operations, users and metrics | Every incident review | Rely on it for versions older than log retention (default 30 days) |
-| `SELECT ... VERSION AS OF 412` | Time travel to a version | Debugging, reproducing a report, auditing | Promise it for longer than both retention settings allow |
+| `SELECT ... VERSION AS OF 412` | Time travel (read an old version) | Finding bugs, rebuilding a report, audits | Promise it for longer than both retention settings allow |
 | `RESTORE TABLE t TO VERSION AS OF 412` | Rolls the table back with a new commit | A bad load reached silver or gold | Expect it to work if VACUUM has removed the files |
-| `REORG TABLE t APPLY (PURGE)` | Rewrites files to physically remove rows soft-deleted by deletion vectors | Privacy deletions that must be physically gone, followed by VACUUM | Forget the VACUUM afterwards |
-| `ALTER TABLE ... SET TBLPROPERTIES ('delta.enableChangeDataFeed' = 'true')` | Records row-level changes for downstream readers | Silver tables that feed incremental gold, materialized lake views or the vector pipeline | Treat it as an audit log; it follows retention too |
+| `REORG TABLE t APPLY (PURGE)` | Rewrites files to really remove rows that deletion vectors only marked as deleted | Privacy deletes where the data must really be gone, followed by VACUUM | Forget the VACUUM afterwards |
+| `ALTER TABLE ... SET TBLPROPERTIES ('delta.enableChangeDataFeed' = 'true')` | Records changes to each row for later readers | Silver tables that feed gold with changes only, materialized lake views or the vector pipeline | Use it as an audit log; retention applies to it too |
 
 ```sql
 -- OmniRetail's gold fact, created the 2026 way
@@ -474,11 +500,16 @@ ALTER TABLE omni.gold.fact_sales SET TBLPROPERTIES (
 CREATE TABLE omni.gold.fact_sales_2026q4_close DEEP CLONE omni.gold.fact_sales;
 ```
 
-Longer retention costs storage and still isn't an archive. A deep clone keeps its own files and history and depends on no retention clock ([Chapter 5](#de-delta-streaming)).
+Longer retention costs more storage, and it is still not an archive. A deep clone (a full separate copy) keeps its own files and history. It does not depend on any retention time ([Chapter 5](#de-delta-streaming)).
 
 ### Retention, time travel and VACUUM
 
-Time travel needs two things: the **log entry** for the version, and the **data files** it points to. They have separate retention settings, and VACUUM deletes the files. The effective time-travel window is the shorter of the two.
+Time travel needs two things:
+
+- the **log entry** for the version;
+- the **data files** that the entry points to.
+
+They have separate retention settings, and VACUUM deletes the files. So time travel works only for the shorter of the two periods.
 
 ```mermaid
 gantt
@@ -497,18 +528,22 @@ gantt
   Asks to see the table as it was :milestone, a1, 2001-01-20, 0d
 ```
 
-> **Watch out!** VACUUM below 7 days trips a safety check that you must switch off with `spark.databricks.delta.retentionDurationCheck.enabled = false`. If someone on your team has done that, find out why. A short retention can break long-running readers and streaming queries, not just time travel.
+> **Watch out!** VACUUM with less than 7 days is stopped by a safety check. To run it, you must switch off `spark.databricks.delta.retentionDurationCheck.enabled = false`. If someone on your team did that, find out why. A short retention can break long-running readers and streaming queries, not only time travel.
 
-> **War story:** In month 4, a well-meaning clean-up script ran `VACUUM … RETAIN 24 HOURS` with the safety check switched off, to cut storage. Later the external auditor asked to see the orders table as it was at quarter close, 24 days earlier. `DESCRIBE HISTORY` still listed the version. The files it pointed to were gone. [Chapter 5](#de-delta-streaming) covers what OmniRetail changed: retention by table class, predictive optimization instead of ad hoc scripts, and a quarter-close `DEEP CLONE`.
+> **War story:** In month 4, a clean-up script was meant to save storage. It ran `VACUUM … RETAIN 24 HOURS` with the safety check switched off. Later the external auditor asked to see the orders table as it was at the end of the quarter, 24 days earlier. `DESCRIBE HISTORY` still listed that version. But its files were gone. [Chapter 5](#de-delta-streaming) covers what OmniRetail changed:
+>
+> - retention set by type of table;
+> - predictive optimization instead of one-off scripts;
+> - a `DEEP CLONE` at the end of each quarter.
 
 ## Streaming semantics
 
-Delivery guarantees are per hop, not per pipeline. A pipeline is only as strong as its weakest hop, unless you make the weak hop idempotent.
+A delivery promise applies to one hop (one step between two systems), not to the whole pipeline. A pipeline is only as strong as its weakest hop, unless you make that hop idempotent.
 
 | Hop | Guarantee | What you do about it |
 |---|---|---|
-| Azure Event Hubs, including the Kafka endpoint | At-least-once | Idempotent producers help; consumers must tolerate duplicates |
-| Fabric Eventstreams | At-least-once | Deduplicate downstream on an event id |
+| Azure Event Hubs, including the Kafka endpoint | At-least-once (may arrive twice) | Idempotent senders help; readers must handle copies |
+| Fabric Eventstreams | At-least-once | Remove copies later, using an event id |
 | Auto Loader files into Delta | Exactly-once, through the checkpoint and the Delta log | Keep the checkpoint; never share one between queries |
 | Structured Streaming into a Delta sink | Exactly-once | Same: the checkpoint plus the transaction log |
 | `foreachBatch` with `MERGE` | Only as idempotent as your `MERGE` | Make the `MERGE` deterministic, or use `txnAppId` and `txnVersion` |
@@ -522,13 +557,13 @@ Triggers and modes:
 | Default trigger | Next micro-batch as soon as the previous one finishes | Always-on compute |
 | `processingTime="1 minute"` | A micro-batch every minute | Predictable cost and latency |
 | `availableNow=True` | Process everything available now, in batches, then stop | Replaces `Trigger.Once`, which is deprecated on Databricks |
-| `realTime="5 minutes"` | Real-time mode: continuous processing, latency in milliseconds; the value is the checkpoint interval | GA on Databricks since 2026-03-19 (DBR 16.4 or later); Kafka, Event Hubs through the Kafka connector and Kinesis; Delta isn't a source or sink; output mode must be update; not on serverless |
+| `realTime="5 minutes"` | Real-time mode: processes without stopping, with a delay of milliseconds; the value is how often progress is saved | GA on Databricks since 2026-03-19 (DBR 16.4 or later); Kafka, Event Hubs through the Kafka connector and Kinesis; Delta is not a source or target; output mode must be update; not on serverless |
 | Continuous trigger | Experimental in open-source Spark | Not supported on Databricks; use real-time mode |
 | Output modes | Append, update, complete | Append with aggregations needs a watermark |
-| `withWatermark("event_time", "30 minutes")` | Events up to 30 minutes late are counted; state older than that is dropped | Later events may or may not be dropped; it's not a guarantee either way |
-| `dropDuplicatesWithinWatermark` | Deduplicates by key within the watermark | DBR 13.3 LTS or later |
+| `withWatermark("event_time", "30 minutes")` | Events up to 30 minutes late are counted; older saved state is removed | Later events may or may not be dropped; neither is promised |
+| `dropDuplicatesWithinWatermark` | Removes copies by key within the watermark | DBR 13.3 LTS or later |
 
-How a micro-batch commits, and why a crash doesn't duplicate data in Delta:
+How a small batch is committed, and why a crash does not create copies in Delta:
 
 ```mermaid
 sequenceDiagram
@@ -546,28 +581,28 @@ sequenceDiagram
   Q->>DL: Commit for batch 57 already recorded, so the sink skips it
 ```
 
-> 🔗 **Deep dive:** Why exactly-once is a property of the whole path, not the broker, is in [Messaging Ch 2 · Exactly-once: the myth and the careful version](#messaging-delivery/h-exactly-once-the-myth-and-the-careful-version). A first streaming job with a watermark is in [System Design Ch 10](#sd-data-pipelines/h-databricks-structured-streaming-with-a-watermark).
+> 🔗 **Deep dive:** Exactly-once depends on the whole path, not on the message broker. See why in [Messaging Ch 2 · Exactly-once: the myth and the careful version](#messaging-delivery/h-exactly-once-the-myth-and-the-careful-version). A first streaming job with a watermark is in [System Design Ch 10](#sd-data-pipelines/h-databricks-structured-streaming-with-a-watermark).
 
 ## Platform chooser: Databricks vs Snowflake vs Fabric
 
-All three can run OmniRetail's warehouse. They differ in where the data lives, how compute is bought and who the platform is built for. Snowflake details below are general and hedged: check the current Snowflake docs.
+All three can run OmniRetail's warehouse. They differ in where the data lives, how you buy compute and who the platform is built for. The Snowflake details below are general and may not be exact: check the current Snowflake docs.
 
 | Question | Azure Databricks | Snowflake on Azure | Microsoft Fabric |
 |---|---|---|---|
 | **Where the data lives** | Delta or Iceberg files in your ADLS account, governed by Unity Catalog | Snowflake-managed storage in micro-partitions; Iceberg tables GA since 2024, including Snowflake-managed storage for Iceberg since 2026 | Delta in OneLake, one per tenant; shortcuts and mirroring bring other data in without copying |
-| **How compute is bought** | Clusters, serverless compute and SQL warehouses, billed per use; Photon always on in SQL warehouses | Virtual warehouses sized and suspended independently (check auto-suspend and sizing in the current docs) | Capacity: F2 to F8192 SKUs in capacity units, with bursting, smoothing and throttling; on-demand billing in preview |
+| **How compute is bought** | Clusters, serverless compute and SQL warehouses, billed for what you use; Photon is always on in SQL warehouses | Virtual warehouses (compute groups), each sized and paused on its own (check auto-suspend and sizing in the current docs) | Capacity: F2 to F8192 SKUs (sizes) in capacity units, with bursting (short extra use), smoothing (spreading the load) and throttling (slowing); pay-as-you-go billing in preview |
 | **SQL serving** | Databricks SQL warehouses | Virtual warehouses | Warehouse (full T-SQL, multi-table transactions) and the read-only SQL analytics endpoint of a Lakehouse |
-| **Spark and Python** | Native and strongest: DBR on Spark 4.x, Lakeflow pipelines, notebooks | Snowpark and other options; not Spark-native | Fabric Spark: Runtime 2.0 on Spark 4.1 and Delta 4.2, V-Order by default |
+| **Spark and Python** | Built in and the strongest: DBR on Spark 4.x, Lakeflow pipelines, notebooks | Snowpark and other options; not built on Spark | Fabric Spark: Runtime 2.0 on Spark 4.1 and Delta 4.2, V-Order by default |
 | **Streaming** | Structured Streaming, real-time mode, Lakeflow pipelines | Snowpipe Streaming (high-performance architecture GA on Azure since 2025-11-05), Dynamic Tables | Eventstreams and Eventhouse (Real-Time Intelligence) |
 | **Governance** | Unity Catalog: ABAC GA, lineage to column level, OpenSharing | Horizon Catalog; Open Catalog is closed to first-time customers | OneLake catalog and OneLake security; Purview keeps security and compliance |
-| **Best for** | Engineering-heavy teams, large Spark workloads, ML and AI on the same data | SQL-first teams who want a managed warehouse with little tuning | Microsoft-centric organisations consolidating BI, data and real-time on one capacity |
-| **Watch out for** | All-purpose clusters running jobs; cluster sprawl | Warehouses left running; credits used by forgotten schedules | One capacity shared by everyone: a heavy job can throttle the CEO's dashboard |
+| **Best for** | Teams with strong engineering, large Spark workloads, ML and AI on the same data | Teams who work mainly in SQL and want a managed warehouse with little tuning | Organisations that use Microsoft and want BI, data and real-time on one capacity |
+| **Watch out for** | General clusters running scheduled jobs; too many clusters | Warehouses left running; credits used by forgotten schedules | Everyone shares one capacity: a heavy job can slow down the CEO's dashboard |
 
 ```mermaid
 flowchart TD
   q1{"Is most of the work<br/>Spark, Python or ML?"}
   q2{"Is the organisation<br/>standardising on<br/>Power BI and Microsoft 365?"}
-  q3{"Does the team want<br/>SQL only, with<br/>minimal tuning?"}
+  q3{"Does the team want<br/>SQL only, with<br/>very little tuning?"}
   q4{"Must one capacity<br/>serve BI and engineering?"}
   dbx["Databricks for engineering,<br/>serve gold where users are"]
   fab["Fabric, with workspace<br/>capacity isolation"]
@@ -583,21 +618,27 @@ flowchart TD
   q4 -->|"no, isolate them"| mix
 ```
 
-> **Interview tip:** The strongest answer is rarely "one platform". Say where the data lives (open formats in storage you own), what each engine is best at, and how you stop the choice becoming a lock-in: Delta or Iceberg, a catalogue that external engines can read, and no business logic hidden in one vendor's proprietary features. [Chapter 6](#de-warehouse-showdown) is OmniRetail's decision, with Swati's numbers.
+> **Interview tip:** The best answer is rarely "one platform". Say these things:
+>
+> - where the data lives (open formats in storage you own);
+> - what each engine is best at;
+> - how you avoid lock-in (being stuck with one vendor): Delta or Iceberg, a catalogue that outside engines can read, and no business logic hidden in one vendor's own features.
+>
+> [Chapter 6](#de-warehouse-showdown) is OmniRetail's decision, with Swati's numbers.
 
 ## Vector sync patterns
 
-Abhay's chatbot answered from `products-v1` in Azure AI Search; since month 6 it answers from `products-v2`. The index is a downstream table like any other, and it needs the same discipline: incremental loads, deletes and versioning.
+Abhay's chatbot used `products-v1` in Azure AI Search. Since month 6 it uses `products-v2`. The index is a table fed by a pipeline, like any other. It needs the same care: loads of changes only, deletes and versions.
 
 | Pattern | How it works | Good for | Breaks when |
 |---|---|---|---|
-| **Nightly full re-embed** | Re-embed every product, rebuild the index | Prototypes and tiny catalogues | Cost grows with the catalogue; 429 throttling; prices stale for up to a day; deleted products linger until the rebuild |
-| **Incremental by watermark** | Re-embed rows changed since the last run | Append-mostly content | Deletes are invisible, exactly as in ingestion |
-| **CDC with a content hash** | Read changes from silver (Change Data Feed); hash the text you embed; re-embed only when the hash changes; push metadata-only changes without embedding; send deletes as delete actions | Production catalogues with frequent price and stock changes | You embed fields that change often, such as price, so every change forces a re-embed |
+| **Nightly full re-embed** | Embed every product again (turn its text into numbers), and rebuild the index | Test versions and very small catalogues | Cost grows with the catalogue; 429 throttling (too many requests); prices can be up to a day old; deleted products stay until the rebuild |
+| **Incremental by watermark** | Embed again only the rows changed since the last run | Content that mostly gets new items | Deletes cannot be seen, exactly as in data copying |
+| **CDC with a content hash** | Read changes from silver (Change Data Feed); hash (fingerprint) the text you embed; embed again only when the hash changes; send changes to other fields without embedding; send deletes as delete actions | Real product catalogues where price and stock change often | You embed fields that change often, such as price, so every change forces a new embedding |
 | **Pull indexer with integrated vectorization** | Azure AI Search indexer reads the source and calls an embedding skill | Simpler setups with supported sources | You need custom change logic or complex deletes; check the current change- and deletion-detection options |
-| **Blue-green index versions** | Build `products-v2` alongside `products-v1`, validate, switch the app, retire v1 | Changing the embedding model, dimensions, chunking or analysers | You try to upgrade in place: there's no upgrade path between embedding models, so every vector must be regenerated |
+| **Blue-green index versions** | Build `products-v2` next to `products-v1`, check it, switch the app, remove v1 | Changing the embedding model, dimensions, chunking (text cutting) or analysers | You try to upgrade the old index: you cannot upgrade between embedding models, so every vector must be made again |
 
-The rule that fixed the stale prices: **price isn't meaning.** Don't put fast-changing facts such as price and stock into the text you embed. Store them as filterable, retrievable fields and update them with a merge. A price change then costs one small index update, not an embedding call.
+The rule that fixed the old prices: **price is not meaning.** Do not put fast-changing facts, such as price and stock, into the text you embed. Store them as fields that you can filter and read, and update them with a merge. Then a price change costs one small index update, not an embedding call.
 
 ```mermaid
 flowchart TD
@@ -616,11 +657,11 @@ flowchart TD
   hash -->|"no"| meta --> log
 ```
 
-> 🔗 **Deep dive:** How to chunk and embed well, and which index and search settings to choose, is the RAG track's job: see its [chunking](#rag-chunking), [embeddings and indexes](#rag-embeddings-indexes) and [memory and security](#rag-memory-security) chapters, and [Azure AI Playbook Ch 3 · Step 13: freshness and operations](#azure-rag-search/h-step-13-freshness-and-operations). [Chapter 7](#de-vector-pipelines) owns the pipeline.
+> 🔗 **Deep dive:** The RAG track teaches how to chunk and embed well, and which index and search settings to choose. See its [chunking](#rag-chunking), [embeddings and indexes](#rag-embeddings-indexes) and [memory and security](#rag-memory-security) chapters, and [Azure AI Playbook Ch 3 · Step 13: freshness and operations](#azure-rag-search/h-step-13-freshness-and-operations). [Chapter 7](#de-vector-pipelines) covers the pipeline.
 
 ## Data contract fields (ODCS)
 
-A data contract is a versioned agreement between the team that produces a dataset and the teams that use it. OmniRetail writes contracts in the **Open Data Contract Standard (ODCS)** from the Bitol project, a Linux Foundation AI and Data project. v3.2.0 is current. Field names below are shape only: check the ODCS v3.2.0 schema before you validate against it.
+A data contract is an agreement, with versions, between the team that produces a dataset and the teams that use it. OmniRetail writes contracts in the **Open Data Contract Standard (ODCS)**. It comes from the Bitol project, a Linux Foundation AI and Data project. v3.2.0 is current. The field names below only show the shape. Check the ODCS v3.2.0 schema before you validate against it.
 
 | Section | Key fields | What OmniRetail puts there |
 |---|---|---|
@@ -670,7 +711,7 @@ slaProperties:
     unit: minutes
 ```
 
-> 🔗 **Deep dive:** Why contracts exist, and the organisational side of agreeing one, is in [EA Ch 8 · Data contracts: an API for data](#ea-data-ai/h-data-contracts-an-api-for-data). [Chapter 8](#de-quality-governance) enforces them in the pipeline.
+> 🔗 **Deep dive:** To learn why contracts exist, and how teams agree on one, read [EA Ch 8 · Data contracts: an API for data](#ea-data-ai/h-data-contracts-an-api-for-data). [Chapter 8](#de-quality-governance) enforces them in the pipeline.
 
 ## Quality check types
 
@@ -678,18 +719,22 @@ slaProperties:
 |---|---|---|---|
 | **Schema** | Did the shape change? | A new column in the middle of the orders export | Bronze landing; contract validation in CI |
 | **Freshness** | Is it recent enough? | Orders for yesterday complete by 05:30 | Before gold publish; anomaly detection on tables |
-| **Volume** | Is the row count plausible? | Yesterday's orders within an expected band for the weekday | Bronze and silver |
+| **Volume** | Is the row count believable? | Yesterday's orders are within the expected range for that weekday | Bronze and silver |
 | **Completeness** | Are required values present? | `store_id` never null | Silver |
 | **Uniqueness** | Is the key unique? | One row per `order_line_id` | Silver and gold |
-| **Validity and range** | Are values plausible? | `unit_price` between 0 and 10,000 dollars | Silver |
-| **Referential** | Do keys match a dimension? | Every `product_sk` exists in `dim_product` | Gold |
-| **Distribution** | Did the values shift? | Mean price jumped 100 times overnight: dollars became cents | Silver, with anomaly detection |
-| **Reconciliation** | Does it agree with the source? | Daily revenue in gold within 0.1% of the source system's own total | Gold, before publish |
+| **Validity and range** | Are values believable? | `unit_price` between 0 and 10,000 dollars | Silver |
+| **Referential** | Do keys match a dimension (lookup table)? | Every `product_sk` exists in `dim_product` | Gold |
+| **Distribution** | Did the spread of values change? | The average price became 100 times bigger overnight: dollars became cents | Silver, with anomaly detection (finding unusual values) |
+| **Reconciliation** | Does it agree with the source? | Daily revenue in gold is within 0.1% of the source system's own total | Gold, before publish |
 | **Business rule** | Do the numbers add up? | `net_amount + tax_amount = gross_amount` | Gold |
 
-What happens on failure matters as much as the check. **Warn** while you calibrate a new check, **drop or quarantine** row-level problems in silver, and **fail** the update on contract breaks and reconciliation failures in gold.
+What you do on failure is as important as the check:
 
-Where each tool expresses them:
+- **Warn** while you are still tuning a new check.
+- **Drop or quarantine** (set aside) bad rows in silver.
+- **Fail** the update when the contract is broken or totals do not agree in gold.
+
+How each tool writes them:
 
 | Tool | Syntax |
 |---|---|
@@ -716,24 +761,24 @@ flowchart LR
   g3 -.->|"totals disagree"| stop
 ```
 
-> **War story:** In month 7 the e-commerce team changed the price field from dollars to cents, in good faith. Every row was valid: a positive number, not null, the right type. Only a distribution check would have noticed that the average price had jumped a hundredfold. OmniRetail didn't have one yet. [Chapter 8](#de-quality-governance) shows the contract change that would have caught it at the source team's pull request.
+> **War story:** In month 7 the e-commerce team changed the price field from dollars to cents. They meant no harm. Every row was valid: a positive number, not null, the right type. Only a distribution check would have seen that the average price was now a hundred times bigger. OmniRetail did not have one yet. [Chapter 8](#de-quality-governance) shows the contract change that would have caught it in the source team's pull request (code review).
 
 ## FinOps levers
 
-The levers that moved OmniRetail's **$60K/month** bill, roughly in order of effort. Savings depend entirely on your workload, so this table doesn't promise percentages.
+These are the actions that reduced OmniRetail's **$60K/month** bill, roughly from least work to most. Savings depend completely on your workload. So this table does not promise any percentage.
 
 | Lever | What to do | Platform notes |
 |---|---|---|
-| **Stop idle compute** | Auto-stop clusters and SQL warehouses; auto-suspend Snowflake warehouses; pause dev Fabric capacities | The Snowflake X-Large warehouse left running for two months with auto-suspend off is the classic finding |
-| **Job compute for jobs** | Run scheduled work on job compute or serverless, never on all-purpose clusters | All-purpose compute is for humans exploring, not for pipelines |
-| **Right-size** | Start small, scale on evidence from query history | Bigger isn't always faster when the bottleneck is skew |
-| **Prune** | Liquid clustering, statistics, filters on clustered columns | Full scans because pruning fails are a layout problem, not a size problem |
+| **Stop idle compute** | Auto-stop clusters and SQL warehouses; auto-suspend Snowflake warehouses; pause development Fabric capacities | A common finding: a Snowflake X-Large warehouse left running for two months with auto-suspend off |
+| **Job compute for jobs** | Run scheduled work on job compute or serverless, never on general (all-purpose) clusters | General compute is for people who are exploring data, not for pipelines |
+| **Right-size** | Start small; make it bigger only when query history shows the need | Bigger is not always faster when the real problem is skew |
+| **Prune** (skip unneeded files) | Liquid clustering, statistics, filters on clustered columns | If full scans happen because pruning fails, fix the data layout, not the size |
 | **Fix file sizes** | Optimized writes, auto compaction, predictive optimization | 2.1 million small files in `bronze.orders_raw` cost compute on every read |
-| **Process incrementally** | Change Data Feed, incremental materialised views, MLV incremental refresh | Rebuilding all history nightly is the most common waste |
-| **Time out runaway queries** | Statement timeouts on warehouses; budgets per job | Databricks warehouse-level statement timeouts are GA |
-| **Isolate workloads** | Separate warehouses or capacities for BI, engineering and ad hoc | On Fabric, one capacity's smoothing and throttling are shared by every workspace on it |
-| **Commit when stable** | Reservations or commitments once the baseline is known | Commit after the clean-up, not before |
-| **Make cost visible** | Tags on every job and warehouse; cost per data product from billing system tables | Showback first, chargeback when the numbers are trusted |
+| **Process only changes** | Change Data Feed, incremental materialised views, MLV incremental refresh | The most common waste is rebuilding all history every night |
+| **Stop very long queries** | Time limits on warehouse statements; budgets for each job | Databricks time limits at warehouse level are GA |
+| **Separate workloads** | Separate warehouses or capacities for BI, engineering and one-off queries | On Fabric, all workspaces on one capacity share its smoothing and throttling |
+| **Commit when stable** | Buy reservations or commitments (discount for a promise to use) after you know the normal use | Commit after the clean-up, not before |
+| **Make cost visible** | Tags on every job and warehouse; cost for each data product from the billing system tables | Show teams their cost first; bill them when they trust the numbers |
 
 ```mermaid
 mindmap
@@ -756,7 +801,7 @@ mindmap
       Budgets and anomaly alerts
 ```
 
-> 🔗 **Deep dive:** The FinOps practice itself, including unit economics and showback vs chargeback, is in [EA Ch 6 · Showback vs chargeback](#ea-finops/h-showback-vs-chargeback-and-the-chargeback-wars). Azure budgets, anomaly alerts and tag policy are in [Azure Infrastructure Ch 8 · Budgets, anomaly alerts and tagging](#az-cost/h-budgets-anomaly-alerts-and-tagging-making-cost-visible).
+> 🔗 **Deep dive:** The FinOps practice itself, including unit economics (cost per unit) and showback vs chargeback, is in [EA Ch 6 · Showback vs chargeback](#ea-finops/h-showback-vs-chargeback-and-the-chargeback-wars). Azure budgets, anomaly alerts and tag policy are in [Azure Infrastructure Ch 8 · Budgets, anomaly alerts and tagging](#az-cost/h-budgets-anomaly-alerts-and-tagging-making-cost-visible).
 
 ## Current names: old name to new name
 
@@ -793,55 +838,55 @@ mindmap
 
 **Loads and layers**
 
-1. If a load isn't safe to run twice, it isn't finished.
-2. Advance a watermark only after the data it describes has committed.
-3. Land raw first. Bronze is your undo button.
-4. Silver merges on business keys and quarantines bad rows; it never drops them silently.
-5. Gold is a promise: an owner, a contract, quality gates and a written definition.
-6. Declare the grain of every fact table before you write a line of SQL.
-7. Surrogate keys from hashes of business keys, not identity columns, if you ever rebuild.
+1. If a load is not safe to run twice, it is not finished.
+2. Move a watermark forward only after the data it describes is committed.
+3. Save raw data first. Bronze lets you undo mistakes.
+4. Silver merges on business keys and sets bad rows aside. It never drops them without telling anyone.
+5. Gold is a promise: an owner, a contract, quality checks and a written definition.
+6. Decide the grain (what one row means) of every fact table before you write any SQL.
+7. If you ever rebuild, make keys from hashes of business keys, not from identity (auto-number) columns.
 8. Read columns by name, never by position.
 
 **Ingestion**
 
-9. Never `SELECT *` from production for analytics.
-10. A watermark can't see a delete. If deletes matter, use Change Tracking or CDC.
-11. Prefer `rowversion` to an application-maintained timestamp.
-12. Every PostgreSQL replication slot needs a consumer and an alert on retained WAL.
-13. Set CDC retention longer than your worst plausible outage.
+9. Never run `SELECT *` on production for reports.
+10. A watermark cannot see a delete. If deletes matter, use Change Tracking or CDC.
+11. Use `rowversion` rather than a time column that the application updates.
+12. Every PostgreSQL replication slot needs a reader and an alert on kept WAL.
+13. Keep CDC data longer than your longest possible failure.
 
 **Orchestration**
 
-14. One parameterised pipeline and a control table beat 500 copies.
-15. Every pipeline has a timeout, a retry policy and an alert a human will see.
-16. Backfills run throttled and on purpose, never because a trigger's start date was in the past.
-17. Don't start anything new on Airflow 2 or on ADF Managed Airflow.
-18. Orchestrate in the platform where most of the work runs, unless you genuinely span many systems.
+14. One pipeline with parameters and a control table is better than 500 copies.
+15. Every pipeline has a time limit, a retry rule and an alert that a person will see.
+16. Run backfills slowly and on purpose, never because a trigger's start date was in the past.
+17. Do not start anything new on Airflow 2 or on ADF Managed Airflow.
+18. Run your orchestration on the platform where most work happens, unless you really work across many systems.
 
 **Spark and Delta**
 
-19. One task much slower than the rest is skew until proven otherwise.
-20. Fix the distribution before you add memory.
-21. Broadcast small dimensions; salt only when you can't.
-22. New Delta tables use liquid clustering. Partitioning and ZORDER are legacy on Databricks.
-23. Don't partition tables under 1 TB.
-24. Run `VACUUM DRY RUN` before the first real VACUUM, and never lower retention without asking who needs time travel.
+19. If one task is much slower than the rest, think of skew first.
+20. Fix how the data is spread before you add memory.
+21. Broadcast small dimension tables. Use salting only when you cannot broadcast.
+22. New Delta tables use liquid clustering. Partitioning and ZORDER are old methods on Databricks.
+23. Do not partition tables under 1 TB.
+24. Run `VACUUM DRY RUN` before the first real VACUUM. Never shorten retention without asking who needs time travel.
 
 **Streaming**
 
-25. Exactly-once is a property of a path, not a product. Check every hop.
-26. One checkpoint per query, never shared, never deleted casually.
-27. Write it as a stream, schedule it with `availableNow`, and pay for always-on only when the latency is worth it.
-28. A watermark says how late is too late. Pick it from data, not from hope.
+25. Exactly-once belongs to a whole path, not to one product. Check every hop.
+26. One checkpoint for each query. Never share it, and do not delete it without thought.
+27. Write it as a stream and schedule it with `availableNow`. Pay for always-on only when the fast result is worth it.
+28. A watermark says how late is too late. Choose it from real data, not from a guess.
 
 **Platforms, AI and trust**
 
 29. Keep data in open formats in storage you own, whatever engine reads it.
-30. Price isn't meaning: don't embed fields that change daily.
-31. Deletes must reach the vector index, or the chatbot will recommend products you no longer sell.
-32. A new embedding model means a new index version. There's no in-place upgrade.
-33. The most valuable quality check is often a distribution check, because a contract break can produce perfectly valid-looking rows.
-34. Every job and warehouse carries an owner tag, or it gets turned off.
+30. Price is not meaning: do not embed fields that change every day.
+31. Deletes must reach the vector index, or the chatbot will suggest products you no longer sell.
+32. A new embedding model needs a new index version. You cannot upgrade the old one.
+33. The most useful quality check is often a distribution check. A broken contract can produce rows that look completely correct.
+34. Every job and warehouse has an owner tag, or it gets switched off.
 35. All-purpose clusters are for people. Jobs run on job compute or serverless.
 
 ## Sources
