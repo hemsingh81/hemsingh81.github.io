@@ -2,25 +2,25 @@
 title: Interview bank · Tier 2, service comparisons, networking, storage and messaging trade-offs
 track: Azure Services Field Guide
 date: 2026-12-02
-summary: Twenty-two Azure trade-off questions, from load balancer choice, SNAT exhaustion and NAT Gateway, Private Link DNS, VPN vs ExpressRoute and Firewall vs NSG to Blob immutability, Premium SSD v2, SQL and PostgreSQL choices, the Azure Cache for Redis migration, messaging, APIM tiers, Fabric Data Factory, External ID, Defender, Purview, Grafana, Foundry deployment types, AI Search tiers and ACA vs AKS, each with a HorizonCloud answer and interviewer follow-ups.
+summary: Twenty-two Azure choice questions, from load balancer choice, SNAT exhaustion and NAT Gateway, Private Link DNS, VPN vs ExpressRoute and Firewall vs NSG to Blob immutability, Premium SSD v2, SQL and PostgreSQL choices, the Azure Cache for Redis migration, messaging, APIM tiers, Fabric Data Factory, External ID, Defender, Purview, Grafana, Foundry deployment types, AI Search tiers and ACA vs AKS. Each has a HorizonCloud answer and follow-up questions from the interviewer.
 ---
 
 ## In short
 
-This is part 2 of the Azure Services Field Guide interview bank: **Q17–Q38**. Tier 1 asked "do you know this service and how to configure it?" Tier 2 asks the harder question: **can you choose between services, and defend the choice when something breaks?**
+This is part 2 of the interview questions for the Azure Services Field Guide: **Q17–Q38**. Tier 1 asked "do you know this service and how to set it up?" Tier 2 asks a harder question: **can you choose between services, and explain your choice when something breaks?**
 
-Every answer follows HorizonCloud, the UK and EU company building Horizon Shop, Horizon Learn and Horizon Insights. By now the platform is live and busy. The questions come from the moments when the first choice stopped being good enough: a payment partner call that fails at 15% CPU, a DNS zone that hides half the private endpoints, a Redis tier with a retirement date, a governance tool that's being withdrawn.
+Every answer follows HorizonCloud, the UK and EU company building Horizon Shop, Horizon Learn and Horizon Insights. By now the platform is live and busy. The questions come from moments when the first choice was no longer good enough. For example: a call to a payment partner fails at 15% CPU, or a DNS zone hides half of the private endpoints. Or a Redis tier gets a retirement date, or a governance (data rules) tool is being withdrawn.
 
 The questions cover:
 
-- **networking:** the four load balancers, NAT Gateway and SNAT exhaustion, Private Link DNS, VPN vs ExpressRoute, Azure Firewall vs NSGs;
-- **storage:** Blob immutability, Files vs Blob vs managed disks, Premium SSD v2;
-- **data:** SQL Database vs Managed Instance vs a VM, PostgreSQL vs Cosmos DB, and the Azure Cache for Redis migration;
-- **integration:** Service Bus vs Event Grid vs Event Hubs, API Management tiers, Logic Apps vs Functions, ADF vs Fabric Data Factory;
+- **networking:** the four load balancers, NAT Gateway and SNAT exhaustion (running out of outgoing ports), Private Link DNS, VPN vs ExpressRoute, Azure Firewall vs NSGs;
+- **storage:** Blob immutability (data that cannot be changed), Files vs Blob vs managed disks, Premium SSD v2;
+- **data:** SQL Database vs Managed Instance vs a VM, PostgreSQL vs Cosmos DB, and moving from Azure Cache for Redis;
+- **integration (connecting services):** Service Bus vs Event Grid vs Event Hubs, API Management tiers, Logic Apps vs Functions, ADF vs Fabric Data Factory;
 - **security and governance:** Entra ID vs External ID, Defender for Cloud plans, the Purview changes;
 - **operations and AI:** Managed Grafana vs Workbooks, Foundry deployment types, AI Search tiers, and Container Apps vs AKS.
 
-> **Aha!** Every good Tier 2 answer names **the limit** that forces the choice. "Front Door is global" scores little. "Front Door is layer 7 at the edge, so it can't carry the TCP feed from the warehouse scanners; that's why the scanners use Load Balancer" scores well. Limits, not features, decide architectures.
+> **Aha!** Every good Tier 2 answer names **the limit** that forces the choice. "Front Door is global" scores little. A good answer is: "Front Door works at layer 7 (web traffic) at the edge. So it cannot carry the TCP data from the warehouse scanners. That is why the scanners use Load Balancer." Limits, not features, decide the design.
 
 ## How to use this tier
 
@@ -28,11 +28,11 @@ The questions cover:
 
 | What they score | What it sounds like when you get it right |
 |---|---|
-| **The deciding limit** | You name the protocol, quota, port count, size or latency that forces the choice. |
-| **Mechanism** | You explain what happens on the wire or in the service, step by step. |
-| **Configuration** | You give the settings, the `az` command or the Bicep property that implements the choice. |
-| **Currency** | You know which tiers are new, which are retiring and which dates matter. You hedge what moves fast. |
-| **Evidence** | You say which metric, log or detector would prove the diagnosis. |
+| **The deciding limit** | You name the protocol, quota (allowed maximum), port count, size or delay that forces the choice. |
+| **Mechanism** | You explain step by step what happens on the network or inside the service. |
+| **Configuration** | You give the settings, the `az` command or the Bicep property that makes the choice real. |
+| **Currency** | You know which tiers are new, which are retiring and which dates matter. For fast-changing facts, you say you are not certain. |
+| **Evidence** | You say which metric, log or detector would prove your diagnosis. |
 
 ### The answer framework
 
@@ -50,9 +50,9 @@ flowchart TB
 
 | Part | Questions | Level |
 |---|---|---|
-| [Tier 1](#azs-interview-tier1) | Q1–Q16 | One core service per question, with its production configuration |
-| **Tier 2 (this page)** | Q17–Q38 | Service comparisons, networking, storage and messaging trade-offs |
-| [Tier 3](#azs-interview-tier3) | Q39–Q56 | Multi-service production scenarios |
+| [Tier 1](#azs-interview-tier1) | Q1–Q16 | One core service per question, with its production settings |
+| **Tier 2 (this page)** | Q17–Q38 | Comparing services, and choices in networking, storage and messaging |
+| [Tier 3](#azs-interview-tier3) | Q39–Q56 | Real production situations that use many services |
 
 ```mermaid
 quadrantChart
@@ -72,9 +72,9 @@ quadrantChart
   Hot tier on Learn videos: [0.70, 0.35]
 ```
 
-For the story behind every answer, read [the HorizonCloud story and Azure service map](#azs-story). For one-line picks, use [the master chooser](#azs-chooser).
+Every answer comes from a story. To read it, open [the HorizonCloud story and Azure service map](#azs-story). For one-line choices, use [the master chooser](#azs-chooser).
 
-> **Try this yourself:** before reading each full answer, say out loud the one limit you think decides it. If you name the right limit, the rest of the answer follows.
+> **Try this yourself:** before you read each full answer, say aloud the one limit you think decides it. If you name the right limit, the rest of the answer follows.
 
 ---
 
@@ -82,13 +82,20 @@ For the story behind every answer, read [the HorizonCloud story and Azure servic
 
 ### Q17. Load Balancer, Application Gateway, Front Door or Traffic Manager: how do you choose?
 
-**Short answer:** Ask two questions: **global or regional?** and **HTTP(S) or any TCP/UDP?** **Front Door** is global and HTTP(S): a layer-7 edge (DNS-steered points of presence) with WAF, caching and Private Link origins. **Traffic Manager** is global and protocol-agnostic, but it's **DNS only**: it hands out an address and never sees the traffic. **Application Gateway v2** is regional and HTTP(S): a reverse proxy in your VNet with WAF, path routing and end-to-end TLS. **Load Balancer Standard** is regional (with a cross-region tier) and layer 4: any TCP or UDP at line rate, no TLS termination. Basic Load Balancer retired on 30 September 2025, Application Gateway v1 on 28 April 2026, and Front Door (classic) retires on 31 March 2027.
+**Short answer:** Ask two questions: **worldwide (global) or one region?** and **HTTP(S) or any TCP/UDP?**
+
+- **Front Door** is global and HTTP(S). It works at layer 7 (web requests) at edge sites (points of presence) that DNS sends users to. It has WAF (web application firewall), caching and Private Link origins (private backends).
+- **Traffic Manager** is global and works with any protocol, but it is **DNS only**. It gives out an address and never sees the traffic.
+- **Application Gateway v2** is for one region and HTTP(S). It is a reverse proxy (a go-between) in your VNet, with WAF, routing by path and TLS encryption all the way.
+- **Load Balancer Standard** is for one region (it has a cross-region tier) and works at layer 4: any TCP or UDP at full network speed. It does not end TLS.
+
+Basic Load Balancer retired on 30 September 2025, Application Gateway v1 on 28 April 2026, and Front Door (classic) retires on 31 March 2027.
 
 **Full answer:**
 
-The analogy: Front Door is an **international airport network**; Traffic Manager is the **phone book** that tells you which city to fly to; Application Gateway is the **receptionist** at one office who reads your letter and sends it to the right desk; Load Balancer is the **revolving door** that spins people in without reading anything.
+Here is a simple comparison. Front Door is a **network of international airports**. Traffic Manager is the **phone book** that tells you which city to fly to. Application Gateway is the **receptionist** at one office, who reads your letter and sends it to the right desk. Load Balancer is the **turning door** that moves people in without reading anything.
 
-**HorizonCloud's month-6 story.** Horizon Shop's warehouse scanners send a custom TCP protocol to an inventory service. Mangesh put them behind Front Door, because "Front Door is our load balancer". It didn't work: Front Door only speaks HTTP(S). The scanners now use an internal Load Balancer Standard, while shoppers come in through Front Door, and the admin portal uses Application Gateway inside the VNet.
+**HorizonCloud's month-6 story.** Horizon Shop's warehouse scanners send their own TCP protocol to a stock (inventory) service. Mangesh put them behind Front Door, because "Front Door is our load balancer". It did not work: Front Door only understands HTTP(S). The scanners now use an internal Load Balancer Standard. Shoppers come in through Front Door, and the admin portal uses Application Gateway inside the VNet.
 
 ```mermaid
 flowchart TB
@@ -109,50 +116,65 @@ flowchart TB
 
 | | Front Door | Traffic Manager | Application Gateway v2 | Load Balancer Standard |
 |---|---|---|---|---|
-| Scope | Global edge | Global DNS | Regional | Regional; cross-region tier |
+| Scope | Global edge | Global DNS | Regional | Regional, with a cross-region tier |
 | Layer | 7 | DNS | 7 | 4 |
 | WAF | Yes | No | Yes | No |
-| TLS termination | Yes | No | Yes | No |
-| Private origins | Private Link (Premium) | Any endpoint with a DNS name | VNet backends | VNet backends |
-| Failover speed | Seconds (health probes at the edge) | DNS TTL bound | Seconds | Seconds |
+| TLS termination (ends encryption) | Yes | No | Yes | No |
+| Private backends | Private Link (Premium) | Any endpoint with a DNS name | VNet backends | VNet backends |
+| Failover speed | Seconds (health checks at the edge) | Limited by the DNS TTL (cache time) | Seconds | Seconds |
 
-**When chaining is right:** Front Door then Application Gateway makes sense when you need a regional WAF or VNet-only backends that Private Link can't reach, or per-region path routing that Front Door can't do. Otherwise it's double WAF cost and double latency.
+**When chaining is right:** Put Front Door in front of Application Gateway in these cases:
 
-> 🔗 **Deep dive:** [Chapter 2 · Core networking, load balancing and hybrid connectivity](#azs-networking). The four services are compared in depth in [Azure: putting the four together](#az-load-balancing/h-putting-the-four-together) and [chaining Front Door and Application Gateway](#az-load-balancing/h-chaining-when-front-door-to-application-gateway-is-right-and-when-it-s-waste).
+- you need a regional WAF;
+- you have backends inside the VNet that Private Link cannot reach;
+- you need routing by path in each region that Front Door cannot do.
+
+If not, you pay for two WAFs and get double the delay.
+
+> 🔗 **Deep dive:** [Chapter 2 · Core networking, load balancing and hybrid connectivity](#azs-networking). The four services are compared in detail in [Azure: putting the four together](#az-load-balancing/h-putting-the-four-together) and [chaining Front Door and Application Gateway](#az-load-balancing/h-chaining-when-front-door-to-application-gateway-is-right-and-when-it-s-waste).
 
 **What great candidates add:**
-- Traffic Manager failover is bounded by DNS TTLs and by clients that cache DNS longer than they should.
-- **Application Gateway for Containers** is the Kubernetes-native option (Gateway API); its WAF is GA with DRS 2.1 only.
-- Load Balancer Standard is **secure by default**: inbound is closed until an NSG allows it.
+- How fast Traffic Manager fails over is limited by DNS TTLs, and by clients that keep DNS answers longer than they should.
+- **Application Gateway for Containers** is the choice made for Kubernetes (Gateway API). Its WAF is GA, with DRS 2.1 only.
+- Load Balancer Standard is **secure by default**: incoming traffic is blocked until an NSG allows it.
 
 **Red flags:**
-- "Traffic Manager proxies the traffic."
-- Front Door for a TCP or UDP workload.
-- Traffic Manager in front of Front Door "for redundancy".
+- "Traffic Manager passes the traffic through itself."
+- Front Door for a TCP or UDP system.
+- Traffic Manager in front of Front Door "for backup".
 
-**Interviewer follow-up:** *Why not use Application Gateway in each region with Traffic Manager instead of Front Door?*
+**Interviewer follow-up:** *Why not use Application Gateway in each region with Traffic Manager, and not Front Door?*
 
-**Answer:** You can, and it's valid when traffic must stay inside your VNets end to end. But you lose edge TLS termination, caching and edge routing close to users, and failover waits for DNS TTLs. For public web traffic to Horizon Shop, Front Door gives faster failover and better latency for EU shoppers.
+**Answer:** You can. It is a valid choice when traffic must stay inside your VNets the whole way. But you lose TLS ending at the edge, caching and routing close to users. Also, failover waits for DNS TTLs. For public web traffic to Horizon Shop, Front Door fails over faster and is quicker for EU shoppers.
 
-**Interviewer follow-up:** *The scanners need a static IP and must fail over to West Europe. What do you use?*
+**Interviewer follow-up:** *The scanners need a fixed IP and must fail over to West Europe. What do you use?*
 
-**Answer:** The cross-region (global) tier of Load Balancer Standard, which gives one static anycast IP in front of regional Load Balancers, works for TCP and UDP. Alternatively Traffic Manager with a DNS name, if the scanners can use DNS and tolerate TTL-based failover.
+**Answer:** Use the cross-region (global) tier of Load Balancer Standard. It gives one fixed anycast IP (one address served from many places) in front of the regional Load Balancers, and works for TCP and UDP. Another choice is Traffic Manager with a DNS name. That works if the scanners can use DNS and can accept failover that waits for the TTL.
 
 ---
 
 ### Q18. Your App Service starts failing with intermittent `SocketException` errors at 15% CPU. What limit did you hit, and how does NAT Gateway fix it?
 
-The question, as the interviewer asked it:
+The interviewer asked it like this:
 
-*"Your App Service makes thousands of outbound HTTPS calls per minute to a payment partner and suddenly starts failing with intermittent `SocketException` errors even though CPU is at 15%. What Azure networking limit did you hit, and how do you configure Azure NAT Gateway to fix it?"*
+*"Your App Service makes thousands of outgoing HTTPS calls per minute to a payment partner. Suddenly, some calls start to fail with `SocketException` errors, although CPU is only at 15%. Which Azure networking limit did you reach? How do you set up Azure NAT Gateway to fix it?"*
 
-**Short answer:** **SNAT port exhaustion.** When an App Service app calls a public endpoint, its traffic leaves through shared outbound load balancers that translate the instance's private address to a public IP and a **source port (SNAT)**. Each instance gets a small **pre-allocated** budget of SNAT ports (128 per instance per the App Service docs; check the current docs), and a port can be reused for the **same destination IP and port** only after its connection has closed and a cool-down has passed. Thousands of short-lived connections to **one** partner endpoint, especially if the code creates a new `HttpClient` per call, use up the budget. New connection attempts then wait and time out, which surfaces as intermittent `SocketException`s while CPU stays low, because threads are just waiting. The fix has two layers. First, **reuse connections** (`IHttpClientFactory` or a long-lived `HttpClient` with a pooled `SocketsHttpHandler`), which removes most of the demand. Second, give the app **regional VNet integration** with **all outbound traffic routed through the VNet**, and attach a **NAT Gateway** with one or more public IPs to the integration subnet. NAT Gateway allocates SNAT ports **on demand** from **64,512 ports per public IP**, up to **16 public IPs** per gateway (check the current limits), and gives the partner a fixed set of egress IPs to allow-list. Monitor it with the App Service **SNAT Port Exhaustion** detector, NAT Gateway SNAT connection and dropped-packet metrics, and dependency failures in Application Insights.
+**Short answer:** You have **SNAT port exhaustion** (you ran out of outgoing ports). When an App Service app calls a public address, the traffic leaves through shared outbound load balancers. They change the instance's private address into a public IP and a **source port (SNAT)**. Each instance gets a small **budget of SNAT ports set in advance**: 128 per instance, according to the App Service docs (check the current docs). A port can be used again for the **same destination IP and port** only after its connection has closed and a waiting time (cool-down) has passed.
+
+Now imagine thousands of short connections to **one** partner address, mostly when the code creates a new `HttpClient` for each call. They use up the budget. New connections then wait and time out. You see this as `SocketException` errors from time to time, while CPU stays low, because threads are only waiting.
+
+The fix has two parts.
+
+1. **Reuse connections.** Use `IHttpClientFactory`, or one long-lived `HttpClient` with a pooled `SocketsHttpHandler`. This removes most of the need for ports.
+2. **Add NAT Gateway.** Give the app **regional VNet integration** with **all outgoing traffic sent through the VNet**. Attach a **NAT Gateway** with one or more public IPs to the integration subnet.
+
+NAT Gateway gives out SNAT ports **when needed**, from **64,512 ports per public IP**, with up to **16 public IPs** per gateway (check the current limits). It also gives the partner a fixed set of outgoing IPs to allow. To monitor it, use the App Service **SNAT Port Exhaustion** detector, the NAT Gateway metrics for SNAT connections and dropped packets, and failed calls in Application Insights.
 
 **Full answer:**
 
-**HorizonCloud's month-3 story.** Two weeks after Horizon Shop's storefront moved from Mangesh's VM to App Service ([Chapter 1](#azs-compute)), checkout starts failing at lunchtime. At the lunchtime peak the storefront runs on six Premium v4 instances in UK South, and each instance calls the payment partner's authorisation endpoint about 3,000 times a minute. At 12:40 checkout errors start climbing. The logs show `System.Net.Sockets.SocketException` with messages like "A connection attempt failed because the connected party did not properly respond" and, now and then, "An attempt was made to access a socket in a way forbidden by its access permissions". CPU is at 15%. Memory is fine. The partner's status page is green. Kaustubh asks the question above on the incident bridge.
+**HorizonCloud's month-3 story.** Horizon Shop's storefront moved from Mangesh's VM to App Service ([Chapter 1](#azs-compute)). Two weeks later, checkout starts to fail at lunchtime. At the lunch peak, the storefront runs on six Premium v4 instances in UK South. Each instance calls the payment partner's authorisation (payment approval) address about 3,000 times a minute. At 12:40, checkout errors start to rise. The logs show `System.Net.Sockets.SocketException` with messages like "A connection attempt failed because the connected party did not properly respond". Now and then they show "An attempt was made to access a socket in a way forbidden by its access permissions". CPU is at 15%. Memory is fine. The partner's status page is green. Kaustubh asks the question above on the incident call.
 
-Mangesh wrote the payment client. It looked like this:
+Mangesh wrote the payment client code. It looked like this:
 
 ```csharp
 // Looks tidy and disposes correctly. Under load it opens a new TCP and TLS connection per call.
@@ -165,11 +187,11 @@ public async Task<AuthResult> AuthoriseAsync(PaymentRequest req)
 }
 ```
 
-Nobody blames him. `using` on an `IDisposable` is what everyone is taught, the code passed review, and it worked fine at test volumes. The platform simply had a limit nobody had written down.
+Nobody blames him. Everyone learns to put `using` on an `IDisposable`. The code passed review, and it worked well with test traffic. The platform just had a limit that nobody had written down.
 
 #### What SNAT is, in plain English
 
-The analogy: the App Service instance is an office worker with an **internal extension number** (a private IP). To phone outside, every call goes through the **switchboard** (the outbound load balancer), which has a limited number of **outside lines** (SNAT ports) for each office. A line to one particular customer can't be reused until the previous call to that customer has fully hung up and a short cool-down has passed. If the office places a fresh call for every sentence instead of keeping one call open, the switchboard runs out of lines, and new calls just ring and time out. The worker isn't busy; they're waiting for a line.
+Here is a simple comparison. The App Service instance is an office worker with an **internal phone number** (a private IP). To call outside, every call goes through the **switchboard** (the outbound load balancer). The switchboard has a limited number of **outside lines** (SNAT ports) for each office. A line to one customer cannot be used again until the last call to that customer has fully ended and a short waiting time has passed. Suppose the office makes a new call for every sentence, and does not keep one call open. Then the switchboard runs out of lines, and new calls only ring and time out. The worker is not busy. They are waiting for a line.
 
 ```mermaid
 sequenceDiagram
@@ -187,44 +209,44 @@ sequenceDiagram
   App-->>App: Connect timeout, SocketException
 ```
 
-The key detail is **per destination**. A SNAT port can be reused at the same time for connections to *different* destination IPs and ports. HorizonCloud sends almost everything to **one** partner IP on port 443, so there's no reuse across destinations to help.
+The key detail is **per destination**. One SNAT port can be used at the same time for connections to *different* destination IPs and ports. HorizonCloud sends almost everything to **one** partner IP on port 443. So there is no reuse across destinations to help.
 
 #### Why the ports ran out: the maths
 
-These numbers are **illustrative**, to show the shape of the problem:
+These numbers are **illustrative** (examples only). They show the shape of the problem:
 
 | Input | Value |
 |---|---|
-| Calls per minute | 3,000 per instance, so 50 per second per instance and 300 per second across 6 instances |
+| Calls per minute | 3,000 per instance. That is 50 per second per instance, and 300 per second across 6 instances |
 | Connections per call (new `HttpClient` each time) | 1 new TCP and TLS connection |
-| Time a port is unavailable per connection | Connection lifetime plus a reuse cool-down after close. Assume about 120 seconds in total, the figure [Chapter 2](#azs-networking) uses; the real timers depend on the platform and on how the connection closed |
+| Time a port cannot be used, per connection | The connection's life plus a waiting time after close. Assume about 120 seconds in total, the figure [Chapter 2](#azs-networking) uses. The real timers depend on the platform and on how the connection closed |
 | Ports needed per instance | 50 per second × 120 seconds = **6,000** |
 | Ports needed across the plan | 6,000 × 6 instances = **36,000** |
-| Pre-allocated budget per instance | **128** (check the current App Service docs) |
+| Budget set in advance per instance | **128** (check the current App Service docs) |
 
-So each instance needs roughly 47 times its budget: the 128 pre-allocated ports cover under 3% of demand. The platform can sometimes lend extra ports, but that isn't guaranteed, which is why the failures are **intermittent**: some seconds there's a port, some seconds there isn't.
+So each instance needs about 47 times its budget. The 128 ports set in advance cover under 3% of the need. The platform can sometimes lend extra ports, but this is not guaranteed. That is why the failures happen **only sometimes**: in some seconds there is a port, in others there is not.
 
-Now the same traffic with connection reuse:
+Now look at the same traffic when connections are reused:
 
 | Input | Value |
 |---|---|
 | Pooled connections per instance | About 50 long-lived connections, each carrying many requests |
-| Ports needed | About 50 per instance, so about **300** across 6 instances, and they're **held**, not churned |
+| Ports needed | About 50 per instance, so about **300** across 6 instances. They are **kept**, not opened and closed again and again |
 
-Reuse alone fixes this incident. NAT Gateway then adds headroom for growth and a stable, known egress IP:
+Reuse alone fixes this problem. NAT Gateway then adds spare room for growth, and a fixed, known outgoing IP:
 
 | NAT Gateway input | Value |
 |---|---|
 | SNAT ports per public IP | 64,512 |
 | Public IPs per NAT Gateway | Up to 16 (check the current limits) |
-| Allocation | On demand, shared by every instance in the subnet, not pre-allocated per instance |
-| Concurrent connections to **one** destination endpoint | Limited per public IP (Learn has quoted 50,000; check the current docs) |
-| With 2 public IPs | 129,024 ports, about 3.6 times the 36,000 the churning code needed, and twice the per-destination capacity |
-| Sizing with Chapter 2's formula | 300 new connections per second × 120 seconds × safety factor 2 = 72,000; ÷ 64,512 = 1.1, rounded up to **2 public IPs** |
+| How ports are given out | When needed, shared by every instance in the subnet, not set aside per instance in advance |
+| Connections at the same time to **one** destination address | Limited per public IP (Microsoft Learn has said 50,000. Check the current docs) |
+| With 2 public IPs | 129,024 ports. That is about 3.6 times the 36,000 the old code needed, and twice the limit per destination |
+| Sizing with Chapter 2's formula | 300 new connections per second × 120 seconds × safety factor 2 = 72,000. Then ÷ 64,512 = 1.1, rounded up to **2 public IPs** |
 
-The per-destination limit is why **multiple public IPs** matter for a single big partner: each extra IP adds another set of ports to the same destination. The catch is that the partner must allow-list **every** IP. HorizonCloud reserves a **public IP prefix**, `ippre-horizon-egress-prod-uks`, and gives the partner the whole prefix once. [Chapter 2](#azs-networking) sizes it as a /31, exactly the 2 addresses the formula asks for. If you expect to grow, reserve a larger prefix up front (a /28 holds 16 addresses), so adding IPs later needs no new allow-list change.
+The limit per destination is why **several public IPs** matter for one big partner. Each extra IP adds one more set of ports to the same destination. The problem is that the partner must allow **every** IP. HorizonCloud reserves a **public IP prefix** (a fixed block of addresses), `ippre-horizon-egress-prod-uks`, and gives the partner the whole block once. [Chapter 2](#azs-networking) sizes it as a /31, exactly the 2 addresses the formula needs. If you expect to grow, reserve a bigger block at the start (a /28 holds 16 addresses). Then you can add IPs later without asking the partner to change the allow list.
 
-> **Watch out!** NAT Gateway's TCP **idle timeout** defaults to 4 minutes and can be raised (up to 120 minutes). Raising it keeps idle connections alive longer but also holds their ports longer. Leave it at the default and use HTTP keep-alive or TCP keep-alives from the client instead.
+> **Watch out!** NAT Gateway closes an unused TCP connection after 4 minutes by default (**idle timeout**). You can raise it, up to 120 minutes. A higher value keeps idle connections open longer, but also holds their ports longer. Keep the default, and send HTTP or TCP keep-alives (small "still here" messages) from the client.
 
 #### Fix layer 1: reuse connections in code
 
@@ -256,12 +278,12 @@ public sealed class PaymentPartnerClient(HttpClient http)
 
 Why each setting matters:
 
-- `IHttpClientFactory` (through `AddHttpClient`) pools and reuses handlers, so connections stay open across requests.
-- `PooledConnectionLifetime` stops a static client holding a connection for ever, which would miss DNS changes at the partner. That's the classic reason people stopped using a single static `HttpClient`.
-- `PooledConnectionIdleTimeout` below the NAT idle timeout avoids reusing a connection the NAT has already dropped.
-- `MaxConnectionsPerServer` caps the ports one instance can consume.
-- If the partner supports HTTP/2, many requests share one connection, which cuts ports even further.
-- Azure SDK clients (`BlobServiceClient`, `ServiceBusClient`, `CosmosClient`) already pool connections. Register them as **singletons** and don't create them per request.
+- `IHttpClientFactory` (through `AddHttpClient`) keeps a pool of handlers and reuses them. So connections stay open between requests.
+- `PooledConnectionLifetime` stops a static client from keeping a connection for ever. If it did, it would miss DNS changes at the partner. This is the well-known reason people stopped using one static `HttpClient`.
+- `PooledConnectionIdleTimeout` is shorter than the NAT idle timeout. So the app never reuses a connection that the NAT has already closed.
+- `MaxConnectionsPerServer` limits the ports one instance can use.
+- If the partner supports HTTP/2, many requests share one connection, which needs even fewer ports.
+- Azure SDK clients (`BlobServiceClient`, `ServiceBusClient`, `CosmosClient`) already pool connections. Create each one once (**singleton**), not for every request.
 
 #### Fix layer 2: NAT Gateway with VNet integration
 
@@ -280,14 +302,14 @@ flowchart LR
   SUB -.->|"private traffic"| PE["Private Endpoint<br/>SQL and Key Vault"]
 ```
 
-The steps, in order:
+Do these steps in order:
 
-1. **Agree the IPs with the partner first.** Reserve a public IP prefix and send it to the partner's allow-list team. Switching egress before they've added it causes a different outage.
-2. **Choose the SKU.** HorizonCloud uses the **StandardV2** NAT Gateway (GA since January 2026, zone-redundant), as [Chapter 2](#azs-networking) does. It needs **StandardV2** public IPs or prefixes, and there's no in-place upgrade from Standard. Standard is zonal; keep it for subnets where StandardV2 isn't supported.
-3. **Create the NAT Gateway**, attach the prefix, keep the idle timeout at 4 minutes.
-4. **Attach it to the integration subnet.** That subnet is delegated to `Microsoft.Web/serverFarms` and used only for VNet integration. (StandardV2 isn't supported on delegated subnets for SQL MI, ACI or PostgreSQL flexible server; App Service isn't on that list, but check the current docs before choosing V2.)
-5. **Turn on VNet integration** for the app and **route all outbound traffic** through the VNet. Without "route all", only private (RFC 1918) traffic goes through the VNet, and internet calls still use the shared SNAT path.
-6. **Verify** from the app's console that the outbound address is now one of the NAT IPs, and check the partner's logs.
+1. **Agree the IPs with the partner first.** Reserve a public IP prefix and send it to the team that manages the partner's allow list. If you change outgoing IPs before they add them, you cause another outage.
+2. **Choose the SKU (version).** HorizonCloud uses the **StandardV2** NAT Gateway (GA since January 2026, zone redundant), as [Chapter 2](#azs-networking) does. It needs **StandardV2** public IPs or prefixes. You cannot upgrade a Standard one in place. Standard works in one zone only. Keep it for subnets where StandardV2 is not supported.
+3. **Create the NAT Gateway**, attach the prefix, and keep the idle timeout at 4 minutes.
+4. **Attach it to the integration subnet.** That subnet is delegated (handed over) to `Microsoft.Web/serverFarms` and used only for VNet integration. StandardV2 is not supported on delegated subnets for SQL MI, ACI or PostgreSQL flexible server. App Service is not on that list, but check the current docs before you choose V2.
+5. **Turn on VNet integration** for the app, and **send all outgoing traffic** through the VNet. Without "route all", only private (RFC 1918) traffic goes through the VNet. Internet calls still use the shared SNAT route.
+6. **Check** from the app's console that the outgoing address is now one of the NAT IPs, and check the partner's logs.
 
 ```bash
 # Shape only — StandardV2 SKU names and flags: check the current CLI docs
@@ -357,10 +379,10 @@ resource storefront 'Microsoft.Web/sites@2024-04-01' = {
 
 | Where | What to watch | What it tells you |
 |---|---|---|
-| App Service **Diagnose and solve problems** | The **SNAT Port Exhaustion** and TCP connections detectors | Whether the app hit its SNAT budget, which destinations used the most ports, and when. The first stop during the incident. |
-| Application Insights | Dependency calls to the partner: failure rate, duration, result codes | Timeouts with no HTTP status code point at connection problems, not partner errors. |
-| NAT Gateway metrics | SNAT connection count (split by state, such as attempted and failed), total SNAT connections, dropped packets, datapath availability | Failed SNAT connections above zero, or dropped packets, mean the gateway itself is short of ports or capacity. Check the current metric names. |
-| Alerts | Failed SNAT connections above 0 for 5 minutes; total connections above about 70% of what your IPs can carry to the partner | Early warning before customers see errors. |
+| App Service **Diagnose and solve problems** | The **SNAT Port Exhaustion** and TCP connections detectors | Whether the app reached its SNAT budget, which destinations used the most ports, and when. Look here first during the incident. |
+| Application Insights | Calls from the app to the partner: failure rate, time taken, result codes | Timeouts with no HTTP status code show a connection problem, not a partner error. |
+| NAT Gateway metrics | SNAT connection count (split by state, such as attempted and failed), total SNAT connections, dropped packets, datapath availability (is the path up) | If failed SNAT connections are above zero, or packets are dropped, the gateway itself is short of ports or capacity. Check the current metric names. |
+| Alerts | Failed SNAT connections above 0 for 5 minutes. Total connections above about 70% of what your IPs can carry to the partner | You get a warning before customers see errors. |
 
 ```kusto
 // Partner dependency health, per minute, during the incident window
@@ -380,43 +402,58 @@ az monitor metrics list --resource "$NAT_GW_ID" --metric "SNATConnectionCount" \
   --aggregation Total --interval PT1M --filter "ConnectionState eq '*'"
 ```
 
-**What HorizonCloud did, in order:** that lunchtime, scale out from six to twelve instances (more pre-allocated ports, a stop-gap). The next morning, deploy the `IHttpClientFactory` fix, and the SNAT detector drops to near zero: about 300 ports in use instead of 36,000. That week, add the StandardV2 NAT Gateway with its 2-address /31 prefix and turn on route all, after the partner had allow-listed the prefix. Then add the alerts.
+**What HorizonCloud did, in order:**
 
-> 🔗 **Deep dive:** [Chapter 2 · Core networking, load balancing and hybrid connectivity](#azs-networking) has the NAT Gateway section. The end of default outbound access and egress design in a hub are covered in [Azure: egress, NAT Gateway, SNAT and the end of default outbound access](#az-hub-spoke/h-egress-nat-gateway-snat-and-the-end-of-default-outbound-access).
+1. That lunchtime, they scaled out from six to twelve instances. This gave more ports set in advance, as a short-term fix.
+2. The next morning, they released the `IHttpClientFactory` fix. The SNAT detector fell to almost zero: about 300 ports in use, not 36,000.
+3. That week, after the partner had added the prefix to its allow list, they added the StandardV2 NAT Gateway with its /31 prefix (2 addresses) and turned on route all.
+4. Then they added the alerts.
+
+> 🔗 **Deep dive:** [Chapter 2 · Core networking, load balancing and hybrid connectivity](#azs-networking) has the NAT Gateway section. For the end of default outbound access and the design of outgoing traffic in a hub, see [Azure: egress, NAT Gateway, SNAT and the end of default outbound access](#az-hub-spoke/h-egress-nat-gateway-snat-and-the-end-of-default-outbound-access).
 
 **What great candidates add:**
-- **If the partner offers Private Link**, use it. Traffic to a Private Endpoint in your VNet doesn't use SNAT at all.
-- Calls from the app to **your own** Azure services should go to Private Endpoints too, which takes them off the SNAT path and frees ports for the partner.
-- Not every `SocketException` is SNAT. Rule out the partner's rate limits (429s), DNS failures and TLS problems by looking at the dependency result codes and the detector before changing the network.
-- With a hub firewall, egress might go through **Azure Firewall** instead, which does its own SNAT (and can use a NAT Gateway behind it for more ports). The same per-destination port logic applies.
+- **If the partner offers Private Link**, use it. Traffic to a Private Endpoint in your VNet does not use SNAT at all.
+- Calls from the app to **your own** Azure services should also go to Private Endpoints. They then stop using SNAT, and more ports are left for the partner.
+- Not every `SocketException` means SNAT. Before you change the network, rule out the partner's rate limits (429s), DNS failures and TLS problems. Use the result codes of the calls and the detector.
+- With a hub firewall, outgoing traffic may go through **Azure Firewall**. It does its own SNAT, and can use a NAT Gateway behind it for more ports. The same rule of ports per destination applies.
 
 **Red flags:**
-- "Scale up to a bigger instance." (CPU wasn't the problem; a bigger instance doesn't fix churn.)
-- "Increase the retry count." (Retries open even more connections and make exhaustion worse.)
-- "Use one static `HttpClient` for ever." (Better than per-call clients, but without `PooledConnectionLifetime` it misses DNS changes.)
-- Adding NAT Gateway without telling the partner, and causing an allow-list outage.
+- "Scale up to a bigger instance." (CPU was not the problem. A bigger instance does not fix opening and closing connections all the time.)
+- "Increase the retry count." (Retries open even more connections and make the problem worse.)
+- "Use one static `HttpClient` for ever." (Better than a new client for each call, but without `PooledConnectionLifetime` it misses DNS changes.)
+- Adding NAT Gateway without telling the partner, and causing an outage because of the allow list.
 
-**Interviewer follow-up:** *The partner allow-lists source IPs. How do you switch to NAT Gateway without an outage?*
+**Interviewer follow-up:** *The partner only accepts listed source IPs. How do you change to NAT Gateway without an outage?*
 
-**Answer:** Reserve the public IP prefix first and ask the partner to add the whole prefix while keeping the App Service's current outbound IPs on their list. Once they confirm, enable "route all" on a **staging slot** and test against the partner's sandbox, then swap. Keep the old outbound IPs on the partner's list for a rollback window, then remove them. If the prefix is larger than today's need (a /28 holds 16 addresses), adding IPs later needs no new allow-list change; HorizonCloud's /31 trades that headroom for the smallest possible allow-list.
+**Answer:** Do it in this order:
 
-**Interviewer follow-up:** *Would scaling out from six to twelve instances have fixed it?*
+1. Reserve the public IP prefix. Ask the partner to add the whole prefix, and to keep the App Service's current outgoing IPs on the list too.
+2. When they confirm, turn on "route all" on a **staging slot** and test against the partner's test system (sandbox).
+3. Swap the slots.
+4. Keep the old outgoing IPs on the partner's list for a while, in case you must roll back. Then remove them.
 
-**Answer:** Partly and temporarily. Each new instance brings its own pre-allocated SNAT ports, so the total budget grows, which is why it was a reasonable stop-gap on the night. But each instance still churns connections at the same rate per request, so the next traffic peak brings the errors back, and you pay for twelve instances at 15% CPU. Connection reuse fixes the cause; NAT Gateway removes the ceiling.
+A prefix bigger than you need today (a /28 holds 16 addresses) means you can add IPs later without a new allow list change. HorizonCloud chose a /31. It gives up that spare room to keep the allow list as small as possible.
 
-**Interviewer follow-up:** *A year later, at ten times the traffic, NAT Gateway's failed SNAT connections metric starts rising. What next?*
+**Interviewer follow-up:** *Would scaling from six to twelve instances have fixed it?*
 
-**Answer:** You're near the per-destination connection limit for the current public IPs. Add addresses: with HorizonCloud's /31 that means a larger prefix and one more allow-list change, which is why teams expecting growth reserve a /28 up front. Check that pooling is still in place after recent code changes, and move to HTTP/2 if the partner supports it. Also confirm the idle timeout hasn't been raised, which holds ports longer.
+**Answer:** Partly, and only for a while. Each new instance brings its own SNAT ports set in advance, so the total budget grows. That is why it was a sensible short-term fix that night. But each instance still opens and closes connections at the same rate for each request. So the next traffic peak brings the errors back, and you pay for twelve instances at 15% CPU. Connection reuse fixes the cause. NAT Gateway removes the upper limit.
+
+**Interviewer follow-up:** *A year later, traffic is ten times higher, and NAT Gateway's failed SNAT connections metric starts to rise. What next?*
+
+**Answer:** You are near the connection limit per destination for your current public IPs. Add addresses. With HorizonCloud's /31, that means a bigger prefix and one more change to the allow list. That is why teams that expect growth reserve a /28 at the start. Check that connection pooling is still in place after recent code changes, and move to HTTP/2 if the partner supports it. Also check that nobody raised the idle timeout, which holds ports longer.
 
 ---
 
 ### Q19. HorizonCloud's on-premises site can't resolve private endpoints, and two spokes get different answers. How should Private Link DNS work across hub, spokes and on-premises?
 
-**Short answer:** Use **one set of central `privatelink.*` private DNS zones** in the platform hub, linked to the hub VNet (and to spokes, or reached through the hub's resolver). Every private endpoint registers through a **DNS zone group** into those central zones, ideally via Azure Policy `deployIfNotExists`. On-premises DNS servers use **conditional forwarders** for the **public** zone names (for example `database.windows.net` or `blob.core.windows.net`) pointing to the **inbound endpoint** of an **Azure DNS Private Resolver** in the hub. Azure-side queries for on-premises names go out through the resolver's **outbound endpoint** and a forwarding ruleset. Never create a second copy of a `privatelink` zone in a spoke.
+**Short answer:** Use **one central set of `privatelink.*` private DNS zones** in the platform hub. Link them to the hub VNet, and also to the spokes or let the spokes use the hub's resolver (the DNS lookup service). Every private endpoint adds its record to these central zones through a **DNS zone group**. It is best to do this with Azure Policy `deployIfNotExists`. The DNS servers in your own buildings (on-premises) use **conditional forwarders** (rules for one domain) for the **public** zone names, such as `database.windows.net` or `blob.core.windows.net`. These point to the **inbound endpoint** of an **Azure DNS Private Resolver** in the hub. When Azure needs on-premises names, the request goes out through the resolver's **outbound endpoint** and a set of forwarding rules. Never make a second copy of a `privatelink` zone in a spoke.
 
 **Full answer:**
 
-**HorizonCloud's month-2 story.** Two DNS failures in the month the hub went in ([Chapter 2](#azs-networking)). Horizon Learn's West Europe spoke got its own `privatelink.blob.core.windows.net` zone "to keep things tidy". Its own storage accounts resolved privately. But storage accounts registered in the central hub zone, with private endpoints in UK South, resolved to **public** IPs from West Europe, and failed once public access was disabled. Meanwhile, the month-end reporting job at the Milton Keynes fulfilment centre couldn't reach the Shop's SQL server. Its DNS server had no forwarder at all, and the first one added forwarded `privatelink.database.windows.net`, which never matched, because clients ask for the **public** name first.
+**HorizonCloud's month-2 story.** Two DNS failures happened in the month the hub was built ([Chapter 2](#azs-networking)).
+
+- Horizon Learn's West Europe spoke got its own `privatelink.blob.core.windows.net` zone "to keep things tidy". Its own storage accounts gave private IPs. But storage accounts registered in the central hub zone, with private endpoints in UK South, gave **public** IPs in West Europe. Calls to them failed once public access was turned off.
+- The month-end report job at the Milton Keynes warehouse centre could not reach the Shop's SQL server. Its DNS server had no forwarder at all. The first one added sent on `privatelink.database.windows.net`, which never matched, because clients ask for the **public** name first.
 
 ```mermaid
 flowchart LR
@@ -441,11 +478,11 @@ flowchart LR
 
 | Rule | Why |
 |---|---|
-| One central zone per `privatelink` name, in the hub subscription | Two zones with the same name give two answers. |
-| Zone groups, created by Policy | Records appear and disappear with the endpoint. |
-| Forward the **public** zone names from on-premises, not `privatelink.*` | The client asks for the public name; the CNAME chain does the rest. |
-| DNS Private Resolver subnets: dedicated, /28 to /24 | Learn's requirement for endpoint subnets. |
-| Watch the limits: 5 inbound and 5 outbound endpoints per resolver, 2 rulesets per outbound endpoint, 1,000 rules per ruleset | They matter in large estates. |
+| One central zone for each `privatelink` name, in the hub subscription | Two zones with the same name give two answers. |
+| Zone groups, created by Policy | Records appear and disappear together with the endpoint. |
+| From on-premises, forward the **public** zone names, not `privatelink.*` | The client asks for the public name. The CNAME (alias) chain does the rest. |
+| DNS Private Resolver subnets: their own subnet each, /28 to /24 | Microsoft Learn requires this for endpoint subnets. |
+| Watch the limits: 5 inbound and 5 outbound endpoints per resolver, 2 rulesets per outbound endpoint, 1,000 rules per ruleset | These limits matter in large environments. |
 
 ```bash
 az dns-resolver create -g rg-horizon-hub-prod-uks -n dnspr-horizon-hub-prod-uks --id "$HUB_VNET_ID" -l uksouth
@@ -453,35 +490,39 @@ az dns-resolver inbound-endpoint create -g rg-horizon-hub-prod-uks --dns-resolve
   -n inbound -l uksouth --ip-configurations '[{"private-ip-address":"10.40.3.4","private-ip-allocation-method":"Static","id":"'"$INBOUND_SUBNET_ID"'"}]'
 ```
 
-> 🔗 **Deep dive:** [Chapter 2 · Core networking, load balancing and hybrid connectivity](#azs-networking). The full design, including conditional forwarders and rulesets, is in [Azure: DNS Private Resolver](#az-private-endpoints-dns/h-azure-dns-private-resolver-inbound-outbound-and-forwarding-rulesets) and [centralised zones and Azure Policy](#az-private-endpoints-dns/h-centralised-zones-and-azure-policy-to-fill-them).
+> 🔗 **Deep dive:** [Chapter 2 · Core networking, load balancing and hybrid connectivity](#azs-networking). For the full design, including conditional forwarders and rulesets, see [Azure: DNS Private Resolver](#az-private-endpoints-dns/h-azure-dns-private-resolver-inbound-outbound-and-forwarding-rulesets) and [centralised zones and Azure Policy](#az-private-endpoints-dns/h-centralised-zones-and-azure-policy-to-fill-them).
 
 **What great candidates add:**
-- Multi-region: a single central zone holds one A record per resource name, so two regional private endpoints for the **same** resource need a deliberate choice (one record, or region-specific resolution).
-- `168.63.129.16` is the Azure-provided DNS virtual IP; it only resolves zones linked to the VNet the query comes from.
-- Custom DNS servers in the hub (for example, domain controllers) must forward to `168.63.129.16` or the resolver, or private zones are invisible to them.
+- Several regions: one central zone holds one A record per resource name. So two private endpoints in two regions for the **same** resource need a decision (one record, or a separate answer for each region).
+- `168.63.129.16` is Azure's own virtual DNS address. It only answers from zones linked to the VNet where the question comes from.
+- Your own DNS servers in the hub (for example, domain controllers) must forward to `168.63.129.16` or to the resolver. If not, they cannot see private zones.
 
 **Red flags:**
 - Forwarding `privatelink.*` from on-premises.
-- Hand-maintained hosts files.
-- A `privatelink` zone per spoke.
+- Hosts files (local name lists) kept up to date by hand.
+- A `privatelink` zone in every spoke.
 
-**Interviewer follow-up:** *Why forward `blob.core.windows.net` rather than the whole `core.windows.net`?*
+**Interviewer follow-up:** *Why forward `blob.core.windows.net` and not all of `core.windows.net`?*
 
-**Answer:** Forward the narrowest public zones you have private endpoints for. Forwarding everything sends unrelated lookups through Azure, adds a dependency on the resolver, and can break names you haven't made private. Add zones as services adopt private endpoints.
+**Answer:** Forward only the narrowest public zones where you have private endpoints. If you forward everything, unrelated lookups go through Azure. You also depend more on the resolver, and you can break names that you have not made private. Add zones when services start to use private endpoints.
 
 **Interviewer follow-up:** *How do you test it from on-premises?*
 
-**Answer:** `nslookup sthorizonlearnproduks.blob.core.windows.net` from a Milton Keynes machine should show the CNAME to `privatelink` and a 10.x answer. If it returns a public IP, the conditional forwarder or the zone link is wrong. Then test the port with `Test-NetConnection` or `nc` to prove the route works too.
+**Answer:** Run `nslookup sthorizonlearnproduks.blob.core.windows.net` on a Milton Keynes machine. You should see the CNAME to `privatelink` and a 10.x address. If you get a public IP, the conditional forwarder or the zone link is wrong. Then test the port with `Test-NetConnection` or `nc`, to prove that the route works too.
 
 ---
 
 ### Q20. Site-to-site VPN or ExpressRoute for HorizonCloud's link to the Milton Keynes fulfilment centre?
 
-**Short answer:** **Site-to-site VPN** is IPsec over the internet: quick to set up, cheap, encrypted, but with internet-variable latency and throughput limited by the gateway SKU. **ExpressRoute** is a private circuit through a connectivity provider into Microsoft's network: predictable latency, higher bandwidth and an SLA, but it takes weeks to provision, costs more and is **not encrypted by default** (use MACsec on ExpressRoute Direct, or IPsec over ExpressRoute). Many companies run **ExpressRoute as primary with VPN as backup**. Useful recent features: **FastPath** (GA in all public regions) bypasses the gateway for data traffic; **ExpressRoute Metro** (GA October 2024) gives dual edge sites in one metro; **Global Reach** links circuits to each other.
+**Short answer:** **Site-to-site VPN** is an encrypted (IPsec) tunnel over the internet. It is quick to set up and cheap. But the delay changes with the internet, and speed is limited by the gateway SKU. **ExpressRoute** is a private line through a network provider into Microsoft's network. It gives steady delay, more bandwidth and an SLA (promised uptime). But it takes weeks to set up, costs more, and is **not encrypted by default**. For encryption, use MACsec on ExpressRoute Direct, or IPsec over ExpressRoute. Many companies use **ExpressRoute as the main link with VPN as backup**. Useful newer features:
+
+- **FastPath** (GA in all public regions): data traffic skips the gateway;
+- **ExpressRoute Metro** (GA October 2024): two edge sites in one city area;
+- **Global Reach**: connects your circuits to each other.
 
 **Full answer:**
 
-**HorizonCloud's month-4 story.** In month 2, the warehouse management system at the Milton Keynes fulfilment centre talked to Horizon Shop over public HTTPS with an IP allow-list. By month 4, order volume was growing and Sanika asked why order data crossed the internet at all. A site-to-site VPN came first, because it took days, not weeks. Then the nightly stock sync began saturating the tunnel, and internet congestion made its latency swing. Kaustubh asked for ExpressRoute. Rasika made ExpressRoute the primary path for Milton Keynes and kept the VPN as its backup.
+**HorizonCloud's month-4 story.** In month 2, the warehouse system at the Milton Keynes warehouse centre talked to Horizon Shop over public HTTPS, with a list of allowed IPs. By month 4, there were more orders, and Sanika asked why order data went over the internet at all. A site-to-site VPN came first, because it took days, not weeks. Then the nightly stock update began to fill the tunnel, and busy internet made the delay go up and down. Kaustubh asked for ExpressRoute. Rasika made ExpressRoute the main path for Milton Keynes and kept the VPN as its backup.
 
 ```mermaid
 flowchart LR
@@ -494,43 +535,54 @@ flowchart LR
 
 | | Site-to-site VPN | ExpressRoute |
 |---|---|---|
-| Path | Internet, IPsec encrypted | Private provider circuit |
-| Lead time | Hours | Weeks |
-| Latency | Variable | Predictable |
-| Encryption | Yes | Not by default; MACsec (Direct) or IPsec over it |
-| Best for | Small sites, backup, quick starts | Data replication, large estates, regulated traffic |
+| Path | Internet, encrypted with IPsec | Private line from a provider |
+| Time to set up | Hours | Weeks |
+| Delay | Changes | Steady and predictable |
+| Encryption | Yes | Not by default. MACsec (Direct) or IPsec over it |
+| Best for | Small sites, backup, quick start | Copying data, large environments, regulated traffic |
 
-**Configuration points:** zone-redundant gateway SKUs; BGP on both paths so routes fail over automatically; route preference set so ExpressRoute wins (the backup only takes over when ER routes are withdrawn); test failover by disabling the ER connection in a maintenance window.
+**Configuration points:**
 
-> 🔗 **Deep dive:** [Chapter 2 · Core networking, load balancing and hybrid connectivity](#azs-networking). For the failover mechanics, read [Azure: VPN as ExpressRoute backup](#az-hub-spoke/h-vpn-as-expressroute-backup-how-the-failover-really-works).
+- zone redundant gateway SKUs;
+- BGP (the protocol that shares routes) on both paths, so routes switch over by themselves;
+- route preference set so ExpressRoute wins (the backup takes over only when ExpressRoute routes are removed);
+- test failover by turning off the ExpressRoute connection in a planned maintenance time.
+
+> 🔗 **Deep dive:** [Chapter 2 · Core networking, load balancing and hybrid connectivity](#azs-networking). To learn how the failover works, read [Azure: VPN as ExpressRoute backup](#az-hub-spoke/h-vpn-as-expressroute-backup-how-the-failover-really-works).
 
 **What great candidates add:**
-- FastPath for Private Link traffic is limited GA and only on ExpressRoute Direct.
-- A single circuit has two links but often one provider and one building; Metro or two circuits in different peering locations removes that single point of failure.
-- Gateways take a long time to create and change, so plan SKUs and subnets (`GatewaySubnet`) early.
+- FastPath for Private Link traffic is limited GA, and only on ExpressRoute Direct.
+- One circuit has two links, but often one provider and one building. ExpressRoute Metro, or two circuits in different peering locations (connection sites), removes that single point of failure.
+- Gateways take a long time to create and change. So plan the SKUs and subnets (`GatewaySubnet`) early.
 
 **Red flags:**
-- "ExpressRoute is encrypted because it's private."
-- One circuit, one provider, called "highly available".
-- VPN backup that has never been tested.
+- "ExpressRoute is encrypted because it is private."
+- One circuit with one provider, called "highly available".
+- A VPN backup that nobody has ever tested.
 
-**Interviewer follow-up:** *Sanika requires encryption in transit on the warehouse link. What are the options on ExpressRoute?*
+**Interviewer follow-up:** *Sanika requires encryption on the warehouse link while data moves. What are the options on ExpressRoute?*
 
-**Answer:** MACsec on ExpressRoute Direct ports encrypts at layer 2 between your routers and Microsoft's edge. Otherwise, run an IPsec VPN over the ExpressRoute private peering. And TLS at the application layer still applies to every connection either way.
+**Answer:** MACsec on ExpressRoute Direct ports encrypts at layer 2 between your routers and Microsoft's edge. If not, run an IPsec VPN over the ExpressRoute private peering. In both cases, TLS in the application still protects every connection.
 
-**Interviewer follow-up:** *When would you not bother with ExpressRoute?*
+**Interviewer follow-up:** *When would you not use ExpressRoute?*
 
-**Answer:** When the traffic is small, latency-tolerant and mostly HTTPS to public endpoints or through Private Link over VPN. Paying for a circuit for a few admins is waste.
+**Answer:** When there is little traffic, some delay is fine, and most of it is HTTPS to public addresses or through Private Link over VPN. Paying for a private line for a few admins is a waste.
 
 ---
 
 ### Q21. Azure Firewall or NSGs? Why does HorizonCloud need both?
 
-**Short answer:** **NSGs** are free, distributed, stateful layer-3/4 filters on subnets and NICs: IP, port, protocol, service tags and ASGs. **Azure Firewall** is a managed, central, stateful firewall in the hub: layer 3 to 7, **FQDN** filtering for outbound traffic, threat intelligence, central logging, and DNAT. Its SKUs: **Basic** (about 250 Mbps, fixed 2 instances, threat intel alert-only), **Standard** (autoscale up to 30 Gbps, FQDN and web categories) and **Premium** (TLS inspection, signature IDPS with over 67,000 signatures, URL filtering, up to 100 Gbps). Use NSGs for **segmentation inside spokes** and the firewall for **traffic between spokes, to on-premises and to the internet**.
+**Short answer:** **NSGs** are free filters on subnets and NICs (network cards). They work at layers 3 and 4, remember connections (stateful), and use IP, port, protocol, service tags and ASGs. **Azure Firewall** is a managed central firewall in the hub. It works from layer 3 to 7 and can filter outgoing traffic by **FQDN** (full server name). It also has threat intelligence (known bad addresses), central logging and DNAT (forwarding incoming traffic). Its SKUs:
+
+- **Basic:** about 250 Mbps, a fixed 2 instances, threat intelligence only alerts;
+- **Standard:** autoscale up to 30 Gbps, FQDN and web categories;
+- **Premium:** TLS inspection (opening encrypted traffic), IDPS (attack detection) with over 67,000 signatures, URL filtering, up to 100 Gbps.
+
+Use NSGs to **separate parts inside spokes**. Use the firewall for **traffic between spokes, to on-premises and to the internet**.
 
 **Full answer:**
 
-**HorizonCloud's month-6 story.** Sanika needed proof that Horizon Insights' data workers could only reach approved external sites (a model hub, a package feed). NSGs couldn't express "only `*.pypi.org`" because they filter by IP. Azure Firewall Standard in the hub, with a UDR sending spoke egress to it and an application rule allowing just those FQDNs, gave her both the control and the log.
+**HorizonCloud's month-6 story.** Sanika needed proof that Horizon Insights' data workers could reach only approved outside sites (a model store, a package store). NSGs could not say "only `*.pypi.org`", because they filter by IP. The answer was Azure Firewall Standard in the hub. A UDR (your own route) sends outgoing traffic from the spoke to it. An application rule allows only those FQDNs. This gave her both the control and the log.
 
 ```mermaid
 flowchart LR
@@ -547,42 +599,52 @@ flowchart LR
 |---|---|---|
 | Where | Every subnet and NIC | Central, in the hub |
 | Layers | 3 and 4 | 3 to 7 |
-| FQDN rules | No | Yes (application rules, and FQDNs in network rules via DNS proxy) |
-| Threat intel and IDPS | No | Threat intel (all SKUs); IDPS on Premium |
-| Cost | Free | Hourly plus per GB processed |
+| FQDN rules | No | Yes (application rules, and FQDNs in network rules through DNS proxy) |
+| Threat intelligence and IDPS | No | Threat intelligence (all SKUs). IDPS on Premium |
+| Cost | Free | Per hour plus per GB processed |
 
-> 🔗 **Deep dive:** [Chapter 2 · Core networking, load balancing and hybrid connectivity](#azs-networking). The firewall in a hub, forced tunnelling and routing intent are in [Azure: Azure Firewall, the hub's traffic cop](#az-hub-spoke/h-azure-firewall-the-hub-s-traffic-cop).
+> 🔗 **Deep dive:** [Chapter 2 · Core networking, load balancing and hybrid connectivity](#azs-networking). For the firewall in a hub, forced tunnelling (sending all traffic through it) and routing intent, see [Azure: Azure Firewall, the hub's traffic cop](#az-hub-spoke/h-azure-firewall-the-hub-s-traffic-cop).
 
 **What great candidates add:**
-- The UDR trap from Tier 1 Q5: private endpoint /32 routes win over `0.0.0.0/0`, so to inspect endpoint traffic the UDR must cover at least the VNet prefix, and network policies must be enabled on the endpoint subnet.
-- With Virtual WAN, **routing intent** sends internet and private traffic through the hub firewall without hand-made UDRs.
-- Firewall Policy (with rule collection groups) is the modern way to manage rules, and it can be inherited from a parent policy.
+- The UDR trap from Tier 1 Q5: private endpoint /32 routes win over `0.0.0.0/0`. So to check endpoint traffic, the UDR must cover at least the VNet range, and network policies must be turned on for the endpoint subnet.
+- With Virtual WAN (Azure's managed hub network), **routing intent** sends internet and private traffic through the hub firewall without UDRs made by hand.
+- Firewall Policy (with rule collection groups) is the current way to manage rules. A policy can take rules from a parent policy.
 
 **Red flags:**
 - "The firewall replaces NSGs."
 - An "allow any any" rule collection "for now".
-- Premium SKU bought for TLS inspection that's never configured.
+- Buying Premium for TLS inspection and never setting it up.
 
-**Interviewer follow-up:** *Why not inspect everything with Premium TLS inspection?*
+**Interviewer follow-up:** *Why not check all traffic with Premium TLS inspection?*
 
-**Answer:** TLS inspection needs an intermediate CA trusted by every client, breaks certificate pinning, adds latency and processing cost, and has privacy implications for some traffic. Use it where the risk justifies it, such as outbound browsing from admin workstations, and exclude categories like banking or health sites.
+**Answer:** TLS inspection needs an intermediate CA (certificate issuer) that every client trusts. It breaks certificate pinning (apps that accept only one certificate). It adds delay and processing cost, and it raises privacy questions for some traffic. Use it where the risk is high enough, for example web browsing from admin computers. Leave out groups such as banking or health sites.
 
 **Interviewer follow-up:** *A spoke VM can still reach the internet directly after you added the firewall. Why?*
 
-**Answer:** The subnet's route table probably isn't associated, or the VM has an instance-level public IP, or a NAT Gateway on the subnet is giving it a direct path. Check **effective routes** on the NIC: the `0.0.0.0/0` next hop must be the firewall's private IP.
+**Answer:** Probably the subnet is not linked to the route table. Or the VM has its own public IP. Or a NAT Gateway on the subnet gives it a direct path. Check **effective routes** on the NIC: the next hop for `0.0.0.0/0` must be the firewall's private IP.
 
 ---
 ## Storage
 
 ### Q22. Horizon Shop must keep payment audit records unchangeable for seven years. How does Blob immutability work, and how would you configure it?
 
-**Short answer:** Blob **immutable storage** gives you **WORM** (write once, read many): data can be created and read, but not modified or deleted, until the policy allows it. There are two policy types. **Time-based retention** keeps data immutable for a set period. A **legal hold** keeps it immutable until the hold is removed. Policies apply at **container level** or at **version level** (which needs blob versioning and lets different blobs have different retention). A time-based policy starts **unlocked** (for testing; it can be changed or deleted) and must be **locked** to be compliant; once locked, the retention can be extended but never shortened or removed. For audit records: a dedicated account, version-level WORM, a locked seven-year policy, optional "allow protected append writes" for append blobs, plus RBAC, Private Endpoint, and a resource lock so nobody deletes the account.
+**Short answer:** Blob **immutable storage** gives you **WORM** (write once, read many). You can create and read data, but you cannot change or delete it until the policy allows. There are two policy types:
+
+- **time-based retention** keeps data unchangeable for a set period;
+- a **legal hold** keeps data unchangeable until someone removes the hold.
+
+A policy applies to a whole **container**, or to each **version** of a blob. The version level needs blob versioning, and lets blobs have different keep periods. A time-based policy starts **unlocked**, for testing, so you can change or delete it. You must **lock** it to meet the rules. After locking, you can make the period longer, but never shorter, and never remove it. For audit records, use:
+
+- a separate storage account;
+- version-level WORM with a locked seven-year policy;
+- if needed, "allow protected append writes" for append blobs (files you only add to);
+- also RBAC, Private Endpoint, and a resource lock so nobody deletes the account.
 
 **Full answer:**
 
-The analogy: a **museum display case** with a time lock. Anyone can look; nobody can touch until the timer expires, and once the curator has locked the timer, not even the curator can shorten it.
+Here is a simple comparison. It is a **museum glass case** with a time lock. Anyone can look. Nobody can touch until the time ends. Once the manager has locked the timer, not even the manager can shorten it.
 
-**HorizonCloud's month-3 story.** The auditors asked Horizon Shop to prove that its invoices, payment receipts and payment audit log couldn't be altered by an administrator ([Chapter 3](#azs-storage)). They sat in ordinary containers. Any Storage Blob Data Owner could delete them. Soft delete helps with accidents, not with a malicious insider who also purges. Sanika moved them into WORM containers in the dedicated account `sthorizonshopinvproduks`, with locked retention policies. The append-only audit log gets a container-level policy that allows protected append writes, shown in the commands below.
+**HorizonCloud's month-3 story.** The auditors asked Horizon Shop to prove that an administrator could not change its invoices, payment receipts and payment audit log ([Chapter 3](#azs-storage)). These were in normal containers. Any Storage Blob Data Owner could delete them. Soft delete helps with mistakes. It does not stop a bad insider who also removes the deleted copies for good (purge). Sanika moved them into WORM containers in the separate account `sthorizonshopinvproduks`, with locked keep policies. The audit log is only added to. So it gets a policy on the container that allows protected append writes, shown in the commands below.
 
 ```mermaid
 stateDiagram-v2
@@ -596,17 +658,17 @@ stateDiagram-v2
 
 | Choice | Container-level WORM | Version-level WORM |
 |---|---|---|
-| Granularity | Every blob in the container shares one policy | Per blob version, with a default from the container or account |
+| How fine | All blobs in the container share one policy | Set per blob version, with a default from the container or account |
 | Needs versioning | No | Yes |
-| Best for | Simple, uniform retention | Mixed retention, or migrating existing data |
+| Best for | Simple, equal keep periods | Different keep periods, or moving existing data |
 
 | Setting | Why |
 |---|---|
-| Dedicated storage account for regulated records | Keeps WORM rules away from everyday data. |
-| Locked time-based policy (7 years) | Unlocked policies aren't compliant. |
-| Legal hold tags when litigation starts | Holds override expiry until removed. |
-| Resource lock (`CanNotDelete`) on the account | A locked WORM policy with data already blocks account deletion, but the lock stops accidental attempts and noise. |
-| Lifecycle rules to Cool or Cold for older records | Immutability doesn't stop tier changes. |
+| A separate storage account for regulated records | WORM rules stay away from everyday data. |
+| A locked time-based policy (7 years) | Unlocked policies do not meet the rules. |
+| Legal hold tags when a court case starts | A hold continues after the end date, until someone removes it. |
+| Resource lock (`CanNotDelete`) on the account | A locked WORM policy with data already blocks deleting the account. The lock also stops delete attempts by mistake, and the noise they make. |
+| Lifecycle rules to Cool or Cold for older records | Immutability does not stop tier changes. |
 
 ```bash
 az storage container immutability-policy create -g rg-horizon-shop-prod-uks \
@@ -617,37 +679,43 @@ az storage container immutability-policy lock -g rg-horizon-shop-prod-uks \
   --account-name sthorizonshopinvproduks -c payment-audit --if-match "$ETAG"
 ```
 
-> 🔗 **Deep dive:** [Chapter 3 · Storage accounts and managed disks](#azs-storage). For why regulated ledgers need WORM, see [Finance: risk, fraud, KYC and AML](#fin-compliance).
+> 🔗 **Deep dive:** [Chapter 3 · Storage accounts and managed disks](#azs-storage). To learn why regulated account books need WORM, see [Finance: risk, fraud, KYC and AML](#fin-compliance).
 
 **What great candidates add:**
-- Microsoft has had immutable Blob storage assessed against regulations such as SEC 17a-4(f); check the current compliance documentation and get your own legal sign-off.
-- A locked policy is genuinely irreversible: test retention periods on an unlocked policy first, and never lock a test container with production-length retention.
-- Archive tier works with WORM, but archive doesn't support ZRS or GZRS, so check the redundancy you need.
+- Microsoft has had immutable Blob storage checked against rules such as SEC 17a-4(f). Check the current compliance documents and get approval from your own lawyers.
+- A locked policy really cannot be undone. Test keep periods with an unlocked policy first. Never lock a test container with a production-length period.
+- The Archive tier works with WORM. But Archive does not support ZRS or GZRS, so check the redundancy (extra copies) you need.
 
 **Red flags:**
 - "Soft delete makes it immutable."
-- Leaving the policy unlocked and calling it compliant.
+- Leaving the policy unlocked and saying it meets the rules.
 - Locking a 7-year policy on a container that also holds temporary files.
 
 **Interviewer follow-up:** *Can you delete the storage account if the policy is locked?*
 
-**Answer:** Not while the container holds blobs protected by a locked policy. You'd have to wait for every blob's retention to expire and delete the blobs first. That's the point, so plan account layout before locking anything.
+**Answer:** Not while the container holds blobs protected by a locked policy. You would have to wait until the keep period of every blob ends, and then delete the blobs first. That is the purpose. So plan your account layout before you lock anything.
 
 **Interviewer follow-up:** *Why "allow protected append writes"?*
 
-**Answer:** Append blobs used for logs need new blocks added over time. This setting allows appending new data while still preventing modification or deletion of what's already written, so a log file can grow under WORM.
+**Answer:** Append blobs used for logs need new blocks added over time. This setting lets you add new data, but you still cannot change or delete what is already written. So a log file can grow under WORM.
 
 ---
 
 ### Q23. Azure Files, Blob Storage or managed disks: how do you choose for each HorizonCloud workload?
 
-**Short answer:** **Managed disks** are **block storage** attached to one VM (or shared by a few with shared disks): the VM's OS and data drives. **Azure Files** is a managed **file share** over **SMB** or **NFS**, mounted by many machines at once, with identity-based access and Azure File Sync for hybrid caching. **Blob Storage** is **object storage** over HTTPS (and optionally NFS 3.0 or ADLS Gen2 with a hierarchical namespace) for unstructured data at huge scale. Choose disks for databases and apps on VMs, Files for "lift and shift" apps that expect a shared drive, and Blob for anything new that stores files, media, backups or a data lake.
+**Short answer:**
+
+- **Managed disks** are **block storage** (a virtual hard drive) attached to one VM, or shared by a few with shared disks. They hold the VM's operating system and data.
+- **Azure Files** is a managed **file share** using **SMB** or **NFS** (file-sharing protocols). Many machines can connect at once, with login by identity. Azure File Sync adds a local cache on your own servers.
+- **Blob Storage** is **object storage** (files reached by web address) over HTTPS, at very large scale. It can also use NFS 3.0, or ADLS Gen2 with real folders (hierarchical namespace).
+
+Choose disks for databases and apps on VMs. Choose Files for old apps moved as they are that expect a shared drive. Choose Blob for anything new that stores files, media, backups or a data lake (a big raw data store).
 
 **Full answer:**
 
-The analogy: a disk is the **hard drive inside your laptop**; Files is the **shared network drive** everyone maps as `H:`; Blob is a **self-storage warehouse** you reach by address, with as many boxes as you like.
+Here is a simple comparison. A disk is the **hard drive inside your laptop**. Files is the **shared network drive** that everyone connects as `H:`. Blob is a **storage warehouse** that you reach by address, with as many boxes as you like.
 
-**HorizonCloud's month-4 story.** A legacy report generator, bought rather than built, wrote PDFs to `\\server\reports`. Mangesh tried to rewrite it to use Blob. Rasika stopped him: it wasn't HorizonCloud's code. An Azure Files share, mounted with identity-based access, was a one-hour change. Meanwhile Horizon Learn's videos went to Blob, and the finance reporting SQL Server VM from [Chapter 4](#azs-databases) kept its data on managed disks.
+**HorizonCloud's month-4 story.** An old report tool, bought and not built in-house, wrote PDFs to `\\server\reports`. Mangesh tried to rewrite it to use Blob. Rasika stopped him, because HorizonCloud did not own the code. An Azure Files share, with login by identity, needed only a one-hour change. At the same time, Horizon Learn's videos went to Blob. The finance report SQL Server VM from [Chapter 4](#azs-databases) kept its data on managed disks.
 
 ```mermaid
 flowchart TB
@@ -665,48 +733,54 @@ flowchart TB
 | Need | Best fit | Notes |
 |---|---|---|
 | SQL Server data files on a VM | Managed disks (Premium SSD v2 or Ultra) | See Q24. |
-| Shared drive for a bought app | Azure Files (Premium for latency) | Entra Kerberos or AD DS identity-based access. |
-| Branch office file server | Azure Files with Azure File Sync | Local cache, cloud tiering. |
-| Media, backups, logs, data lake | Blob (ADLS Gen2 for analytics) | Tiers, lifecycle, immutability. |
-| Many VMs or AKS needing a large shared SAN | Elastic SAN (GA, provisioned in 1 TiB units) | iSCSI; also underpins SQL MI next-gen General Purpose. |
+| Shared drive for a bought app | Azure Files (Premium for low delay) | Login by identity with Entra Kerberos or AD DS. |
+| Branch office file server | Azure Files with Azure File Sync | A local cache, with older files kept in the cloud (cloud tiering). |
+| Media, backups, logs, data lake | Blob (ADLS Gen2 for analysis) | Tiers, lifecycle, immutability. |
+| Many VMs or AKS that need one large shared disk system (SAN) | Elastic SAN (GA, bought in 1 TiB units) | Uses iSCSI. SQL MI next-gen General Purpose also runs on it. |
 
 > 🔗 **Deep dive:** [Chapter 3 · Storage accounts and managed disks](#azs-storage).
 
 **What great candidates add:**
-- Azure Files doesn't support RA-GRS or RA-GZRS, so read access to a geo-secondary isn't available for shares.
-- Premium Files is provisioned (you pay for size whether used or not); Standard is pay-as-you-go. Check the current billing models before sizing.
-- Blob with NFS 3.0 or SFTP can replace some file-share use cases at lower cost, but it's object storage underneath: no file locking semantics like SMB.
+- Azure Files does not support RA-GRS or RA-GZRS. So you cannot read shares from a copy in the second region.
+- With Premium Files, you choose a size and pay for it, used or not. Standard is pay for what you use. Check the current billing models before you choose a size.
+- Blob with NFS 3.0 or SFTP can replace some file shares at lower cost. But underneath it is object storage: it has no file locking like SMB.
 
 **Red flags:**
-- Storing application uploads on a VM's data disk.
-- "Azure Files is just Blob with a different name."
-- Using storage account keys to mount shares on every server.
+- Saving app uploads on a VM's data disk.
+- "Azure Files is only Blob with a different name."
+- Using storage account keys to connect shares on every server.
 
-**Interviewer follow-up:** *Why not Blob for the bought report generator?*
+**Interviewer follow-up:** *Why not use Blob for the bought report tool?*
 
-**Answer:** The app writes to a UNC path and we can't change its code. Blob needs an SDK or REST calls (or NFS, which a Windows app expecting SMB won't use). Azure Files gives the app the SMB share it expects.
+**Answer:** The app writes to a UNC path (a network folder address), and we cannot change its code. Blob needs an SDK or REST calls. It also offers NFS, but a Windows app that expects SMB will not use it. Azure Files gives the app the SMB share it expects.
 
-**Interviewer follow-up:** *When would Elastic SAN beat many managed disks?*
+**Interviewer follow-up:** *When would Elastic SAN be better than many managed disks?*
 
-**Answer:** When many VMs or AKS clusters need block storage and you'd rather provision a pool of capacity and performance once than size hundreds of disks individually. It suits consolidation of on-premises SAN workloads.
+**Answer:** Use it when many VMs or AKS clusters need block storage. You buy one pool of space and speed once, and do not set the size of hundreds of disks one by one. It suits moving on-premises SAN systems together into Azure.
 
 ---
 
 ### Q24. When would you use Premium SSD v2, and what can't it do?
 
-**Short answer:** **Premium SSD v2** is a managed disk where you set **size, IOPS and throughput independently**, at fine granularity, and change performance without changing size. It suits databases and other IO-heavy data disks where Premium SSD's fixed size-to-performance steps waste money. Limits to remember: it **can't be an OS disk**, it's typically used with **zonal VMs in regions with availability zones**, and it lacks some features Premium SSD has (for example host caching; check the current docs). Use **Premium SSD** for OS disks and workloads that need its features, and **Ultra Disk** for the most extreme latency and IOPS.
+**Short answer:** **Premium SSD v2** is a managed disk where you set **size, IOPS (operations per second) and throughput (data per second) separately**, in small steps. You can change speed without changing size. It suits databases and other data disks with heavy reading and writing. There, Premium SSD's fixed size and speed steps waste money. Limits to remember:
+
+- it **cannot be an OS disk**;
+- it is normally used with **VMs in a zone, in regions that have availability zones**;
+- it lacks some features of Premium SSD (for example host caching. Check the current docs).
+
+Use **Premium SSD** for OS disks and work that needs its features. Use **Ultra Disk** for the very lowest delay and highest IOPS.
 
 **Full answer:**
 
-The analogy: Premium SSD is buying **t-shirt sizes**: a bigger size gives you more of everything. Premium SSD v2 is a **tailor**: chest, length and sleeves measured separately.
+Here is a simple comparison. Premium SSD is like **T-shirt sizes**: a bigger size gives you more of everything. Premium SSD v2 is like a **tailor**: chest, length and arms are measured separately.
 
-**HorizonCloud's month-5 story.** The finance reporting SQL Server VM from [Chapter 4](#azs-databases), `vm-horizon-finrpt01-prod-uks`, needed high IOPS for its log drive but only 256 GB of space. On Premium SSD, getting that IOPS meant buying a much bigger disk. Jeevan spotted that most of the paid capacity was empty. A Premium SSD v2 disk at 256 GB with the IOPS and throughput dialled to what the log needed cost less and could be tuned up during month-end.
+**HorizonCloud's month-5 story.** The finance report SQL Server VM from [Chapter 4](#azs-databases), `vm-horizon-finrpt01-prod-uks`, needed high IOPS for its log drive, but only 256 GB of space. With Premium SSD, getting that IOPS meant buying a much bigger disk. Jeevan saw that most of the space they paid for was empty. They used a Premium SSD v2 disk of 256 GB, with IOPS and throughput set to what the log needed. It cost less, and they could raise the speed at month-end.
 
 | | Premium SSD | Premium SSD v2 | Ultra Disk |
 |---|---|---|---|
-| Performance model | Tied to size tier, with bursting | Size, IOPS and throughput set separately | Size, IOPS and throughput set separately |
+| How speed is set | Tied to the size level, with short bursts | Size, IOPS and throughput set separately | Size, IOPS and throughput set separately |
 | OS disk | Yes | **No** | No |
-| Typical use | OS disks, general data | Databases, analytics, IO-heavy data | Top-tier latency-sensitive workloads |
+| Typical use | OS disks, general data | Databases, analysis, data with heavy reads and writes | The most demanding work, where delay matters most |
 
 ```bash
 az disk create -g rg-horizon-finance-prod-uks -n disk-horizon-finrpt01-sqllog-prod-uks -l uksouth --zone 1 \
@@ -717,22 +791,22 @@ az disk update -g rg-horizon-finance-prod-uks -n disk-horizon-finrpt01-sqllog-pr
 > 🔗 **Deep dive:** [Chapter 3 · Storage accounts and managed disks](#azs-storage).
 
 **What great candidates add:**
-- Performance changes are online but have limits on how often you can change them; check the current docs.
-- Because it's zonal, design HA at the VM level (for example, a SQL Server availability group across zones), not by expecting the disk to move.
-- Disk throughput is also capped by the **VM size**; a fast disk on a small VM is throttled at the VM.
+- You can change speed while the disk is running, but there is a limit on how often. Check the current docs.
+- The disk lives in one zone. So plan high availability at VM level (for example, a SQL Server availability group across zones). Do not expect the disk to move.
+- The **VM size** also limits disk speed. A fast disk on a small VM is slowed down at the VM.
 
 **Red flags:**
 - "Make the OS disk Premium SSD v2 too."
-- Sizing disks only by capacity.
-- Forgetting the VM-level IOPS cap.
+- Choosing disk size only by space.
+- Forgetting the IOPS limit of the VM.
 
-**Interviewer follow-up:** *The disk shows plenty of IOPS headroom but the database is IO-bound. Why?*
+**Interviewer follow-up:** *The disk shows lots of spare IOPS, but the database is still waiting on disk. Why?*
 
-**Answer:** Probably the VM's own uncached IOPS or throughput limit. Check the VM size's disk limits and the "VM uncached IOPS consumed percentage" metric. The fix is a bigger or storage-optimised VM size, not a faster disk.
+**Answer:** It is probably the VM's own limit for uncached IOPS or throughput. Check the disk limits of the VM size and the metric "VM uncached IOPS consumed percentage". The fix is a bigger VM size, or one made for storage, not a faster disk.
 
-**Interviewer follow-up:** *Why not Ultra Disk for everything important?*
+**Interviewer follow-up:** *Why not use Ultra Disk for everything important?*
 
-**Answer:** Ultra is for the most demanding latency and IOPS needs and costs more. Premium SSD v2 covers most production database disks at lower cost with the same independent tuning.
+**Answer:** Ultra is for the strictest delay and IOPS needs, and it costs more. Premium SSD v2 covers most production database disks at lower cost, with the same separate settings.
 
 ---
 
@@ -740,11 +814,15 @@ az disk update -g rg-horizon-finance-prod-uks -n disk-horizon-finrpt01-sqllog-pr
 
 ### Q25. Azure SQL Database, SQL Managed Instance or SQL Server on a VM: how do you decide?
 
-**Short answer:** **Azure SQL Database** is a fully managed **database** (PaaS): the best choice for new apps and anything that doesn't need instance-level features. **SQL Managed Instance** is a managed **instance**: near-full SQL Server compatibility (SQL Agent, cross-database queries, CLR, Service Broker, linked servers) inside your VNet, for lift-and-shift. **SQL Server on a VM** gives you the whole OS and engine: for features neither PaaS option supports, specific versions, or third-party software on the same box. Decide by **compatibility first, management effort second, cost third**.
+**Short answer:** **Azure SQL Database** is a fully managed **database** (PaaS, a service Microsoft runs for you). It is the best choice for new apps and anything that does not need features of a whole SQL server (instance). **SQL Managed Instance** is a managed **instance**. It works almost the same as SQL Server (SQL Agent jobs, queries across databases, CLR code, Service Broker, linked servers). It sits inside your VNet, and suits moving an old system as it is (lift-and-shift). **SQL Server on a VM** gives you the whole operating system and database engine. Use it for features that neither managed service supports, for certain versions, or for other software on the same machine. Decide by **compatibility first, management work second, cost third**.
 
 **Full answer:**
 
-**HorizonCloud's month-5 story.** After the spring sale, Kaustubh handed you the data backlog ([Chapter 4](#azs-databases)). Horizon Shop was buying a warehouse management product whose database needs SQL Agent jobs, cross-database queries and a CLR assembly. Mangesh suggested Azure SQL Database for everything. The assessment said no: Managed Instance took the vendor database as-is; the orders database stayed on SQL Database, moved to vCore Hyperscale; and the finance team's reporting tool, whose SSRS reports and SSIS packages must run on the same server as the database, went on a SQL Server VM.
+**HorizonCloud's month-5 story.** After the spring sale, Kaustubh gave you the list of data tasks ([Chapter 4](#azs-databases)). Horizon Shop was buying a warehouse management product. Its database needs SQL Agent jobs, queries across databases and a CLR assembly (.NET code inside SQL). Mangesh suggested Azure SQL Database for everything. The check (assessment) said no:
+
+- Managed Instance took the vendor's database as it was;
+- the orders database stayed on SQL Database, moved to vCore Hyperscale;
+- the finance team's report tool went on a SQL Server VM, because its SSRS reports and SSIS packages must run on the same server as the database.
 
 ```mermaid
 flowchart TB
@@ -762,42 +840,55 @@ flowchart TB
 | | SQL Database | Managed Instance | SQL Server on a VM |
 |---|---|---|---|
 | Unit | Database (or elastic pool) | Instance | Whole server |
-| Compatibility | Most features; no instance-level ones | Near-full | Full |
+| Compatibility | Most features. No instance-level ones | Almost full | Full |
 | Network | Private Endpoint | Inside your VNet (delegated subnet) | Your VNet |
-| Patching and HA | Microsoft | Microsoft | You (with help from the SQL IaaS extension) |
+| Patching and high availability | Microsoft | Microsoft | You (with help from the SQL IaaS extension) |
 | Recent news | Hyperscale, serverless, optimized locking on | Next-gen General Purpose GA on Elastic SAN | SQL Server 2025 GA |
 
-**Migration tooling has changed:** Azure Database Migration Service (classic) for SQL Server scenarios retired on 15 March 2026, and Azure Data Studio with its migration extension retired on 28 February 2026. Microsoft points to the MSSQL extension for VS Code and the current DMS; check the current docs for the recommended path.
+**The tools for moving data have changed.** Azure Database Migration Service (classic) for SQL Server retired on 15 March 2026. Azure Data Studio and its migration extension retired on 28 February 2026. Microsoft now points to the MSSQL extension for VS Code and the current DMS (Database Migration Service). Check the current docs for the recommended way.
 
-> 🔗 **Deep dive:** [Chapter 4 · Relational, NoSQL and caching databases](#azs-databases). Migration approaches are covered in [Databases: cross-engine and cloud migrations](#db-cloud-migrations).
+> 🔗 **Deep dive:** [Chapter 4 · Relational, NoSQL and caching databases](#azs-databases). Ways to move databases are covered in [Databases: cross-engine and cloud migrations](#db-cloud-migrations).
 
 **What great candidates add:**
-- Azure Hybrid Benefit and reservations apply to all three; licence cost often decides between MI and a VM.
-- MI's subnet is delegated and sized up front; plan it like any other big network decision.
-- Hyperscale can't move back to the DTU model; treat tier changes as one-way unless the docs say otherwise.
+- Azure Hybrid Benefit and reservations work with all three. The licence cost often decides between MI and a VM.
+- MI's subnet is handed over to it, and its size is set at the start. Plan it like any other big network decision.
+- Hyperscale cannot go back to the DTU model. Treat tier changes as one-way unless the docs say otherwise.
 
 **Red flags:**
-- "Everything to SQL Database" without an assessment.
+- "Everything goes to SQL Database", without an assessment.
 - Choosing VMs "for control" and then not patching them.
-- Ignoring SQL Agent jobs during a migration plan.
+- Forgetting SQL Agent jobs in a plan to move.
 
-**Interviewer follow-up:** *What's the cheapest way to remove cross-database queries so you can use SQL Database later?*
+**Interviewer follow-up:** *What is the cheapest way to remove queries across databases, so you can use SQL Database later?*
 
-**Answer:** Usually you can't make it cheap, but you can make it gradual: replace cross-database joins with API calls or replicated read models one feature at a time, consolidate tightly coupled databases into one, and move Agent jobs to Elastic Jobs or Functions. Until then, MI is the right home.
+**Answer:** Usually you cannot make it cheap, but you can do it step by step:
+
+- replace joins across databases with API calls or copied read data, one feature at a time;
+- join databases that are tightly linked into one;
+- move Agent jobs to Elastic Jobs or Functions.
+
+Until then, MI is the right place.
 
 **Interviewer follow-up:** *What does next-gen General Purpose change on Managed Instance?*
 
-**Answer:** It's an upgrade of the General Purpose tier, not a new SKU, with storage on Azure Elastic SAN, giving better storage performance and flexible memory (both GA). Check the current docs for its zone-redundancy status before relying on it.
+**Answer:** It is an upgrade of the General Purpose tier, not a new SKU. Storage runs on Azure Elastic SAN. This gives better storage speed and flexible memory (both GA). Check the current docs for its zone redundancy status before you depend on it.
 
 ---
 
 ### Q26. Azure Database for PostgreSQL or Cosmos DB for Horizon Insights' new product catalogue service?
 
-**Short answer:** Choose **PostgreSQL** (flexible server) when the data is **relational**: joins, constraints, multi-row transactions, ad hoc SQL, and a scale that fits one primary (with read replicas, or elastic clusters for sharding). Choose **Cosmos DB** when you need **global distribution**, single-digit-millisecond point reads at any scale, multi-region writes, or a schema-flexible document model accessed by key. PostgreSQL 18 is GA on flexible server and PostgreSQL 19 is in preview in one region. The catalogue, with its categories, variants, prices and search filters, is relational: PostgreSQL.
+**Short answer:** Choose **PostgreSQL** (flexible server) when the data is **relational** (linked tables). That means joins, rules on the data, changes to many rows that succeed or fail together, and free-form SQL. The size must also fit one primary server (with read replicas, or elastic clusters for sharding, which splits data over servers). Choose **Cosmos DB** when you need:
+
+- **data spread around the world**;
+- reads of one item by key in under 10 milliseconds at any scale;
+- writes in several regions;
+- or a flexible document model, read by key.
+
+PostgreSQL 18 is GA on flexible server, and PostgreSQL 19 is in preview in one region. The product catalogue has categories, variants, prices and search filters. It is relational, so use PostgreSQL.
 
 **Full answer:**
 
-**HorizonCloud's month-9 story.** Manasi's team wanted Cosmos DB for the catalogue because "it scales". Kaustubh asked about the queries. They were joins and filters across categories, brands and price bands, and the business wanted ad hoc reporting. Cosmos DB would have needed denormalised copies and cross-partition queries. PostgreSQL flexible server, General Purpose, with PgBouncer and read replicas, fit the shape. Cosmos DB stayed where [Chapter 4](#azs-databases) put it: the Insights assistant's per-learner activity events and chat history, written in both UK South and West Europe.
+**HorizonCloud's month-9 story.** Manasi's team wanted Cosmos DB for the catalogue because "it scales". Kaustubh asked about the queries. They were joins and filters across categories, brands and price ranges. The business also wanted free-form reports. Cosmos DB would have needed extra copies of data and queries across partitions. PostgreSQL flexible server, General Purpose, with PgBouncer (a connection pooler) and read replicas, fitted this shape. Cosmos DB stayed where [Chapter 4](#azs-databases) put it. It holds each learner's activity events and chat history for the Insights assistant, written in both UK South and West Europe.
 
 ```mermaid
 quadrantChart
@@ -816,42 +907,47 @@ quadrantChart
 
 | Area | PostgreSQL flexible server | Cosmos DB for NoSQL |
 |---|---|---|
-| Model | Relational, SQL | JSON documents, partitioned |
-| Transactions | Full ACID across tables | Within one logical partition |
-| Scale | Scale up, read replicas, elastic clusters | Scale out by partition, globally |
+| Model | Relational, SQL | JSON documents, split into partitions |
+| Transactions | Full ACID (safe, all or nothing) across tables | Only inside one logical partition |
+| Scale | Bigger server, read replicas, elastic clusters | More partitions, around the world |
 | Pooling | Built-in PgBouncer on port 6432 (General Purpose and Memory Optimized) | Not needed |
 | Vector search | pgvector and pg_diskann | DiskANN, GA |
-| Versions and tiers | PostgreSQL 18 GA; 19 preview (East Asia only) | API-based, no versions |
+| Versions and tiers | PostgreSQL 18 GA. 19 preview (East Asia only) | Used through an API, no versions |
 
-> 🔗 **Deep dive:** [Chapter 4 · Relational, NoSQL and caching databases](#azs-databases). For PostgreSQL pooling and partitioning, read [Databases: PostgreSQL indexes, partitioning and pooling](#db-postgres-scale).
+> 🔗 **Deep dive:** [Chapter 4 · Relational, NoSQL and caching databases](#azs-databases). For pooling and partitioning in PostgreSQL, read [Databases: PostgreSQL indexes, partitioning and pooling](#db-postgres-scale).
 
 **What great candidates add:**
-- On PostgreSQL 18 in flexible server, `io_method = io_uring` can't be configured.
-- PostgreSQL 13 and older are in extended support on flexible server; PostgreSQL 14 left community support in November 2026, so plan upgrades.
-- Cosmos DB's cost scales with RUs per operation; a relational workload forced into it usually costs more and is harder to query.
+- With PostgreSQL 18 on flexible server, you cannot set `io_method = io_uring`.
+- PostgreSQL 13 and older are in extended support on flexible server. PostgreSQL 14 left community support in November 2026, so plan upgrades.
+- Cosmos DB's cost grows with the RUs of each operation. A relational workload forced into it usually costs more and is harder to query.
 
 **Red flags:**
-- "NoSQL scales, SQL doesn't."
+- "NoSQL scales, SQL does not."
 - No connection pooling for a PostgreSQL app with many instances.
-- Picking a preview major version for production.
+- Choosing a preview major version for production.
 
-**Interviewer follow-up:** *The catalogue outgrows one PostgreSQL primary. What then?*
+**Interviewer follow-up:** *The catalogue grows too big for one PostgreSQL primary. What then?*
 
-**Answer:** First, read replicas and caching for read-heavy load. If writes or size outgrow one node, elastic clusters (managed Citus) give row- or schema-based sharding with online rebalancing. Choose the distribution column carefully, usually the tenant or catalogue partition.
+**Answer:** First, use read replicas and caching for heavy reading. If writes or size become too big for one server, use elastic clusters (managed Citus). They shard by row or by schema, and can rebalance while running. Choose the distribution column (the column that decides the shard) carefully. It is usually the tenant or catalogue partition.
 
 **Interviewer follow-up:** *Why use PgBouncer's transaction pooling?*
 
-**Answer:** PostgreSQL uses a process per connection, so thousands of app connections waste memory. Transaction pooling shares a small pool of server connections across many clients. The catch: session-level features (some prepared statements, advisory locks held across transactions, `SET` without `LOCAL`) don't survive across transactions.
+**Answer:** PostgreSQL starts one process for each connection. So thousands of app connections waste memory. Transaction pooling shares a small set of server connections between many clients. The problem is that features tied to one session do not carry over between transactions. Examples are some prepared statements, advisory locks held across transactions, and `SET` without `LOCAL`.
 
 ---
 
 ### Q27. Azure Cache for Redis is retiring. How would you plan HorizonCloud's migration to Azure Managed Redis?
 
-**Short answer:** Know the dates: **Enterprise and Enterprise Flash retire on 31 March 2027** (disabled from 1 April 2027), and **Basic, Standard and Premium on 30 September 2028** (disabled from 1 October 2028). Migrate to **Azure Managed Redis**, choosing a tier by memory-to-vCPU ratio (Memory Optimized 8:1, Balanced 4:1, Compute Optimized 2:1, or Flash Optimized in preview, which has **no vector search**). The plan: inventory every cache and its features, map each to an AMR tier and size, change client configuration (endpoint, port, clustering behaviour, authentication), and cut over with the least risky method for each cache's data: **cold start** for pure caches, **dual-write** or **export and import** for caches with data you can't easily rebuild.
+**Short answer:** Know the dates. **Enterprise and Enterprise Flash retire on 31 March 2027** (turned off from 1 April 2027). **Basic, Standard and Premium retire on 30 September 2028** (turned off from 1 October 2028). Move to **Azure Managed Redis**. Choose a tier by the ratio of memory to vCPU: Memory Optimized 8:1, Balanced 4:1, Compute Optimized 2:1, or Flash Optimized (preview), which has **no vector search**. The plan is:
+
+1. List every cache and the features it uses.
+2. Match each one to an Azure Managed Redis (AMR) tier and size.
+3. Change client settings (address, port, clustering behaviour, login).
+4. Switch over with the safest method for the data in each cache. Use a **cold start** (start empty) for pure caches. Use **dual-write** (write to both) or **export and import** for data you cannot easily build again.
 
 **Full answer:**
 
-**HorizonCloud's month-5 story.** Rasika forwarded the retirement notice ([Chapter 4](#azs-databases)), and Jeevan's tracker listed five caches: three Premium, one per product, that Mangesh had created in month 1 for sessions and the product catalogue, and two Standard dev caches. None was on Enterprise, so nothing was due before 2028. Rasika moved anyway: Manasi needed a semantic cache with vector search for the Insights assistant, and building it on a retiring service would have meant migrating twice. Azure Managed Redis became the standard in month 5, the three Premium caches moved to one shared cache in month 6, and the semantic cache went live in month 7.
+**HorizonCloud's month-5 story.** Rasika sent on the retirement notice ([Chapter 4](#azs-databases)). Jeevan's list showed five caches. Three were Premium, one per product, which Mangesh had created in month 1 for sessions and the product catalogue. Two were Standard caches for development. None was on Enterprise, so nothing had to move before 2028. Rasika moved anyway. Manasi needed a semantic cache (a cache that matches by meaning) with vector search for the Insights assistant. Building it on a service that is retiring would have meant moving twice. Azure Managed Redis became the standard in month 5. The three Premium caches moved to one shared cache in month 6, and the semantic cache went live in month 7.
 
 ```mermaid
 flowchart TB
@@ -867,51 +963,57 @@ flowchart TB
 
 | Old cache | Use | Target | Method |
 |---|---|---|---|
-| Three Premium caches, one per product | Sessions and product catalogue | One shared Balanced cache, HA, `amr-horizon-cache-prod-uks` | Catalogue: cold start in a quiet hour. Sessions: dual-write for a session lifetime, or accept one re-login |
-| None (new) | AI assistant semantic cache | Balanced or Memory Optimized with RediSearch, **not** Flash, `amr-horizon-semcache-prod-weu` | Built new; nothing to migrate |
-| Two Standard dev caches | Dev and test | Smallest suitable tier, HA off | Recreate |
+| Three Premium caches, one per product | Sessions and product catalogue | One shared Balanced cache, HA, `amr-horizon-cache-prod-uks` | Catalogue: cold start in a quiet hour. Sessions: dual-write for one session lifetime, or accept that users log in once more |
+| None (new) | Semantic cache for the AI assistant | Balanced or Memory Optimized with RediSearch, **not** Flash, `amr-horizon-semcache-prod-weu` | Built new, nothing to move |
+| Two Standard dev caches | Development and test | Smallest suitable tier, HA off | Create again |
 
 **Client changes to check (check the current docs for each):**
 
-- The hostname and **port** differ from Azure Cache for Redis.
-- The **clustering policy** affects how clients connect: some policies need a cluster-aware client, others present a single endpoint.
-- Prefer **Entra ID authentication** with managed identity over access keys.
-- Modules: RediSearch (vector search and the APIM semantic cache) isn't available on Flash Optimized.
+- The server name and **port** are different from Azure Cache for Redis.
+- The **clustering policy** changes how clients connect. Some policies need a client that understands clusters. Others show a single address.
+- Prefer **Entra ID login** with managed identity, not access keys.
+- Modules: RediSearch (used for vector search and the APIM semantic cache) is not available on Flash Optimized.
 
-> **Watch out!** A Microsoft Learn snippet suggests new caches may be blocked for existing customers from 1 October 2026; that's unconfirmed. Don't plan a migration that depends on creating new Azure Cache for Redis instances as a staging step.
+> **Watch out!** A short note on Microsoft Learn suggests that existing customers may not be able to create new caches from 1 October 2026. This is not confirmed. Do not make a plan that needs new Azure Cache for Redis instances as a middle step.
 
 > 🔗 **Deep dive:** [Chapter 4 · Relational, NoSQL and caching databases](#azs-databases). Tier 1 [Q16](#azs-interview-tier1) covers Azure Managed Redis tiers.
 
 **What great candidates add:**
-- Size from **observed** metrics: used memory, operations per second, connected clients, and server load at peak, plus headroom.
-- Plan a rollback: keep the old cache running read-only until the new one has been stable through a peak.
-- Treat this as a chance to fix design debt: key naming, TTLs, eviction policy and stampede protection.
+- Choose the size from **measured** numbers: memory used, operations per second, connected clients, and server load at peak, plus spare room.
+- Plan a way back (rollback): keep the old cache running, read-only, until the new one has been stable through a busy peak.
+- Use this chance to fix old design problems: key names, TTLs (how long items live), eviction policy (what to remove when full) and protection against a stampede (many requests hitting the database at once).
 
 **Red flags:**
-- "It's the same Redis, just change the connection string."
+- "It is the same Redis, only change the connection string."
 - Moving the AI semantic cache to Flash Optimized to save money.
-- Waiting for the 2028 date for every cache, including Enterprise ones.
+- Waiting until 2028 to move every cache, including Enterprise ones.
 
-**Interviewer follow-up:** *How do you migrate session data without logging every shopper out?*
+**Interviewer follow-up:** *How do you move session data without logging every shopper out?*
 
-**Answer:** Dual-write: the app writes sessions to both caches and reads from the old one. After one full session lifetime (say 30 minutes), every active session exists in the new cache, so you flip reads to the new cache, watch for errors, then stop writing to the old one.
+**Answer:** Use dual-write. The app writes sessions to both caches and reads from the old one. After one full session lifetime (for example 30 minutes), every active session is also in the new cache. Then change reads to the new cache, watch for errors, and stop writing to the old one.
 
-**Interviewer follow-up:** *Why not just export an RDB file and import it?*
+**Interviewer follow-up:** *Why not just export an RDB file (a Redis snapshot) and import it?*
 
-**Answer:** That works for some tier combinations and is fine for data that changes slowly, but writes after the export are lost unless the app is paused. For live, fast-changing data, dual-write avoids the gap. Check the current docs for which import and export paths are supported between the services.
+**Answer:** That works for some tier pairs, and it is fine for data that changes slowly. But writes made after the export are lost, unless you pause the app. For live data that changes fast, dual-write leaves no gap. Check the current docs to see which import and export paths are supported between the two services.
 
 ---
 ## Integration
 
 ### Q28. Service Bus, Event Grid or Event Hubs: how do you choose, and where does each fit at HorizonCloud?
 
-**Short answer:** They solve different problems. **Service Bus** carries **commands and business messages** that must be processed: queues, topics, sessions, dead-lettering, transactions. **Event Grid** routes **discrete events** ("a blob was created", "an order shipped") to many subscribers with push delivery and filtering; its **Standard** tier (namespaces) adds pull delivery and an **MQTT broker** (v3.1.1 and v5.0), while **Basic** covers custom and system topics with push. **Event Hubs** ingests **streams** of telemetry at high throughput into partitions that consumers read and replay at their own pace, with a Kafka endpoint on Standard and above. Rule of thumb: **"do this"** goes to Service Bus, **"this happened"** to Event Grid, **"here's a firehose"** to Event Hubs.
+**Short answer:** They solve different problems.
+
+- **Service Bus** carries **commands and business messages** that must be processed. It has queues, topics, sessions, dead-lettering and transactions.
+- **Event Grid** sends **single events** ("a blob was created", "an order shipped") to many subscribers. It pushes them and can filter them. Its **Standard** tier (namespaces) adds pull delivery and an **MQTT broker** (a message server for small devices, v3.1.1 and v5.0). **Basic** covers custom and system topics with push.
+- **Event Hubs** takes in **streams** of telemetry (monitoring and usage data) at high volume. It stores them in partitions, which consumers read and read again at their own speed. It has a Kafka endpoint on Standard and above.
+
+A simple rule: **"do this"** goes to Service Bus, **"this happened"** goes to Event Grid, and **"here is a very large flow of data"** goes to Event Hubs.
 
 **Full answer:**
 
-The analogy: Service Bus is **recorded post** (someone must sign for it). Event Grid is a **news alert** sent to everyone who subscribed to the topic. Event Hubs is a **CCTV recorder**: everything is written to tape, and anyone can rewind and watch from any point.
+Here is a simple comparison. Service Bus is **signed post** (someone must sign for it). Event Grid is a **news alert** sent to everyone who subscribed. Event Hubs is a **security camera recorder**: everything is recorded, and anyone can go back and watch from any point.
 
-**HorizonCloud's month-6 story.** Months earlier, Mangesh had wired order fulfilment through an Event Grid custom topic, because it was the first thing in the portal that said "events": each new order went to the warehouse service's webhook. During a long weekend of warehouse maintenance, Event Grid's retries ran out, no dead-letter destination had been configured, and 41 orders vanished ([Chapter 5](#azs-integration)). "Fulfil this order" is a command that must be processed once, so it moved to a Service Bus queue. Event Grid still announces "order shipped" to the email and analytics services, and Event Hubs ingests Horizon Insights' clickstream.
+**HorizonCloud's month-6 story.** Months before, Mangesh had connected order handling through an Event Grid custom topic, because it was the first thing in the portal that said "events". Each new order went to a webhook (web address) of the warehouse service. During warehouse maintenance on a long weekend, Event Grid stopped retrying. No dead-letter store had been set up, and 41 orders disappeared ([Chapter 5](#azs-integration)). "Fulfil this order" is a command that must be processed once. So it moved to a Service Bus queue. Event Grid still tells the email and analytics services "order shipped". Event Hubs takes in the clickstream (users' clicks) of Horizon Insights.
 
 ```mermaid
 flowchart LR
@@ -927,42 +1029,48 @@ flowchart LR
 
 | | Service Bus | Event Grid | Event Hubs |
 |---|---|---|---|
-| Message meaning | Command or business message | Discrete fact | Stream of facts |
-| Delivery | Pull, peek-lock | Push (Basic and Standard); pull (Standard namespaces) | Pull by partition and offset |
-| Ordering | Sessions | No | Per partition |
-| Replay | No (once completed) | No | Yes, within retention |
-| Dead-lettering | Built in | To a storage container | Not applicable |
+| What a message means | A command or business message | One fact | A stream of facts |
+| Delivery | Pull, peek-lock | Push (Basic and Standard), pull (Standard namespaces) | Pull by partition and offset (position) |
+| Order | Sessions | No | Inside each partition |
+| Read again | No (once completed) | No | Yes, within the retention (keep) period |
+| Dead-lettering | Built in | To a storage container | Does not apply |
 | Tiers | Basic, Standard, Premium | Basic, Standard | Basic, Standard, Premium, Dedicated |
 
-> 🔗 **Deep dive:** [Chapter 5 · Messaging, events, APIs and workflows](#azs-integration). For a full decision framework across brokers, read [Messaging: three products, three promises](#messaging-choosing/h-three-products-three-promises).
+> 🔗 **Deep dive:** [Chapter 5 · Messaging, events, APIs and workflows](#azs-integration). To learn how to choose between message services, read [Messaging: three products, three promises](#messaging-choosing/h-three-products-three-promises).
 
 **What great candidates add:**
-- Event Hubs Basic has no Kafka endpoint; Kafka clients need Standard, Premium or Dedicated.
-- Event Hubs Standard self-serves up to 20 throughput units (up to 40 by support request); beyond that, Premium processing units or Dedicated capacity units.
-- A common pairing is **Event Grid for notification plus Service Bus for work**: Event Grid delivers "blob created" into a Service Bus queue, which gives you dead-lettering and controlled consumption.
+- Event Hubs Basic has no Kafka endpoint. Kafka clients need Standard, Premium or Dedicated.
+- With Event Hubs Standard, you can set up to 20 throughput units (units of capacity) yourself, and up to 40 with a support request. Above that, use Premium processing units or Dedicated capacity units.
+- A common pair is **Event Grid to notify plus Service Bus to do the work**. Event Grid puts "blob created" into a Service Bus queue. That gives you dead-lettering and controlled reading.
 
 **Red flags:**
 - Using Event Grid for commands that must be processed.
-- Using Event Hubs as a work queue with per-message acknowledgement.
-- "Event Hubs and Kafka are completely different, so we can't move."
+- Using Event Hubs as a work queue where each message is confirmed one by one.
+- "Event Hubs and Kafka are completely different, so we cannot move."
 
 **Interviewer follow-up:** *When is Event Grid's MQTT broker the right answer?*
 
-**Answer:** When many devices or clients publish and subscribe over MQTT, such as warehouse scanners or IoT sensors, and you want a managed broker that can route messages on to Azure services. It needs the Standard tier (namespaces).
+**Answer:** When many devices or clients send and receive over MQTT, such as warehouse scanners or IoT sensors, and you want a managed server that can pass messages on to Azure services. It needs the Standard tier (namespaces).
 
-**Interviewer follow-up:** *A consumer of Event Hubs falls a day behind. What happens to the data?*
+**Interviewer follow-up:** *A reader of Event Hubs is one day behind. What happens to the data?*
 
-**Answer:** Nothing, as long as the lag stays inside the retention period; it's still there to read from the stored offset. If lag exceeds retention, the oldest events are gone. Alert on consumer lag, and turn on Capture if you need a permanent copy.
+**Answer:** Nothing, as long as the delay (lag) stays inside the retention period. The data is still there to read from the saved position. If the lag is longer than the retention period, the oldest events are lost. Set an alert on consumer lag, and turn on Capture (automatic copy to storage) if you need a permanent copy.
 
 ---
 
 ### Q29. Which API Management tier would you choose for HorizonCloud, and what changed with the v2 tiers?
 
-**Short answer:** APIM has **classic tiers** (Consumption, Developer, Basic, Standard, Premium) and **v2 tiers** (Basic v2, Standard v2, Premium v2), all GA; **Premium v2** went GA in **November 2025** and is in 35 regions as of November 2026. v2 tiers deploy faster and scale faster. **Basic v2 and Standard v2 scale to 10 units; Premium v2 to 30.** Network isolation and multi-region needs usually decide the tier: Standard v2 for most production APIs that need outbound VNet integration, Premium v2 for full network isolation, higher scale and enterprise features. Developer is for non-production only (no SLA). For AI traffic, the **AI gateway policies** (`llm-token-limit`, `llm-emit-token-metric`, semantic caching, `llm-content-safety`) are on most tiers, but `llm-token-limit` isn't on Consumption, and Anthropic Messages API support is on v2 tiers only.
+**Short answer:** APIM (API Management, a gateway in front of your APIs) has **classic tiers** (Consumption, Developer, Basic, Standard, Premium) and **v2 tiers** (Basic v2, Standard v2, Premium v2). All are GA. **Premium v2** became GA in **November 2025** and is in 35 regions as of November 2026. v2 tiers deploy faster and scale faster. **Basic v2 and Standard v2 scale to 10 units, and Premium v2 to 30.** Usually the need for network isolation and several regions decides the tier:
+
+- **Standard v2** for most production APIs that need outgoing VNet integration;
+- **Premium v2** for full network isolation, more scale and enterprise features;
+- **Developer** only for work outside production (no SLA).
+
+For AI traffic, most tiers have the **AI gateway policies** (rules that run in the gateway): `llm-token-limit`, `llm-emit-token-metric`, semantic caching and `llm-content-safety`. A token is a small piece of text that AI models count. `llm-token-limit` is not on Consumption. Support for the Anthropic Messages API is on v2 tiers only.
 
 **Full answer:**
 
-**HorizonCloud's month-6 story.** In the same week, a marketplace partner wanted to sell Horizon Learn courses through its own app, and the AI assistant's token bill doubled with nobody able to say which team caused it ([Chapter 5](#azs-integration)). Both needed a gateway. Mangesh's first suggestion was the Developer tier, because it was cheapest; Developer has no SLA. Every backend behind the gateway is private, so Rasika chose **Premium v2 with VNet injection** for production, `apim-horizon-prod-uks`, and kept Developer for testing policies.
+**HorizonCloud's month-6 story.** Two things happened in the same week. A marketplace partner wanted to sell Horizon Learn courses through its own app. And the AI assistant's token bill doubled, and nobody could say which team caused it ([Chapter 5](#azs-integration)). Both needed a gateway. Mangesh first suggested the Developer tier, because it was the cheapest. But Developer has no SLA. Every backend behind the gateway is private. So Rasika chose **Premium v2 with VNet injection** (the gateway sits inside your network) for production, `apim-horizon-prod-uks`. She kept Developer for testing policies.
 
 ```mermaid
 flowchart LR
@@ -976,42 +1084,53 @@ flowchart LR
 
 | Need | Tier |
 |---|---|
-| Testing and policy development | Developer (no SLA) |
-| Small, public, low-volume API | Basic v2 or Consumption |
-| Production APIs that only need outbound VNet integration to private backends | Standard v2 |
-| Full isolation (VNet injection), high scale, multi-region | Premium v2 (or classic Premium where its features are still needed). HorizonCloud's choice, because its private-by-default standard keeps the gateway itself off the internet |
+| Testing and writing policies | Developer (no SLA) |
+| A small, public API with little traffic | Basic v2 or Consumption |
+| Production APIs that only need outgoing VNet integration to reach private backends | Standard v2 |
+| Full isolation (VNet injection), high scale, several regions | Premium v2 (or classic Premium where you still need its features). HorizonCloud chose this, because its private-by-default standard keeps the gateway itself off the internet |
 
-**Configuration points:** managed identity to call backends and Key Vault; `validate-jwt` on every API; rate limits keyed on a validated claim; backend pools with circuit breakers for model endpoints (up to 30 backends per pool; not on Consumption); Application Insights logging with sampling.
+**Configuration points:**
 
-> 🔗 **Deep dive:** [Chapter 5 · Messaging, events, APIs and workflows](#azs-integration). For gateway patterns, read [Services: gateways, APIs and discovery](#services-gateways), and for AI gateway policies, [LLMOps: AI FinOps and semantic caching](#llmops-finops).
+- managed identity to call backends and Key Vault;
+- `validate-jwt` (check the login token) on every API;
+- rate limits counted by a checked value from the token (claim);
+- backend pools with circuit breakers (stop calling a failing backend) for model addresses (up to 30 backends per pool, not on Consumption);
+- logging to Application Insights with sampling.
+
+> 🔗 **Deep dive:** [Chapter 5 · Messaging, events, APIs and workflows](#azs-integration). For gateway patterns, read [Services: gateways, APIs and discovery](#services-gateways). For AI gateway policies, read [LLMOps: AI FinOps and semantic caching](#llmops-finops).
 
 **What great candidates add:**
-- v2 networking differs from classic: check whether you need **VNet integration** (outbound to private backends) or **VNet injection** (the gateway inside your network) and which tier provides it, in the current docs.
-- `llm-token-limit` returns 429 when tokens-per-minute is exceeded and 403 when a quota is exhausted; counters are per gateway.
-- The semantic cache needs Azure Managed Redis (non-Flash) or another RediSearch-compatible cache.
+- Networking in v2 is different from classic. In the current docs, check whether you need **VNet integration** (outgoing calls to private backends) or **VNet injection** (the gateway inside your network), and which tier has it.
+- `llm-token-limit` returns 429 when the tokens per minute are used up, and 403 when a quota is used up. Each gateway counts separately.
+- The semantic cache needs Azure Managed Redis (not Flash) or another cache that works with RediSearch.
 
 **Red flags:**
 - Developer tier in production.
-- Choosing a tier without checking the networking model.
-- Passing API keys for Foundry models through the gateway instead of using managed identity.
+- Choosing a tier without checking how its networking works.
+- Passing API keys for Foundry models through the gateway, and not using managed identity.
 
-**Interviewer follow-up:** *How would APIM spread load across two model deployments in different regions?*
+**Interviewer follow-up:** *How would APIM share load between two model deployments in different regions?*
 
-**Answer:** A backend pool with priority or weights: the West Europe Foundry deployment ([Chapter 8](#azs-ai-data)) at priority 1, the failover region's deployment at priority 2, and a circuit breaker on 429s that honours `Retry-After`. Lower-priority backends only get traffic when the higher-priority ones have tripped.
+**Answer:** Use a backend pool with priority or weights. The West Europe Foundry deployment ([Chapter 8](#azs-ai-data)) has priority 1, and the backup region's deployment has priority 2. A circuit breaker on 429s respects the `Retry-After` header. Lower-priority backends get traffic only when the higher-priority ones have been cut off.
 
-**Interviewer follow-up:** *Why is token limiting at the gateway better than in each app?*
+**Interviewer follow-up:** *Why is a token limit at the gateway better than one in each app?*
 
-**Answer:** One place enforces per-team or per-tenant budgets across every app, using a consistent key, and emits token metrics for chargeback. Per-app limits drift and can't see total consumption.
+**Answer:** One place controls the budget for each team or tenant across every app, using the same key. It also records token numbers, so you can charge each team. Limits inside each app slowly become different, and no app can see the total use.
 
 ---
 
 ### Q30. Logic Apps or Azure Functions for HorizonCloud's supplier onboarding workflow?
 
-**Short answer:** **Logic Apps** is a **low-code workflow** service with hundreds of managed **connectors** (Office 365, SAP, Salesforce, SFTP and many more), a visual designer, built-in retries and run history. **Functions** is **code**: you write the logic, with full control, unit tests and any library. Choose Logic Apps when the work is mostly **orchestrating connectors** and business users benefit from seeing the flow. Choose Functions (or Durable Functions) when the work is mostly **custom logic**, heavy computation, or performance-sensitive. Logic Apps has **Consumption** (multitenant, one workflow per resource, pay per action) and **Standard** (single-tenant, many workflows, VNet integration, can run on ASEv3 or hybrid). **Agent workflows** that call models are available: preview in Consumption, and in Standard using Azure OpenAI or a Foundry project (the Foundry option is preview).
+**Short answer:** **Logic Apps** is a **low-code workflow** service (you build steps visually, with little code). It has hundreds of managed **connectors** (ready links to Office 365, SAP, Salesforce, SFTP and many more), a visual designer, built-in retries and run history. **Functions** is **code**: you write the logic, with full control, unit tests and any library. Choose Logic Apps when the work is mostly **linking connectors** and business users gain from seeing the flow. Choose Functions (or Durable Functions) when the work is mostly **your own logic**, heavy calculation, or speed matters. Logic Apps has two plans:
+
+- **Consumption:** shared (multitenant), one workflow per resource, pay per action;
+- **Standard:** your own (single tenant), many workflows, VNet integration, can run on ASEv3 or hybrid.
+
+**Agent workflows**, which call AI models, are available. They are in preview in Consumption. In Standard they use Azure OpenAI or a Foundry project (the Foundry option is in preview).
 
 **Full answer:**
 
-**HorizonCloud's month-7 story.** Supplier onboarding meant: receive a form, create a record in the ERP, send a DocuSign-style agreement, wait days for signature, create the supplier in the finance system, and email the buyer. Mangesh wrote it as a Function with polling loops and custom retry code; it lost state whenever it was redeployed. The same flow in Logic Apps Standard was mostly connectors, with one Function for the custom risk-scoring step.
+**HorizonCloud's month-7 story.** Adding a new supplier meant these steps: receive a form, create a record in the ERP (the company's main business system), send an agreement to sign online (like DocuSign), wait days for the signature, create the supplier in the finance system, and email the buyer. Mangesh wrote it as a Function with loops that kept checking, and its own retry code. It lost its progress every time it was deployed again. The same flow in Logic Apps Standard was mostly connectors, with one Function for the special risk score step.
 
 ```mermaid
 flowchart LR
@@ -1025,40 +1144,53 @@ flowchart LR
 
 | | Logic Apps | Functions |
 |---|---|---|
-| Authoring | Designer and JSON definition | Code |
-| Strength | Connectors, long waits, run history | Custom logic, performance, testing |
-| Long-running | Native (workflows can wait days) | Durable Functions |
+| How you build it | Designer and JSON definition | Code |
+| Strength | Connectors, long waits, run history | Your own logic, speed, testing |
+| Long-running work | Built in (workflows can wait for days) | Durable Functions |
 | Hosting | Consumption or Standard | Flex Consumption, Premium, Dedicated, Container Apps |
 
 > 🔗 **Deep dive:** [Chapter 5 · Messaging, events, APIs and workflows](#azs-integration).
 
 **What great candidates add:**
-- Logic Apps Standard runs on the Functions runtime, so you can mix stateful and stateless workflows and deploy them through the same CI/CD.
-- Consumption suits small, occasional workflows; Standard suits many workflows, private networking or predictable cost.
-- Agent workflows are promising, but keep a human approval step for actions with financial impact.
+- Logic Apps Standard runs on the Functions engine (runtime). So you can mix stateful and stateless workflows (with or without saved progress) and deploy them through the same CI/CD (automatic build and release).
+- Consumption suits small workflows that run now and then. Standard suits many workflows, private networking or a cost you can predict.
+- Agent workflows are promising. But keep a human approval step for actions that involve money.
 
 **Red flags:**
-- Writing polling loops in a plain Function to wait for days.
-- 200-step Logic Apps full of inline code that nobody can test.
-- Consumption Logic Apps with private-network requirements.
+- Writing loops that keep checking in a plain Function, to wait for days.
+- Logic Apps with 200 steps, full of code inside steps that nobody can test.
+- Consumption Logic Apps when you need a private network.
 
-**Interviewer follow-up:** *When would you choose Durable Functions instead of Logic Apps?*
+**Interviewer follow-up:** *When would you choose Durable Functions and not Logic Apps?*
 
-**Answer:** When the orchestration is mostly code (fan-out over thousands of items, complex compensation, heavy computation) and developers own it, with unit tests and code review. Logic Apps wins when connectors and visibility for business users dominate.
+**Answer:** When the workflow is mostly code and developers own it, with unit tests and code review. Examples are running thousands of items in parallel, complex undo steps, or heavy calculation. Logic Apps wins when connectors matter most, and business users need to see the flow.
 
 **Interviewer follow-up:** *How do you deploy Logic Apps Standard safely?*
 
-**Answer:** As code: workflow definitions in Git, parameters and connections per environment, deployed through a pipeline to a slot or staging app, with managed identity for connections where supported.
+**Answer:** Treat it as code. Keep workflow definitions in Git, with parameters and connections for each environment. Deploy through a pipeline to a slot or a staging app. Use managed identity for connections where it is supported.
 
 ---
 
 ### Q31. Azure Data Factory or Fabric Data Factory for Horizon Insights' new pipelines?
 
-**Short answer:** **ADF is still supported** with no retirement date, but Microsoft calls **Fabric Data Factory** the next generation and recommends it for **new** work. Fabric Data Factory includes pipelines (no publish step, no datasets; **connections** replace linked services), **Dataflow Gen2**, **Copy job** (with CDC and SCD Type 2, GA September 2026), **Apache Airflow job**, **dbt job** and **mirroring**. About 90% of ADF activities exist in Fabric; **SSIS has no Fabric equivalent yet**. The self-hosted IR becomes the **on-premises data gateway**; the ADF managed VNet maps most closely to the **VNet data gateway**. For Horizon Insights, already on Fabric for analytics: **Fabric Data Factory**. Existing ADF pipelines stay on ADF until there's a reason to move, using the "mount ADF in Fabric" option and the migration tooling.
+**Short answer:** **ADF (Azure Data Factory, a tool that moves and prepares data) is still supported** and has no retirement date. But Microsoft calls **Fabric Data Factory** the next generation and recommends it for **new** work. Fabric Data Factory includes:
+
+- pipelines (no publish step and no datasets; **connections** replace linked services);
+- **Dataflow Gen2**;
+- **Copy job** (with CDC, copying only changes, and SCD Type 2, keeping history; GA September 2026);
+- **Apache Airflow job**, **dbt job** and **mirroring** (a live copy).
+
+About 90% of ADF activities exist in Fabric. **SSIS has no Fabric equivalent yet**. The self-hosted IR (your own integration runtime) becomes the **on-premises data gateway**. The ADF managed VNet is closest to the **VNet data gateway**. Horizon Insights already uses Fabric for analysis, so use **Fabric Data Factory**. Existing ADF pipelines stay on ADF until there is a reason to move them. Use the "mount ADF in Fabric" option and the migration tools.
 
 **Full answer:**
 
-**HorizonCloud's month-6 story.** Mangesh's factory, `adf-horizon-supply-prod-uks`, had run the supplier price feeds since month 3 ([Chapter 5](#azs-integration)). Then the finance team asked for the nightly ERP extract, and the new Horizon Insights work was planned in Fabric. Running two orchestrators meant two sets of connections, monitoring and skills. The decision: new pipelines in Fabric Data Factory, starting with the ERP extract as an incremental Copy job through an on-premises data gateway; the existing ADF pipelines mounted in Fabric for visibility and migrated in waves, starting with simple copy pipelines. Shop orders don't need a pipeline at all: they reach OneLake through mirroring ([Chapter 8](#azs-ai-data)).
+**HorizonCloud's month-6 story.** Mangesh's data factory, `adf-horizon-supply-prod-uks`, had loaded the supplier price files since month 3 ([Chapter 5](#azs-integration)). Then the finance team asked for a nightly data export from the ERP, and the new Horizon Insights work was planned in Fabric. Two such tools would mean two sets of connections, two sets of monitoring and two skill sets. The decision:
+
+- new pipelines go in Fabric Data Factory;
+- the first one is the ERP export, as a Copy job that takes only new changes, through an on-premises data gateway;
+- the existing ADF pipelines are mounted in Fabric so people can see them, and are moved in groups (waves), starting with simple copy pipelines.
+
+Shop orders need no pipeline at all. They reach OneLake (Fabric's central data store) through mirroring ([Chapter 8](#azs-ai-data)).
 
 ```mermaid
 flowchart LR
@@ -1080,29 +1212,29 @@ flowchart LR
 | Managed VNet | VNet data gateway (closest match) |
 | Global parameters | Variable libraries |
 | Change Data Capture items | Copy job |
-| Mapping Data Flows | Dataflow Gen2 "MDF transforms" via the upgrade path |
+| Mapping Data Flows | Dataflow Gen2 "MDF transforms", through the upgrade path |
 | Managed Airflow | Apache Airflow job |
 | SSIS | No equivalent yet |
 
-> 🔗 **Deep dive:** [Chapter 8 · AI and data analytics services](#azs-ai-data). For orchestration choices in depth, read [Data Engineering: Azure Data Factory and choosing an orchestrator](#de-adf-orchestration).
+> 🔗 **Deep dive:** [Chapter 8 · AI and data analytics services](#azs-ai-data). To learn how to choose a tool that runs pipelines (orchestrator), read [Data Engineering: Azure Data Factory and choosing an orchestrator](#de-adf-orchestration).
 
 **What great candidates add:**
-- ADF's Workflow Orchestration Manager (managed Airflow) has accepted no new instances since 1 January 2026; the Fabric Apache Airflow job is its successor, though its docs listed only Airflow 2.10.5 at the time of writing, so check Airflow 3 support.
-- ADF Memory Optimized data flows retire on 1 April 2027; move them to General Purpose.
-- Fabric's managed private endpoints for Data Factory were "to be determined" on the comparison page; check private networking needs before moving sensitive pipelines.
+- ADF's Workflow Orchestration Manager (managed Airflow) has not accepted new instances since 1 January 2026. The Fabric Apache Airflow job replaces it. But when this was written, its docs listed only Airflow 2.10.5, so check Airflow 3 support.
+- ADF Memory Optimized data flows retire on 1 April 2027. Move them to General Purpose.
+- For Fabric's managed private endpoints for Data Factory, the comparison page said "to be determined". Check your private network needs before you move sensitive pipelines.
 
 **Red flags:**
-- "ADF is retired, we must migrate everything now."
-- Moving SSIS packages to Fabric without a plan for them.
-- New pipelines on ADF when the rest of the platform is on Fabric.
+- "ADF is retired, so we must move everything now."
+- Moving SSIS packages to Fabric with no plan for them.
+- Building new pipelines on ADF when the rest of the platform is on Fabric.
 
 **Interviewer follow-up:** *What stays on ADF?*
 
-**Answer:** SSIS workloads (on the Azure-SSIS IR), pipelines that depend on ADF managed VNet private endpoints, and anything stable and low-value to move. Migrate when there's a benefit, not just because Fabric exists.
+**Answer:** SSIS work (on the Azure-SSIS IR), pipelines that depend on private endpoints of the ADF managed VNet, and anything stable that gains little from moving. Move when there is a real benefit, not only because Fabric exists.
 
 **Interviewer follow-up:** *How would you load changed rows from Azure SQL every 15 minutes in Fabric?*
 
-**Answer:** A Copy job in incremental mode, using CDC or a watermark column, writing with merge (or SCD Type 2 if history is needed) into the lakehouse, on a 15-minute schedule, through a gateway if the source is private.
+**Answer:** Use a Copy job in incremental mode (only changes), using CDC or a watermark column (a column that shows what is new). It writes into the lakehouse with merge (or SCD Type 2 if you need history). Run it every 15 minutes, through a gateway if the source is private.
 
 ---
 
@@ -1110,11 +1242,17 @@ flowchart LR
 
 ### Q32. Microsoft Entra ID or Entra External ID for HorizonCloud's staff, shoppers and suppliers?
 
-**Short answer:** **Microsoft Entra ID (workforce tenant)** is for **staff** and the apps they use, with Conditional Access, PIM and device compliance. **Entra External ID** in an **external tenant** is for **customers**: shoppers and learners signing up with email, social accounts or passkeys, with your own branding and user flows. **B2B collaboration** in the workforce tenant is for **partners and suppliers** who need access to internal apps with their own identities. **Azure AD B2C** reached end of sale for new customers on 1 May 2025 and is supported until at least May 2030 with no new features, so new customer identity goes to External ID.
+**Short answer:**
+
+- **Microsoft Entra ID (workforce tenant)**, Microsoft's login service for your organisation, is for **staff** and the apps they use. It has Conditional Access (login rules), PIM (temporary admin rights) and device compliance (checks on the device).
+- **Entra External ID** in an **external tenant** (a separate directory) is for **customers**. Shoppers and learners sign up with email, social accounts or passkeys (login without a password), with your own look and sign-up steps.
+- **B2B collaboration** in the workforce tenant is for **partners and suppliers** who need internal apps with their own company logins.
+
+**Azure AD B2C** stopped being sold to new customers on 1 May 2025. It is supported until at least May 2030, with no new features. So new customer logins go to External ID.
 
 **Full answer:**
 
-**HorizonCloud's month-6 story.** In month 2, Mangesh had followed an old Azure AD B2C tutorial, found he couldn't create a new B2C tenant, and built a home-grown username-and-password table in Azure SQL rather than block the launch. Inviting shoppers as guests into the staff tenant, the other easy option in the portal, would have been worse: customers in staff people-search, and Conditional Access written for employees applied to them. When the insurer's questionnaire arrived in month 6 ([Chapter 6](#azs-security)), HorizonCloud owned password resets, lockouts and breach response for 40,000 shoppers. Sanika moved shoppers and learners to an External ID external tenant and kept suppliers as B2B guests in the workforce tenant.
+**HorizonCloud's month-6 story.** In month 2, Mangesh followed an old Azure AD B2C guide and found that he could not create a new B2C tenant. To avoid delaying the launch, he built his own table of usernames and passwords in Azure SQL. The portal's other easy choice, inviting shoppers as guests into the staff tenant, would have been worse. Customers would appear in staff people search, and login rules written for employees would apply to them. In month 6, the insurer sent a list of security questions ([Chapter 6](#azs-security)). By then HorizonCloud was responsible for password resets, account locks and breach response for 40,000 shoppers. Sanika moved shoppers and learners to an External ID external tenant. Suppliers stayed as B2B guests in the workforce tenant.
 
 ```mermaid
 flowchart TB
@@ -1135,78 +1273,90 @@ flowchart TB
 | Audience | Where | Why |
 |---|---|---|
 | Staff | Workforce tenant | Conditional Access, PIM, device compliance. |
-| Suppliers and partners | B2B guests in workforce tenant | Use their own organisation's identity; access reviews. |
-| Shoppers and learners | External tenant | Self-service sign-up, branding, scale, separation from staff. |
+| Suppliers and partners | B2B guests in the workforce tenant | They use their own organisation's login. You can review their access. |
+| Shoppers and learners | External tenant | They sign up by themselves, with your branding, at large scale, kept apart from staff. |
 
-> 🔗 **Deep dive:** [Chapter 6 · Identity, secrets, security posture and governance](#azs-security). For the protocol details, read [Security: Entra ID, External ID and authorisation](#sec-entra-authz).
+> 🔗 **Deep dive:** [Chapter 6 · Identity, secrets, security posture and governance](#azs-security). For how the login protocols work, read [Security: Entra ID, External ID and authorisation](#sec-entra-authz).
 
 **What great candidates add:**
-- External ID also offers **native authentication**, where the app renders its own screens for supported methods; it trades away some browser-based protections, so use it deliberately.
-- Separate tenants mean separate Conditional Access, separate admin roles and separate audit logs, which is good isolation.
-- Existing B2C tenants keep working, so migration can be planned rather than rushed.
+- External ID also offers **native authentication**, where the app shows its own screens for the supported login methods. It gives up some protections of browser-based login, so choose it on purpose.
+- Two tenants means separate Conditional Access, separate admin roles and separate audit logs. This is good separation.
+- Existing B2C tenants still work, so you can plan the move and do not need to rush.
 
 **Red flags:**
 - Customers as guests in the workforce tenant.
 - Starting a new B2C tenant in 2026.
-- One app registration shared across both tenants.
+- One app registration shared between both tenants.
 
-**Interviewer follow-up:** *A supplier needs to upload invoices to a Horizon Shop portal used by staff. B2B or External ID?*
+**Interviewer follow-up:** *A supplier must upload invoices to a Horizon Shop portal that staff use. B2B or External ID?*
 
-**Answer:** B2B in the workforce tenant. The supplier is a business partner using an internal app, and B2B lets them sign in with their own company identity, under your access reviews and Conditional Access.
+**Answer:** B2B in the workforce tenant. The supplier is a business partner using an internal app. B2B lets them sign in with their own company login, under your access reviews and Conditional Access.
 
-**Interviewer follow-up:** *What does the external tenant give you that B2C didn't?*
+**Interviewer follow-up:** *What does the external tenant give you that B2C did not?*
 
-**Answer:** It's the current, actively developed platform: Entra admin experience, newer authentication methods and features, and alignment with the rest of Entra. B2C gets no new features.
+**Answer:** It is the current platform that Microsoft keeps improving. You get the Entra admin screens, newer login methods and features, and it fits with the rest of Entra. B2C gets no new features.
 
 ---
 
 ### Q33. Which Microsoft Defender for Cloud plans would you turn on for HorizonCloud, and why not all of them?
 
-**Short answer:** Defender for Cloud has two layers. **Posture management**: **Foundational CSPM** (free: secure score and recommendations) and **Defender CSPM** (paid: attack path analysis, cloud security explorer, agentless scanning, data and AI posture, and the CIEM capability that replaced the retired Entra Permissions Management). **Workload protection plans**: Defender for **Servers** (Plan 1 and Plan 2), **Containers**, **AI Services** (billed per 1K tokens), **Storage** (with malware scanning), **Databases**, **APIs**, **App Service** and **Key Vault**. Turn on plans where you have that workload and where the detections change what you'd do. For HorizonCloud: Defender CSPM, Servers Plan 2 on the warehouse VMs, Containers, Storage with malware scanning on upload accounts, Databases, Key Vault, and AI Services for the assistant.
+**Short answer:** Defender for Cloud (Microsoft's cloud security service) has two layers.
+
+**Posture management** (how well you are set up):
+
+- **Foundational CSPM** (free): a secure score and advice;
+- **Defender CSPM** (paid): attack path analysis (how an attacker could get through), a security explorer and scanning with no agent installed. It also covers data and AI posture, and CIEM (checking who has too many rights). CIEM replaced the retired Entra Permissions Management.
+
+**Workload protection plans** (watching for attacks):
+
+- Defender for **Servers** (Plan 1 and Plan 2), **Containers**, **AI Services** (billed per 1K tokens);
+- **Storage** (with malware scanning), **Databases**, **APIs**, **App Service** and **Key Vault**.
+
+Turn on a plan where you have that kind of workload, and where its alerts would change what you do. For HorizonCloud: Defender CSPM, Servers Plan 2 on the warehouse VMs, Containers, and Storage with malware scanning on upload accounts. Also Databases, Key Vault, and AI Services for the assistant.
 
 **Full answer:**
 
-**HorizonCloud's month-6 story.** When the insurer's questionnaire arrived ([Chapter 6](#azs-security)), Defender for Cloud was still on its free tier and nobody read its alerts. Sanika's first move was to turn on every plan in every subscription. The first bill surprised Jeevan: Defender for Servers covered dozens of short-lived dev VMs, and malware scanning ran on internal log accounts. They moved to a plan-by-workload approach, enabled through Azure Policy at the management-group level, with dev subscriptions on a lighter set.
+**HorizonCloud's month-6 story.** When the insurer's questions arrived ([Chapter 6](#azs-security)), Defender for Cloud was still on the free tier and nobody read its alerts. Sanika first turned on every plan in every subscription. The first bill surprised Jeevan. Defender for Servers covered dozens of short-lived development VMs, and malware scanning ran on internal log accounts. So they chose plans for each type of workload, turned on through Azure Policy at management group level. Development subscriptions get a lighter set.
 
 | Plan | Turn on when | HorizonCloud choice |
 |---|---|---|
 | Defender CSPM | You need attack paths and data or AI posture | Yes, production subscriptions |
 | Servers Plan 1 or 2 | You run VMs | Plan 2 on production VMs |
-| Containers | You run AKS, ACA or registries | Yes |
-| Storage | Accounts receive untrusted uploads | Yes, malware scanning on upload accounts |
+| Containers | You run AKS, ACA or container registries | Yes |
+| Storage | Accounts receive uploads you cannot trust | Yes, malware scanning on upload accounts |
 | Databases | SQL, PostgreSQL, Cosmos DB | Yes |
 | AI Services | You run model deployments | Yes, for Horizon Insights |
-| APIs | APIM-fronted APIs | Plan sized to API count |
+| APIs | APIs behind APIM | Plan sized by the number of APIs |
 
-> 🔗 **Deep dive:** [Chapter 6 · Identity, secrets, security posture and governance](#azs-security). For AI-specific threats, see [LLMOps: guardrails and red teaming](#llmops-guardrails).
+> 🔗 **Deep dive:** [Chapter 6 · Identity, secrets, security posture and governance](#azs-security). For threats special to AI, see [LLMOps: guardrails and red teaming](#llmops-guardrails).
 
 **What great candidates add:**
-- Enable plans with **Azure Policy** (or the built-in initiative) so new subscriptions don't silently miss protection.
-- Defender alerts are only useful if someone reads them: route them to Sentinel or the incident process.
-- Entra Permissions Management retired on 1 November 2025; its CIEM capability moved into Defender for Cloud.
+- Turn on plans with **Azure Policy** (or the built-in set of policies). Then new subscriptions do not miss protection without anyone noticing.
+- Defender alerts help only if someone reads them. Send them to Sentinel (Microsoft's security monitoring tool) or your incident process.
+- Entra Permissions Management retired on 1 November 2025. Its CIEM features moved into Defender for Cloud.
 
 **Red flags:**
-- "Secure score is 90%, so we're secure."
-- Every plan everywhere with no owner for the alerts.
-- No malware scanning on accounts that take customer uploads.
+- "Our secure score is 90%, so we are secure."
+- Every plan everywhere, with no person responsible for the alerts.
+- No malware scanning on accounts that receive customer uploads.
 
 **Interviewer follow-up:** *Why does malware scanning matter for Horizon Learn's upload account?*
 
-**Answer:** Instructors upload files that students download. A malicious file would be distributed through HorizonCloud's own domain. On-upload scanning flags or quarantines it before anyone downloads it.
+**Answer:** Teachers upload files that students download. A harmful file would spread through HorizonCloud's own web address. Scanning at upload marks the file or isolates it (quarantine) before anyone downloads it.
 
 **Interviewer follow-up:** *What does Defender for AI Services detect?*
 
-**Answer:** Threats against model deployments, such as jailbreak and prompt-injection attempts, sensitive-data exposure and unusual usage patterns, surfaced as security alerts. It complements, not replaces, the guardrails in the application. Check the current docs for the detection list.
+**Answer:** Attacks on model deployments. Examples are jailbreak attempts (tricking the model to break its rules), prompt injection (hidden instructions), leaks of sensitive data and unusual use. They appear as security alerts. It adds to the guardrails (safety checks) in the app but does not replace them. Check the current docs for the full list.
 
 ---
 
 ### Q34. What changed with Microsoft Purview in late 2026, and what should HorizonCloud do?
 
-**Short answer:** On **12 November 2026** Microsoft announced the retirement of **Purview data governance**: **Unified Catalog, Data Map, Workflows and classic Azure Purview governance**. End of support is **12 November 2027**, no new governance accounts can be created, and existing capabilities are in maintenance mode. Governance and discovery move to the **Fabric OneLake catalog**. **Purview data security and compliance are not affected**: sensitivity labels, DLP, information protection, audit and **DSPM for AI** continue. HorizonCloud should stop building on the governance features, plan catalog and lineage needs on the OneLake catalog, and keep investing in labels, DLP and DSPM for AI.
+**Short answer:** On **12 November 2026**, Microsoft announced that **Purview data governance** will retire. Data governance means managing what data you have, who owns it and its quality. The retiring parts are **Unified Catalog, Data Map, Workflows and classic Azure Purview governance**. End of support is **12 November 2027**. No new governance accounts can be created, and the existing features only get basic fixes (maintenance mode). Governance and finding data move to the **Fabric OneLake catalog**. **Purview data security and compliance are not affected**: sensitivity labels, DLP (stopping data leaks), information protection, audit and **DSPM for AI** (checking data risks in AI use) continue. HorizonCloud should stop building on the governance features. It should plan its catalog and lineage (where data comes from) on the OneLake catalog, and keep investing in labels, DLP and DSPM for AI.
 
 **Full answer:**
 
-**HorizonCloud's month-6 story.** Since month 4, Manasi had been building a Purview Unified Catalog rollout for Horizon Insights, with governance domains, data products and data-quality rules across the lakehouse and Azure SQL. In month 6, on 12 November 2026, the retirement was announced ([Chapter 6](#azs-security)). The work wasn't wasted: the glossary, ownership and classification decisions carry over. But the tool changed.
+**HorizonCloud's month-6 story.** Since month 4, Manasi had been setting up Purview Unified Catalog for Horizon Insights, with governance domains, data products and data quality rules across the lakehouse and Azure SQL. In month 6, on 12 November 2026, the retirement was announced ([Chapter 6](#azs-security)). The work was not wasted. The word list (glossary), the owners and the data classification decisions move across. But the tool changed.
 
 ```mermaid
 timeline
@@ -1220,41 +1370,41 @@ timeline
 
 | Purview area | Status | HorizonCloud action |
 |---|---|---|
-| Unified Catalog, Data Map, Workflows | Retiring, end of support 12 November 2027 | No new investment; plan the move to the OneLake catalog |
-| Data quality in Unified Catalog | Part of the retiring governance experience | Rebuild rules in Fabric or Databricks quality tooling |
+| Unified Catalog, Data Map, Workflows | Retiring, end of support 12 November 2027 | No new investment. Plan the move to the OneLake catalog |
+| Data quality in Unified Catalog | Part of the governance features that are retiring | Build the rules again in Fabric or Databricks quality tools |
 | Sensitivity labels, DLP, audit | Not affected | Keep and extend |
-| DSPM for AI | Not affected; a unified DSPM is in preview | Use it to watch AI assistant data exposure |
+| DSPM for AI | Not affected. A unified DSPM is in preview | Use it to watch what data the AI assistant can expose |
 
 > 🔗 **Deep dive:** [Chapter 8 · AI and data analytics services](#azs-ai-data) and [Chapter 6 · Identity, secrets, security posture and governance](#azs-security). For AI governance, see [LLMOps: AI governance and compliance](#llmops-governance).
 
 **What great candidates add:**
-- Lineage from sources outside Fabric (for example, scan-based lineage from Databricks or Snowflake) needs a new home; check what the OneLake catalog covers before committing.
-- Purview naming has moved before: "AI Hub" became "DSPM for AI" at GA, and a new unified DSPM renames older experiences "classic". Read current docs, not last year's slides.
-- Governance is a practice (owners, glossary, quality rules), not a product; the practice survives the tool change.
+- Lineage from sources outside Fabric (for example, lineage found by scanning Databricks or Snowflake) needs a new place. Check what the OneLake catalog covers before you commit.
+- Purview names have changed before. "AI Hub" became "DSPM for AI" at GA, and a new unified DSPM calls the older screens "classic". Read the current docs, not last year's slides.
+- Governance is a way of working (owners, glossary, quality rules), not a product. The way of working stays when the tool changes.
 
 **Red flags:**
 - "Purview is retiring, so labels and DLP are going too."
 - Starting a new Unified Catalog rollout in 2027.
-- No inventory of what currently depends on Data Map scans.
+- No list of what now depends on Data Map scans.
 
-**Interviewer follow-up:** *What's the first thing you'd do this week?*
+**Interviewer follow-up:** *What is the first thing you would do this week?*
 
-**Answer:** An inventory: which Purview governance features are in use (scans, lineage, glossary, data quality, access policies), who depends on them, and which data sources sit outside Fabric. That tells you what the OneLake catalog must cover and what needs another tool.
+**Answer:** Make a list. Which Purview governance features are in use (scans, lineage, glossary, data quality, access policies)? Who depends on them? Which data sources are outside Fabric? This shows what the OneLake catalog must cover and what needs another tool.
 
-**Interviewer follow-up:** *Does this affect Horizon Insights' AI assistant controls?*
+**Interviewer follow-up:** *Does this change the controls on the Horizon Insights AI assistant?*
 
-**Answer:** No. Sensitivity labels, DLP and DSPM for AI are part of Purview's security and compliance side, which isn't retiring. Those controls keep working.
+**Answer:** No. Sensitivity labels, DLP and DSPM for AI belong to Purview's security and compliance part, which is not retiring. Those controls keep working.
 
 ---
 ## Operations and AI
 
 ### Q35. Azure Managed Grafana or Azure Workbooks for HorizonCloud's dashboards?
 
-**Short answer:** **Workbooks** are built into Azure Monitor: interactive reports over metrics, logs and Azure Resource Graph, stored as Azure resources, with no extra service to run. They're ideal for **Azure-centric** operational reports and runbooks. **Azure Managed Grafana** is a managed Grafana instance for **multi-source** dashboards (Azure Monitor, managed Prometheus, Log Analytics, plus other clouds and data sources), with Grafana's alerting and a big ecosystem. Grafana 12 is available for new and upgraded instances. Use the **Standard** tier: **Essential is deprecated**, no new Essential workspaces can be created, and it's fully deprecated by **31 March 2027**. HorizonCloud uses Workbooks for Azure resource health reports and Managed Grafana for the AKS and Container Apps dashboards built on Prometheus.
+**Short answer:** **Workbooks** are built into Azure Monitor. They are interactive reports over metrics, logs and Azure Resource Graph (a search over your Azure resources). They are saved as Azure resources, with no extra service to run. They are best for reports and runbooks (step-by-step guides) that are **mainly about Azure**. **Azure Managed Grafana** is a managed copy of Grafana (a popular dashboard tool) for dashboards that use **many data sources**: Azure Monitor, managed Prometheus, Log Analytics, other clouds and more. It has Grafana's alerts and many add-ons. Grafana 12 is available for new and upgraded instances. Use the **Standard** tier. **Essential is deprecated** (being removed): no new Essential workspaces can be created, and it ends fully by **31 March 2027**. HorizonCloud uses Workbooks for health reports on Azure resources. It uses Managed Grafana for the AKS and Container Apps dashboards built on Prometheus.
 
 **Full answer:**
 
-**HorizonCloud's month-9 story.** After the Black Friday rehearsal ([Chapter 7](#azs-observability-devops)), the platform team had twenty Workbooks; the Horizon Learn team, coming from a Kubernetes background, wanted Grafana dashboards over Prometheus metrics. Both were right. Rasika's standard: Workbooks for Azure-native reports and troubleshooting guides; Managed Grafana Standard for cross-source and Prometheus dashboards. No Essential instances, because of the deprecation.
+**HorizonCloud's month-9 story.** After the Black Friday practice run ([Chapter 7](#azs-observability-devops)), the platform team had twenty Workbooks. The Horizon Learn team, who knew Kubernetes well, wanted Grafana dashboards over Prometheus metrics. Both were right. Rasika's standard: Workbooks for Azure-only reports and troubleshooting guides, and Managed Grafana Standard for dashboards with many sources and Prometheus. No Essential instances, because it is being removed.
 
 ```mermaid
 flowchart LR
@@ -1268,40 +1418,48 @@ flowchart LR
 
 | | Workbooks | Managed Grafana |
 |---|---|---|
-| Hosting | Built into the portal | Managed instance you pay for |
-| Data sources | Azure Monitor, Log Analytics, Resource Graph and other Azure sources | Azure plus many third-party sources |
-| Best for | Azure operational reports, guided troubleshooting | Prometheus, multi-cloud, team dashboards |
+| Hosting | Built into the portal | A managed instance that you pay for |
+| Data sources | Azure Monitor, Log Analytics, Resource Graph and other Azure sources | Azure plus many sources from other companies |
+| Best for | Azure operations reports, guided troubleshooting | Prometheus, several clouds, team dashboards |
 | Access | Azure RBAC | Entra sign-in with Grafana roles |
 
-> 🔗 **Deep dive:** [Chapter 7 · Observability, DevOps and developer platform services](#azs-observability-devops). For dashboards in an SRE practice, see the Observability and SRE track's [Azure Monitor chapter](#sre-azure-monitor).
+> 🔗 **Deep dive:** [Chapter 7 · Observability, DevOps and developer platform services](#azs-observability-devops). For dashboards used by SRE (site reliability engineering) teams, see the Observability and SRE track's [Azure Monitor chapter](#sre-azure-monitor).
 
 **What great candidates add:**
-- Grafana's managed identity needs Monitoring Reader (and the right data roles) on the subscriptions and workspaces it reads.
-- Dashboards as code: Grafana JSON and Workbook ARM or Bicep templates in Git, deployed by pipeline.
-- Workbooks status hasn't changed recently as far as the public docs show, but check the current docs.
+- Grafana's managed identity needs Monitoring Reader (and the right data roles) on the subscriptions and workspaces that it reads.
+- Keep dashboards as code: Grafana JSON and Workbook ARM or Bicep templates in Git, deployed by a pipeline.
+- As far as the public docs show, the status of Workbooks has not changed recently. Still, check the current docs.
 
 **Red flags:**
 - Creating new Grafana Essential instances.
-- Two tools showing different numbers for the same SLO, because the queries differ.
-- Hand-built dashboards nobody can recreate.
+- Two tools showing different numbers for the same SLO (service quality target), because their queries differ.
+- Dashboards built by hand that nobody can build again.
 
-**Interviewer follow-up:** *An existing Essential instance must move. What's involved?*
+**Interviewer follow-up:** *An existing Essential instance must move. What does it involve?*
 
-**Answer:** Upgrade or recreate it on Standard, choose Grafana 12 if your plugins and dashboards are compatible, re-check identity and data source permissions, and export and import dashboards as JSON. Do it well before 31 March 2027.
+**Answer:** Upgrade it or create it again on Standard. Choose Grafana 12 if your plugins and dashboards work with it. Check identity and data source permissions again. Export and import the dashboards as JSON. Finish well before 31 March 2027.
 
-**Interviewer follow-up:** *Why not just build everything in Workbooks to avoid another service?*
+**Interviewer follow-up:** *Why not build everything in Workbooks, to avoid one more service?*
 
-**Answer:** For Azure-only data, that's fine. For Prometheus-heavy Kubernetes metrics and dashboards shared with teams who know Grafana, Managed Grafana is the better tool. Pick by data source and audience.
+**Answer:** For data that is only in Azure, that is fine. For Kubernetes with many Prometheus metrics, and dashboards shared with teams who know Grafana, Managed Grafana is the better tool. Choose by data source and audience.
 
 ---
 
 ### Q36. Explain the Microsoft Foundry model deployment types. Which would HorizonCloud use for its AI assistant?
 
-**Short answer:** A deployment type decides **where requests are processed** and **how capacity is billed**. **Standard (regional)** processes in one region, pay per token. **Global Standard** routes to any region worldwide for the best availability and quotas, pay per token. **Data Zone Standard** keeps processing inside a data zone (for example the EU), pay per token. **Batch** variants process large asynchronous jobs at lower cost within a target window. **Provisioned** (global, data zone or regional) reserves throughput in **provisioned throughput units (PTUs)** for predictable latency, and **spillover** can send overflow to a Standard deployment of the same model. There's also a **Developer** type for evaluating fine-tuned models. Check the current docs for the exact list per model. For HorizonCloud's EU and UK customers, the assistant uses **Data Zone Standard** where the data-residency policy allows it, with a **provisioned** deployment added once traffic is steady, and spillover to Standard. Call it through the **v1 API** with the **Responses API**, and use current models (GPT-6.x or GPT-5.6; the o-series retired on 19 November 2026).
+**Short answer:** A deployment type decides **where requests are processed** and **how you pay for capacity**.
+
+- **Standard (regional):** processed in one region, pay per token.
+- **Global Standard:** can go to any region in the world, for the best availability and quotas, pay per token.
+- **Data Zone Standard:** processing stays inside a data zone (for example the EU), pay per token.
+- **Batch** types: large jobs that run later, at lower cost, finished within a target time.
+- **Provisioned** (global, data zone or regional): you reserve speed in **provisioned throughput units (PTUs)** for steady delay. **Spillover** can send extra requests to a Standard deployment of the same model.
+
+There is also a **Developer** type for testing fine-tuned models (models trained further on your data). Check the current docs for the exact list for each model. For HorizonCloud's EU and UK customers, the assistant uses **Data Zone Standard** where the rules about where data may be processed allow it. A **provisioned** deployment is added when traffic is steady, with spillover to Standard. Call it through the **v1 API** with the **Responses API**, and use current models (GPT-6.x or GPT-5.6. The o-series retired on 19 November 2026).
 
 **Full answer:**
 
-**HorizonCloud's month-11 story.** During the rebuild ([Chapter 8](#azs-ai-data)), the first test deployment of Horizon Insights' assistant went on Global Standard, because that had the most quota. Sanika then asked where prompts containing customer order details were processed. "Anywhere in the world" didn't pass the data-protection review. Manasi put `assistant-default` (`gpt-5.6-terra`) on Data Zone Standard for the EU, in `aif-horizon-prod-weu`. The long analytical tasks behind `assistant-deep` (`gpt-6.2-sol`) were steady and latency-sensitive in the working day, so Jeevan modelled PTUs against pay-per-token and they gave it a provisioned deployment, with spillover to a Data Zone Standard deployment of the same model. Ticket classification runs on `classifier` (`gpt-5.4-nano`).
+**HorizonCloud's month-11 story.** During the rebuild ([Chapter 8](#azs-ai-data)), the first test deployment of the Horizon Insights assistant used Global Standard, because it had the most quota. Then Sanika asked where prompts with customer order details were processed. "Anywhere in the world" did not pass the data protection review. Manasi put `assistant-default` (`gpt-5.6-terra`) on Data Zone Standard for the EU, in `aif-horizon-prod-weu`. The long analysis tasks behind `assistant-deep` (`gpt-6.2-sol`) were steady in the working day, and users felt any delay. So Jeevan compared the cost of PTUs with pay per token. They gave it a provisioned deployment, with spillover to a Data Zone Standard deployment of the same model. Sorting support tickets runs on `classifier` (`gpt-5.4-nano`).
 
 ```mermaid
 flowchart LR
@@ -1314,44 +1472,55 @@ flowchart LR
 
 | Type | Processing location | Billing | Use at HorizonCloud |
 |---|---|---|---|
-| Standard (regional) | One region | Per token | Models only offered regionally |
-| Global Standard | Any region | Per token | Non-personal workloads that need the highest quota |
-| Data Zone Standard | Within a data zone | Per token | The assistant's default |
-| Global or Data Zone Batch | As above, asynchronous | Per token, discounted | Nightly summarisation of support tickets |
-| Provisioned | Global, data zone or regional | Reserved PTUs | Steady daytime assistant traffic |
-| Developer | Varies | Per token | Evaluating fine-tuned models |
+| Standard (regional) | One region | Per token | Models offered only in one region |
+| Global Standard | Any region | Per token | Work with no personal data that needs the highest quota |
+| Data Zone Standard | Inside a data zone | Per token | The assistant's default |
+| Global or Data Zone Batch | As above, processed later | Per token, at a lower price | Nightly summaries of support tickets |
+| Provisioned | Global, data zone or regional | Reserved PTUs | Steady assistant traffic in the daytime |
+| Developer | Differs | Per token | Testing fine-tuned models |
 
-**Configuration points:** Entra ID authentication with managed identity, no keys; the v1 endpoint (`/openai/v1/`) with the standard OpenAI client; spillover configured on the provisioned deployment; token metrics through APIM; content filters and guardrails configured per deployment.
+**Configuration points:**
 
-> 🔗 **Deep dive:** [Chapter 8 · AI and data analytics services](#azs-ai-data). For model choice and calling conventions, read the Azure AI Playbook: [choosing and customising models](#azure-models) and [calling the model](#azure-api-calls).
+- Entra ID login with managed identity, no keys;
+- the v1 address (`/openai/v1/`) with the standard OpenAI client;
+- spillover set up on the provisioned deployment;
+- token metrics through APIM;
+- content filters and guardrails set up for each deployment.
+
+> 🔗 **Deep dive:** [Chapter 8 · AI and data analytics services](#azs-ai-data). To choose models and learn how to call them, read the Azure AI Playbook: [choosing and customising models](#azure-models) and [calling the model](#azure-api-calls).
 
 **What great candidates add:**
-- Check whether your region belongs to the data zone you need: UK South isn't in the EU, so confirm which data zone and regions apply to UK data in the current docs.
-- Spillover traffic is billed at Standard rates and shows up with an `IsSpillover` metric split and response headers.
-- Model retirements are frequent. GPT-4o and GPT-4.1 are deprecated or legacy with 2027 retirement dates, so plan upgrades as routine work.
+- Check that your region belongs to the data zone you need. UK South is not in the EU. So check in the current docs which data zone and regions apply to UK data.
+- Spillover traffic is billed at Standard prices. You can see it in the `IsSpillover` metric split and in response headers.
+- Models are often retired. GPT-4o and GPT-4.1 are deprecated or legacy, with retirement dates in 2027. So plan upgrades as normal work.
 
 **Red flags:**
-- "Global Standard for everything" with personal data and no residency review.
-- PTUs bought before measuring real traffic.
+- "Global Standard for everything", with personal data and no check on where data is processed.
+- Buying PTUs before you measure real traffic.
 - Using retired o-series model names in new code.
 
-**Interviewer follow-up:** *How do you decide between pay-per-token and PTUs?*
+**Interviewer follow-up:** *How do you choose between pay per token and PTUs?*
 
-**Answer:** Measure tokens per minute over a typical week. If usage is high and steady enough that reserved capacity costs less than the same tokens on Standard, and you need predictable latency, PTUs win. Keep Standard for spikes through spillover. Re-check after every model change, because token efficiency changes.
+**Answer:** Measure tokens per minute over a normal week. PTUs win when two things are true. Use is high and steady enough that reserved capacity costs less than the same tokens on Standard. And you need a delay you can predict. Keep Standard for busy peaks through spillover. Check again after every model change, because how many tokens a model needs changes.
 
-**Interviewer follow-up:** *Why the Responses API over Chat Completions?*
+**Interviewer follow-up:** *Why the Responses API and not Chat Completions?*
 
-**Answer:** Microsoft recommends it for Azure OpenAI models, and some newer models only accept function tools on the Responses API. It also supports stored responses and newer features. Chat Completions on v1 remains useful for models from other providers.
+**Answer:** Microsoft recommends it for Azure OpenAI models, and some newer models only accept function tools on the Responses API. It also supports saved responses and newer features. Chat Completions on v1 is still useful for models from other companies.
 
 ---
 
 ### Q37. Which Azure AI Search tier and capacity would you choose for Horizon Learn's course search and the assistant's retrieval?
 
-**Short answer:** Azure AI Search is now branded **Foundry IQ (Azure AI Search)**. It has two pricing models. **Dedicated** services are billed in **search units** (SU = replicas × partitions) on tiers **Free, Basic, S1, S2, S3, S3 HD, L1 and L2**. **Serverless** is billed in **compute units plus storage** (billing began on 13 September 2026). **Partitions** add storage and vector index quota; **replicas** add query throughput and availability. Limits that drive the choice: indexes per service, vector index quota per partition (for new services in most regions: about 5 GB on Basic, 35 GB on S1, 150 GB on S2, 300 GB on S3), and request limits. Agentic retrieval and document-level access control are GA in REST API **2026-10-01**. For Horizon Learn: **S1 with 2 replicas** to start (more replicas for a read-write availability SLA; check the current docs), adding partitions as vector data grows.
+**Short answer:** Azure AI Search (a search service) is now branded **Foundry IQ (Azure AI Search)**. It has two pricing models:
+
+- **Dedicated:** billed in **search units** (SU = replicas × partitions) on the tiers **Free, Basic, S1, S2, S3, S3 HD, L1 and L2**;
+- **Serverless:** billed in **compute units plus storage** (billing started on 13 September 2026).
+
+**Partitions** add storage and vector index quota (room for vectors, the number lists used for search by meaning). **Replicas** (copies) add query speed and availability. These limits decide the choice: indexes per service, vector index quota per partition, and request limits. For new services in most regions, the quota is about 5 GB on Basic, 35 GB on S1, 150 GB on S2 and 300 GB on S3. Agentic retrieval (search planned by an AI model) and access control per document are GA in REST API **2026-10-01**. For Horizon Learn, start with **S1 and 2 replicas**. Use more replicas for an SLA that covers both reading and writing (check the current docs). Add partitions as the vector data grows.
 
 **Full answer:**
 
-**HorizonCloud's month-11 story.** Mangesh had built the first search on a Basic service. When the assistant started indexing lecture transcripts with embeddings, the vector index quota filled within weeks, and Basic's limits on indexes and partitions blocked growth. Manasi sized it properly: vectors per chunk × dimensions × bytes, plus overhead, compared with the per-partition quota. They moved to S1, `srch-horizon-insights-prod-weu` ([Chapter 8](#azs-ai-data)), with two replicas and one partition, and used scalar quantisation to keep the vectors inside that partition's quota; the next partition is added when the sizing maths says so.
+**HorizonCloud's month-11 story.** Mangesh had built the first search on a Basic service. Then the assistant started to index lecture transcripts with embeddings (text turned into numbers). The vector index quota filled up in a few weeks. Basic's limits on indexes and partitions stopped more growth. Manasi worked out the size properly: vectors per chunk (piece of text) × dimensions × bytes, plus overhead, compared with the quota per partition. They moved to S1, `srch-horizon-insights-prod-weu` ([Chapter 8](#azs-ai-data)), with two replicas and one partition. They used scalar quantisation (storing each number with less precision) to keep the vectors inside that partition's quota. They add the next partition when the size calculation says so.
 
 ```mermaid
 flowchart TB
@@ -1364,42 +1533,48 @@ flowchart TB
 
 | Tier family | Strength | When |
 |---|---|---|
-| Free | Learning | Never production |
+| Free | Learning | Never in production |
 | Basic | Small indexes, low cost | Small apps with little vector data |
-| S1 to S3 | General purpose, more partitions and quota as you go up | Most production search and RAG |
-| S3 HD | Many small indexes | Multi-tenant SaaS with an index per tenant |
-| L1, L2 | Storage optimised | Large, rarely changing corpora |
-| Serverless | Pay for compute units and storage | Variable or new workloads; check feature parity in the current docs |
+| S1 to S3 | General use, more partitions and quota at each step up | Most production search and RAG |
+| S3 HD | Many small indexes | SaaS for many customers, with one index for each tenant |
+| L1, L2 | Made for storage | Large sets of documents that rarely change |
+| Serverless | Pay for compute units and storage | Changing or new workloads. Check in the current docs that it has the same features |
 
-> 🔗 **Deep dive:** [Chapter 8 · AI and data analytics services](#azs-ai-data). For index design and retrieval quality, read [RAG: embeddings and vector indexes](#rag-embeddings-indexes) and [hybrid search and reranking](#rag-hybrid-rerank).
+> 🔗 **Deep dive:** [Chapter 8 · AI and data analytics services](#azs-ai-data). For index design and good search results, read [RAG: embeddings and vector indexes](#rag-embeddings-indexes) and [hybrid search and reranking](#rag-hybrid-rerank).
 
 **What great candidates add:**
-- HNSW is the only approximate algorithm in AI Search; vector compression (scalar or binary quantisation) stretches the quota a long way.
-- The semantic ranker reranks only the top 50 results and scores 0 to 4; don't set thresholds too finely.
-- Native document-level ACLs (ADLS Gen2, Blob RBAC, SharePoint, push ACLs) are GA, but ACLs are indexed snapshots, so revocation isn't instant.
+- HNSW is the only approximate search method in AI Search (fast, nearly exact). Vector compression (scalar or binary quantisation) makes the quota go much further.
+- The semantic ranker re-orders only the top 50 results, with scores from 0 to 4. Do not set very fine score limits.
+- Built-in access lists (ACLs) per document are GA (ADLS Gen2, Blob RBAC, SharePoint, push ACLs). But the ACLs are copies taken at index time, so removing access does not work at once.
 
 **Red flags:**
-- Sizing by document count without computing vector storage.
+- Choosing size by number of documents, without working out vector storage.
 - One replica in production.
-- Assuming you can change tier in place (on dedicated tiers you generally create a new service and reindex; check the current docs).
+- Thinking you can change tier in place. On dedicated tiers you usually create a new service and index everything again (check the current docs).
 
-**Interviewer follow-up:** *Replicas or partitions when queries get slow?*
+**Interviewer follow-up:** *Queries get slow. Replicas or partitions?*
 
-**Answer:** If slowness comes from concurrent load (throttling, queueing), add replicas. If it comes from a large index scanning more data per query, partitions can help, and they also add storage and vector quota. Check the metrics: throttled queries point to replicas.
+**Answer:** If it is slow because of many requests at once (throttling, waiting in a queue), add replicas. If it is slow because a large index must scan more data for each query, partitions can help. They also add storage and vector quota. Check the metrics: throttled queries point to replicas.
 
-**Interviewer follow-up:** *What does agentic retrieval add over a normal hybrid query?*
+**Interviewer follow-up:** *What does agentic retrieval add to a normal hybrid query (keywords plus vectors)?*
 
-**Answer:** A knowledge base uses an LLM to plan sub-queries from the conversation, runs them in parallel across knowledge sources, reranks each with the semantic ranker and merges the results, optionally with answer synthesis and citations. It suits multi-part questions; simple keyword lookups don't need it.
+**Answer:** A knowledge base uses an LLM (AI language model) to plan smaller queries from the conversation. It runs them at the same time across several data sources. It re-orders each result set with the semantic ranker and joins the results. It can also write an answer with citations. It suits questions with several parts. Simple keyword searches do not need it.
 
 ---
 
 ### Q38. Azure Container Apps or AKS for Horizon Learn's growing set of services?
 
-**Short answer:** **Container Apps** when you want to run containers without operating Kubernetes: HTTP and event-driven apps, jobs, scale to zero, revisions, Dapr and serverless GPUs, with no cluster upgrades to manage. **AKS** when you need the **Kubernetes API**: custom operators and CRDs, DaemonSets, service mesh choices, fine-grained node control, or a platform team that will run it. AKS has moved too: **AKS Automatic** (GA September 2025) gives a more managed cluster; **ingress-nginx** support has ended (the AKS managed NGINX got patches only until 30 November 2026), so use **Gateway API**; **kubenet** retires on 31 March 2028. Start on ACA; graduate to AKS when you hit a limit ACA can't solve.
+**Short answer:** Choose **Container Apps** when you want to run containers without running Kubernetes yourself. You get HTTP and event-driven apps, jobs, scale to zero, revisions, Dapr and serverless GPUs, with no cluster upgrades to manage. Choose **AKS** (Azure Kubernetes Service) when you need the **Kubernetes API**. For example: custom operators and CRDs (your own Kubernetes extensions), DaemonSets (one copy on every node), a choice of service mesh, fine control of the machines (nodes), or a platform team that will run it. AKS has also changed:
+
+- **AKS Automatic** (GA September 2025) gives a cluster that is managed more for you;
+- support for **ingress-nginx** has ended (the AKS managed NGINX got patches only until 30 November 2026), so use **Gateway API**;
+- **kubenet** retires on 31 March 2028.
+
+Start on ACA. Move up to AKS when you reach a limit that ACA cannot solve.
 
 **Full answer:**
 
-**HorizonCloud's month-13 story.** Early in year two, Horizon Learn has fourteen services on ACA, and the year-one rule of "no AKS" ([Chapter 1](#azs-compute)) is up for review. A new requirement arrived: a third-party video-analytics product delivered as a Helm chart with its own operator and CRDs. ACA doesn't expose the Kubernetes API, so it can't run operators. Rasika's decision: keep the fourteen services on ACA, and stand up an AKS Automatic cluster just for the operator-based product, with a platform owner named before the cluster was created.
+**HorizonCloud's month-13 story.** Early in year two, Horizon Learn has fourteen services on ACA. The year-one rule of "no AKS" ([Chapter 1](#azs-compute)) is due for review. A new need arrived: a video analysis product from another company, delivered as a Helm chart (a Kubernetes install package) with its own operator and CRDs. ACA does not give you the Kubernetes API, so it cannot run operators. Rasika decided to keep the fourteen services on ACA. She set up an AKS Automatic cluster only for this product, and named a platform owner before the cluster was created.
 
 ```mermaid
 flowchart TB
@@ -1423,29 +1598,34 @@ flowchart TB
 | Kubernetes API | Hidden | Full |
 | Scale to zero | Built in | With KEDA and node autoscaling |
 | Upgrades | Microsoft | You (or AKS Automatic and auto-upgrade channels) |
-| Ingress | Built-in ingress | Gateway API through app routing (Istio-based), or Application Gateway for Containers |
-| GPUs | Serverless GPUs on Consumption | GPU node pools |
+| Ingress (incoming traffic) | Built-in ingress | Gateway API through app routing (Istio-based), or Application Gateway for Containers |
+| GPUs | Serverless GPUs on Consumption | GPU node pools (groups of machines) |
 | Cost model | Per use or per workload profile | Per node, plus the tier |
 
-> 🔗 **Deep dive:** [Chapter 1 · Choosing and configuring Azure compute](#azs-compute). The full comparison, with twelve dimensions and a decision playbook, is in [AKS vs Azure Container Apps](#k8s-aks-vs-aca/h-the-decision-playbook).
+> 🔗 **Deep dive:** [Chapter 1 · Choosing and configuring Azure compute](#azs-compute). The full comparison, with twelve points of comparison and a step-by-step decision guide, is in [AKS vs Azure Container Apps](#k8s-aks-vs-aca/h-the-decision-playbook).
 
 **What great candidates add:**
-- AKS tiers: Free (no SLA), Standard (uptime SLA) and Premium (adds long-term support). AKS Automatic is fixed to Standard and defaults to Azure Linux, Azure CNI Overlay with Cilium and node auto-provisioning.
-- Running both side by side is normal; share the VNet, registry, identity model and observability so teams don't feel the boundary.
-- On AKS, workload identity replaces pod-managed identity, and the Key Vault Secrets Store CSI driver handles secrets.
+- AKS tiers: Free (no SLA), Standard (uptime SLA) and Premium (adds long-term support). AKS Automatic is always Standard. By default it uses Azure Linux, Azure CNI Overlay with Cilium (the network setup) and node auto-provisioning (machines added automatically).
+- Running both side by side is normal. Share the VNet, registry, identity setup and monitoring, so teams do not notice a border.
+- On AKS, workload identity replaces pod-managed identity. The Key Vault Secrets Store CSI driver handles secrets.
 
 **Red flags:**
-- "AKS because it's more professional."
+- "AKS, because it looks more professional."
 - A new AKS cluster with ingress-nginx in 2026.
-- No named owner for cluster upgrades.
+- No named person responsible for cluster upgrades.
 
 **Interviewer follow-up:** *What would make you move a service from ACA to AKS?*
 
-**Answer:** A concrete limit: it needs a CRD or operator, a DaemonSet, a networking feature ACA doesn't offer, or scheduling control ACA can't express. "We might need it one day" isn't a reason; the operational cost of a cluster is real every month.
+**Answer:** A real limit. It needs a CRD or operator, a DaemonSet, a network feature that ACA does not have, or control over where things run that ACA cannot give. "We might need it one day" is not a reason. A cluster costs real work every month.
 
-**Interviewer follow-up:** *What's the migration path off ingress-nginx on AKS?*
+**Interviewer follow-up:** *How do you move off ingress-nginx on AKS?*
 
-**Answer:** Move to Gateway API: the app routing add-on's Istio-based Gateway API implementation with managed Gateway API CRDs (both GA), or Application Gateway for Containers. Translate Ingress resources and NGINX annotations to Gateway and HTTPRoute resources, run both side by side, then shift DNS.
+**Answer:** Move to Gateway API. Use either of these:
+
+- the Istio-based Gateway API of the app routing add-on, with managed Gateway API CRDs (both GA);
+- Application Gateway for Containers.
+
+Change your Ingress resources and NGINX annotations into Gateway and HTTPRoute resources. Run both side by side, and then change DNS.
 
 ---
 
@@ -1453,37 +1633,37 @@ flowchart TB
 
 | Question | One-line answer |
 |---|---|
-| Global HTTP entry with WAF? | Front Door (Premium for Private Link origins). |
-| Global, any protocol, DNS-based? | Traffic Manager; or cross-region Load Balancer for a static anycast IP. |
+| Which global HTTP entry has a WAF? | Front Door (Premium for Private Link origins). |
+| Global, any protocol, based on DNS? | Traffic Manager, or cross-region Load Balancer for a fixed anycast IP. |
 | Basic Load Balancer and Application Gateway v1? | Retired 30 September 2025 and 28 April 2026. |
-| `SocketException` at low CPU on outbound calls? | SNAT port exhaustion. |
-| App Service pre-allocated SNAT ports? | 128 per instance (check the current docs). |
-| NAT Gateway SNAT ports per public IP? | 64,512; up to 16 public IPs per gateway (check the current limits). |
-| App Service to NAT Gateway needs? | Regional VNet integration, route all outbound, NAT Gateway on the integration subnet. |
-| NAT Gateway StandardV2? | GA January 2026, zone-redundant, needs StandardV2 public IPs, no in-place upgrade. |
-| On-premises forwards which DNS zone? | The public zone (for example `blob.core.windows.net`) to the resolver's inbound endpoint. |
-| ExpressRoute encrypted by default? | No; MACsec on Direct or IPsec over it. |
-| Azure Firewall Premium adds? | TLS inspection, signature IDPS, URL filtering. |
-| Locked WORM policy can be shortened? | No, only extended. |
+| `SocketException` at low CPU on outgoing calls? | SNAT port exhaustion. |
+| How many SNAT ports does App Service set aside? | 128 per instance (check the current docs). |
+| NAT Gateway SNAT ports per public IP? | 64,512. Up to 16 public IPs per gateway (check the current limits). |
+| What does App Service need to use NAT Gateway? | Regional VNet integration, route all outgoing traffic, NAT Gateway on the integration subnet. |
+| NAT Gateway StandardV2? | GA January 2026, zone redundant, needs StandardV2 public IPs, no upgrade in place. |
+| Which DNS zone does on-premises forward? | The public zone (for example `blob.core.windows.net`) to the resolver's inbound endpoint. |
+| Is ExpressRoute encrypted by default? | No. Use MACsec on Direct, or IPsec over it. |
+| What does Azure Firewall Premium add? | TLS inspection, signature IDPS, URL filtering. |
+| Can a locked WORM policy be shortened? | No, only made longer. |
 | Premium SSD v2 as an OS disk? | No. |
 | DMS (classic) for SQL Server? | Retired 15 March 2026. |
-| PostgreSQL on flexible server? | 18 GA; 19 in preview in East Asia only. |
-| Azure Cache for Redis Enterprise retires? | 31 March 2027. |
-| Service Bus vs Event Grid vs Event Hubs? | Commands, discrete events, streams. |
-| APIM Premium v2? | GA November 2025; up to 30 units. |
-| Logic Apps tiers? | Consumption (multitenant) and Standard (single-tenant). |
-| New pipelines: ADF or Fabric? | Fabric Data Factory; ADF still supported. |
-| New customer identity? | Entra External ID; B2C end of sale 1 May 2025. |
-| Purview governance end of support? | 12 November 2027; labels, DLP and DSPM for AI unaffected. |
-| Managed Grafana Essential? | Deprecated; fully by 31 March 2027. Use Standard. |
+| PostgreSQL on flexible server? | 18 GA. 19 in preview in East Asia only. |
+| When does Azure Cache for Redis Enterprise retire? | 31 March 2027. |
+| Service Bus vs Event Grid vs Event Hubs? | Commands, single events, streams. |
+| APIM Premium v2? | GA November 2025, up to 30 units. |
+| Logic Apps tiers? | Consumption (shared) and Standard (your own). |
+| New pipelines: ADF or Fabric? | Fabric Data Factory. ADF is still supported. |
+| New customer login? | Entra External ID. B2C stopped being sold on 1 May 2025. |
+| End of support for Purview governance? | 12 November 2027. Labels, DLP and DSPM for AI are not affected. |
+| Managed Grafana Essential? | Deprecated, ends fully by 31 March 2027. Use Standard. |
 | o-series models? | Retired 19 November 2026. |
 | AI Search agentic retrieval GA API? | 2026-10-01. |
-| AKS ingress-nginx? | Support ended; use Gateway API. |
+| AKS ingress-nginx? | Support has ended. Use Gateway API. |
 
 ## Where to go next
 
-- [Tier 1](#azs-interview-tier1): one core service per question, with its production configuration.
-- [Tier 3](#azs-interview-tier3): multi-service production scenarios.
+- [Tier 1](#azs-interview-tier1): one core service per question, with its production settings.
+- [Tier 3](#azs-interview-tier3): real production situations that use many services.
 - Start of the track: [the HorizonCloud story and Azure service map](#azs-story) and [the master chooser](#azs-chooser).
 - Chapters: [compute](#azs-compute), [networking](#azs-networking), [storage](#azs-storage), [databases](#azs-databases), [integration](#azs-integration), [security](#azs-security), [observability and DevOps](#azs-observability-devops), [AI and data](#azs-ai-data).
 - Related tracks: [Azure: global and regional load balancing](#az-load-balancing), [Azure: private endpoints and DNS](#az-private-endpoints-dns), [Azure: hub-and-spoke](#az-hub-spoke), [Messaging: choosing a broker](#messaging-choosing), [Databases: cloud migrations](#db-cloud-migrations), [Security: Entra ID and External ID](#sec-entra-authz), [AKS vs Azure Container Apps](#k8s-aks-vs-aca), [Data Engineering: ADF and orchestration](#de-adf-orchestration), [Azure AI Playbook: models](#azure-models).
