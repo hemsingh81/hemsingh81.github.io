@@ -5,7 +5,24 @@ date: 2026-12-15
 summary: On the night of the T20 final, a clean-up of bot accounts delays Sangam's block events behind 1.92 million unfollows on one Kafka partition, and the team learns that every place that enforces a block must see it at once.
 ---
 
+Sangam now has tens of millions of users, and blocking someone must truly work. This chapter shows how a message queue choice can turn into a safety problem.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain how a Kafka key decides which messages wait behind others.
+- Choose strong or eventual consistency for each decision.
+- Use a version number to check that a cache is fresh enough.
+- Count trending topics on a stream of events.
+- Set a target for how fast a safety action must work.
+
 ## In short
+
+Here's the whole chapter in brief. A Kafka **partition** is one lane of messages, handled in order.
+
+> [!TIP]
+> Want to solve the mystery yourself? Jump to section 1 and come back here later.
 
 Sangam now has 38 million users. Its social graph (who follows whom) is split across many databases. This split is called sharding. The services talk to each other through Kafka (a system that passes messages in order).
 
@@ -33,14 +50,6 @@ Trending also moves off one overloaded Redis key. It now uses stream processing 
 | Latency target | feed p99 400 ms; block enforcement p99 under 1 s (the new SLO, a written target) |
 | Monthly cost | about $1.9M (illustrative) |
 
-**You'll learn:**
-
-- why choosing a Kafka partition key also decides who waits for whom, and how one bulk job can delay everyone who shares its lane;
-- how to choose strong, read-your-writes or eventual consistency for each decision, not for the whole system;
-- how a version token (the "zookie" idea from Google's Zanzibar) lets a cache prove it is new enough to enforce a block;
-- how to size a count-min sketch for trending, and why sliding windows are better than tumbling ones for a trending tab;
-- how graph sharding, WebSockets and grouped pushes work together at 38 million users.
-
 > **Related tracks:** [How to choose a consistency rule](#sd-consistency/h-how-to-choose-the-rule) · [Choose the smallest unit that needs ordering](#messaging-delivery/h-choose-the-smallest-unit-that-needs-ordering) · [Deletes, edits, privacy and blocks in a news feed](#sd-case-news-feed/h-deep-dive-6-deletes-edits-privacy-and-blocks) · [Hotspots and the celebrity problem](#sd-replication-sharding/h-hotspots-and-the-celebrity-problem)
 
 ## Words you need
@@ -65,6 +74,8 @@ Trending also moves off one overloaded Redis key. It now uses stream processing 
 
 ## Previously on Sangam
 
+First, look back at where the last chapter ended.
+
 Chapter 3 ended on a Tuesday in November, in Month 18. Gauravi Saxena circled one number in red. The block filter's cache, `blocked:{a}:{b}`, kept each answer for 300 seconds.
 
 - "So a block can take five minutes to work?" she asked.
@@ -85,6 +96,8 @@ In the nine months since then:
 Tonight is the T20 final.
 
 ## 1 · The scene and the scale numbers
+
+It's the night of a big cricket final. Note the size Sangam has reached.
 
 **Sunday, 20:45. Month 27. Salt Lake Sector V, Kolkata.**
 
@@ -127,6 +140,8 @@ Down the corridor, Gauravi's Trust and Safety team has spent a week preparing a 
 - Nobody has written a goal for blocks, because blocks "just work".
 
 ## 2 · The architecture before it breaks
+
+This shows how a block travels through the system, and how trends are counted.
 
 Here is the part of Sangam that matters tonight: how a block travels, and how trending topics are counted.
 
@@ -195,6 +210,8 @@ This pattern is called cache-aside (read the cache first, and fill it on a miss)
 
 
 ## 3 · The mistake and the war room
+
+The final starts. You'll see why some data can arrive late and some can't.
 
 ### The mistake
 
@@ -284,6 +301,8 @@ gauravi.saxena   21:32  List every notification delivered after a block tonight.
 Later, Kishore wrote in the Why Book: *"Why did it feel like a numbers problem to me and a person problem to her? Because it was both, and I only looked at one."*
 
 ## 4 · Live debugging
+
+The team splits in two, one group per problem. They reproduce the broken promise first.
 
 Keerthi split the team:
 
@@ -467,6 +486,11 @@ There were three conditions. Each one is harmless alone:
 - no SLO for the thing users care about most.
 
 ## 5 · The two-phase fix
+
+Phase A stops the harm now. Phase B treats a block as a safety decision.
+
+> [!IMPORTANT]
+> A block is a promise to a person. It must work as soon as the app says "Blocked".
 
 ### Phase A · Stop the bleeding
 
@@ -692,6 +716,8 @@ sequenceDiagram
 
 ## 6 · Wait, why this? Rapid-fire questions
 
+These questions cover version tokens, counting methods and separate topics.
+
 ### Q1. Why a version token? Why not just check the database every time?
 
 *Asked by Gauravi.*
@@ -746,6 +772,8 @@ sequenceDiagram
 
 ## 7 · The cliffhanger
 
+Weeks later, the safety target is being met. A different kind of load is next.
+
 **Eleven weeks later. A Tuesday, 16:20.**
 
 The block SLO has been green for 77 days. The creator posted a new video last week. Gauravi's team helped her allow comments from followers only. Charcha got through a busy #PujoPandal weekend with no problem. Kishore, now on the notifications team, is looking at a screen nobody asked him to look at.
@@ -771,6 +799,8 @@ Kishore writes in the Why Book: *"Why are pushes capped at 10,000 a second?"* He
 **→ Next: [Chapter 5 · Ninety Million](#sc-s3-c5)**
 
 ## The maths, step by step
+
+This section works out queue delay, block times and storage sizes.
 
 **1. Traffic split at 21:15.**
 
@@ -870,6 +900,8 @@ To find the median (middle) delay:
 
 ## In plain English
 
+The same problem is told with a housing society gate and guard.
+
 Think of a housing society in Kolkata with a gate and a guard.
 
 - A resident tells the office, "Please don't let this person in."
@@ -887,6 +919,8 @@ Where this example stops working: a society has one gate. Sangam has seven enfor
 
 ## Edge cases and exceptions
 
+These cases show where blocks and trends still need care.
+
 - **What a block cannot undo.** Removing in-app notifications does not unsend a push that someone already saw. Nothing removes a screenshot. The promise starts when "Blocked" is shown, because the system cannot change the past.
 - **New accounts.** A block stops one account. A determined person makes another one. That needs product work by Trust and Safety (account-age limits, "limit replies to followers"), not consistency.
 - **Losing the version copy.** If the `blk_ver` keys are lost, every versioned cache reloads at once. This is safe, but it can send up to 160,000 reloads a second to `graph-svc`. It needs a limit on reload speed, and a fall-back to point checks.
@@ -895,6 +929,8 @@ Where this example stops working: a society has one gate. Sangam has seven enfor
 - **Small regions in Charcha.** A small language or region never reaches 20,000 uses, so its tab stays empty. The minimum must grow or shrink with each region's N.
 
 ## How to use this in an interview
+
+Use this section to practise explaining consistency choices in an interview.
 
 This comes up when an interviewer asks for a social graph, a feed with privacy controls, or trending topics, and then asks, "What if a user blocks someone?"
 
@@ -922,6 +958,8 @@ This comes up when an interviewer asks for a social graph, a feed with privacy c
 The lesson is the same as with fan-out: the cost should depend on the size of the change, not the size of the data.
 
 ## Mini-challenges
+
+Try these problems to check what you've learnt about lanes and lag.
 
 > **Mini-challenge:** A partition takes 5,200 events/s while a purge runs and its consumer manages 3,200/s. The purge runs for 16 minutes and then stops. How big is the lag when it stops, how long does the drain take, and how long did a block produced at the 8-minute mark wait?
 

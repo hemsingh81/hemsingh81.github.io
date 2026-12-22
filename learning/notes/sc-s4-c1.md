@@ -5,7 +5,24 @@ date: 2026-12-15
 summary: A news spike on one small-cap stock sends seven order messages a second into Tvara Exchange's seven-week-old matcher, two threads fill the same resting sell order twice, 11,400 shares that nobody owned are sold, and the team learns that someone, not something, must decide the order of events.
 ---
 
+Tvara Exchange is a new place in Mumbai where shares are bought and sold. This chapter shows how two threads can act on the same order at the same moment.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain how a lost update can fill one order twice.
+- Say why row locks don't make a queue fair.
+- Describe how a sequencer, a journal and one thread per book work together.
+- Explain why timestamps shouldn't decide which order came first.
+- Estimate how often a race can happen.
+
 ## In short
+
+Here's the whole chapter in brief. An **order book** is the list of buy and sell orders waiting for one share.
+
+> [!TIP]
+> Want to solve the mystery yourself? Jump to section 1 and come back here later.
 
 Tvara Exchange is a new stock venue (a place where shares are bought and sold) in Mumbai.
 
@@ -31,15 +48,6 @@ The fix: threads, locks and clocks no longer decide which order came first.
 | Latency target | order acknowledgement p95 under 300 ms |
 | Monthly cost | $2,400 (illustrative) |
 
-**You'll learn:**
-
-- why a lost update in a matching engine means a double fill, and how writing a fixed value under READ COMMITTED causes it;
-- why row locks stop the double fill but don't make the queue fair;
-- how a sequencer, a journal and one thread per order book give fairness and replay as part of the design;
-- why timestamps can never decide which order arrived first, even with good clocks;
-- how to predict how often a race happens, using the arrival rate and the time gap;
-- what "zero slippage" really promises.
-
 > **Related tracks:** [How a limit order book works](#fin-matching-engine/h-how-a-limit-order-book-works) explains bids, asks and price-time priority. [Isolation levels and the anomalies they allow](#db-concurrency/h-isolation-levels-and-the-anomalies-they-allow) explains the lost update in general. [Clocks you can't trust](#sd-coordination/h-part-e-clocks-you-can-t-trust) explains why time is bad at deciding order.
 
 ## Words you need
@@ -64,6 +72,8 @@ The fix: threads, locks and clocks no longer decide which order came first.
 
 ## Meet the cast
 
+These are the people you'll follow in the Tvara season.
+
 | Name | Role | Defining trait |
 |---|---|---|
 | **Shankar Agarwal** | CEO and co-founder, used to trade on the trading floor | Loud, friendly, impatient. Rings a brass bell from the old trading floor for good news. *"On the floor, we would already have shouted about it."* |
@@ -75,6 +85,8 @@ The fix: threads, locks and clocks no longer decide which order came first.
 | **Bhavesh Mehta** | Head of Dhara Liquidity, a market-making firm (it always offers to buy and sell) | Arrives at the end of this chapter. Charming, and very demanding about microseconds. *"Your p99 is my spread."* He means your delay costs him money. |
 
 ## 1 · The scene and the scale numbers
+
+It's a Tuesday morning and a news channel is on. Note how small the exchange still is.
 
 **Year 1, Month 2. Tuesday, 11:02 IST. A co-working space in Bandra-Kurla Complex, Mumbai.**
 
@@ -116,6 +128,8 @@ So lack of capacity is not today's problem. All the traffic of the venue, 0.4 Mb
 The business goal: get through the first big news day without problems. Shankar has spent a month trying to win over a market-making firm, Dhara Liquidity. A fair order book on a busy day could bring them in.
 
 ## 2 · The architecture before it breaks
+
+This shows the first design and the path of one order through it.
 
 Sahana built the MVP in eleven weeks. It is a sensible design for one order a second. It is what you would expect from someone who spent six years building order-management systems for brokers.
 
@@ -174,6 +188,8 @@ And quieter: priority within a price comes from `created_at`, stamped by two app
 > **Watch out!** A matching engine has one job that a database transaction can't do for you. It must decide one fair sequence in which orders reach the order book. If the fastest thread decides that sequence, the engine does not follow price-time priority (best price first, then earliest). It follows price and luck.
 
 ## 3 · The mistake and the war room
+
+News breaks and orders pour in. You'll see the mistake, the timeline and the war room.
 
 ### The mistake
 
@@ -264,6 +280,10 @@ hari.iyengar      11:24  The system allowed it. Let's prove it properly before w
 Shankar did not ring the brass bell on his desk.
 
 ## 4 · Live debugging
+
+The team wants to prove how it happened before changing anything. Every idea gets a number.
+
+**Reconciliation** means comparing two sets of records to find where they disagree.
 
 **11:25. Hari takes the big screen.** "We prove how it happened before we change anything. Every idea gets a number."
 
@@ -438,6 +458,11 @@ What it cost:
 By the way, the matcher did not cause the 2.4 s p99. The database was at 78% CPU. Most of it came from 28 price requests a second, each adding up the best prices from `orders`. The order requests waited behind them for a free database connection. That is a real problem. It gets its own chapter.
 
 ## 5 · The two-phase fix
+
+Phase A limits the harm. Phase B answers one question: who decides the order?
+
+> [!IMPORTANT]
+> Give each order book one writer. A book owned by one thread can't be filled twice.
 
 ### Phase A · Stop the bleeding
 
@@ -648,6 +673,8 @@ The bill stays about $2,400 a month (illustrative). The server with fast NVMe di
 
 ## 6 · Wait, why this? Rapid-fire questions
 
+The team asks about sequence numbers, journals and databases.
+
 ### Q1. Why a sequence number instead of the timestamp? We already have `created_at`.
 
 *Asked by Kumud.*
@@ -699,6 +726,8 @@ Tvara builds its own because the engine *is* its product, and it has Hari. Buyin
 
 ## 7 · The cliffhanger
 
+Weeks of quiet follow. Then a new kind of pressure appears.
+
 **Seven weeks later. A Monday, 16:10.**
 
 Match v2 has run for 22 trading days. Every replay has matched, and the check job has not alerted once. Nirmala is a little surprised: 19 of the 23 sellers wrote back to thank her for the explanation.
@@ -732,6 +761,8 @@ Kumud looks at the price request panel again. A market maker will send prices fo
 **→ Next: [Chapter 2 · The Slow Reader](#sc-s4-c2)**
 
 ## The maths, step by step
+
+This section works out traffic, how often the race happens and the loss.
 
 **1. Where the 42 requests a second came from.**
 
@@ -792,6 +823,8 @@ Kumud looks at the price request panel again. A market maker will send prices fo
 
 ## In plain English
 
+The same problem is told as a railway ticket counter with one paper chart.
+
 Think of a railway ticket counter before computers. Two clerks share one paper chart of berths (sleeping places on a train). A passenger asks clerk one for a lower berth. She sees that berth 42 is free. Three seconds later, another passenger asks clerk two. He also sees that berth 42 is free. Both write a name in the box. Now there are two tickets for one berth. Nobody was careless. The system allowed it.
 
 More clerks make it worse. You could make each clerk hold the chart while using it (a lock). That stops double bookings. But then the clerks fight for the chart, and the first passenger is not always served first.
@@ -806,6 +839,8 @@ Match v2 is a token machine and one clerk per train:
 
 ## Edge cases and exceptions
 
+These are the cases the new matcher still has to handle with care.
+
 - **The sequencer is a single point of failure.** If `tvara-seq` or its server stops, its shards stop until a restart replays the journal. There is no backup server yet. Switching to a backup wrongly is the subject of a whole later chapter.
 - **Group commit adds up to 1 ms.** Normal users will not notice. A market maker may complain.
 - **One very busy stock can fill up a shard.** Ten symbols share a thread. They are placed by count, not by how much work they need.
@@ -816,6 +851,8 @@ Match v2 is a token machine and one clerk per train:
 - **The projection is a little behind.** Statements read PostgreSQL, which is a few milliseconds behind the engine. If you need the exact value at decision time, ask the engine.
 
 ## How to use this in an interview
+
+Here's how to explain a matching engine in an interview.
 
 "Design a stock exchange" and "design a matching engine" questions both start here. Interviewers check one thing early: do you know that matching needs a single writer, before you suggest databases or locks?
 
@@ -847,6 +884,8 @@ Match v2 is a token machine and one clerk per train:
 That is where this season is going.
 
 ## Mini-challenges
+
+Practise with these problems before you open the answers.
 
 > **Mini-challenge:** Suppose the news had been bigger: 9 matching buys a second on KESARAGRO instead of 1.6. The database is also slower, so the race window is 20 ms. The 14-minute rush and the 90% same-order rate stay the same. What is the chance that a given matching buy races another? How many double fills would you expect?
 

@@ -5,7 +5,24 @@ date: 2026-12-15
 summary: A meme coin starts trading on Tvara on Saturday night. One coin overloads one engine core to 126%. Orders for 47 other books on that core wait 10.8 seconds. And 4,870 customers are told their orders were cancelled when the engine had already filled them.
 ---
 
+Tvara's engine is split into many parts, each looking after some trading items. This chapter shows what happens when one item suddenly gets most of the traffic.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why sharing out item counts doesn't share out load.
+- Work out how fast a queue fills on a busy core.
+- Say why a cancel is only a request.
+- Send safety controls through the same ordered queue.
+- Decide which data must be exact and which can catch up.
+
 ## In short
+
+Here's the whole chapter in brief. A **shard** is one part of the engine that handles its own group of items.
+
+> [!TIP]
+> Want to solve the mystery yourself? Jump to section 1 and come back here later.
 
 Tvara is a trading exchange. It runs 40 engine shards (parts), and each one uses a single thread. A method called consistent hashing places the symbols (trading items) on shards. So each shard holds about the same **number** of books (order lists).
 
@@ -34,15 +51,6 @@ The fix:
 | Latency target | engine p99 under 200 µs; India end-to-end p99 under 10 ms |
 | Monthly cost | about $1.6M (illustrative) |
 
-**You'll learn:**
-
-- why sharing out the **count** of items is not the same as sharing out the **load**, and how to place by measured cost;
-- how to work out how busy one overloaded core is, how fast its queue fills and how long orders wait;
-- why one order book cannot be split across cores, and what you do instead;
-- why a cancel is only a **request**, and why only the owner of the book may say "Cancelled";
-- why price limits, trading stops and emergency off switches go through the ordered queue, and what that costs during overload;
-- where data must be exactly up to date, and where it can catch up a little later.
-
 > **Related tracks:** [Hotspots and the celebrity problem](#sd-replication-sharding/h-hotspots-and-the-celebrity-problem) covers hot partitions in general. [Market protections](#fin-risk-settlement/h-part-b-market-protections) explains price bands, halts and kill switches as a business topic. [Pending, held and available balances](#fin-ledger/h-pending-held-and-available-balances) explains the two balances that Phase B separates.
 
 ## Words you need
@@ -67,6 +75,8 @@ The fix:
 
 ## Previously on Tvara
 
+First, look back at the end of the last chapter.
+
 At the end of Chapter 3, the new engine, Match v3, was fast. It creates no garbage (waste memory that must be cleaned up). But a dashboard showed a problem:
 
 - shard-3 was 71% busy, with CHAKRAEV and 49 other symbols;
@@ -85,6 +95,8 @@ Mostly, they did not.
 Tonight, at 21:00, Laddoo starts trading.
 
 ## 1 · The scene and the scale numbers
+
+It's Saturday night and a new coin is about to trade. The crypto market never closes.
 
 **Year 3, Month 2. Saturday, 20:52 IST. The Lower Parel office.**
 
@@ -130,6 +142,8 @@ He will remember that he said this.
 **The spike:** the capacity plan assumed LDOO would behave like a medium-sized pair, about 6,000 msgs/s. The real number was 18.7 times that.
 
 ## 2 · The architecture before it breaks
+
+This shows the design as it stands, with one thread for each shard.
 
 Match v3 from Chapter 3 is still the centre of the system:
 
@@ -196,6 +210,8 @@ This code makes a bet: "the engine answers in microseconds". On a healthy shard,
 > **Aha!** A hash shares out names equally. It does not share out the work each name brings. Traffic was 18 times the expected amount, and each message cost 4.4 times more than expected. The hash did its job perfectly, and the shard was still in serious trouble.
 
 ## 3 · The mistake and the war room
+
+Trading starts and one shard falls behind. Look for the two choices that meet.
 
 ### The mistake
 
@@ -295,6 +311,8 @@ bhavesh.mehta      21:26  (Dhara, shared channel) We pulled LDOO and ETH quotes 
 The brass bell on Shankar's desk stayed silent. Nobody would have rung it anyway.
 
 ## 4 · Live debugging
+
+The team starts by comparing the shards. Then they measure the cost of each item.
 
 Naveen led the incident. Hari and Kumud did the investigation, in this order.
 
@@ -494,6 +512,11 @@ Over the whole period, including the first 90 seconds as traffic grew, LDOO used
 Nirmala's note to the regulator (the government body that checks exchanges) ended: *"The confirmations were wrong; the trades were not. Every trade executed at or better than its order's limit price."*
 
 ## 5 · The two-phase fix
+
+Phase A stops the new coin's orders. Phase B places items by cost and fixes cancels.
+
+> [!IMPORTANT]
+> Only the owner of an order book may say what happened in it.
 
 ### Phase A · Stop the bleeding
 
@@ -706,6 +729,8 @@ Hari stuck the rehearsal's chart of busy shards under his "p99.9 or it didn't ha
 
 ## 6 · Wait, why this? Rapid-fire questions
 
+These questions cover balances, halts and moving items between shards.
+
 ### Q1. Why are balances allowed to be eventually consistent? It's money.
 
 *Asked by Bhavesh, whose firm moves a lot of it.*
@@ -759,6 +784,8 @@ It also lets a slow consumer (tonight, the ledger) fall behind safely. The costs
 
 ## 7 · The cliffhanger
 
+Weeks later the busy coin is quiet. A new readiness board raises questions.
+
 **Five weeks later. A Wednesday, 18:20.**
 
 LDOO now trades quietly on its own core, about 9% busy. The "no fill after cancel" rule has checked 2.1 billion events without one failure. Naveen has put a new board up in the fishbowl. Nobody asked him to make it.
@@ -786,6 +813,8 @@ Hari looks at the last line of Naveen's board. *Last failover drill: never.*
 **→ Next: [Chapter 5 · Two Kings](#sc-s4-c5)**
 
 ## The maths, step by step
+
+This section works out the busy core, the queue and the wait.
 
 This section works out every number in this chapter. The money figures belong to this story and are illustrative.
 
@@ -854,6 +883,8 @@ This section works out every number in this chapter. The money figures belong to
 
 ## In plain English
 
+The same problem is told as a sweet shop before Diwali.
+
 Think of a sweet shop in Pune the week before Diwali. Each sweet has its own tray. Each worker serves a queue, strictly in order. To share the work, the owner gave every worker about the same number of trays. The laddoo worker also sells jalebi, peda and 45 others.
 
 Then everyone wants laddoos. Every laddoo order takes a lot of work: weighing, boxing, a ribbon, a receipt. The queue goes out of the door. The man who wants 250 grams of jalebi is stuck in the same queue.
@@ -870,6 +901,8 @@ Where the comparison stops working: a sweet shop cannot measure every hour how m
 
 ## Edge cases and exceptions
 
+These cases show where hot items and cancels still need care.
+
 (Edge cases are unusual situations that can still happen.)
 
 - **Cost-aware placement cannot predict a surprise.** It plans from the last 7 days. A new coin or sudden news can still put an unmeasured book on a shared core. That is why new coins start alone for 72 hours.
@@ -881,6 +914,8 @@ Where the comparison stops working: a sweet shop cannot measure every hour how m
 - **The emergency tool is still there.** The live settings command writes to one engine's memory without the journal. A sequenced `CONFIG` command replaces it, but the old way was not removed.
 
 ## How to use this in an interview
+
+Use this section to practise explaining hot partitions in an interview.
 
 Busy partitions and "who gives the answer?" come up in every design for an exchange, ticket booking or flash sale. Interviewers want to see two things. You can tell the difference between sharing out names and sharing out load. And you know which part owns each decision.
 
@@ -909,6 +944,8 @@ Busy partitions and "who gives the answer?" come up in every design for an excha
 The last one is a product and legal decision. So it goes to the compliance (legal rules) team, not into a scaling task. Meanwhile, the gateway rejects that symbol's extra traffic at the door, so no other book suffers.
 
 ## Mini-challenges
+
+Try these problems to practise the queue sums.
 
 > **Mini-challenge:** Suppose Phase B had moved LDOO to its own core but left its cost at 11 µs per message. At listing night's 112,000 msgs/s, how busy is that core? What is the highest LDOO rate it can handle? What must the cost per message be to keep LDOO under the 50% planning target at 112,000 msgs/s?
 

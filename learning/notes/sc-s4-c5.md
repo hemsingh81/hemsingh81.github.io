@@ -5,7 +5,24 @@ date: 2026-12-15
 summary: Tvara now handles 3.4 million requests a second. A disk freezes for two seconds, and the standby server takes over while the main server is only paused. Two matching engines run the same books for 2.1 seconds. Tvara learns that a safe takeover needs terms, a majority and fencing, not just heartbeats and hope.
 ---
 
+Tvara now serves the world, but each order book still lives in one building. This chapter shows why a paused server is harder to handle than a dead one.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why a missed heartbeat can't tell dead from paused.
+- Describe how terms and majority commits make two leaders harmless.
+- Say why one book can't run in two regions at once.
+- Fence old leaders at every receiver.
+- Upgrade an engine with no downtime.
+
 ## In short
+
+Here's the whole chapter in brief. A **hot standby** is a second copy that is ready to take over.
+
+> [!TIP]
+> Want to solve the mystery yourself? Jump to section 1 and come back here later.
 
 Tvara Global now serves 104 million accounts on three continents. But every order book (the list of waiting orders for one item) is still in one building in Navi Mumbai. It must be, because one book needs one single order of events.
 
@@ -39,15 +56,6 @@ A paused leader can come back, but it can never act again.
 | Latency target | engine p99 under 150 µs; wire-to-wire p99 under 250 µs for firms with servers in the same building |
 | Monthly cost | about $9.8M (illustrative) |
 
-**You'll learn:**
-
-- why a missed heartbeat cannot tell a dead leader from a paused one, and what that costs;
-- how terms, majority commits and fencing make "two leaders" harmless instead of a disaster;
-- why one book cannot run in two regions at once, and what a worldwide exchange does instead;
-- how price data reaches firms in the same building by multicast, and normal users through nearby relay servers;
-- how limits for each account protect the exchange from its own customers;
-- how to upgrade a matching engine with no downtime by replaying its log.
-
 > **Related tracks:** [Leader election and split brain](#sd-coordination/h-part-c-leader-election-and-split-brain) covers the general problem. [Leader election with a lease plus an epoch for fencing](#sd-coordination/h-leader-election-with-a-blob-lease-plus-an-epoch-for-fencing) shows fencing in a simpler case. [RPO and RTO](#sd-multi-region/h-rpo-and-rto-the-two-numbers-that-design-everything) defines the two numbers that people argue about in this chapter.
 
 ## Words you need
@@ -72,6 +80,8 @@ A paused leader can come back, but it can never act again.
 
 ## Previously on Tvara
 
+A short recap of the board from last chapter comes first.
+
 Chapter 4 ended with Naveen's readiness board:
 
 - 31% of sessions came from outside India;
@@ -92,6 +102,8 @@ He got both. Seventeen months later:
 The failover drill line still says *never*.
 
 ## 1 · The scene and the scale numbers
+
+It's the busiest hour of the week, in India and abroad at once.
 
 **Year 4, Month 7. Thursday, 21:10 IST. The Lower Parel operations room.**
 
@@ -128,6 +140,8 @@ At 21:13, Hari writes in the chat that his chai took 241,880,000 µs. Nobody ans
 **The business goal.** Tvara Global told the three regulators (government bodies that check exchanges) that it offers "one fair book, honestly priced access". Bhavesh's firm is now 11% of the trading on the exchange. Tonight Shankar plans to say "fair" on live television about eleven times.
 
 ## 2 · The architecture before it breaks
+
+This shows one group of books, its engines and the watchdog.
 
 A shard group is the unit that gets copied. It has one sequencer, one journal, and up to three matcher cores. (A matcher matches buyers with sellers.) G7 holds BTC-USD on its own core and 11 smaller books on the other cores.
 
@@ -175,6 +189,8 @@ The last comment was added later, in red pen.
 > **Aha!** A missed heartbeat answers only one question: "have I heard from the leader recently?" It cannot answer the important question: "can the leader still act?" A process that is paused, frozen or cut off from the network looks exactly like a dead one, until it comes back.
 
 ## 3 · The mistake and the war room
+
+A disk freezes. You'll see two decisions that were both made for good reasons.
 
 ### The mistake
 
@@ -257,6 +273,10 @@ naveen.naidu       22:05  G7 resumed. auto_failover=false on all 32 groups. Fail
 The bell in Lower Parel stayed silent. After the break, Shankar was back on air, and he did not say "fair" again.
 
 ## 4 · Live debugging
+
+The team collects evidence in order, starting with the trade IDs.
+
+A **heartbeat** is a regular "I am alive" signal.
 
 Naveen led the incident. Kumud and Hari collected the evidence, in this order.
 
@@ -396,6 +416,11 @@ Every packet missing on B arrived on A. That is exactly why there are two feeds.
 Nirmala's sentence for the regulator: *"For 2.1 seconds, two instances of Tvara's matching engine processed orders for the same 12 instruments; trades from the instance most of the market could see are valid, and 9,640 trades from the other are cancelled under Tvara's clearly-erroneous rule."*
 
 ## 5 · The two-phase fix
+
+Phase A halts the affected items. Phase B makes a majority agree before anything counts.
+
+> [!IMPORTANT]
+> A timeout can't tell a dead leader from a paused one. Every receiver must refuse old leaders.
 
 ### Phase A · Stop the bleeding
 
@@ -589,6 +614,8 @@ Kumud wrote in the Why Book: *"kill -9 tests that a process can die. kill -STOP 
 
 ## 6 · Wait, why this? Rapid-fire questions
 
+The team asks about timeouts, multicast and multi-region databases.
+
 ### Q1. Why not just make the standby wait longer before taking over?
 
 *Asked by Shankar, who likes simple settings.*
@@ -637,6 +664,8 @@ The public internet does not carry multicast. And normal users need combined upd
 
 ## 7 · The cliffhanger
 
+Weeks later the upgrade is finished. One red row is still on a screen.
+
 **Four weeks later. A Tuesday, 10:05.**
 
 All 32 shard groups now run Match v5. Each was upgraded using a learner, a shadow run and a leadership move, with no downtime. The `kill -STOP` drill runs every week in staging. Automatic failover is on again. Kumud's Why Book has a page titled *Things that can still make two of something*. It has only one line: a question mark.
@@ -663,6 +692,8 @@ Nobody mentions the DRIFT row.
 **→ Next: [Chapter 6 · The Replay](#sc-s4-c6)**
 
 ## The maths, step by step
+
+This section works out traffic, the takeover timeline and the split.
 
 This section works out every number in this chapter. The money figures belong to this story and are illustrative.
 
@@ -725,6 +756,8 @@ This section works out every number in this chapter. The money figures belong to
 
 ## In plain English
 
+The same idea is told as a cricket match with a substitute umpire.
+
 Think of a cricket match where the umpire's radio stops for two overs. The match referee hears nothing, so he sends a substitute umpire, who starts giving decisions.
 
 Then the first umpire's radio works again. Nobody told him he was replaced, and his radio does not say it. So he carries on. For two overs, both umpires give decisions. One says out, the other says not out, and the scorer writes down both.
@@ -741,6 +774,8 @@ Where the comparison stops working: in cricket you would notice two umpires on t
 
 ## Edge cases and exceptions
 
+These are the harder cases for agreement and failover.
+
 (Edge cases are unusual situations that can still happen.)
 
 - **If two of three copies are lost, the group stops.** If the leader dies while the witness hall is down, there is no majority and no new leader. This is correct (safety comes before being available). But now the network to the witness hall is very important.
@@ -752,6 +787,8 @@ Where the comparison stops working: in cricket you would notice two umpires on t
 - **The new panel only shows the difference; it does not prevent it.** Settings are sequenced when they go through the log. Anything that writes straight into an engine's memory would still cause a difference, and only the panel would show it.
 
 ## How to use this in an interview
+
+Here's how to explain split brain and Raft in an interview.
 
 Failover for a leader that holds data is the key deep question for an exchange, a lock service, or any system with a single writer. Interviewers listen for one thing. Do you separate liveness (the system keeps working, using timeouts) from safety (nothing wrong happens, using terms and a majority)?
 
@@ -780,6 +817,8 @@ Failover for a leader that holds data is the key deep question for an exchange, 
 This is a business and legal trade-off. So I would measure it in microseconds and in orders at risk, and take those numbers to the regulator.
 
 ## Mini-challenges
+
+Practise with these problems, then compare your answers.
 
 > **Mini-challenge:** G7's quorum is the leader plus its hot standby in the same hall. The round trip inside the hall is 30 µs, and the standby's disk save takes 6 µs. What does the quorum add to each reply? If the standby is down, commits must wait for the witness in the other hall, with a 70 µs round trip and a 6 µs disk save. What is the engine p99 then, starting from 92 µs?
 

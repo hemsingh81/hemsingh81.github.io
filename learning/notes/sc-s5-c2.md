@@ -5,7 +5,24 @@ date: 2026-12-15
 summary: On Kosh's first salary day, 180,000 riders see their pay and tap withdraw. A shortcut in the payout code checks the money on a read replica (a copy of the database) that is 29.6 seconds behind. The database has no lower limit, so 1,140 accounts go below zero by ₹38.6 lakh. The fix is checks on the primary, holds, a CHECK constraint and reads split by what they decide.
 ---
 
+Kosh now pays salaries, and everyone wants their money at the same moment. This chapter shows why a copy of the database mustn't decide who can withdraw.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why a money decision mustn't read from a replica.
+- Describe why a replica can fall behind.
+- Hold money before sending it, so a second tap fails.
+- Put the overdraft rule inside the database.
+- Sort reads by how fresh they need to be.
+
 ## In short
+
+Here's the whole chapter in brief. A **hold** is money set aside so it can't be spent twice.
+
+> [!TIP]
+> Want to solve the mystery yourself? Jump to section 1 and come back here later.
 
 It is three months after Chapter 1. Kosh now pays the salaries of 180,000 delivery riders for its first payroll client. At 09:00 on the 1st, the riders see their pay and tap **Withdraw**.
 
@@ -34,14 +51,6 @@ The fix:
 | Latency target (latency means response time) | Balance p99 300 ms; payout API p99 800 ms |
 | Monthly cost | ₹6.8 lakh, about $8,100 (illustrative) |
 
-**You'll learn:**
-
-- why "reads go to replicas, writes go to the primary" is wrong for any read that decides money;
-- how a hot standby (a replica that also answers queries) handles conflicts, and how long report queries then make it fall seconds behind (`max_standby_streaming_delay`);
-- the hold-then-post pattern that makes a second tap fail in 40 ms;
-- how to put the overdraft rule in a CHECK constraint, and what to do about accounts that are already below zero;
-- how to send reads to different places by type: authoritative, session-consistent and stale-OK.
-
 > **Related tracks:** [Replication lag: three anomalies and how to fix them](#sd-replication-sharding/h-replication-lag-three-anomalies-and-how-to-fix-them) · [Read replicas: take the reading elsewhere](#db-postgres-scale/h-read-replicas-take-the-reading-elsewhere) · [Pending, held and available balances](#fin-ledger/h-pending-held-and-available-balances) · [The outbox: make it one write](#messaging-outbox/h-the-insight-make-it-one-write)
 
 ## Words you need
@@ -67,6 +76,8 @@ The fix:
 
 ## Previously on Kosh
 
+A short recap of the missing money comes first.
+
 In [Chapter 1](#sc-s5-c1), two `UPDATE`s saved separately and a slow SMS gateway destroyed ₹1,89,200. A fix script then created ₹18,400. Kosh rebuilt itself on a double-entry journal that is never edited:
 
 - one transaction per money movement;
@@ -78,6 +89,8 @@ One thing was left undone. 212 accounts were still below zero after the rebuild,
 Then Arvind added a read replica "for statements". It was 6.8 seconds behind during a report batch. Nobody minded. And Padma signed **client P-0042**: 180,000 riders are paid into Kosh from the 1st, with "Instant withdraw to any bank" on day one.
 
 ## 1 · The scene and the scale numbers
+
+It's salary day, just before nine. Note how quickly Kosh has grown.
 
 **The 1st, 08:55. A small rented floor in Andheri.**
 
@@ -116,6 +129,8 @@ That small part is the hard part. It is 6% of the traffic and 100% of today's ri
 **The business goal.** P-0042 is a trial client. Eleven other payroll clients are waiting to see how the 1st goes. If salary morning works, Kosh grows five times next quarter. If it does not, P-0042's HR head already has a competitor's phone number.
 
 ## 2 · The architecture before it breaks
+
+This shows the changes made to save the main database some work.
 
 In month 5 the primary reached 70% CPU on a Monday morning. Arvind did two sensible things. He made it bigger, from 8 to 32 vCPU. And he added a Django database router (code that picks which database to use) that sends **every** read to the replica. CPU fell to 40%. It was a good week.
 
@@ -166,6 +181,8 @@ def post_payout(pr):                                          # "the API already
 The idempotency key does nothing useful here. Each tap is a real new request with a new key. Keys stop *one* request from happening twice. They cannot stop two requests that the data should never have allowed.
 
 ## 3 · The mistake and the war room
+
+Riders start to withdraw. See how three sensible decisions meet.
 
 ### The mistake
 
@@ -247,6 +264,8 @@ padma.chatterjee   09:46  Do it. I'll call P-0042's HR head myself.
 Padma puts her phone down and taps the brass *tijori* paperweight twice. Then she picks the phone up again to make the hardest call of her year.
 
 ## 4 · Live debugging
+
+The team measures the damage first. Then they trace one payment from start to end.
 
 **09:25 to 10:15, the meeting room.** Mallika's timer is on the wall screen next to Jaya's overdraft counter.
 
@@ -402,6 +421,11 @@ A money decision read a replica that was up to 29.6 seconds behind. The worker t
 | **Total** | **1,140** | **₹38.6 lakh** |
 
 ## 5 · The two-phase fix
+
+Phase A stops instant payouts. Phase B moves every money decision to the true data.
+
+> [!IMPORTANT]
+> A read that decides money is part of the write. It must use the primary database.
 
 ### Phase A · Stop the bleeding
 
@@ -677,6 +701,8 @@ sequenceDiagram
 
 ## 6 · Wait, why this? Rapid-fire questions
 
+The team asks about caches, fraud rules and why to keep replicas.
+
 ### Q1. Why not cache balances in Redis and take the load off Postgres?
 
 *Asked by Padma Chatterjee.*
@@ -737,6 +763,8 @@ One replica cannot serve both kinds of work, so split them:
 
 ## 7 · The cliffhanger
 
+The next salary day goes well. Something else is already on the way.
+
 **Five weeks later. A Thursday, 16:10.**
 
 The second salary day went well: 0 overdrafts, 0 payslip delays, and a thank-you voice note from P-0042's HR head. Padma played it twice in the all-hands (whole company meeting).
@@ -764,6 +792,8 @@ Vimala takes a marker and starts drawing a T-account on the meeting-room glass. 
 **→ Next: [Chapter 3 · Payday gridlock](#sc-s5-c3)**
 
 ## The maths, step by step
+
+This section works out traffic, the replica delay and the money lost.
 
 **1. Accounts and DAU.** 180,000 + 32,000 = **212,000**. Salary-day DAU 140,000 ÷ 212,000 = **66%**.
 
@@ -814,6 +844,8 @@ Vimala takes a marker and starts drawing a T-account on the meeting-room glass. 
 
 ## In plain English
 
+The same problem is told as a boy updating a cricket scoreboard.
+
 Think of the boy who changes the numbers on an old manual cricket scoreboard. He is honest and quick, but he is always a few balls behind. When the batter hits a four, he needs some time to climb up and change the number plates.
 
 For the crowd, that is fine. Nobody is harmed by a score that is thirty seconds old. But suppose the umpire used the scoreboard to decide if the batting side had already won. He might end the match too early or too late, and it cannot be undone.
@@ -829,6 +861,8 @@ Where the comparison fails: the scoreboard boy's delay is easy to see and fairly
 
 ## Edge cases and exceptions
 
+These cases show where holds and replicas still need care.
+
 - **Holds that never post.** If the payout worker is down for 15 minutes, every hold expires and the money returns to `available`. That is safe. But riders see "withdrawal cancelled" and many retry at once. Set an alert on the share of holds that expire, not just on errors.
 - **Session tokens fall back to the primary.** If `replica-app` falls far behind, every user with a recent write reads from the primary. On a bad salary morning, that moves a lot of load suddenly. Limit it with a rate limit, and show an "as of" balance when the limit is reached.
 - **The floor for already-negative accounts only stops things getting worse.** They cannot go lower, but the ₹38.6 lakh is not recovered. Collecting it is a business job, not a database rule.
@@ -838,6 +872,8 @@ Where the comparison fails: the scoreboard boy's delay is easy to see and fairly
 - **Making a replica the new primary still loses the lag.** Both replicas are asynchronous. If the primary is lost, the promoted replica is missing any WAL it had not yet received: seconds of saved money movements. In GitHub's 2018 incident, a few seconds of writes not yet copied led to a day of poor service. Kosh will meet this in Chapter 5.
 
 ## How to use this in an interview
+
+Use this section to practise explaining fresh reads in an interview.
 
 In interviews, this chapter appears as "you added read replicas and users see old data; what do you do?". It can also be hidden inside "design a wallet with instant withdrawals".
 
@@ -866,6 +902,8 @@ In interviews, this chapter appears as "you added read replicas and users see ol
 - Recon against the bank's statement is the last safety check.
 
 ## Mini-challenges
+
+Try these problems to check you understand holds and lag.
 
 > **Mini-challenge:** On salary morning, 58,000 riders keep the app open, and it polls the balance every 20 seconds. How many balance reads a second is that? The product team wants the balance to feel "live" and suggests polling every 5 seconds. What would that do to read traffic, and what would you suggest instead?
 

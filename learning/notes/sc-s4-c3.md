@@ -5,7 +5,24 @@ date: 2026-12-15
 summary: A meme-stock frenzy drives 38,000 order messages a second into an engine that allocates 1.4 GB of garbage a second, a 2.9-second garbage-collection pause freezes CHAKRAEV's book, customers' market orders fill far above the price their frozen screens showed, and the team rebuilds the engine around a garbage-free ring buffer and in-memory risk.
 ---
 
+Tvara now has a million accounts, and many people want the same share at once. This chapter shows how memory clean-up can delay orders.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain how creating many objects causes long pauses.
+- Work out how a short pause becomes a longer wait.
+- Say why one busy database row limits speed.
+- Describe how reusing objects keeps the main path clean.
+- Explain how a price limit protects a market order.
+
 ## In short
+
+Here's the whole chapter in brief. A **garbage collector** frees unused memory, and it may stop the program to do so.
+
+> [!TIP]
+> Want to solve the mystery yourself? Jump to section 1 and come back here later.
 
 Tvara now has a million accounts, because it charges no brokerage (no fee for each trade).
 
@@ -33,15 +50,6 @@ The fix:
 | Latency target | engine p99 under 200 µs; in-region end-to-end p99 under 5 ms |
 | Monthly cost | $210,000 (illustrative) |
 
-**You'll learn:**
-
-- how the speed of creating objects (allocation rate) causes stop-the-world pauses (everything stops), and how to read a G1 log that shows it;
-- how a 2.9-second pause becomes an 8-second wait, by calculating the waiting queue;
-- why one busy account row limits a market maker to 833 orders a second, on any hardware;
-- how a ring buffer made in advance, reused objects and plain number prices remove garbage from the main path;
-- how a risk check in memory, in a fixed order, with reserved money replaces a database lock;
-- why a market order filled 7.8% above the screen price was not an old-price fill.
-
 > **Related tracks:** [The LMAX Disruptor intuition](#fin-matching-engine/h-the-lmax-disruptor-intuition) explains the ring buffer. [G1 pauses break a market-making quote budget](#perf-m05/h-q227-g1-pauses-break-a-market-making-quote-budget) is the same failure seen from the customer's side. [Pre-trade risk](#fin-risk-settlement/h-part-a-pre-trade-risk) covers what the risk check must do.
 
 ## Words you need
@@ -66,6 +74,8 @@ The fix:
 
 ## Previously on Tvara
 
+Start with a short reminder of where the last chapter ended.
+
 Chapter 2 ended with Hari reading an engine panel that worried him. Shard-2 was creating 1.1 GB of objects a second, with short pauses up to 180 ms. Dhara's CHAKRAEV desk account was waiting 31 ms at p99 for its own row lock. Then Shankar, standing on a chair, launched **Tvara Shunya**: zero brokerage for the first million accounts. He also mentioned a small electric-vehicle maker called CHAKRAEV that was "all over social media".
 
 It is now six months later.
@@ -78,6 +88,8 @@ It is now six months later.
 - Kumud's Why Book is on page 140.
 
 ## 1 · The scene and the scale numbers
+
+It's a Monday morning rush for one small company's shares. Look at the order rate.
 
 **Year 2, Month 4. Monday, 10:28 IST. Lower Parel, Mumbai.**
 
@@ -112,6 +124,8 @@ What has changed since Chapter 2: then there were many more reads than writes, 1
 > **War story:** The US SEC (stock market regulator) wrote a staff report on January 2021. GameStop shares rose from about 20 US dollars to a high of 483 dollars in one day. Average daily volume from 13 to 29 January was about 100 million shares, against about 6.7 million in 2020. On 27 January the US equity clearing house (which guarantees trades) asked 36 members for 6.9 billion dollars of extra collateral during the day (margin calls). A trading rush stresses collateral and after-trade work as well as matching. Tvara's rush starts with matching.
 
 ## 2 · The architecture before it breaks
+
+Follow the main path of one order through the system.
 
 ```mermaid
 flowchart LR
@@ -161,6 +175,8 @@ events.add(new FillEvent(symbol, side, qty, notional, fee, Instant.now()));
 Every line creates objects. The `String.format` runs even when debug logging is off, because Java builds the value before `log.debug` checks the level. At 50 orders a second nobody notices. At 38,000 it is 37 KB per message.
 
 ## 3 · The mistake and the war room
+
+A pause hits during the rush. You'll see two choices that seemed fine at the time.
 
 ### The mistake
 
@@ -243,6 +259,8 @@ nirmala.chawla    11:03  "No. Their screens were frozen, and market orders fill 
 The name `gw.oncall` belonged to the gateway team's on-call engineer. The post-mortem (written review) thanked them for suggesting the rollback. It was a sensible thing to check.
 
 ## 4 · Live debugging
+
+The team reads the shape of the delays first. Then they follow the logs.
 
 ### Step 1 · The shape of the latency
 
@@ -410,6 +428,11 @@ Nirmala's paragraph was sent to all 2,140 customers who complained, and to the r
 Shankar read it twice. "On the trading floor, a market order in a fast market was a gift to the other side. We knew that. Our customers don't."
 
 ## 5 · The two-phase fix
+
+Phase A protects customers quickly. Phase B rebuilds the engine and the risk check.
+
+> [!IMPORTANT]
+> Keep shared database rows off the order path. One locked row limits speed on any hardware.
 
 ### Phase A · Stop the bleeding
 
@@ -623,6 +646,10 @@ The sticky note said "p99.9 or it didn't happen". Under it, Hari wrote "310 µs"
 
 ## 6 · Wait, why this? Rapid-fire questions
 
+The team asks about other languages, old prices and ring buffers.
+
+A **ring buffer** is a fixed circle of slots that are reused.
+
 ### Q1. Why not rewrite the engine in C++ or Rust and be done with garbage collection?
 
 *Asked by Shankar.*
@@ -668,6 +695,8 @@ The cost is real: about 20% more CPU and much more spare memory, because objects
 
 ## 7 · The cliffhanger
 
+Months later the engine is calm. A dashboard shows the next problem.
+
 **Seven months later. Year 2, Month 11. A Thursday, 15:40. Lower Parel.**
 
 Match v3 has run for five months without a pause longer than a millisecond. Dhara's price gap on CHAKRAEV is back to ten paise. Bhavesh sent a box of sweets with a card that said only "p99.9".
@@ -697,6 +726,8 @@ Kumud looks back at shard-3's 71%.
 **→ Next: [Chapter 4 · The Hot Core](#sc-s4-c4)**
 
 ## The maths, step by step
+
+This section works out memory use, the pause and the row lock.
 
 **1. Traffic.**
 
@@ -747,6 +778,8 @@ Kumud looks back at shard-3's 71%.
 
 ## In plain English
 
+The same problem is told as a wedding kitchen with a full sink.
+
 Think of a wedding caterer's kitchen on a big night. Dirty plates come back and collect by the sink. Now and then the sink is full, and the head cook shouts "Stop!" Every cook stops cooking and washes until the sink is empty. Guests wait. When cooking starts again, there is a line of orders, and the food goes out all at once. A guest who asked for "whatever is hot" gets whatever is left when their turn comes. It may not be what they saw on the food table when they ordered.
 
 In the Match v3 kitchen, plates never leave the moving belt. Each plate is washed and used again where it is. So the sink never fills, and nobody shouts "Stop!" Also, "whatever is hot" now has a limit: nothing more than 5% above the menu price.
@@ -754,6 +787,8 @@ In the Match v3 kitchen, plates never leave the moving belt. Each plate is washe
 **Where the comparison stops working:** a kitchen can't know how many guests will come, so it can't prepare exactly the right number of plates. A matching engine can. It creates a fixed ring and a pool of four million orders at start, and refuses new work instead of creating more. Also, a real cook can wash while others cook. ZGC does the same, which is why it needs spare plates (spare memory) to work.
 
 ## Edge cases and exceptions
+
+These are the limits of the new design to remember.
 
 - **Pools can run out.** Four million pooled orders per shard is a hard limit. If a flood of waiting orders goes over it, new ones must be rejected, not created. The rejection must be fair and visible.
 - **The ring can fill.** If the matcher stays behind long enough, all 1,048,576 slots fill, and the sequencer must stop taking input. A full ring is a limited queue doing its job. But someone must decide what customers see.
@@ -765,6 +800,8 @@ In the Match v3 kitchen, plates never leave the moving belt. Each plate is washe
 - **Many reconnects after a freeze.** Frozen screens make customers close and reopen apps. Chapter 2's jittered reconnects matter even more after an engine pause.
 
 ## How to use this in an interview
+
+Here's how to talk about pauses and latency in an interview.
 
 This chapter is the "make it fast" part of a matching engine or trading system interview. A senior interviewer often uses it to check that you understand the slowest requests, not only averages. (This slow end is called tail latency.)
 
@@ -794,6 +831,8 @@ This chapter is the "make it fast" part of a matching engine or trading system i
 When the slowest core is more than fully busy, the waiting time grows without limit. No amount of garbage-free code can save you then.
 
 ## Mini-challenges
+
+Practise the sums on pauses and queues before reading the answers.
 
 > **Mini-challenge:** Suppose the Full GC had lasted 1.5 s instead of 2.9 s. 38,000 messages a second still arrive, and the engine handles 60,000 a second when running. How many messages collect during the pause? How long does the queue take to empty? What is the longest wait an unlucky order gets?
 

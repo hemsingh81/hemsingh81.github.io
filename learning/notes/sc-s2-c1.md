@@ -5,7 +5,24 @@ date: 2026-12-15
 summary: A creator uploads one 4 GB 4K video to a platform that converts video inside the web request, and three copies of the file plus an app retry fill the only disk, take Postgres down and teach Chitra why big files and heavy work must leave the request.
 ---
 
+Chitra is a small video start-up that runs everything on one server. This chapter shows how one very large upload can affect the whole site.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why heavy work shouldn't run inside a web request.
+- Use Little's law to explain a slow site with normal traffic.
+- Send large files straight to file storage.
+- Use a job table so a separate worker does slow work.
+- Decide which early shortcuts need a warning alarm.
+
 ## In short
+
+Here's the whole chapter in brief. A **request** is one call from a user's app to the server.
+
+> [!TIP]
+> Want to solve the mystery yourself? Jump to section 1 and come back here later.
 
 Chitra is a small video start-up for creators, with five people. It runs everything on one VM (virtual machine, a rented server): nginx, a Django app, `ffmpeg` and Postgres. They all share one 500 GB disk.
 
@@ -36,15 +53,6 @@ The fix:
 | Speed target | none written down; measured p99 800 ms |
 | Monthly cost | $1,030 (illustrative) |
 
-**You'll learn:**
-
-- why heavy work (video converting) inside a request turns one upload into a full site outage, using Little's law;
-- how one upload becomes three copies on disk, and how an app retry doubles it again;
-- how signed upload links and resumable uploads keep big files away from your app servers;
-- why `202 Accepted` plus a job table is better than keeping a request open for 20 minutes;
-- how to safely take jobs from a Postgres table with `FOR UPDATE SKIP LOCKED`, and where that stops working;
-- which planned shortcuts are fine at the start, and which one hurt because nobody watched it.
-
 > **Related tracks:** [Resumable, chunked uploads straight to blob storage](#sd-case-video/h-deep-dive-1-resumable-chunked-uploads-straight-to-blob-storage) · [Big files belong in blob storage, not in your API](#sd-data-pipelines/h-part-a-big-files-belong-in-blob-storage-not-in-your-api) · [Little's law, the one formula you'll use every week](#sd-numbers/h-little-s-law-the-one-formula-you-ll-use-every-week)
 
 ## Words you need
@@ -69,6 +77,8 @@ The fix:
 
 ## Meet the cast
 
+These are the people you'll follow in the Chitra season.
+
 | Name | Role | What they are like |
 |---|---|---|
 | **Gokul Sharma** | CEO and co-founder | Ex-head of marketing at a regional TV company. He checks the site using his mother's phone in Hubballi: "the Amma test". Catchphrase: "Is it buffering? Then it's broken." |
@@ -80,6 +90,8 @@ The fix:
 | **Damini Kapoor** | Head of Live Events and Partnerships | Joins later in the season, with a printed event plan. |
 
 ## 1 · The scene and the scale numbers
+
+It's an evening in a small flat in Bengaluru. Note how small the system and its traffic are.
 
 **Tuesday, 21:31 IST. A two-bedroom flat in Indiranagar, Bengaluru. Year 1, March.**
 
@@ -135,6 +147,8 @@ Second, the disk:
 **The coming spike** is not more visitors. The logs will show 16 to 18 requests a second all evening. The spike is one file: 4.05 GB, arriving at the only machine Chitra has.
 
 ## 2 · The architecture before it breaks
+
+Chitra runs on one rented server. See how an upload moves through it.
 
 Sharada built Chitra in eight weeks. For 40 short phone clips a day, it is a very good system. It has one VM, one process manager and one database. There are no extra parts that could wake anyone at night.
 
@@ -219,6 +233,8 @@ One 4.05 GB upload, before the fix
 ```
 
 ## 3 · The mistake and the war room
+
+A new video arrives and things go wrong. You'll see two shortcuts, a timeline and the war room.
 
 ### The mistake
 
@@ -311,6 +327,10 @@ raghunath.s      22:17  I will convert it on my computer tonight. It will be up.
 ```
 
 ## 4 · Live debugging
+
+The team checks one suspect at a time, graphs first. Some ideas turn out to be false.
+
+A **red herring** is a clue that looks right but leads you the wrong way.
 
 **22:01 to 22:40.** Graphs first, opinions later. Murali is on a bus, so Sharada types on the VM and pastes the results into Slack.
 
@@ -468,6 +488,11 @@ Three things made it worse:
 - **A retry that was not safe to repeat** (not idempotent). The server could not tell "the same upload again" from a new one.
 
 ## 5 · The two-phase fix
+
+Phase A gets the site back tonight. Phase B changes how uploads and conversion work.
+
+> [!IMPORTANT]
+> Don't do heavy work inside a request. Accept the upload, create a job and let a separate worker do it.
 
 ### Phase A · Stop the bleeding
 
@@ -690,6 +715,8 @@ At the cost line, Sharada says, "Eight hundred more a month." Gokul says, "So we
 
 ## 6 · Wait, why this? Rapid-fire questions
 
+Here the team asks about easier options, such as a bigger server.
+
 ### Q1. Why not just buy a 32-vCPU VM and call it done?
 
 *Pavitra asked this on Wednesday morning.*
@@ -740,6 +767,8 @@ Each time you raise a limit, you hide the next failure. With `202 Accepted`, a s
 
 ## 7 · The cliffhanger
 
+Weeks later the new design is live. Watch for the next warning sign.
+
 **Five weeks later. Friday, 20:10.**
 
 Phase B is live. The web server has not felt an upload since then. Vasanth sent Raghunath a box of Udupi banana buns. Murali is eating dinner in front of the screen he built to watch the bucket. New dashboards are the only television he trusts.
@@ -771,6 +800,8 @@ Murali looks at the egress line. It goes up to 1.02 Gbit/s.
 **→ Next: [Chapter 2 · The token that ate the cache](#sc-s2-c2)**
 
 ## The maths, step by step
+
+This section works out disk space, processor use and traffic for the story.
 
 **1. Normal web capacity (Little's law).**
 
@@ -828,6 +859,8 @@ Murali looks at the egress line. It goes up to 1.02 Gbit/s.
 
 ## In plain English
 
+The same problem is told as a wedding caterer cooking at the front desk.
+
 Imagine a wedding caterer who cooks each guest's biryani at the front desk, while the guest waits.
 
 - With ten guests an hour, nobody notices.
@@ -842,6 +875,8 @@ Where this example does not fit: at a wedding, a token feels rude, because you e
 
 ## Edge cases and exceptions
 
+These are the cases the new design still has to handle with care.
+
 - **Signed URL time limit.** One hour is too short for 4 GB at 5 Mbit/s (108 minutes). The app calls `create_upload` again. It returns URLs only for the missing parts.
 - **Unfinished multipart uploads** cost storage until a cleanup rule deletes them.
 - **The Postgres queue stops scaling** at a few hundred jobs taken per second. It also struggles when the table grows with dead rows faster than autovacuum (Postgres's automatic cleaner) can clean.
@@ -852,6 +887,8 @@ Where this example does not fit: at a wedding, a token feels rude, because you e
 - **`videos.views` is still a 32-bit `integer`.** It overflows at 2,147,483,647. That is far away with 3,800 users, but close for a very popular video.
 
 ## How to use this in an interview
+
+Here's how to explain uploads and background jobs in an interview.
 
 This is the first ten minutes of "Design YouTube". Show that you keep big files and heavy work out of the request path, before you talk about CDNs.
 
@@ -883,6 +920,8 @@ The fix:
 - Splitting long videos into pieces also makes every task short.
 
 ## Mini-challenges
+
+Try these short problems to practise before you read the answers.
 
 > **Mini-challenge:** Chitra's disk is 500 GB and 94.8% full. With the old method, each 4K upload of 4.05 GB needs three full copies (nginx temp, Django temp, saved original). It also needs about 0.45 GB of part outputs early in the conversion. Ignore everything else. How many such uploads can run at the same time before the disk is full? And why did Tuesday's second attempt never finish its copy?
 

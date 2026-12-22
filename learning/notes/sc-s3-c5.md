@@ -5,7 +5,24 @@ date: 2026-12-15
 summary: On results night a film star with 90 million followers posts a wedding photo, Sangam's new fast push sender wakes 39 million phones in 156 seconds, and so many apps start at once that traffic jumps from 2.6 to 4.2 million requests a second.
 ---
 
+Sangam now serves hundreds of millions of users in three regions. This chapter shows how one notification can bring a huge crowd to your servers at once.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why push notifications create read load.
+- Pace notifications to match what your system can serve.
+- Reduce the work of an app starting from nothing.
+- Split a very busy counter into many keys.
+- Decide which requests to drop first under overload.
+
 ## In short
+
+Here's the whole chapter in brief. A **cold start** is when an app opens from nothing and must load everything.
+
+> [!TIP]
+> Want to solve the mystery yourself? Jump to section 1 and come back here later.
 
 Sangam is now a social network with 240 million users, running in three regions. It has already solved celebrity fan-out (copying a post to followers): a film star's post costs one write, not 90 million. Tonight the danger is not the post. It is the doorbell (the push notification that tells people about the post).
 
@@ -35,15 +52,6 @@ The fix:
 | Latency target | feed p50 40 ms, p95 150 ms, p99 350 ms |
 | Monthly cost | about $14M (illustrative) |
 
-**You'll learn:**
-
-- why a push notification creates load, and how to send pushes only as fast as reads can handle;
-- how cold starts, retries at the same moment and empty caches become a thundering herd (everyone rushing at once), and how one start-up call and random retry delays stop it;
-- how to split a busy counter into shards and add it up across regions with G-counters;
-- how to cache a celebrity post near users for 5 seconds, and why that is enough;
-- how replication watermarks stop a region announcing data it does not have yet;
-- how to finish moving the graph store with no downtime, and what the way back quietly leaves behind.
-
 > **Related tracks:** [Load shedding and admission control](#sd-resilience/h-load-shedding-and-admission-control) · [A G-counter in C#](#sd-multi-region/h-a-g-counter-in-c) · [Recovery storms, thundering herds and cold restarts](#perf-m10/h-recovery-storms-thundering-herds-and-cold-restarts-q462-q469) · [Backends for frontends](#dp-gateway-bff/h-pattern-backends-for-frontends)
 
 ## Words you need
@@ -68,6 +76,8 @@ The fix:
 
 ## Previously on Sangam
 
+Here's a short recap of the block problem.
+
 At the end of Chapter 4, blocks were fixed and Charcha was stable. Kishore Das was staring at one number. The largest Sitara notification send of the day, to 12.4 million followers, had taken 20 minutes 41 seconds. The sender was limited to 10,000 a second. Then Kalyani announced that film star Sharan Ahuja was joining Sangam and would "post something special" on results night.
 
 In the ten months since:
@@ -79,6 +89,8 @@ In the ten months since:
 - It started moving its social graph to a new store. The move is 60% done.
 
 ## 1 · The scene and the scale numbers
+
+It's results night in the command centre. These are the biggest numbers of the season.
 
 **Thursday, 22:00. Month 40. Results night.**
 
@@ -116,6 +128,8 @@ The Kolkata command centre is a long room with a wall of dashboards. It smells o
 **The business goal.** Be the place where India watches the night happen: the partner's graph on TV, Charcha's results-night tags, and the hope that Sharan posts. Sangam takes no political side on screen. The company cares about traffic, not about the results.
 
 ## 2 · The architecture before it breaks
+
+This shows what happens, step by step, when a very famous user posts.
 
 ```mermaid
 flowchart LR
@@ -159,6 +173,8 @@ val policy = RetryPolicy(
 Each piece made sense on its own. Together, they made a machine that turns one post into a crowd that all arrives at the same moment.
 
 ## 3 · The mistake and the war room
+
+A surprise photo goes up. Look at how two teams planned without each other.
 
 ### The mistake
 
@@ -244,6 +260,8 @@ kalyani.verma     22:53  The anchor just showed our graph going back down and sa
 ```
 
 ## 4 · Live debugging
+
+The team asks who is calling and why now. Then they check each pile of errors.
 
 ### Step 1 · Who is calling, and why now?
 
@@ -391,6 +409,11 @@ And here is where the extra 1.6M RPS came from:
 | **Total at 22:32** | **4.20M** |
 
 ## 5 · The two-phase fix
+
+Phase A calms the flood. Phase B paces pushes, lightens app start-up and fixes regions.
+
+> [!IMPORTANT]
+> A push is load you start yourself. Send only as fast as you can serve the app opens.
 
 ### Phase A · Stop the bleeding
 
@@ -614,6 +637,8 @@ stateDiagram-v2
 
 ## 6 · Wait, why this? Rapid-fire questions
 
+The team asks about counters, autoscaling and priorities.
+
 ### Q1. Why G-counters per region instead of one global counter?
 
 *Asked by Lalita.*
@@ -669,6 +694,8 @@ So prepare extra servers early for events you know about (results night was know
 
 ## 7 · The cliffhanger
 
+Weeks later, the graph move is finished. One more surprise is waiting.
+
 **Seven weeks later. A Tuesday in early July, 11:05.**
 
 The move to the new graph store finished three weeks ago, region by region. Reads and writes are now on the new store. On the same day, `graph-svc` stopped writing to the 32 old Postgres graph clusters. The clusters are waiting to be shut down. The reverse CDC stream (new store to old) is still on, as planned, for the 30 days in which they can go back.
@@ -695,6 +722,8 @@ Kishore stares at `3.1`. Then he opens the Why Book.
 **→ Next: [Chapter 6 · The Confluence](#sc-s3-c6)**
 
 ## The maths, step by step
+
+This section works out push speed, app opens and the busy counter.
 
 **1. Traffic split at 22:32.**
 
@@ -785,6 +814,8 @@ After the fix:
 
 ## In plain English
 
+The same problem is told as lunchbox delivery workers facing slow lifts.
+
 Imagine that Mumbai's dabbawalas (lunchbox delivery workers) must deliver 71 million lunchboxes in five minutes. They deliver to office buildings whose lifts carry 8,000 people a minute.
 
 - The boxes arrive on time.
@@ -801,6 +832,8 @@ Where this example stops working: people can leave a lunchbox closed until it su
 
 ## Edge cases and exceptions
 
+These are the cases that pacing and caching don't fully cover.
+
 - **Pacing needs true capacity numbers.** The signal may be wrong (an old metric, or a region that looks healthy but is not). Then the pacer sends too fast and believes it is safe. It needs its own checks and limits.
 - **Not every herd starts with a push.** A mention on TV, a cricket wicket or a news alert from another app causes the same wave of cold starts, with no push to slow. The BFF, lite timelines, jitter and shedding still help. Pacing cannot.
 - **Old app versions.** 11% of installed apps ignored the new retry config, and some still make 9 calls on a cold start. Retry budgets on the server and rate limits for each client are the backup.
@@ -810,6 +843,8 @@ Where this example stops working: people can leave a lunchbox closed until it su
 - **The way back also writes data.** Any sync still running between old and new stores copies whatever arrives on its source side. Nobody checked who else still writes to the old store.
 
 ## How to use this in an interview
+
+Here's how to talk about thundering herds in an interview.
 
 This chapter comes up when the interviewer adds "and send a notification" to a feed design. It also comes up with "What happens when a celebrity posts?" after you have solved fan-out.
 
@@ -838,6 +873,8 @@ This chapter comes up when the interviewer adds "and send a notification" to a f
 Fairness is a design choice. Write it down, as with the partition keys in Chapter 4.
 
 ## Mini-challenges
+
+Practise these problems and then compare your working.
 
 > **Mini-challenge:** 71M pushes go out at 250,000/s, or at 60,000/s. How long does each send take? If app opens track the send rate (0.48 opens per push sent at the peak, including friends who open without waiting for their own push), what are the peak opens per second and the cold-start RPS at 9 calls per open?
 

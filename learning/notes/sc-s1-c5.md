@@ -5,7 +5,24 @@ date: 2026-12-15
 summary: Haat's first global sale gets 3.8 million requests a second in four regions. A network break of 152 seconds lets two stock allocators give out the same reserve stock. Haat oversells 9,400 pairs. Fencing tokens, an escrow ledger and cells then stop this from happening again.
 ---
 
+Haat now sells in four regions at the same time. This chapter shows what can happen when two parts of a system both believe they're in charge.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain how regional quotas let you share stock safely.
+- Explain why a time limit on leadership isn't enough to stop an old leader.
+- Use fencing tokens to make storage reject old writes.
+- Describe how cells limit the damage of a failure.
+- Plan a data move with no downtime.
+
 ## In short
+
+Here's the whole chapter in brief. A **lease** is permission to lead for a limited time.
+
+> [!TIP]
+> Want to solve the mystery yourself? Jump to section 1 and come back here later.
 
 Utsav Global is Haat's first sale in four regions at the same time. There are 112 million users and 3.8 million requests a second at the edge (the servers closest to users). There are 250,000 pairs of Yuvan's World Capsule.
 
@@ -38,14 +55,6 @@ The fix:
 | Latency target (how fast it should be) | edge page p50 45 / p95 140 / p99 380 ms; checkout API p99 900 ms |
 | Monthly cost | about $3.9M (illustrative); Utsav month about $5.6M (illustrative) |
 
-**You'll learn:**
-
-- why stock in many regions needs escrow (regional quotas), and what a central allocator gives you;
-- why a lease alone cannot stop an old leader, and how fencing tokens move the check into storage;
-- how to drop less important requests, slow the flow, and use an edge waiting room at millions of requests a second;
-- how cells limit the damage of a failure, and how cells differ from regions;
-- how to move 1.9 billion rows with no downtime: dual write, backfill, shadow reads, cut-over.
-
 > **Related tracks:** [Lease plus epoch for fencing](#sd-coordination/h-leader-election-with-a-blob-lease-plus-an-epoch-for-fencing) · [Split brain and failover runbooks](#sd-multi-region/h-failover-and-failback-runbooks-split-brain-and-who-presses-the-button) · [Deployment stamps](#dp-geode-stamps/h-pattern-deployment-stamps) · [Load shedding](#sd-resilience/h-load-shedding-and-admission-control)
 
 ## Words you need
@@ -70,6 +79,8 @@ The fix:
 
 ## Previously on Haat
 
+A short recap of the Black Friday sale comes first.
+
 At the Black Friday Bazaar, Haat learned that retries multiply. Three layers each retried three times. One very busy Redis key then caused a 22-minute slowdown.
 
 The fix was:
@@ -85,6 +96,8 @@ Then, in March 2028, a report for the board showed a problem. US shoppers waited
 Shyam, with Yuvan on video, announced **Utsav Global**: one sale, four regions, a hundred million users, and 250,000 pairs of the World Capsule. The board had one condition: "No single region can take us down."
 
 ## 1 · The scene and the scale numbers
+
+You're in the Drop Room on sale night. The numbers now cover four regions.
 
 **Friday 24 November 2028, 20:22 IST. Haat HQ, Bengaluru. The Drop Room.**
 
@@ -135,6 +148,8 @@ Ajay sits in the corner and opens page 14 of his notebook. In October he wrote o
 **The spike.** 9.5 million people at the same time, in four time zones, for one shoe.
 
 ## 2 · The architecture before it breaks
+
+This shows how a buyer reserves a pair, and how stock is shared between regions.
 
 ```mermaid
 flowchart LR
@@ -230,6 +245,8 @@ In practice runs, one cycle took about **4 s**, well inside the 10 s lease. Unde
 
 ## 3 · The mistake and the war room
 
+The sale opens. You'll see two weak points and what happens minute by minute.
+
 A war room is the emergency meeting where the team solves a live problem.
 
 ### The mistake
@@ -304,6 +321,8 @@ ajay.nair       21:13  sorry. comparison in 10 min
 ```
 
 ## 4 · Live debugging
+
+The team compares what each region received with what was planned. Then they test every other theory.
 
 ### Step 1 · What did each region actually receive? (Bhavani)
 
@@ -443,6 +462,11 @@ The allocator treated a lease as proof of leadership for a whole 120 s cycle. It
 - the check read an analytics model that was 18 minutes behind.
 
 ## 5 · The two-phase fix
+
+Phase A limits the harm that night. Phase B changes who can move stock, and how.
+
+> [!IMPORTANT]
+> A lease doesn't stop an old leader. The storage itself must refuse old writes.
 
 ### Phase A · Stop the bleeding
 
@@ -640,6 +664,8 @@ Prabhu reads the 1,312 line twice. "Every one of those," he says, "is a pair we 
 
 ## 6 · Wait, why this? Rapid-fire questions
 
+These questions test the big choices, such as cells and dual write.
+
 ### Q1. "Why cells instead of bigger regions?" (Bhavani)
 
 **Reasoning and trade-offs:** A region failure affects many users. in-west alone is 24/64 = 37.5% of users. A cell is 1/64, about 1.6%.
@@ -690,6 +716,8 @@ The price is this chapter's problem: you must design for two writers, network br
 
 ## 7 · The cliffhanger
 
+The review is signed, but one line in it matters for the next chapter.
+
 **Monday 15 January 2029, 09:40.** The data move finished three days ago. The Utsav incident review is signed. Weavers are making the restock pairs.
 
 One line in that review gave Bhavani a new weekly task: a "writer audit" (a list of everything that changes stock). She opens it with her first coffee of the week.
@@ -724,6 +752,8 @@ At 10:00 Shyam walks in with the board observer.
 **→ Next: [Chapter 6 · The Back Door](#sc-s1-c6)**
 
 ## The maths, step by step
+
+This section works out the traffic, stock, timing and cell numbers.
 
 **1. Edge RPS.**
 
@@ -781,6 +811,8 @@ At 10:00 Shyam walks in with the board observer.
 
 ## In plain English
 
+The same idea is told with a single railway track and a token.
+
 Think of a single railway track between two stations. Two trains must never meet on it. So only the station master who holds the **token** for that track may send a train.
 
 One evening the phone line between the stations is cut. The district office tells the master at one end that he now holds the token. The master at the other end is still busy sending a train he planned two minutes ago. He still *believes* he holds the token. Both send trains.
@@ -791,6 +823,8 @@ Where the example fails: a metal token cannot be copied. A number in software pr
 
 ## Edge cases and exceptions
 
+These cases show what fencing and cells don't solve on their own.
+
 - **Fencing protects only storage that checks the epoch.** A system that accepts writes without checking (an email, a partner API, an old table) is not protected.
 - **Escrow can leave stock stuck.** One region has 3,000 unsold pairs while another is sold out. Sales are lost until the allocator moves them, and the allocator stops during network breaks.
 - **A Raft ledger needs most voters.** If two of the three voting regions cannot be reached, no grants are saved anywhere. Regions keep selling what they have, but nobody gets more.
@@ -800,6 +834,8 @@ Where the example fails: a metal token cannot be copied. A number in software pr
 - **Shedding protects orders, not every user.** One person's browse request was dropped so another person's checkout worked. This is on purpose, and a dashboard should show it.
 
 ## How to use this in an interview
+
+Here's how to explain global stock and failover in an interview.
 
 This chapter is the "now make it multi-region" part of an interview about flash sales, ticketing or inventory. It usually comes in the last 15 minutes.
 
@@ -826,6 +862,8 @@ During the break, us-east cannot *receive* new grants. If its quota reaches zero
 When the break ends, the allocator balances the stock again. If the business dislikes stuck stock, it can give us-east a bigger quota at the start. Or it can make us-east a voter, but then every save gets slower for everyone.
 
 ## Mini-challenges
+
+Practise with these short problems, then compare your answers.
 
 > **Mini-challenge:** A reserve holds 30,000 units. During a network break, the new leader gives 21,000 from its copy of the reserve. An old leader gives 16,000 from its own copy before it stops. All given units sell. How many units are oversold? What would fencing at the regional applier alone have stopped, and what would it have missed?
 

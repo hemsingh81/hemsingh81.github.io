@@ -5,7 +5,24 @@ date: 2026-12-15
 summary: Haat's first national Diwali sale opens at midnight and fails for 14 minutes. Deleted cache keys, too many database connections and one very busy stock row cause it, and the fix splits the big app only where needed.
 ---
 
+Haat's first national Diwali sale opens at midnight. This chapter shows how several small, sensible choices can fail together when everyone arrives at once.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what a cache stampede is and how to stop one.
+- Work out whether a database has enough connections.
+- Explain why one busy row has a speed limit.
+- Use buckets and a gate to handle heavy demand.
+- Decide which parts of one big app to split first.
+
 ## In short
+
+Here's the whole chapter in brief. A **cache** keeps ready-made answers, so the database does less work.
+
+> [!TIP]
+> Want to solve the mystery yourself? Jump to section 1 and come back here later.
 
 Haat's first national Diwali sale, the Mahotsav, opens at midnight. There is a TV advert and a doorbuster (a very cheap offer to pull people in): 10,000 brass diya (oil lamp) sets at ₹99. About 210,000 people arrive in five minutes. For 14 minutes, almost a third of requests fail.
 
@@ -24,14 +41,6 @@ Three things go wrong at the same time:
 | Data | core DB 140 GB, 3.1M orders; media 380 GB; Redis 6 GB |
 | Speed target | 95% of product API calls under 150 ms; 95% of checkouts under 600 ms |
 | Monthly cost | about $58,000; sale month about $91,000 (illustrative) |
-
-**You'll learn:**
-
-- how a cache stampede starts, and four ways to stop it: single-flight, stale-while-revalidate, early refresh and versioned keys;
-- the connection sum (pods × workers × threads ≤ `max_connections`), and why PgBouncer's transaction mode changes it;
-- why one busy row has a hard limit of 1 ÷ lock time, and how buckets and a gate raise it;
-- how waiting for locks uses up all connections;
-- where to make the first splits in one big app, and why only four.
 
 > **Related tracks:** [The cache stampede](#sd-caching/h-6-failure-mode-1-the-cache-stampede-thundering-herd) · [PgBouncer pool modes](#db-postgres-scale/h-pgbouncer-pool-modes-and-how-transaction-pooling-works) · [Sizing the pool](#db-postgres-scale/h-sizing-the-pool) · [The inventory gate and the slot claim](#sd-case-flash-sale/h-deep-dive-3-the-inventory-gate-and-the-slot-claim)
 
@@ -57,6 +66,8 @@ Three things go wrong at the same time:
 
 ## Previously on Haat
 
+This is a quick look back at the last sale.
+
 Yuvan's 2,000-pair drop brought 4,200 requests a second. Two things broke:
 
 - An agency page sent 6.16 Gbit/s of images to one 2 Gbit/s network card.
@@ -79,6 +90,8 @@ In July, Ajay found two warnings on page 4 of his notebook:
 Then Shyam announced Haat Mahotsav: midnight, a TV advert, a million users, and 10,000 diyas at ₹99. Prabhu said, "A million people, one diya, one row."
 
 ## 1 · The scene and the scale numbers
+
+It's five minutes to midnight in Bengaluru. Read the numbers to see how big this night is.
 
 **Thursday 29 October 2026, 23:55. Haat's new office in Indiranagar, Bengaluru.**
 
@@ -113,6 +126,8 @@ Shyam has a laptop on his knees showing the TV channel's live stream. Janaki is 
 **The business goal:** a national launch that makes Haat a well-known name, and the cooperatives' best month ever. The TV channel will play the advert again at 00:15. Shyam has paid for both times.
 
 ## 2 · The architecture before it breaks
+
+Follow what happens to one very cheap product at midnight, step by step.
 
 ```mermaid
 flowchart TB
@@ -175,6 +190,8 @@ Connections the primary might be asked for
 ```
 
 ## 3 · The mistake and the war room
+
+Midnight arrives. You'll read about three decisions, a timeline and the war room.
 
 A war room is the emergency meeting where the team solves a live problem.
 
@@ -271,6 +288,8 @@ bhavani.menon   00:15  advert is on. site is up. coffee number 7. I don't rememb
 ```
 
 ## 4 · Live debugging
+
+The team checks one suspect at a time. Each step either proves or rules out an idea.
 
 **00:20. The site is up, but the doorbuster is still closed.** Prabhu: "Rule one: no theories without a graph. We have about nine minutes before people get really angry about the diyas."
 
@@ -409,6 +428,11 @@ There were three causes. The system could survive each one alone.
 "Notice what did not fail," Prabhu says. "Zero diyas oversold. March's database rule held on our worst night so far. The data stayed correct. Our *capacity plan* was wrong."
 
 ## 5 · The two-phase fix
+
+Phase A keeps the site alive tonight. Phase B splits the parts that were under strain.
+
+> [!IMPORTANT]
+> Don't delete a busy cache key at peak time. Put a version in the key and prepare the new one early.
 
 ### Phase A · Stop the bleeding
 
@@ -663,6 +687,8 @@ sequenceDiagram
 
 ## 6 · Wait, why this? Rapid-fire questions
 
+Here the team asks why they didn't choose simpler or different answers.
+
 ### Q1. Why 16 buckets instead of a faster database?
 
 *Asked by Ajay.*
@@ -710,6 +736,8 @@ The cost is a replication slot that keeps old log files if the reader stops. Tha
 
 ## 7 · The cliffhanger
 
+A quiet morning, much later. Watch for the hint about what comes next.
+
 **Monday 8 March 2027, 10:15.** A year and a day after Drop #1.
 
 Kanchana sends a voice message for the anniversary, and she is mostly laughing. Her cooperative now has 140 weavers. The second weaving shed has a Haat logo painted on its door, a little crooked. Shyam has played the message on the office speakers twice.
@@ -746,6 +774,8 @@ Bhavani looks at shard-4's CPU line, then at Prabhu.
 **→ Next: [Chapter 4 · Twenty-Seven Times](#sc-s1-c4)**
 
 ## The maths, step by step
+
+This section works out the connections, the busy row and other key numbers.
 
 **1. Traffic parts.**
 
@@ -821,6 +851,8 @@ Bhavani looks at shard-4's CPU line, then at Prabhu.
 
 ## In plain English
 
+The same night is retold as a sweets counter at a temple on Diwali.
+
 Think of a temple's prasad (blessed sweets) counter at midnight on Diwali.
 
 - **The stampede:** at midnight, an announcer says to empty every plate "so nobody gets yesterday's sweets". The whole queue runs to the kitchen at once.
@@ -837,6 +869,8 @@ Where this example does not fit: a laddoo needs no payment, and nobody returns a
 
 ## Edge cases and exceptions
 
+These cases show where the design can still be caught out.
+
 - **Buckets can say "sold out" too early.** When the last units are spread across 16 buckets, a shopper with an empty bucket must check the others. With very low stock, use one bucket.
 - **The gate can let in too many after a Redis switch to backup.** Recent writes can be lost. Postgres's `CHECK` stops the oversell. The cost is some wasted tries.
 - **Stale-while-revalidate shows old prices for a short time.** Logged-out pages may be 90 s old. Checkout reads the price from `catalog-svc` when reserving. So an old page cannot sell at the wrong price, but it can disappoint.
@@ -846,6 +880,8 @@ Where this example does not fit: a laddoo needs no payment, and nobody returns a
 - **`inventory_legacy` is still there.** "Read-only for reports" is only a promise in a ticket. The database does not enforce it.
 
 ## How to use this in an interview
+
+This section helps you explain a flash sale design clearly in an interview.
 
 This chapter is the centre of most flash-sale interviews. You will be asked what happens when a million people want one product at midnight. The interviewer wants you to separate three problems that look like one outage.
 
@@ -880,6 +916,8 @@ To prevent it, do three things:
 Leaking towards "sold out" is the safe direction. That is why the gate is allowed to be wrong, but Postgres is not.
 
 ## Mini-challenges
+
+Practise the sums yourself. Open each answer only after you've tried.
 
 > **Mini-challenge:** A service's autoscaler allows up to 50 pods. Each has 3 gunicorn workers × 16 threads, and every thread keeps one database connection. The database allows `max_connections = 2,000`, and nothing else connects to it. How many connections does the maximum need? At which pod count does the database start to refuse them?
 

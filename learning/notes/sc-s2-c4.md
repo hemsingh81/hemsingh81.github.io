@@ -5,7 +5,24 @@ date: 2026-12-15
 summary: A short clip of a 7-point super raid gets 2,400 comments a second, all on one Cosmos DB partition key. 74% of them fail with HTTP 429. Chitra learns to plan its partition key for the busiest video, not the average one. It also builds an event system with Kafka, two-step recommendations and its first live-chat server.
 ---
 
+Chitra has millions of users, and one sports clip is about to draw a huge crowd. This chapter shows why the way you split your data matters so much.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what a partition key is.
+- Test a partition key against the busiest item, not the average.
+- Split writes only for very busy videos.
+- Choose between an event stream and a job queue.
+- Decide which data may be a little out of date.
+
 ## In short
+
+Here's the whole chapter in brief. A **partition key** decides which group of data each item belongs to.
+
+> [!TIP]
+> Want to solve the mystery yourself? Jump to section 1 and come back here later.
 
 Chitra is a video app with 14 million users. It stores comments in Azure Cosmos DB (a Microsoft cloud database). The data is split by `/videoId`. That is cheap and simple for an average video, which gets three comments an hour.
 
@@ -28,15 +45,6 @@ The fix has two parts. First, slow down posting and cache pages to stop the dama
 | Data | comments 240 GB, watch history 9 TB, Kafka retention 7 days |
 | Latency target | comment post p99 300 ms; recommendations p99 150 ms |
 | Monthly cost | $1.9M (illustrative) |
-
-**You'll learn:**
-
-- why the total for the whole table can show 14% while one partition is at 100%;
-- the three tests for a partition key, and the one Chitra skipped: writes per second on one key;
-- how to split writes only for busy videos, with a multi-level key, and move to a new key with no downtime;
-- when an event system (Kafka) is better than the queue you already have, and how to choose its keys;
-- why recommendations work in two steps, and how the time limit forces this;
-- which data may be a little out of date, and which must not be.
 
 > **Related tracks:** [Hierarchical partition keys](#db-cosmos-partitioning/h-hierarchical-partition-keys) · [Hotspots and the celebrity problem](#sd-replication-sharding/h-hotspots-and-the-celebrity-problem) · [Kafka topics, partitions and offsets](#messaging-kafka/h-topics-partitions-and-offsets-the-logbook-has-many-volumes) · [The ranking pipeline, serving side](#sd-case-news-feed/h-deep-dive-5-the-ranking-pipeline-serving-side)
 
@@ -61,6 +69,8 @@ The fix has two parts. First, slow down posting and cache pages to stop the dama
 
 ## Previously on Chitra
 
+First, a short recap of the festival fixes.
+
 In Chitra Utsav (the last chapter), the team added leases, fencing epochs and a dead-letter queue. The view counter stopped overloading the database.
 
 - Comments moved into Cosmos DB, split by `/videoId`. It was a good decision on that day.
@@ -70,6 +80,8 @@ In Chitra Utsav (the last chapter), the team added leases, fencing epochs and a 
 Then Gokul introduced Damini Kapoor, Head of Live Events and Partnerships. She promised that Chitra would go live, "and we go to ten million users first." Eleven months later, they have fourteen million.
 
 ## 1 · The scene and the scale numbers
+
+Murali is at a wedding when this starts. Note the size Chitra has reached.
 
 **Saturday, 21:38. Year 3, September. A wedding hall in Jayanagar, Bengaluru.**
 
@@ -109,6 +121,8 @@ Pavitra keeps a notebook of questions called "Why, though?". Page 132 says: *"Wh
 The business goal is on page one of Damini's plan for the night: *the league judges us by the semi-final.* If highlights work tonight, the league will talk about live rights for next year's final. If not, it will talk to another company.
 
 ## 2 · The architecture before it breaks
+
+This is the design after the split into services. Comments have their own database.
 
 The split from chapter 3 is still in place. Each service owns its data. Comments have their own service and database.
 
@@ -170,6 +184,8 @@ def latest(video_id: str) -> list:
 ```
 
 ## 3 · The mistake and the war room
+
+A clip goes viral. You'll see the three tests for a key and which one was skipped.
 
 ### The mistake
 
@@ -271,6 +287,8 @@ murali.gowda      22:16  Do it. Lower the RU again when we're green, or the fina
 ```
 
 ## 4 · Live debugging
+
+The team looks past the average numbers and tests one theory at a time.
 
 ### Step 1 · Container metrics against partition metrics
 
@@ -408,6 +426,11 @@ Other videos suffered in two ways:
 At best, 10,000 ÷ 40,200 = 24.9% could be served. So about 75% was always going to be rejected. The observed figure was 74%. Also, 30% of the cost was likes, which are only counters. Chapter 3 had already taught the team how to handle counters.
 
 ## 5 · The two-phase fix
+
+Phase A helps other videos and the night's event. Phase B redesigns the key with no downtime.
+
+> [!IMPORTANT]
+> An average can hide one full partition. Watch each partition, not only the total.
 
 ### Phase A · Stop the bleeding
 
@@ -684,6 +707,8 @@ sequenceDiagram
 
 ## 6 · Wait, why this? Rapid-fire questions
 
+These questions cover hour buckets, Kafka and recommendations.
+
 ### Q1. Why an hour bucket, and not a minute or a day?
 
 *Asked by Murali, who has to explain the dashboard to whoever is on call next.*
@@ -753,6 +778,8 @@ The 2 s rule has costs. When content is taken down, the cache must be cleared on
 
 ## 7 · The cliffhanger
 
+Weeks later the data move is done. A new question is waiting.
+
 **Eleven weeks later. Sunday, 12:30. The HSR Layout office.**
 
 The comments migration finished on Thursday. Page 141 of Pavitra's notebook says: *"Why did we need a 40-minute outage to learn the third test?"* Under it, Raghunath wrote: *"Ask me about the cyclone."*
@@ -785,6 +812,8 @@ Raghunath says it quietly, but everyone hears it:
 **→ Next: [Chapter 5 · Twenty-five million and one pause](#sc-s2-c5)**
 
 ## The maths, step by step
+
+This section works out the busy key, the retries and other numbers.
 
 **1. Traffic.**
 
@@ -872,6 +901,8 @@ Raghunath says it quietly, but everyone hears it:
 
 ## In plain English
 
+The same idea is told with six ticket counters at a railway station.
+
 Think of a railway station with six ticket counters. Passengers choose a counter by the first letter of their surname. On a normal day every counter gets a fair share.
 
 Then a sports team arrives with all its fans. Most are named Shetty or Sharma. All of them must go to the "S" counter. The queue reaches the road, while five clerks have nothing to do. Hiring more clerks does not help, because the rule still sends every "S" to one window.
@@ -882,6 +913,8 @@ Where this example stops working: a station manager can see the crowd. A databas
 
 ## Edge cases and exceptions
 
+These cases show what the new key design still needs to watch.
+
 - **The first minute is blind.** Finding a hot video needs a full minute above 300 writes a second. A clip that goes from zero to 2,400 a second in 20 seconds will hit shard 0 hard until it is marked. Two things cover this gap. Slow mode starts when a video's 429 alarm fires. Planned events are marked hot in advance (league uploads are marked before they are published).
 - **Scaling throughput can change the layout.** After a scale-up, there may be more physical partitions. Scaling down again then gives each one less capacity. Check in the current docs how your database shares capacity before and after.
 - **Order across shards is only approximate.** Merging by `ts` trusts the clocks. Two comments a few milliseconds apart can swap places. That is fine for comments, not for auction bids.
@@ -891,6 +924,8 @@ Where this example stops working: a station manager can see the crowd. A databas
 - **Slow mode is a product feature, not a fix.** It protects the database by limiting people. Give it an owner and show users a clear message.
 
 ## How to use this in an interview
+
+Use this section to practise choosing a partition key in an interview.
 
 This is the "hot partition" question in another form. It can be about comments, likes, chat or leaderboards: anything keyed by one popular thing. Estimate the *busiest* key, not the average one.
 
@@ -919,6 +954,8 @@ This is the "hot partition" question in another form. It can be about comments, 
 Drop likes first, then page freshness, and posting last.
 
 ## Mini-challenges
+
+Try these problems to practise the sums on hot keys.
 
 > **Mini-challenge:** A cooking clip goes viral and settles at 3,000 comment writes a second, each costing 9.5 RU. It is marked hot, so writes spread evenly across 16 shards in its hour bucket. How many RU/s does each shard need, and how much room is left below the 10,000 RU/s limit per key? Would 8 shards have been enough?
 

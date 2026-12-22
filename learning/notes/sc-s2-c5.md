@@ -5,7 +5,24 @@ date: 2026-12-15
 summary: The kabaddi final reaches 26.8 million viewers at once and the video works well. Then one chat server pauses for 9.8 seconds to clean its memory. 60,000 phones reconnect at once, chat loses 720,000 connections, and because of a shared login service, 4% of viewers get a black screen.
 ---
 
+It's the night of a huge live sports final on Chitra. This chapter shows how a short pause in one chat server can spread to other parts of the system.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Describe how low-delay live video reaches millions of viewers.
+- Explain how a long memory-cleaning pause can start a reconnect storm.
+- Set client retry rules that protect your servers.
+- Stop one shared service from spreading a failure.
+- Plan how to lower quality on purpose under heavy load.
+
 ## In short
+
+Here's the whole chapter in brief. A **garbage collector** frees unused memory, and it may pause the program to do it.
+
+> [!TIP]
+> Want to solve the mystery yourself? Jump to section 1 and come back here later.
 
 The Rashtriya Kabaddi League final is Chitra's biggest night. 26.8 million people watch at the same time. The video is sent through three CDNs (networks of servers close to viewers). The app uses LL-HLS (low-latency HLS, video with a short delay). Other devices use standard HLS.
 
@@ -30,15 +47,6 @@ The fix on the night: reconnect after random waits, give video tokens extra time
 | Latency target | glass-to-glass (camera to screen) about 5 s on LL-HLS, about 20 s on standard HLS; chat send-to-screen p95 1.5 s |
 | Cost | $11M a month normally, plus $3.2M for the event (illustrative) |
 
-**You'll learn:**
-
-- how LL-HLS parts, blocking playlist reloads and CMAF let one packager serve both low-delay and normal players;
-- how to move viewers between CDNs with HLS Content Steering, and how to lower video quality on purpose to reduce load;
-- why a long pause in a connection server causes a reconnect storm, and why the client's timeout is part of the server's design;
-- how one shared service turns a chat problem into a video problem, and how bulkheads and local ticket checks stop it;
-- how to send chat in layers with sampling, and how to control new connections with `Retry-After`;
-- a data move with no downtime that nobody noticed, which is the goal.
-
 > **Related tracks:** [Scaling WebSockets: the connection is state](#sd-scaling/h-scaling-websockets-the-connection-is-state) · [Load shedding and admission control](#sd-resilience/h-load-shedding-and-admission-control) · [Live streams, a short tour](#sd-case-video/h-deep-dive-9-live-shopping-streams-a-short-tour) · [In-process caches inflate GC pauses](#perf-m09/h-q418-in-process-product-cache-inflates-gc-pauses)
 
 ## Words you need
@@ -62,6 +70,8 @@ The fix on the night: reconnect after random waits, give video tokens extra time
 
 ## Previously on Chitra
 
+Here's a short recap of the busy comment problem.
+
 In the last chapter, the team fixed the busy comment partitions with hour buckets and shards. Kafka became the main event system, and recommendations became two steps.
 
 Then, on a quiet Sunday, Murali saw three numbers on the new `chat-gw` graph during Vasanth's sambar stream:
@@ -82,6 +92,8 @@ Fifteen weeks of building followed:
 Raghunath's answer to the ticket was: "Reconnects that replay from Redis will melt Redis. Keep the replay in memory."
 
 ## 1 · The scene and the scale numbers
+
+You're in the operations room as the match starts. These are the biggest numbers so far.
 
 **Sunday, 19:58. Year 4, March. The network operations room, HSR Layout.**
 
@@ -119,6 +131,8 @@ The numbers are not made up out of nothing:
 The lesson: live peaks do not forgive mistakes. You cannot add servers automatically during a big match moment. You add them early and you practise.
 
 ## 2 · The architecture before it breaks
+
+This shows the video path and the chat path built for tonight.
 
 Fifteen weeks of work, all for tonight.
 
@@ -203,6 +217,8 @@ final class ReplayRing {
 Each time the buffer grows, Java creates a new block twice as large and throws away the old one. In G1 (the garbage collector), memory is split into regions. An object of at least half a region is "humongous" (very large). It is stored in regions next to each other in the old generation (the area for long-lived data), and it is expensive to free. With this fleet's 8 MB regions (a scenario setting), every block of 4 MB or more is humongous.
 
 ## 3 · The mistake and the war room
+
+The match is on. Look for the one shared service that joins two teams' choices.
 
 ### The mistake
 
@@ -294,6 +310,8 @@ murali.gowda      21:27  97% connected. It will work. Few messages, but working.
 ```
 
 ## 4 · Live debugging
+
+The team works from logs and graphs while the match runs. A test on Monday adds proof.
 
 Graphs first, opinions later, even with 26.8 million viewers. These are the steps from the night, plus one test on Monday.
 
@@ -432,6 +450,11 @@ The graphs were flat. **Ruled out.**
 Video renewal was only 2% of the demand. In four minutes of overload, about 10.7M tokens were due for renewal (26.8M × 4 ÷ 10). About one in ten failed every try. Those 1.07M players got 403 from the edge.
 
 ## 5 · The two-phase fix
+
+Phase A uses only settings changes, as there's little time. Phase B redesigns chat and login checks.
+
+> [!IMPORTANT]
+> The client's timeout and retry rules are part of your server design. Add random waits.
 
 ### Phase A · Stop the bleeding
 
@@ -659,6 +682,8 @@ sequenceDiagram
 
 ## 6 · Wait, why this? Rapid-fire questions
 
+These questions cover CDNs, timeouts and quality choices.
+
 ### Q1. Why three CDNs? One good CDN with a big contract is simpler.
 
 *Asked by Damini, who negotiated all three contracts.*
@@ -715,6 +740,8 @@ A sharp 720p final is better than a 1080p one that stops to load during the raid
 
 ## 7 · The cliffhanger
 
+The final whistle goes. One more thing is waiting to be found.
+
 **Sunday, 21:44. The operations room.**
 
 The match ends: Mysuru Mavericks win by three. Nobody in the operations room cheers until Murali says "Hold steady". Then everybody does.
@@ -738,6 +765,8 @@ Damini, in the stadium corridor, sends one line to the team channel: "Post-morte
 **→ Next: [Chapter 6 · The path nobody owned](#sc-s2-c6)**
 
 ## The maths, step by step
+
+This section works out viewers, traffic and the reconnect storm.
 
 **1. Viewers.** 5.8M (LL-HLS) + 21.0M (standard) = **26.8M**.
 
@@ -820,6 +849,8 @@ Damini, in the stadium corridor, sends one line to the team channel: "Post-morte
 
 ## In plain English
 
+The same failure is told as a stadium with blinking gate lights.
+
 Think of a stadium with 150 entry gates. Each gate has a small light that blinks every second to say "I am working". The fans are told: "If your gate's light stays off for five seconds, it is broken. Run to another gate. Keep trying every second until you get in."
 
 One gate gets stuck for ten seconds. Its 60,000 fans see the light go off, all at the same moment, and all run to the nearby gates. Those gates get too many people and get stuck too. Their fans run as well.
@@ -829,6 +860,8 @@ Every gate checks tickets by phoning the same ticket office. So the phone lines 
 Where this example stops working: fans can see the queue and choose to wait, but phones cannot see anything. That is why the server must tell them when to come back (`Retry-After`), why each phone must wait a random time first, and why the gate itself must check the ticket without phoning anyone.
 
 ## Edge cases and exceptions
+
+These cases show what to keep testing before the next big event.
 
 - **Off-heap memory still runs out.** This memory is outside the garbage collector. So GC graphs do not show leaks there. The page pool needs its own gauge and a hard maximum. Pod memory limits must include it.
 - **Jitter delays honest reconnects.** A phone that changes network may wait 5 s plus backoff to get back.
@@ -840,6 +873,8 @@ Where this example stops working: fans can see the queue and choose to wait, but
 - **The 99.4% start success missed the 99.5% SLO.** Phase A saved the night but used up the month's allowed failures for live starts.
 
 ## How to use this in an interview
+
+Here's how to talk about live video and chat in an interview.
 
 This chapter is the "design live streaming with chat" question. The second half is what makes a candidate stand out: connections, pauses and reconnects.
 
@@ -872,6 +907,8 @@ This chapter is the "design live streaming with chat" question. The second half 
 Chat shows few messages for two minutes. Video does not notice.
 
 ## Mini-challenges
+
+Practise with these problems before you read the answers.
 
 > **Mini-challenge:** At the peak, 26.8M viewers watch the final. With all quality levels, the average bitrate (data per second) is 1.5 Mbit/s. With 1080p removed it is 1.2 Mbit/s. The three CDN commits total 42 Tbit/s. How many Tbit/s does removing 1080p save, and what share of the commits does each option use?
 

@@ -5,7 +5,24 @@ date: 2026-12-15
 summary: At a team trip above the Triveni Sangam, a planned failure test on the old graph databases finds a forgotten job that created 8.04 million follow links, about 41,000 of them across blocks, and the team turns six chapters of incidents into one master plan for a social network.
 ---
 
+The team is ready to switch off its old databases, but tests the switch-off first. You'll learn when a data move is really finished.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Plan a failure test with a clear prediction and stop rules.
+- Explain when a migration is truly complete.
+- List every program that writes to a data store.
+- Give each store exactly one owner service.
+- Present the full social network design in an interview.
+
 ## In short
+
+Here's the whole chapter in brief. A **migration** is a move of data or work to a new system.
+
+> [!TIP]
+> Want to solve the mystery yourself? Jump to section 1 and come back here later.
 
 Sangam has grown from 4,200 users and 40 requests a second to 240 million users and 4.2 million requests a second.
 
@@ -33,15 +50,6 @@ Then the team spends a day turning six chapters of hard lessons into a final des
 | Latency target | feed p99 350 ms; block enforcement p99 under 1 s |
 | Monthly cost | about $14M (illustrative); old graph servers about $380,000 of it (illustrative) |
 
-**You'll learn:**
-
-- how to plan a chaos test with a hypothesis (what you expect), a steady state (what normal looks like), a blast radius (who can be affected) and abort criteria (when to stop);
-- why a migration (a move to a new system) ends when the last writer is locked out, not when the last reader has moved;
-- why every store should have exactly one owner service, and how to list all writers;
-- the complete final design of a 240-million-user social network, layer by layer;
-- twelve design principles from six incidents, each linked to the chapter that taught it;
-- how to handle "design a social feed" in a 45-minute interview, minute by minute.
-
 > **Related tracks:** [Steady state, hypothesis, blast radius and abort conditions](#sre-postmortems-chaos/h-steady-state-hypothesis-blast-radius-and-abort-conditions) · [GameDays](#sre-postmortems-chaos/h-gamedays) · [The strangler fig pattern](#dp-strangler-acl/h-pattern-strangler-fig) · [DR drills and game days](#sd-multi-region/h-dr-drills-and-game-days)
 
 ## Words you need
@@ -65,6 +73,8 @@ Then the team spends a day turning six chapters of hard lessons into a final des
 
 ## Previously on Sangam
 
+Here's how results night ended.
+
 Chapter 5 ended with the results-night crowd under control:
 
 - pushes sent only as fast as reads could handle;
@@ -80,6 +90,8 @@ Then Kishore Das opened screens that nobody owned. He saw a number that should h
 The board approved shutting down the old servers. Kalyani announced a team trip to Prayagraj, with a chaos game day: "We'll turn the old graph off on purpose and watch nothing happen."
 
 ## 1 · The scene and the scale numbers
+
+The team meets where two rivers join. It's test day for the old database servers.
 
 **Day 1, 08:40. Month 42, mid-July. A guest house above the Triveni Sangam, Prayagraj.**
 
@@ -123,6 +135,8 @@ Before Keerthi starts, Kalyani asks the question she has learned to ask first. "
 **The business goal.** Shut down the old graph servers this quarter and save about $380,000 a month (illustrative). And, for Kalyani, spend two days making sure that the next 100 million users do not mean learning the last six lessons again.
 
 ## 2 · The architecture before it breaks
+
+This is the data graph as the team believed it was, plus two things they missed.
 
 This is the graph after the Chapter 5 migration, as the team believed it was. It also shows two things they did not know about: a side door, and a sync that copied in both directions.
 
@@ -181,6 +195,8 @@ def bulk_follow(follower_id: int, followee_ids: list[int]) -> None:
 ```
 
 ## 3 · The mistake and the war room
+
+The test starts. You'll see the prediction, the timeline and what turns up.
 
 ### The mistake
 
@@ -274,6 +290,8 @@ keerthi.shetty    10:05  whiteboard updated: "days since last fan-out incident: 
 Gauravi did not smile at the whiteboard. Then she did, a little. "That second number," she said, "is the only one I care about."
 
 ## 4 · Live debugging
+
+The team follows the connections and data, one question at a time. They ask if anyone was harmed.
 
 Keerthi ran the investigation from the veranda while the rain came and went. "Same rules as a real incident," she said. "Graphs before guesses. The only difference is that we started it."
 
@@ -426,6 +444,11 @@ The migration moved the readers and the main writer, but never listed all the wr
 | Unknown writers found by the list | 1 | The importer |
 
 ## 5 · The two-phase fix
+
+Phase A limits the problem. Phase B gives every store one owner and draws the whole design.
+
+> [!IMPORTANT]
+> A migration ends when the last writer is locked out, not when the last reader has moved.
 
 ### Phase A · Stop the bleeding
 
@@ -703,6 +726,8 @@ Lalita wrote these on twelve napkins and laid them along the table. Each one cos
 
 ## 6 · Wait, why this? Rapid-fire questions
 
+These questions cover safety nets, owners and how often to test.
+
 ### Q1. Why not keep the reverse sync forever, as a safety net?
 
 *Asked by Ramesh.*
@@ -757,6 +782,8 @@ So a way back must have an end date, and while it exists it must check where wri
 
 ## 7 · The cliffhanger
 
+The season ends on a train home to Kolkata.
+
 **Day 2, 19:10. The train back to Kolkata.**
 
 The offsite ended with photos of the twelve napkins, and the brown paper rolled up under Lalita's arm. Kishore is asleep against the window. Keerthi has her flask and the on-call phone. Kalyani is scrolling Charcha, because she always is. Then she stops.
@@ -783,6 +810,8 @@ Kishore wakes up as the train crosses a river. He takes out the Why Book and rea
 **→ Next: [Season 4 · Chapter 1](#sc-s4-c1)**
 
 ## The maths, step by step
+
+This section works out the extra links, costs and the season's growth.
 
 **1. The importer's edges.**
 
@@ -857,6 +886,8 @@ No cluster can do that. Hybrid fan-out is not just a speed-up. It is the only de
 
 ## In plain English
 
+The same lesson is told with two rivers that flow side by side.
+
 From the guest house veranda, the Sangam looks like one river. Look closer, and the muddy Ganga and the greener Yamuna flow side by side for a long way, each with its own current.
 
 A system plan is like that. Services that look "joined" on a diagram still have their own writers, events and caches. You have to know which current is which.
@@ -864,6 +895,8 @@ A system plan is like that. Services that look "joined" on a diagram still have 
 Where this example stops working: rivers do not have a hidden side channel that nobody drew on the map. Systems always do. The only way to find it is to block the channels you know about and see what still flows.
 
 ## Edge cases and exceptions
+
+These are the gaps to watch during any move.
 
 - **Lists get old.** A list of writers is true only on the day you make it. New jobs, new logins and emergency fixes appear every week. That is why the check runs in CI, not in a spreadsheet.
 - **Not every writer has its own login.** An admin console, a support tool or a data-repair script run by hand can write through the owner service's API. It gets the owner's checks, but not the owner's intention. Those need history records (audit trails), not only access rules.
@@ -873,6 +906,8 @@ Where this example stops working: rivers do not have a hidden side channel that 
 - **The blueprint has no plan for what comes next.** Stories, group chats and paid features will each add a new fan-out. The principles still apply; the diagrams will need to be drawn again.
 
 ## How to use this in an interview
+
+Use this section to turn the season into a 45-minute interview answer.
 
 This chapter is the whole season made short. It is the "design a social feed" or "design Twitter or Instagram" question, plus the follow-up questions that separate a good answer from a senior one.
 
@@ -914,6 +949,8 @@ Only then delete it, after a final backup.
 | 44–45 | Wrap-up | What you would measure first (feed p99, fan-out lag, block-enforcement SLO), and what you would build next. |
 
 ## Mini-challenges
+
+Try these problems to check what you've learnt from the season.
 
 > **Mini-challenge:** A forgotten job writes 3.1 follow edges a second into a store everyone believes is read-only, and a sync copies them into the live store. How many edges arrive in 30 days? If 0.51% of them cross a block, how many is that, and how many would there be after a full year if nobody noticed?
 

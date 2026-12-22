@@ -5,7 +5,24 @@ date: 2026-12-15
 summary: Haat goes global for a Black Friday sale at 310,000 requests a second. One very popular cache key and three layers of retries overload one Redis server and break most checkouts for 22 minutes.
 ---
 
+Haat has millions of users now, and its first Black Friday sale is starting. This chapter shows how one popular product and a helpful retry can bring a big system down.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why one popular cache key can overload one shard.
+- Calculate how retries multiply across layers.
+- Set up retries with random waits, deadlines and a budget.
+- Choose a key for splitting carts and orders.
+- Describe how an outbox and a saga keep steps in order.
+
 ## In short
+
+Here's the whole chapter in brief. A **shard** is one part of a data store that holds its own share of the data.
+
+> [!TIP]
+> Want to solve the mystery yourself? Jump to section 1 and come back here later.
 
 Haat now has 11.5 million users. Its first Black Friday Bazaar opens at midnight in New York. Every page shows one featured product, the Golden Runner sneaker. So every request reads the same Redis key (Redis is a very fast in-memory store). One key lives on one shard (one part of the Redis cluster). That shard runs out of CPU in 12 seconds.
 
@@ -25,14 +42,6 @@ That alone would only make the site slow. What made it an outage was that everyo
 | Data | orders 58M rows / 760 GB; Kafka 2.1 TB a day; OpenSearch 1.4 TB |
 | Speed target | API p50 25 / p95 120 / p99 300 ms; checkout p99 800 ms |
 | Monthly cost | about $540,000 (illustrative); Bazaar month about $810,000 (illustrative) |
-
-**You'll learn:**
-
-- why one popular key makes only one Redis shard hot, and why more shards do not help;
-- how retries multiply across layers, and how to do the maths before a real failure does it for you;
-- retry budgets, jitter, passing deadlines along, and "retry at one layer only";
-- how to split carts and orders by user, with order IDs that carry their own shard;
-- the outbox, Kafka partitions, a saga with a central manager, and a written consistency map.
 
 > **Related tracks:** [Retries done right](#sd-resilience/h-retries-done-right-backoff-jitter-and-budgets) · [Hot keys](#sd-caching/h-9-failure-mode-4-hot-keys) · [Choosing a shard key](#sd-replication-sharding/h-choosing-a-shard-key) · [The outbox insight](#messaging-outbox/h-the-insight-make-it-one-write)
 
@@ -58,6 +67,8 @@ That alone would only make the site slow. What made it an outage was that everyo
 
 ## Previously on Haat
 
+First, a short recap of the Diwali sale.
+
 The Diwali "Mahotsav" sale broke Haat for 14 minutes:
 
 - A midnight cache delete (`DEL`) started a stampede (everyone asking the database at once).
@@ -69,6 +80,8 @@ Nobody was oversold. The fix was PgBouncer (shares database connections), single
 Then, on 8 March 2027, Ajay shared a panel in the team channel. One Redis shard of six was at 91% CPU, serving 151,000 operations a second. One key caused it: `prod:v5:120077`, the Golden Runner, "featured on every page". Shyam did not see the panel. He was busy announcing that Haat was going global. A Black Friday Bazaar would open at midnight in New York, with a target of 10 million users.
 
 ## 1 · The scene and the scale numbers
+
+It's the morning of the sale. These numbers are far bigger than in earlier chapters.
 
 **Friday 26 November 2027, 10:15 IST. Haat's Bengaluru office, fourth floor.**
 
@@ -112,6 +125,8 @@ Prabhu Rao drinks water. He has stopped drinking coffee on sale days. "Waiting r
 **The coming rush.** At 10:15 the waiting room for sku 120077 already has 380,000 people. They all see the same featured widget on every page they visit while they wait.
 
 ## 2 · The architecture before it breaks
+
+Haat is now many services. Follow one product page as it moves through them.
 
 The old monolith now handles only accounts, orders, carts, the admin and the cooperative portal. Every busy part has its own service.
 
@@ -209,6 +224,8 @@ One layer down, the catalog team's Redis client used the library default of 2 re
 
 ## 3 · The mistake and the war room
 
+The sale starts and checkouts begin to fail. Look for the part that each team played.
+
 A war room is the emergency meeting where the team solves a live problem.
 
 ### The mistake
@@ -295,6 +312,8 @@ bhavani.menon   10:44  do it
 ```
 
 ## 4 · Live debugging
+
+The team asks one clear question at each step. Their first question is whether the users are new or repeating.
 
 ### Step 1 · Is this new users or the same users asking again? (Bhavani)
 
@@ -488,6 +507,11 @@ Prabhu shows the proof as a table, in calls per second at 10:33:40.
 "We didn't just have a hot key," Prabhu says. "We had a hot key and an echo chamber."
 
 ## 5 · The two-phase fix
+
+Phase A stops requests from multiplying. Phase B plans retries and data for the whole system.
+
+> [!IMPORTANT]
+> Retry at one layer only. Three layers with three tries each can make 27 calls.
 
 ### Phase A · Stop the bleeding
 
@@ -775,6 +799,8 @@ sequenceDiagram
 
 ## 6 · Wait, why this? Rapid-fire questions
 
+Team members argue against the chosen design. See whether the answers convince you.
+
 ### Q1. "Why retry only at the edge? Retrying close to the failure is faster." (Bhavani)
 
 **Reasoning and trade-offs:** It is faster for one request, but very bad for the system.
@@ -813,6 +839,8 @@ In choreography, each service reacts to events on its own, with no manager.
 
 ## 7 · The cliffhanger
 
+Months later, the review is on the wall. A new question appears.
+
 **Tuesday 7 March 2028, 09:30.** The quarterly review. The Bazaar post-mortem (report on what went wrong) hangs on the wall next to Chapter 1's, with a sticker of a cartoon Redis shard wearing a bandage. Bhavani shares a panel for the board documents. It is meant to show success. Ajay reads it twice.
 
 ```plaintext
@@ -846,6 +874,8 @@ Everyone does the same maths in their head: four regions, one stock number per p
 **→ Next: [Chapter 5 · Two Leaders, One Warehouse](#sc-s1-c5)**
 
 ## The maths, step by step
+
+Here you see the retry, hot key and sharding numbers worked out.
 
 **1. Gateway RPS.**
 
@@ -923,6 +953,8 @@ Everyone does the same maths in their head: four regions, one stock number per p
 
 ## In plain English
 
+The same failure is retold at a busy railway enquiry counter.
+
 Think of the enquiry counter at Howrah station during the Puja rush.
 
 - One clerk has the only platform chart for the Rajdhani train.
@@ -941,6 +973,8 @@ Where this example does not fit: tired people give up, and they naturally wait d
 
 ## Edge cases and exceptions
 
+These are the cases that need extra care, even after the fix.
+
 - **Retrying at one layer does not make a slow service fast.** It only stops the load being multiplied. A shard over its limit still needs less load.
 - **Key copies trade freshness for spread.** For a short time after a write, copies differ. Never charge money from them.
 - **With an L1 cache, database load grows with the number of pods.** 220 pods make 220 GETs a second. 3,000 pods make 3,000, and each keeps its own copy.
@@ -951,6 +985,8 @@ Where this example does not fit: tired people give up, and they naturally wait d
 - **The consistency map only works if it is followed.** A new service that writes stock in a hidden way breaks it without anyone knowing. Remember this for Chapter 6.
 
 ## How to use this in an interview
+
+Use this section to practise talking about retries and sharding in an interview.
 
 Hot keys and retry storms (floods of retries) appear in almost every flash-sale, feed or leaderboard interview. Usually the interviewer says "now one item is a thousand times more popular".
 
@@ -979,6 +1015,8 @@ Hot keys and retry storms (floods of retries) appear in almost every flash-sale,
 An old screen can show the old price for up to a second. It can never decide what you pay.
 
 ## Mini-challenges
+
+Try these problems to check that the maths makes sense to you.
 
 > **Mini-challenge:** A new release adds a fourth layer: the app, the gateway, the BFF and `catalog-svc` each try 3 times. What is the worst-case multiplication at Redis? If only the edge client retries, with 3 tries, what is it? And with a 10% retry budget on top?
 

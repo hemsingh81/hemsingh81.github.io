@@ -5,7 +5,24 @@ date: 2026-12-15
 summary: With 112M accounts and 3.4M requests a second, the Central India region goes offline on the night of a festival sale. An emergency script switches to backup databases that are a few seconds behind, and 48,000 saved money records that customers were told about go missing. Kosh rebuilds its ledger so that copies sit in three regions (2+2+1), and no confirmed data can be lost, at the cost of one network trip between regions.
 ---
 
+Kosh now runs money records for over a hundred million accounts, and a whole region drops away. You'll learn why having a copy doesn't mean you've lost nothing.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain how much data you can lose with different kinds of copies.
+- Say why switching to a delayed copy can cost data.
+- Describe how a group of voting copies keeps data safe across regions.
+- Choose what to weaken on purpose during an outage.
+- Move a live ledger to a new system with no downtime.
+
 ## In short
+
+Here's the whole chapter in brief. **RPO** means how much recent data you can afford to lose.
+
+> [!TIP]
+> Want to solve the mystery yourself? Jump to section 1 and come back here later.
 
 Kosh now runs the ledger (the book of all money records) for 112 million accounts and 40 million debit cards. It gets 3.4 million requests a second. Only 15,000 of them are money journals (money records), and these are still the hard part.
 
@@ -34,14 +51,6 @@ Kosh now runs the ledger (the book of all money records) for 112 million account
 | Latency target | Card auth p99 150 ms; ledger commit p99 38 ms (v2); balance read p99 120 ms |
 | Monthly cost | ₹36 crore (about $4.3M) (illustrative) |
 
-**You'll learn:**
-
-- why "we have synchronous replication" tells you nothing about RPO (how much data you can lose) until you name what can fail;
-- how switching to a delayed copy turns a few seconds into a long repair job, and why `pg_rewind` can delete the proof;
-- how a 5-replica Raft group placed 2+2+1 gives RPO 0 (no data lost) for one network trip between regions, and what it costs when a region is down;
-- how card stand-in, dropping less important traffic and saved balance copies keep a sale running while a region is down;
-- how to move a live ledger to a new system: a silent copy, running both, comparing them, and switching one shard at a time.
-
 > **Related tracks:** [RPO and RTO, the two numbers that design everything](#sd-multi-region/h-rpo-and-rto-the-two-numbers-that-design-everything) · [Synchronous vs asynchronous replication](#sd-replication-sharding/h-synchronous-vs-asynchronous-replication) · [Consensus in plain English](#sd-coordination/h-part-d-consensus-in-plain-english) · [Load shedding and admission control](#sd-resilience/h-load-shedding-and-admission-control)
 
 ## Words you need
@@ -66,6 +75,8 @@ Kosh now runs the ledger (the book of all money records) for 112 million account
 
 ## Previously on Kosh
 
+A short recap of the festival Saturday comes first.
+
 On Dhanteras Saturday, in [Chapter 4](#sc-s5-c4), two things went wrong:
 
 - A partner retried payments as its documents said. Kosh checked for repeats using a transport ID, so it paid 1,906 remittances twice: ₹5.28 crore.
@@ -84,6 +95,8 @@ Then Mallika noticed the DR (disaster recovery) screen: the backup copies were u
 Arvind told the board that the synchronous standbys gave RPO zero. Vimala's question, "zone or region?", never appeared on the board's slide.
 
 ## 1 · The scene and the scale numbers
+
+It's a sale night in the operations centre. The numbers are very large now.
 
 **Festival-sale Friday, Year 4, month 10. 19:11:48. The Kosh operations centre, BKC.**
 
@@ -137,6 +150,8 @@ Kosh's 15,000 is the **busiest minute** of a festival, across India, the Gulf an
 As in every season: 98% of this traffic is reads. Caches, replicas and snapshots (saved copies) answer them. **The hard part is 15,000 journals a second that must survive the loss of a whole region.** Tonight's business goal is the biggest hour of the sale, with every partner bank watching.
 
 ## 2 · The architecture before it breaks
+
+This shows the ledger and its copies before anything fails.
 
 Ledger v1 is Chapter 4's design, now bigger: 64 shards on **16** PostgreSQL clusters (database server groups), 4 shards each. Each cluster has three copies.
 
@@ -198,6 +213,8 @@ At peak, each cluster writes about 937 journals a second. Each needs about 5 KB 
 Patroni's documents say this. In `synchronous_mode`, the tool will not promote a standby "unless it is certain that the standby contains all transactions". In asynchronous mode, the cluster "is allowed to lose some committed transactions", up to the limit `maximum_lag_on_failover`. Step 2 of runbook R-7 is the moment when a promise ("nothing is lost") turns into a number ("lose up to this much").
 
 ## 3 · The mistake and the war room
+
+A region loses its connection. Watch what the emergency plan does.
 
 ### The mistake
 
@@ -287,6 +304,8 @@ vimala.r    21:10  The cleaner was following the runbook too.
 ```
 
 ## 4 · Live debugging
+
+The team compares what was promised with what is stored. Then they find the missing records.
 
 ### Step 1 · Compare what we said yes to with what the ledger has
 
@@ -410,6 +429,11 @@ The ledger's only copy outside the region was asynchronous. When Central India d
 Two other things made it worse or riskier. Automatic rejoin would have destroyed the only copy of those journals. And no alert checked for "replied OK but journal missing". Jaya found it from a clearing file.
 
 ## 5 · The two-phase fix
+
+Phase A keeps the sale going. Phase B moves to a ledger with copies that vote.
+
+> [!IMPORTANT]
+> A copy in the same region can't protect you when the whole region fails.
 
 ### Phase A · Stop the bleeding
 
@@ -619,6 +643,8 @@ stateDiagram-v2
 
 ## 6 · Wait, why this? Rapid-fire questions
 
+These questions cover writing in all regions, fraud and automatic switching.
+
 ### Q1. Why not active-active writes in all three regions?
 
 *Asked by Padma.*
@@ -671,6 +697,8 @@ The cost is a new system to own: on-call duty, upgrades, bugs, and a move that t
 
 ## 7 · The cliffhanger
 
+The move finishes quietly. A question for the last chapter remains.
+
 **Year 4, month 12. Thursday, 16:40. Two weeks after the last shard cut over.**
 
 The migration finished on the eighth night. Nobody outside the war room noticed the 350 ms pause. The region-kill practice passed. Padma sent the regulator the reply log as proof, not a slide. Subhash's Why Book is at page 240, and Ketan has started writing questions in it too.
@@ -699,6 +727,8 @@ Vimala is already drawing a timeline on the glass wall. At 00:00 she writes **EO
 **→ Next: [Chapter 6 · The books close](#sc-s5-c6)**
 
 ## The maths, step by step
+
+This section works out traffic, lost records and save times.
 
 **1. Peak RPS.**
 - App and partner-bank channels: 4.88M sessions × 0.5 a second = 2.44M.
@@ -743,6 +773,8 @@ Vimala is already drawing a timeline on the glass wall. At 00:00 she writes **EO
 
 ## In plain English
 
+The same idea is told with Mumbai's lunch box carriers.
+
 The dabbawalas of Mumbai carry lunch boxes (tiffins) and are famous for almost never losing one. Now imagine a rule where a tiffin counts as "delivered" as soon as it leaves Churchgate station, not when it reaches the office.
 
 On a normal day nobody notices. Then one evening the train stops at Dadar and cannot move. Three seconds' worth of tiffins, already marked "delivered", sit in a carriage nobody can reach.
@@ -753,6 +785,8 @@ Where the comparison stops working: a tiffin is one physical thing with no copy.
 
 ## Edge cases and exceptions
 
+These are the cases that voting copies don't fully cover.
+
 - **Two regions lost.** 2+2+1 survives the loss of one region. If Central India and South India fail together, every shard is down, on purpose. Only stand-in approvals continue.
 - **Stand-in in two regions at once.** Each region counts its own spending against the allowance. If the regions are cut off from each other, a card could spend up to twice its stand-in allowance. The risk is limited and the replay will show it, but it is real.
 - **Grey failures.** A region that is slow but not dead keeps its leaders and slows every save. Leaders must be moved based on health, not only when they die. Visa Europe's partial switch failure in June 2018 is the well-known warning ([Bank of England notice](https://www.bankofengland.co.uk/news/2019/march/boe-announces-supervisory-action-over-visa-europes-june-2018-partial-outage-incident)).
@@ -762,6 +796,8 @@ Where the comparison stops working: a tiffin is one physical thing with no copy.
 - **Payments between cells** still depend on partner settlement and Chapter 4's saga. RPO 0 inside one cell says nothing about a partner bank's ledger.
 
 ## How to use this in an interview
+
+Here's how to explain regions and data loss in an interview.
 
 This chapter is the "make it survive a region failure" follow-up question. Many senior design interviews end with it.
 
@@ -786,6 +822,8 @@ This chapter is the "make it survive a region failure" follow-up question. Many 
 - Treat long slowness as a failure. If a region's save time stays above a limit for N seconds, move the Raft leaders away. Do not wait for the region to die.
 
 ## Mini-challenges
+
+Practise these problems and then compare your working.
 
 > **Mini-challenge:** When Central India went dark, the ledger was saving 15,000 journals a second. The South India copies were 3.2 seconds behind on average. How many journals that clients were told about were lost? At an average of ₹6,604, what were they worth? If the average delay had been 13.6 seconds (the most the drill limit allowed), how many would it have been?
 

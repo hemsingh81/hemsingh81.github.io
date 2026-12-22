@@ -5,7 +5,24 @@ date: 2026-12-15
 summary: Haat's first Drop sells 263 pairs of hand-woven sneakers when only 200 exist, and a lost update, a payment call inside a transaction and an admin form are traced, proved and fixed with a guarded decrement and a reserve-pay-confirm flow.
 ---
 
+Haat, a small online shop, is about to run its first limited sale. This chapter shows what can happen when many people buy the same thing at once.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain how two buyers can get the same item.
+- Use Little's law to find how much traffic a server can take.
+- Explain why a payment call shouldn't run inside a database transaction.
+- Describe the reserve, pay and confirm flow.
+- Make payment messages and background jobs safe to repeat.
+
 ## In short
+
+Here's the whole chapter in a few lines, including the answer.
+
+> [!TIP]
+> Want to solve the mystery yourself? Jump to section 1 and come back here later.
 
 Haat is a small online shop for handmade goods. It runs its first Drop (a timed limited sale) of 200 pairs of ikat sneakers. A creator with 1.2 million followers promotes it. The site becomes very slow at only 45 requests a second. It takes 263 orders for 200 pairs.
 
@@ -24,14 +41,6 @@ The fix: the database subtracts the stock itself, payment moves outside the tran
 | Data | 1.6 GB PostgreSQL; 14 GB of images on local disk |
 | Speed target | 95% of pages under 800 ms; checkout under 3 s (not written down) |
 | Monthly cost | about $230 (example figure) |
-
-**You'll learn:**
-
-- why `stock = 56` loses sales and `stock = stock - 1` does not;
-- how Little's law shows the real limit was 45 requests a second, not 266;
-- why a network call inside a transaction causes two bugs;
-- how "reserve, pay, confirm" stops overselling fairly;
-- how to make payment messages and background jobs safe to repeat.
 
 > **Related tracks:** [Little's law, the one formula you'll use every week](#sd-numbers/h-little-s-law-the-one-formula-you-ll-use-every-week) · [Isolation levels and the anomalies they allow](#db-concurrency/h-isolation-levels-and-the-anomalies-they-allow) · [A strongly consistent conditional decrement](#sd-consistency/h-drop-stock-a-strongly-consistent-conditional-decrement-in-azure-sql) · [Idempotency: making repeats harmless](#messaging-delivery/h-idempotency-making-repeats-harmless)
 
@@ -57,6 +66,8 @@ The fix: the database subtracts the stock itself, payment moves outside the tran
 
 ## Meet the cast
 
+These are the people you'll follow all season. Each one keeps the same role.
+
 Each person keeps this role for the whole season. Other people in the story are named by their role only.
 
 | Name | Role | What they are like |
@@ -71,6 +82,8 @@ Each person keeps this role for the whole season. Other people in the story are 
 | **Yuvan Malhotra** | Cricketer, 9M followers | Not in tonight's story. He comes later. |
 
 ## 1 · The scene and the scale numbers
+
+You start a few minutes before the sale. Look at the numbers, because you'll need them later.
 
 **Saturday 7 March 2026, 18:52. A co-working space in Bengaluru.**
 
@@ -114,6 +127,8 @@ The 45 req/s counts only requests that reach gunicorn. Images are different. ngi
 **The business goal:** show that Drops work. If tonight goes well, two more cooperatives and a sports-star partner are waiting to sign.
 
 ## 2 · The architecture before it breaks
+
+This is Haat's system as it stands, with one server and one database. Follow the checkout path step by step.
 
 Janaki built this in six weeks. For 8 requests a second, it is a very good system: one server, one database, one codebase.
 
@@ -180,6 +195,8 @@ Django created the product admin screen from four lines of code. Staff can edit 
 **How Janaki estimated capacity:** "A request takes 60 ms and we have 16 slots. So 16 ÷ 0.06 ≈ 266 requests a second. 45 is fine." The real limit was about six times lower.
 
 ## 3 · The mistake and the war room
+
+Now the sale begins. You'll see the choices behind the trouble, a timeline and the team's first reaction.
 
 A war room is the emergency meeting where the team solves a live problem.
 
@@ -271,6 +288,10 @@ prabhu.rao      19:13  You will get a true answer in 60. A quick wrong one is wo
 ```
 
 ## 4 · Live debugging
+
+The team works through clues, one at a time. They want proof before they change anything.
+
+A **red herring** is a clue that looks right but leads you the wrong way.
 
 **19:15. Video call.** Prabhu shares his screen. "Rule one: no theories without a graph. Rule two: we prove the cause before we fix it."
 
@@ -506,6 +527,11 @@ Janaki wrote this at 20:40:
 "Nobody did anything wrong," Prabhu says. "Janaki wrote sensible code for 30 orders a day. Shyam clicked a save button that should never have included stock. The system allowed it. So we change the system."
 
 ## 5 · The two-phase fix
+
+The fix comes in two parts. Phase A stops the damage quickly. Phase B removes the cause.
+
+> [!IMPORTANT]
+> Let the database do the sum. `stock = stock - 1` is safe in places where a fixed number isn't.
 
 ### Phase A · Stop the bleeding
 
@@ -768,6 +794,8 @@ Nothing new was bought.
 
 ## 6 · Wait, why this? Rapid-fire questions
 
+The team questions its own design. Try to answer each question before you read the reply.
+
 ### Q1. Why not just set the isolation level to SERIALIZABLE and keep the old code?
 
 *Asked by Ajay.*
@@ -824,6 +852,8 @@ Nothing new was bought.
 
 ## 7 · The cliffhanger
 
+Some weeks later, things look calm. This section sets up the next problem.
+
 **Tuesday 14 April 2026, 11:40.**
 
 Drop #2, on Saturday 4 April, went perfectly. It had 150 pairs of Kutch embroidery from a group in Gujarat. There were **150 orders, 0 oversold**, and checkout p95 was 160 ms. Kanchana sent a happy voice message. Shyam has framed the incident report next to the coffee machine.
@@ -867,6 +897,8 @@ Bhavani's phone buzzes. It is a meeting invite: **"Yuvan Drop: Capacity Review, 
 
 ## The maths, step by step
 
+This section shows the sums behind the story. You'll see where the real traffic limit comes from.
+
 **1. Janaki's wrong estimate:** 16 ÷ 0.06 = **266.7 req/s**. This assumes every request takes 60 ms.
 
 **2. Little's law** (L = λW)
@@ -909,6 +941,8 @@ Bhavani's phone buzzes. It is a meeting invite: **"Yuvan Drop: Capacity Review, 
 
 ## In plain English
 
+This section tells the same problem as an everyday scene at a ticket counter.
+
 Think of a railway ticket counter with two clerks and one paper chart of seats.
 
 1. The first clerk reads "57 left" and goes to the phone to check a passenger's payment.
@@ -926,6 +960,8 @@ A better way:
 
 ## Edge cases and exceptions
 
+The fix doesn't cover everything. These are the limits to keep in mind.
+
 - **One row is still one row.** The conditional `UPDATE` makes buyers take turns on one inventory row. That is fine at 9 a second. It is not fine at 1,500 attempts a second for a very popular item.
 - **Unpaid holds hide stock.** A pair can show "sold out" while held by someone who will never pay. Expect a few more sales after holds expire.
 - **There is no limit per customer yet.** One person can buy twice. A limit checked only in app code has the same bug as tonight: check first, act later. It needs a database constraint.
@@ -934,6 +970,8 @@ A better way:
 - **Orders with several SKUs need locks in a fixed order.** For example, lock by `sku_id`. Otherwise two bundles can deadlock.
 
 ## How to use this in an interview
+
+Here's how to turn this story into an interview answer.
 
 The question may be "design checkout for a limited-stock sale" or "how do you never sell more than you have?". The interviewer wants to know where you enforce the rule "stock never goes below zero".
 
@@ -966,6 +1004,8 @@ The question may be "design checkout for a limited-stock sale" or "how do you ne
 - Keep the constraint. These steps only protect it.
 
 ## Mini-challenges
+
+Try these small problems to practise. Work out your answer before you open the solution.
 
 > **Mini-challenge:** A bigger Drop gets 30 checkout attempts a second. Each checkout still holds a gunicorn thread for 1.6 s because it waits for payment. Haat now has 32 slots. How many slots does checkout need? Is the site full? Calculate again for the hosted payment page, where a checkout holds a thread for 0.03 s.
 

@@ -5,7 +5,24 @@ date: 2026-12-15
 summary: On the first market open after a television campaign, one hobbyist's charting bot on a home broadband line subscribes to every order book through a forgotten wildcard, its unbounded outbound buffer kills Tvara's WebSocket gateways one by one, and the team learns to bound every queue and to tell customers how old a price is.
 ---
 
+Tvara has grown fast and now sends live prices to many apps at once. This chapter shows how one slow reader can affect everyone else.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why asking for prices again and again is costly.
+- Say how one slow client can crash a gateway.
+- Set limits on queues and decide what happens when they're full.
+- Help a price feed recover with sequence numbers and snapshots.
+- Explain the difference between an old screen and an old-price trade.
+
 ## In short
+
+Here's the whole chapter in brief. A **WebSocket** is a connection that stays open, so the server can push prices.
+
+> [!TIP]
+> Want to solve the mystery yourself? Jump to section 1 and come back here later.
 
 Tvara Exchange has grown to 180,000 accounts after a television advert campaign.
 
@@ -35,15 +52,6 @@ The fix:
 | Latency target | order ack p99 under 50 ms; engine-to-screen p99 under 100 ms |
 | Monthly cost | $38,000 (illustrative) |
 
-**You'll learn:**
-
-- why repeated price requests cost much more than they seem, using Little's law on the API threads;
-- how one slow WebSocket client can crash a gateway, and why more memory only delays it;
-- how a limited queue per client, conflation and "stale" (out of date) messages protect every other client;
-- how sequence numbers per stock, snapshots and heartbeats let a price feed recover;
-- why many clients reconnecting at once need exponential backoff with jitter (longer, random waits);
-- why a frozen screen is not an old-price trade, and how to explain that in one paragraph.
-
 > **Related tracks:** [Market data: the prices everyone reads](#fin-trading-anatomy/h-market-data-the-prices-everyone-reads) covers L1, depth and conflation. [Backpressure](#sd-resilience/h-backpressure) explains limited queues in general. [Connection management at 15 million sockets](#sd-case-chat/h-deep-dive-1-connection-management-at-15-million-sockets) covers gateway design for connections that stay open a long time.
 
 ## Words you need
@@ -68,6 +76,8 @@ The fix:
 
 ## Previously on Tvara
 
+A short recap of the first chapter comes first.
+
 Chapter 1 ended with the brass bell ringing for the first time. Bhavesh Mehta's Dhara Liquidity signed up to make markets (always offer to buy and sell). Shankar booked a cricket-season television campaign with the slogan **"Your price. Not a paisa worse."** Nirmala, holding her red pen, said they would need to define "worse". Kumud had seen the warning on the price request panel: requests up 46% in a week, each one a database query.
 
 It is now seven months later.
@@ -79,6 +89,8 @@ It is now seven months later.
 - Nirmala's definition of "worse" is still a draft on her desk.
 
 ## 1 · The scene and the scale numbers
+
+It's Monday morning after a weekend of adverts. Note the new size of the exchange.
 
 **Year 1, Month 9. Monday, 09:14 IST. The same Bandra-Kurla Complex co-working space, now with eight desks.**
 
@@ -134,6 +146,8 @@ The hard part has changed. There are 2,700 orders a second. In testing, the engi
 
 ## 2 · The architecture before it breaks
 
+This shows the price gateway that the team has just built.
+
 ```mermaid
 flowchart LR
   ENG["Match v2<br/>4 shards"] -->|"output events"| MD["tvara-md<br/>builds books"]
@@ -185,6 +199,8 @@ There was one more type of subscription, used by nobody outside the company. `de
 > **Watch out!** TCP (the basic internet protocol) has flow control, but it protects the *receiver's* memory, not yours. When a reader is slow, TCP fills the operating system's send buffer and then stops taking bytes. Everything after that waits inside your program, in your memory, unless you decide something else.
 
 ## 3 · The mistake and the war room
+
+The market opens and screens freeze. Look at the two choices behind it.
 
 ### The mistake
 
@@ -264,6 +280,8 @@ naveen.naidu      09:50  Damage reduced. Not solved. Keep the block until the ga
 Shankar's brass bell sat on his desk next to the jalebis, which nobody had eaten. Nobody rang it.
 
 ## 4 · Live debugging
+
+The team rebuilds the events the next morning, one step at a time.
 
 The next morning, Naveen rebuilt the events step by step for the post-mortem (the written review), with Hari and Kumud.
 
@@ -411,6 +429,11 @@ Nirmala wrote her paragraph that afternoon. It was sent to every customer who co
 It was ninety-two words. Shankar read it twice and said, "That's the first time I've understood what 'Not a paisa worse' really promises."
 
 ## 5 · The two-phase fix
+
+Phase A is a quick block. Phase B puts limits and repair rules on every stream.
+
+> [!IMPORTANT]
+> Limit every queue, and decide in advance what happens when it's full.
 
 ### Phase A · Stop the bleeding
 
@@ -626,6 +649,8 @@ Hari added one automatic test to CI (the checks that run on every code change). 
 
 ## 6 · Wait, why this? Rapid-fire questions
 
+These questions cover WebSockets, price updates and sequence numbers.
+
 ### Q1. Why WebSockets, not server-sent events or long polling?
 
 *Asked by Kumud.*
@@ -676,6 +701,8 @@ Keeping it at the CDN would mean very short storage times, so every request stil
 
 ## 7 · The cliffhanger
 
+A few calm weeks pass. Then the next warning appears on a screen.
+
 **Four weeks later. Year 1, Month 10. A Friday, 17:20. Still Bandra-Kurla Complex.**
 
 The gateway has not run out of memory since. "The hobbyist" test has caught two repeat bugs in CI. Dhara is now by far Tvara's biggest client, with one account for each business sector it trades.
@@ -707,6 +734,8 @@ Hari closes his note without saving it. He already knows what it says.
 **→ Next: [Chapter 3 · Stop the World](#sc-s4-c3)**
 
 ## The maths, step by step
+
+This section works out polling load, the slow client and memory use.
 
 **1. The polling time.**
 
@@ -770,6 +799,8 @@ Hari closes his note without saving it. He already knows what it says.
 
 ## In plain English
 
+The same problem is told with the lunch box carriers of Mumbai.
+
 Think of the dabbawalas of Mumbai, who deliver lunch boxes (tiffins). One team collects hundreds of tiffins from homes and takes them to offices on a fixed schedule. Suppose the lift in one office building is broken, and its tiffins pile up in the lobby. If the dabbawala waits until every tiffin goes upstairs, all his other deliveries wait. A thousand other lunches arrive cold.
 
 So he doesn't wait. He leaves a note at the desk: "your tiffins are delayed; collect the fresh one at 2 p.m." He continues his round and brings a fresh one later. Tvara's gateway now works like this. One slow reader gets a `stale` note and a new snapshot later. Every other client gets lunch on time. And nobody can order a copy of every tiffin in the city.
@@ -777,6 +808,8 @@ So he doesn't wait. He leaves a note at the desk: "your tiffins are delayed; col
 **Where the comparison stops working:** a tiffin can wait an hour and still be lunch. A price becomes old in seconds. So the "fresh one later" must be a completely new snapshot, not the old messages delivered late. Also, you can see that a lobby floor is limited. A gateway's memory seems to have no limit, until it is full.
 
 ## Edge cases and exceptions
+
+These cases show where limited queues still need thought.
 
 - **Mobile networks look like slow readers.** A phone in a lift can't take data for some seconds. Some honest customers will see `stale`, and a few will be disconnected after 30 s. The app must reload quickly, so the user does not notice.
 - **Many snapshot requests at once.** If a gateway restarts, thousands of clients reload together. Snapshots must come from memory (the gateway's copy or `tvara-md`'s cache), never from PostgreSQL. These reloads need jitter too.
@@ -787,6 +820,8 @@ So he doesn't wait. He leaves a note at the desk: "your tiffins are delayed; col
 - **Phase A's skip-and-close drops updates for up to 5 s without telling anyone.** Phase B sends a clear `stale` message instead. Customers can trust that version.
 
 ## How to use this in an interview
+
+Use this section to practise explaining live price feeds in an interview.
 
 This is the "design how prices are pushed out" part of any exchange, trading app or live-scores interview. Interviewers want to hear how you handle a slow reader before they ask.
 
@@ -815,6 +850,8 @@ This is the "design how prices are pushed out" part of any exchange, trading app
 Then I test it by restarting a pod during a simulated market opening.
 
 ## Mini-challenges
+
+Try these problems to check you understand queues and reconnects.
 
 > **Mini-challenge:** Suppose the hobby user had a slower 4 Mbit/s line instead of 20 Mbit/s. The `depth:*` wildcard still sends 9.6 MB/s. Waiting messages still use about 2× their size in heap, and the pod has the same 1.9 GB free. How long until the pod crashes, compared with 134 s on the 20 Mbit/s line?
 

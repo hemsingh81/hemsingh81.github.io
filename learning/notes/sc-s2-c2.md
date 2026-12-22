@@ -5,7 +5,24 @@ date: 2026-12-15
 summary: An Onam cooking video becomes very popular sixteen days after Chitra launches its CDN, and a per-user token in every video piece's address turns 14,000 viewers into 14,000 private caches, so the hit ratio is 3.2%, the main server is overloaded at 20 Gbit/s and the fix is to check the token at the CDN and keep it out of the cache key.
 ---
 
+Chitra now sends video through a CDN, a set of servers near viewers that keep copies of files. This chapter shows how one small cache setting can send the load back to you.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Work out the traffic that video viewers create.
+- Explain what a cache key is and why it matters.
+- Check access tokens without breaking the cache.
+- Describe what an origin shield does.
+- Watch the hit ratio and alert on it.
+
 ## In short
+
+Here's the whole chapter in brief. A **cache hit** means the CDN already has the file, so your server isn't asked.
+
+> [!TIP]
+> Want to solve the mystery yourself? Jump to section 1 and come back here later.
 
 Chitra now streams video through a CDN (servers near users that keep copies of files). It uses HLS, which cuts a video into small pieces and offers several quality levels. A copycat site was using Chitra's video links on its own pages. To stop this, every piece's address got a token (a secret pass) for that user and session.
 
@@ -34,15 +51,6 @@ The fix:
 | Speed target | API p99 400 ms; video start p95 2.5 s; rebuffer under 1% |
 | Monthly cost | $38,000 (illustrative) |
 
-**You'll learn:**
-
-- how many requests and Gbit/s a given number of viewers creates with HLS;
-- why the cache key (what the CDN uses to find a stored copy), not the CDN itself, decides your hit ratio and your bill;
-- how to read a CDN incident: hit ratio, `X-Cache`, different addresses for one file, and origin network graphs;
-- how to check tokens at the CDN and still keep a clean cache key, using tokens for one folder or signed cookies;
-- what an origin shield does, and why pieces that never change can be cached for a year;
-- why hit ratio must be a measured service target with an alert, not a number nobody looks at.
-
 > **Related tracks:** [CDN delivery with Front Door](#sd-case-video/h-deep-dive-7-cdn-delivery-with-front-door) · [CDNs and the edge](#sd-networking/h-cdns-and-the-edge-bringing-the-far-end-closer) · [Where to cache: the layers](#sd-caching/h-2-where-to-cache-the-layers)
 
 ## Words you need
@@ -67,6 +75,8 @@ The fix:
 
 ## Previously on Chitra
 
+Start with a short reminder of the upload outage.
+
 The team got through the breakfast show in [Chapter 1](#sc-s2-c1) the hard way. Overnight they limited MP4 quality to 720p, rented a second VM, and Murali watched the egress graph until noon.
 
 Then came five months of building:
@@ -80,6 +90,8 @@ Then came five months of building:
 Murali now works full-time. Sharada's debt jar is two-thirds full. Pavitra's notebook is on page 41.
 
 ## 1 · The scene and the scale numbers
+
+It's the day before the Onam festival. Note how much bigger Chitra is now.
 
 **Thursday, 19:30 IST. Uthradom, the day before Thiruvonam. Year 1, late August. The Indiranagar flat.**
 
@@ -130,6 +142,8 @@ Sharada wrote the CDN plan in July. It assumed a **95% hit ratio**. Then:
 **The business goal** is simple. Onam is Chitra's first festival with a big audience. Three regional brands are asking Gokul about paid recipe series. All three are watching the view count of `88213`. "Views are our sales pitch," he says from the floor. "Every pause to load is a brand leaving."
 
 ## 2 · The architecture before it breaks
+
+This shows what happens when someone presses play, step by step.
 
 ```mermaid
 flowchart LR
@@ -206,6 +220,8 @@ Same bytes, different keys
 ```
 
 ## 3 · The mistake and the war room
+
+A video gets very popular and starts to pause. You'll see how two good decisions meet.
 
 ### The mistake
 
@@ -296,6 +312,8 @@ murali.gowda     20:45  for the post-mortem: we weren't running a CDN. we were r
 ```
 
 ## 4 · Live debugging
+
+The team starts with what the viewer feels, then follows the data backwards.
 
 **19:54 to 20:12.** Murali's rule: start with what the viewer feels, then follow the data backwards.
 
@@ -433,6 +451,11 @@ pie title Origin demand at 20:01, Gbit/s
 Demand was 29.8 Gbit/s. The most the origin could give was 20 Gbit/s, and about 19.2 in practice (two network cards at 96%). The missing third waited in line at the origin, and then the video paused at the player.
 
 ## 5 · The two-phase fix
+
+Phase A changes one setting quickly. Phase B redesigns how tokens and caching work.
+
+> [!IMPORTANT]
+> The cache key should hold exactly what changes the reply, and nothing else.
 
 ### Phase A · Stop the bleeding
 
@@ -620,6 +643,8 @@ Raghunath: "One setting and one token. In broadcast we had a saying: the transmi
 
 ## 6 · Wait, why this? Rapid-fire questions
 
+These questions test the new design, from shields to piece length.
+
 ### Q1. Why pay for an origin shield on top of a CDN we already pay for?
 
 *Gokul asked this, looking at the shield fee.*
@@ -660,6 +685,8 @@ The cache fix costs nothing per byte and grows with the audience for free. The 1
 
 ## 7 · The cliffhanger
 
+A few quiet days later, the review is written. Then the next hint appears.
+
 **Sunday, 23:00. Three days after Onam.**
 
 The post-mortem (incident review) is written. It is short and blames nobody: "A sensible CDN setting met a per-user token. The system had no hit-ratio measure, no cache-key test and no review for edge settings." Pavitra presented it herself. Vasanth sent a video message from Udupi: "Taste first, talk later. Now it tastes good."
@@ -691,6 +718,8 @@ Pavitra opens a new page in her notebook and writes: *2,600 films. 4K? How long 
 **→ Next: [Chapter 3 · Utsav, three times over](#sc-s2-c3)**
 
 ## The maths, step by step
+
+This section works out video traffic, origin load and illustrative costs.
 
 **1. Segment requests.**
 
@@ -765,6 +794,8 @@ The origin could only send about 19.2 Gbit/s, so the real bill was about two-thi
 
 ## In plain English
 
+The same idea is told using the lunch box carriers of Mumbai.
+
 Think of Mumbai's dabbawalas (lunch box carriers). Every morning they carry thousands of tiffins (lunch boxes) from homes to offices. The system works because boxes are labelled by **where they go**: a station code, an office building, a floor. Thirty boxes for the same building travel with one carrier on one train.
 
 Now imagine a new rule: every box must be labelled with the eater's **mobile number** instead, "for security". The boxes are just as safe. But no two labels match, so no two boxes can travel together. Every box makes its own trip from home. The trains fill up, the platforms are blocked, and lunch arrives at four.
@@ -774,6 +805,8 @@ That is a per-user token in a cache key: good security, put on the wrong label.
 The fix is to check the eater's number at the office door, and keep the place on the label. Where this example does not fit: a dabbawala cannot check a label without reading it, and after reading it he cannot forget it. An edge server can. It reads the token, checks the signature, and then ignores the token on purpose when it chooses which stored copy to send.
 
 ## Edge cases and exceptions
+
+These cases show where token checks and long cache times need care.
 
 - **Personal replies must stay different in the key.** Sometimes a reply really is different for each user (where you stopped watching, a personal playlist with ads). Then keep that value in the cache key or, better, do not cache it at the edge. If you remove a value that changes the reply, one user gets another user's content.
 - **Rarely watched videos** still miss at most edge sites, because nobody else near that site has watched them. The shield helps, but one viewer cannot create a hit.
@@ -785,6 +818,8 @@ The fix is to check the eater's number at the office door, and keep the place on
 - **The conversion queue is a separate problem.** Fixing the CDN did nothing about double conversions, and a hit-ratio alert will never fire for it.
 
 ## How to use this in an interview
+
+Use this section to practise explaining CDNs in an interview.
 
 Weak video designs stop at "add a CDN". Strong candidates continue: what is the cache key, how do you control access without breaking it, what hit ratio do you expect, and what does a miss cost?
 
@@ -806,6 +841,8 @@ Weak video designs stop at "add a CDN". Strong candidates continue: what is the 
 **Answer:** The edge checks the token on every request, including cache hits, before it looks in the cache. It removes the token only after the check passes. So a request without a valid token for that folder gets a 403 and never reaches the cache. Only `playback-api` creates the token, and only for users who are allowed. The token holds the video folder, an end time and a session, and is signed with a key that changes regularly. For stronger protection of paid content, add DRM. The segments are encrypted, and the licence server (never cached) checks who is allowed. Caching encrypted segments is safe, because they are useless without a licence.
 
 ## Mini-challenges
+
+Practise the video sums yourself before you open the answers.
 
 > **Mini-challenge:** At 20:01 on Uthradom, 14,000 viewers watch at an average of 2.2 Mbit/s, and the CDN's request hit ratio is 3.2%. How much does the origin have to send, in Gbit/s? The origin uses 10 Gbit/s servers, which you want to run at no more than 70%. How many servers would the broken design need, and how many does Chitra have?
 

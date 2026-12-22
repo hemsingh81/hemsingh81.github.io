@@ -5,7 +5,24 @@ date: 2026-12-15
 summary: A photo contest brings 40 requests per second to Sangam's small social network. A feed query that reads every post overloads the database. Then a quick emergency index stops the whole site for 44 seconds.
 ---
 
+Sangam is a small social network run by four engineers in Kolkata. This chapter shows how a query that was fast on day one can slowly become a problem.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Read a query plan and spot work that grows with the whole table.
+- Choose an index that matches a query.
+- Explain how to build an index without blocking writes.
+- Use cursors to page through an endless list.
+- Decide which slow tasks to move out of a request.
+
 ## In short
+
+Here's the whole chapter in brief. An **index** is a lookup list that helps the database find rows fast.
+
+> [!TIP]
+> Want to solve the mystery yourself? Jump to section 1 and come back here later.
 
 Sangam is a small social network for photos and text. It is five months old. Four engineers in Kolkata run it.
 
@@ -33,15 +50,6 @@ The fix:
 | Latency target | p95 under 500 ms (informal, unmet) |
 | Monthly cost | about $340 (illustrative) |
 
-**You'll learn:**
-
-- how to read an `EXPLAIN (ANALYZE, BUFFERS)` plan (the database's report of how it ran a query), and find a feed query whose work grows with the whole table;
-- why an index on two columns, `(author_id, created_at)`, turns a 310 ms query into a 4 ms one;
-- how Little's law shows that an app has no free threads, before anything looks broken;
-- why a plain `CREATE INDEX` can stop a site, and how `CONCURRENTLY` plus `lock_timeout` prevents it;
-- why OFFSET pagination (skip N rows) is wrong for endless scrolling, and how keyset cursors fix both cost and repeated posts;
-- how to decide which extra tasks to move out of the request.
-
 > **Related tracks:** [Composite column order](#db-indexing/h-composite-column-order-what-an-index-can-seek-on) explains why `(author_id, created_at)` and not the reverse. [CREATE INDEX CONCURRENTLY and how it fails](#db-schema-migrations/h-create-index-concurrently-and-how-it-fails) covers the safe build. [Pagination with cursors](#sd-case-news-feed/h-deep-dive-4-pagination-with-cursors) covers cursor design for feeds.
 
 ## Words you need
@@ -66,6 +74,8 @@ The fix:
 
 ## Meet the cast
 
+These are the people you'll follow in the Sangam season.
+
 | Name | Role | Defining trait |
 |---|---|---|
 | **Kalyani Verma** | CEO and co-founder | Led products at a news company. Thinks in headlines. Always asks *"What does the user see?"* Her mother, "Ma", uses Sangam the most and reports bugs the fastest. |
@@ -77,6 +87,8 @@ The fix:
 | **Sharan Ahuja** | Film star (Chapter 5) | Ninety million followers. Polite, but hard to predict. |
 
 ## 1 · The scene and the scale numbers
+
+It's a rainy evening and a photo contest is open. Note how small Sangam still is.
 
 **Saturday, late August, 18:00. Salt Lake Sector V, Kolkata.**
 
@@ -112,6 +124,8 @@ Ramesh is humming. That is a good sign. Lalita has a napkin with one number circ
 **The traffic jump that is coming.** A normal evening peaks at 12 requests per second. Tonight every participant and their friends will refresh the feed all evening to follow the vote. Kalyani guesses "three or four times normal". Lalita writes 40 on the napkin.
 
 ## 2 · The architecture before it breaks
+
+This is the whole app as it was first built. Follow how the home feed is loaded.
 
 Ramesh built `adda` in eight weeks. The name comes from the long, lively talks over tea in Kolkata. For 12 requests per second it is a perfectly good system. Each shortcut on the whiteboard saved time on purpose, and each one is written down.
 
@@ -185,6 +199,8 @@ And these are the indexes it could use:
 > **Aha!** For a busy query, do not ask "is it fast?" Ask "what does its cost grow with?" This cost grew with the whole `posts` table. So it was sure to fail one day. The only question was which night.
 
 ## 3 · The mistake and the war room
+
+Voting opens and the app slows down. You'll see the mistake, the timeline and the war room.
 
 ### The mistake
 
@@ -278,6 +294,10 @@ keerthi.shetty    20:53  Harm stopped. Not fully fixed. Nobody runs a migration
 Ramesh stopped humming at 20:19. He started again at 20:49.
 
 ## 4 · Live debugging
+
+The team first finds which resource is full. Then they look inside the database.
+
+A **query plan** is the database's report of how it ran a query.
 
 Most of this happened between 20:18 and 20:44. The next morning, Keerthi wrote it down again in order.
 
@@ -481,6 +501,11 @@ At 20:30 all four database cores were full. The team later replayed the traffic 
 The traffic was the test. The query failed it.
 
 ## 5 · The two-phase fix
+
+Phase A gets the site working again. Phase B makes the feed cost depend on each user, not on the whole table.
+
+> [!IMPORTANT]
+> Build indexes with `CONCURRENTLY` and set a `lock_timeout`, so writes aren't stuck behind the build.
 
 ### Phase A · Stop the bleeding
 
@@ -690,6 +715,8 @@ In the middle of the test, Kishore ran a `CREATE INDEX CONCURRENTLY` on `comment
 
 ## 6 · Wait, why this? Rapid-fire questions
 
+The team asks about queues, caches and splitting the app.
+
 ### Q1. Why queue pushes instead of just making the push call asynchronous in a background thread?
 
 *Asked by Kishore.*
@@ -736,6 +763,8 @@ Four engineers cannot run six services. Splitting turns calls inside one program
 
 ## 7 · The cliffhanger
 
+The contest ends well. Then a new kind of growth appears.
+
 **Three weeks later. A Tuesday, 11:40.**
 
 Aalo ended well. The winning photo showed a tram depot in the evening, and the festival committee signed. Kalyani put the Duckworth photo in a frame next to the DEBTS whiteboard.
@@ -767,6 +796,8 @@ Ramesh has been humming at his desk all morning. Now he stops.
 **→ Next: [Chapter 2 · My Post Disappeared](#sc-s3-c2)**
 
 ## The maths, step by step
+
+This section works out query cost, traffic and busy threads.
 
 This section shows how every number in this chapter is worked out. Money figures belong to the story and are illustrative.
 
@@ -869,6 +900,8 @@ This section shows how every number in this chapter is worked out. Money figures
 
 ## In plain English
 
+The same problem is told as a librarian without a card catalogue.
+
 A student asks the college librarian, "What is new from my 93 favourite authors?" The library has no card catalogue. So she walks along every shelf, checks the author of every book and sorts the matching ones by date. With 20,000 books that takes a minute. With 360,000 it takes all afternoon. When 26 students ask at once, the line goes out of the door.
 
 The index is a card catalogue sorted by author, then date. She opens 93 drawers and takes the newest cards from the front of each. She is done in seconds. Keyset pagination is the student saying "cards older than this one, please", not "skip the first 780".
@@ -876,6 +909,8 @@ The index is a card catalogue sorted by author, then date. She opens 93 drawers 
 Where this comparison fails: writing a real card catalogue does not lock the library. A plain `CREATE INDEX` does lock it, for writers. Readers can still look, but nobody can return a book until it is finished. On Sangam every like counts as returning a book.
 
 ## Edge cases and exceptions
+
+These are the cases where the fix needs extra care.
 
 - **`CREATE INDEX CONCURRENTLY` can fail half-way.** It leaves an `INVALID` index that writes still update. Find it (`pg_index.indisvalid = false`), delete it and try again. It is also slower: two reads of the table, plus waiting for open transactions.
 - **`lock_timeout` makes deploys fail sometimes on busy tables.** The release process needs to retry, and alert if it keeps failing.
@@ -887,6 +922,8 @@ Where this comparison fails: writing a real card catalogue does not lock the lib
 - **Old app versions keep the old behaviour.** 38% of installs still get photos through Rails. Server fixes need a minimum supported app version.
 
 ## How to use this in an interview
+
+Here's how to explain feed queries and safe index builds in an interview.
 
 Many "design a news feed" interviews start like this for the first ten minutes. Interviewers want to see if you think about how data is read, or just add a cache straight away.
 
@@ -914,6 +951,8 @@ Many "design a news feed" interviews start like this for the first ten minutes. 
 When reads are far more common, as on any social feed, you build each user's timeline when posts are written. Then accounts with millions of followers make writing expensive, so you mix both methods. Say where each limit is, and you have answered the next two questions too.
 
 ## Mini-challenges
+
+Practise with these problems before you open the answers.
 
 > **Mini-challenge:** Sangam's feed query uses 0.31 s of database CPU and the database has 4 cores. Feeds are 65% of all API traffic. The rest uses almost no database CPU. At what total API RPS is the database full? Now say Ramesh added the index, kept 4 cores, and the query takes 4 ms. What total RPS would fill the database with feed queries alone?
 

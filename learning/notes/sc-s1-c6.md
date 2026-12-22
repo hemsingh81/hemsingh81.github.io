@@ -5,7 +5,24 @@ date: 2026-12-15
 summary: A chaos game day switches off a whole region. It finds an old "temporary" bridge that still writes stock and oversells 212 orders in six minutes. An offsite in Coorg then turns three years of problems into one final design, twelve design rules and a 45-minute interview answer.
 ---
 
+In the season finale, the team breaks its own system on purpose to see if it holds. You'll learn how to test safely, and how forgotten code can hurt you.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Plan a safe failure test, with a prediction and a point where you stop.
+- Explain why a check can agree with itself and still be wrong.
+- Find every program that writes to your most important data.
+- List all the causes of an incident without blaming people.
+- Present the whole season as one design in an interview.
+
 ## In short
+
+Here's the whole chapter in brief. A **game day** is a planned test where you break things on purpose.
+
+> [!TIP]
+> Want to solve the mystery yourself? Jump to section 1 and come back here later.
 
 Haat now runs in four regions and 64 cells. It has a fenced stock allocator and an escrow ledger. These make C5's split-brain (two leaders at once) impossible.
 
@@ -40,14 +57,6 @@ Then the offsite turns three years of incidents into one design plan.
 | Latency target (speed) | checkout success at least 99.5% and p99 under 1.2 s during the test |
 | Monthly cost | about $3.9M (illustrative) |
 
-**You'll learn:**
-
-- how to plan a game day: normal state, a prediction, how much can be affected, and when to stop;
-- why a safety check with an override is like a master key, and why a check that agrees with itself can be wrong;
-- how to find every program that writes to your most important table, and keep it to one;
-- how to list all the causes instead of one root cause, without blaming people;
-- the whole season as one design, twelve rules and a 45-minute interview answer.
-
 > **Related tracks:** [Game days](#sre-postmortems-chaos/h-gamedays) · [Steady state, blast radius and abort conditions](#sre-postmortems-chaos/h-steady-state-hypothesis-blast-radius-and-abort-conditions) · [Contributing factors, not a root cause](#sre-postmortems-chaos/h-contributing-factors-not-a-root-cause) · [The interview framework](#sd-interview-framework)
 
 ## Words you need
@@ -72,6 +81,8 @@ Then the offsite turns three years of incidents into one design plan.
 
 ## Previously on Haat
 
+Here's what happened at Haat's global sale.
+
 Utsav Global sold 259,400 pairs of a 250,000-pair shoe.
 
 - A network fault cut Mumbai off from the voters.
@@ -91,6 +102,8 @@ Three days later, Bhavani's writer-audit screen showed a second writer to stock:
 Then the board asked for a chaos game day: switch off in-south, live, on Thursday.
 
 ## 1 · The scene and the scale numbers
+
+It's a normal Thursday, chosen on purpose. See what the team expects from the test.
 
 **Thursday 18 January 2029, 10:58 IST. The Drop Room, Bengaluru.**
 
@@ -132,6 +145,8 @@ Ajay has his notebook open at a page titled *GD-01, things I'd break*. The first
 **The business goal.** The board will sign Haat's biggest partnership only if Haat can show that losing a region causes no problem. The observer's notebook has one title: *Does it hold?*
 
 ## 2 · The architecture before it breaks
+
+This is the design from the last chapter, just before the test.
 
 The design is the same as in C5:
 
@@ -210,6 +225,8 @@ Each line is reasonable on its own. Together they rest on three guesses. The gam
 
 ## 3 · The mistake and the war room
 
+The test starts. You'll see the mistake, the timeline and the war room.
+
 A war room is the emergency meeting where the team solves a live problem.
 
 ### The mistake
@@ -286,6 +303,8 @@ bhavani.menon   11:48  212 orders over real stock, 19 SKUs. keeping things pause
 ```
 
 ## 4 · Live debugging
+
+The team finds who wrote to the stock records, and why. It also rules out tempting theories.
 
 **11:50. Prabhu:** "Rule one: no theories without a graph. Rule two: we prove it before we fix it. And a new rule three today: we say Kanchana's name only to thank her."
 
@@ -438,6 +457,11 @@ Only the **fulfilment shortfall** check compares with something the ledger does 
 6. a game-day list that called a service with saved data "stateless".
 
 ## 5 · The two-phase fix
+
+Phase A stops the damage. Phase B ends with one design for everything Haat learned.
+
+> [!IMPORTANT]
+> Know every program that can write stock. Keep only one, and let database permissions enforce it.
 
 ### Phase A · Stop the bleeding
 
@@ -670,6 +694,8 @@ Nobody argues.
 
 ## 6 · Wait, why this? Rapid-fire questions
 
+The team asks hard questions about testing and root causes.
+
 ### Q1. "Why run chaos in production at all, if it found this by breaking things?" (Bhavani)
 
 **Reasoning and trade-offs:** It found the bug on a Thursday, with a prediction, only 25% of users at risk, stop conditions and the whole team watching. It did not happen on Utsav day with 9.5 million people.
@@ -719,6 +745,8 @@ The lessons:
 
 ## 7 · The cliffhanger
 
+The season closes in the hills of Coorg. You also get a 45-minute interview plan.
+
 **Saturday 20 January 2029, 21:40, Coorg.** Rain on the estate roof. Dinner is over. Photos of the whiteboards are taken. Ajay has started a new notebook. Its first page has only the title, *Things That Will Bite Us, Vol. 2*.
 
 Shyam stands up with his phone, and nobody panics. That is progress.
@@ -747,6 +775,8 @@ Kanchana's voice note arrives at 21:52, mostly laughing. "Live? On video? Then w
 **→ Next season: [Season 2 · Chapter 1](#sc-s2-c1)**
 
 ## The maths, step by step
+
+Here the test's numbers are worked out, from the area affected to the extra units.
 
 **1. Thursday traffic.**
 
@@ -811,6 +841,8 @@ Kanchana's voice note arrives at 21:52, mostly laughing. "Live? On video? Then w
 
 ## In plain English
 
+The same lesson is told as a family with a new smart lock.
+
 A family in Mysuru puts a smart new lock on the front door. It has a code, a record of every entry and an alarm. Everyone feels safer.
 
 But grandmother still keeps a back-door key under the tulsi pot "for the milkman", as she has for twenty years. The milkman can be trusted.
@@ -823,6 +855,8 @@ Where the example fails: you can see a house's doors from the garden. Software b
 
 ## Edge cases and exceptions
 
+These are the gaps to keep watching, even with the new rules.
+
 - **Database permissions stop writes that go through the database, not around it.** Someone with access to the disk storage, a restored backup or a copy target can still change data. Protect those paths too.
 - **Compare-and-set refuses honest stock counts during busy hours,** because `on_hand` changed between counting and uploading. These go to a queue for people; make sure someone handles it.
 - **A writer allowlist needs care during releases.** A renamed service looks like a new writer and wakes someone at 3 a.m. List by role, not by pod name.
@@ -832,6 +866,8 @@ Where the example fails: you can see a house's doors from the garden. Software b
 - **Cells and fences do not protect against an allowed writer.** Everything in this season assumes the writer list is correct. That is why rule 3 exists.
 
 ## How to use this in an interview
+
+Use this section to practise game days and incident reviews in an interview.
 
 This chapter is the end of a flash-sale interview: "what could still go wrong?", "how would you test it?", and "explain the whole design". It also gives you the best final question to ask yourself aloud.
 
@@ -874,6 +910,8 @@ Writing through one owner also lets every other team move fast, because nothing 
 End with the question this season is built on: *"Who is allowed to write the stock number, and how?"* Then answer it.
 
 ## Mini-challenges
+
+Try these problems to check what you've learnt from the finale.
 
 > **Mini-challenge:** A CSV row says `available = 640`. The bridge's cache is empty, so it reads the row as an addition from zero. The true previous value was 610. How many phantom units does this one row create? On game day, 32 replayed SKUs had Monday values with an average of 111.25. How many phantom units did the replay create?
 

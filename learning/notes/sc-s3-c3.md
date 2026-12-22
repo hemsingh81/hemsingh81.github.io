@@ -5,7 +5,24 @@ date: 2026-12-15
 summary: A comedian with five million followers posts from backstage during her TV show. Workers that copy posts to followers take every database connection, and one Redis server is overloaded. Sangam learns to copy posts only where it is cheap and to keep each kind of work separate.
 ---
 
+Sangam copies every new post into each follower's feed. This chapter shows what happens when one person has millions of followers and posts several times.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why copying posts to followers fails for very big accounts.
+- Describe how hybrid fan-out mixes push and pull.
+- Explain how a shared connection pool can starve the website.
+- Spot when adding more workers makes things worse.
+- Find and reduce a hot key.
+
 ## In short
+
+Here's the whole chapter in brief. **Fan-out** means copying one new post into many followers' feeds.
+
+> [!TIP]
+> Want to solve the mystery yourself? Jump to section 1 and come back here later.
 
 Sangam has 7.2 million users. It copies every new post into each follower's timeline (ready-made feed list) in Redis. This is called fan-out. It works when authors have hundreds of followers.
 
@@ -40,15 +57,6 @@ The fix afterwards:
 | Latency target | feed p50 60 ms, p95 200 ms, p99 500 ms |
 | Monthly cost | about $180,000 (illustrative) |
 
-**You'll learn:**
-
-- why fan-out on write fails for accounts with huge followings, and how hybrid fan-out fixes it;
-- how a connection pool in PgBouncer runs out, and why a shared pool lets one kind of work starve another;
-- why adding workers automatically when the queue grows can make an overload worse;
-- how to find and fix a Redis hot key (one key that gets too much traffic), including the hash-tag trap in Redis Cluster;
-- why batching with OFFSET makes total work grow with the square of the size;
-- where to split the first services, and why you need a transactional outbox (events saved in the database first) with them.
-
 > **Related tracks:** [Fan-out on write vs read vs hybrid](#sd-case-news-feed/h-deep-dive-1-fan-out-on-write-vs-fan-out-on-read-vs-hybrid) covers the core trade-off. [Hot keys](#sd-caching/h-9-failure-mode-4-hot-keys) covers the cache failure mode. [Bulkheads: isolate the blast radius](#sd-resilience/h-bulkheads-isolate-the-blast-radius) covers the pattern that saves the website.
 
 ## Words you need
@@ -73,6 +81,8 @@ The fix afterwards:
 
 ## Previously on Sangam
 
+A short recap of the missing posts comes first.
+
 Utsav Bangla's opening night taught Sangam that a replica (database copy) is always a little behind.
 
 - A smaller replica fell 12 seconds behind.
@@ -84,6 +94,8 @@ But on the last night of the festival, Kishore noticed three things. One post to
 Then Kalyani signed Sangam's first **Sitara** (star), a stand-up comedian with five million followers on other platforms. Growth built `onboarding-importer`, which follows her for every new signup in one tap. Seven months later, she has **5.0 million Sangam followers**. Only 2.6 million of them have opened the app in the last 30 days.
 
 ## 1 · The scene and the scale numbers
+
+It's a Friday evening in the new war room. Sangam now has millions of users.
 
 **Friday, September, 20:30. The 9th floor, Sector V.**
 
@@ -117,6 +129,8 @@ Gauravi Saxena has been Head of Trust and Safety for three weeks. She is in the 
 **The traffic jump.** Nobody expected it. A normal post goes to 230 followers. Hers go to 5,000,000, about 21,700 times as many. And she said "all night".
 
 ## 2 · The architecture before it breaks
+
+This shows the path of a post, from saving it to filling followers' feeds.
 
 ```mermaid
 flowchart TD
@@ -200,6 +214,8 @@ maxReplicaCount: 100000      # "effectively unlimited" — the ticket said "neve
 ```
 
 ## 3 · The mistake and the war room
+
+A comedian posts during her TV show. Watch how five sensible choices add up.
 
 ### The mistake
 
@@ -288,6 +304,10 @@ kalyani.verma     21:25  Ma's feed is back. Ma asks why we were down. I said "po
 At 21:30 the channel went to the break. Sangam's logo stayed on screen for eleven seconds, and the app behind it worked.
 
 ## 4 · Live debugging
+
+The team groups errors by type before choosing what to fix. Then they follow the connections.
+
+A **connection pool** is a fixed set of database connections that many parts share.
 
 ### Step 1 · Errors by cause, not by count
 
@@ -469,6 +489,11 @@ Total database work queued for four posts:
 The kill switch threw this work away at 21:21.
 
 ## 5 · The two-phase fix
+
+Phase A uses an off switch and separate limits. Phase B changes how feeds are built.
+
+> [!IMPORTANT]
+> Give each kind of work its own pool and limits, so one flood can't take everything.
 
 ### Phase A · Stop the bleeding
 
@@ -717,6 +742,8 @@ Gauravi watched from the back and asked one question, about the 2 s cache. It is
 
 ## 6 · Wait, why this? Rapid-fire questions
 
+Here the team debates thresholds, pools and new tools.
+
 ### Q1. Why set the Sitara threshold on active followers, not total followers?
 
 *Asked by Lalita.*
@@ -750,6 +777,8 @@ This is acceptable only because deletes also send a "remove this" message throug
 With a log like Kafka, each group of readers reads, and re-reads, on its own. Using `author_id` as the key keeps each author's events in order. The cost is a cluster to run, the outbox rule and readers that are safe to run twice. Sidekiq is still right for background jobs with one receiver, and `adda-core` keeps using it for those.
 
 ## 7 · The cliffhanger
+
+Some calm weeks follow. A small detail points to the next chapter.
 
 **Two months later. A Tuesday in November, 18:40.**
 
@@ -785,6 +814,8 @@ Kishore writes one line in the Why Book: *"Why do follower counts and blocks sha
 **→ Next: [Chapter 4 · The Block That Didn't](#sc-s3-c4)**
 
 ## The maths, step by step
+
+This section works out fan-out work, pool demand and the hot key.
 
 Money figures belong to the story and are illustrative.
 
@@ -852,6 +883,8 @@ Money figures belong to the story and are illustrative.
 
 ## In plain English
 
+The same idea is told with a wedding caterer serving sweets.
+
 Think of a wedding caterer (the food company). For a party of 50, waiters carry a plate of sweets to every table. That is push: the work happens when serving, and every guest gets a plate without moving. Now a film star's family of 5,000 arrives. The caterer tries to carry 5,000 plates through one kitchen door. The waiters block the door, the normal guests' dinner cannot get out, and the whole wedding goes hungry.
 
 The fix is a sweet counter for the star's family: one tray, and guests walk up and take what they want. That is pull. Everyone else still gets table service. Each guest's dinner is their table plate plus what they collected at the counter. That is hybrid.
@@ -859,6 +892,8 @@ The fix is a sweet counter for the star's family: one tray, and guests walk up a
 Where this comparison fails: at a real counter, guests wait in one line, and that is the hot key. Five thousand people reaching for one tray is the same problem again. So the tray gets copies (eight Redis copies), and each table gets a small plate that is refilled every two seconds (the L1 cache).
 
 ## Edge cases and exceptions
+
+These are the harder cases for hybrid fan-out.
 
 - **Becoming a Sitara is itself a fan-out.** Every active follower's `sitara_following` set needs one `SADD` (add to a set), once, through the same speed limit. Until it finishes, some followers miss the author's posts.
 - **Switching back can lose posts.** Recent posts are only in `celeb:`. Keep reading it for a while, or copy those posts into timelines.
@@ -870,6 +905,8 @@ Where this comparison fails: at a real counter, guests wait in one line, and tha
 - **Inactive users pay when they return.** A sudden wave of returning users can overload `rebuild-svc` if its speed limit is not sized for it.
 
 ## How to use this in an interview
+
+Here's how to discuss news feeds and very big accounts in an interview.
 
 The celebrity problem is the centre of news feed interviews. You need the cost formula, a hybrid threshold you can defend, and the ways fan-out workers fail.
 
@@ -897,6 +934,8 @@ The celebrity problem is the centre of news feed interviews. You need the cost f
 Measure first: how many Sitaras do users really follow?
 
 ## Mini-challenges
+
+Practise the sums on fan-out and pools before reading the answers.
 
 > **Mini-challenge:** The comedian has 5.0M followers. Fan-out reads them in batches of 1,000 with `OFFSET k`, and walking the index costs about 0.5 ms per 1,000 entries read. Estimate the total database CPU per post with OFFSET, and with keyset paging (`follower_id > :last`). Then say in one sentence why the difference is so big.
 

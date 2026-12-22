@@ -5,7 +5,24 @@ date: 2026-12-15
 summary: At a team meeting in Lonavala, Tvara reviews four years of incidents. Then it runs a live failure test for the regulator. The takeover works perfectly in 640 ms, but it brings back last month's settings. The season ends with the full exchange design, twelve principles and a 45-minute interview plan.
 ---
 
+A regulator wants to see Tvara switch to its standby on the live system. You'll learn what must be true for a takeover to bring back the right data.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Plan a failure test on a live system with stop rules and an observer.
+- Explain why the log must be the only way to change data.
+- Find every route that goes around the sequencer.
+- Check results against what customers were told.
+- Present the full exchange design in an interview.
+
 ## In short
+
+Here's the whole chapter in brief. A **failover** is when a standby takes over from the leader.
+
+> [!TIP]
+> Want to solve the mystery yourself? Jump to section 1 and come back here later.
 
 For four years Tvara has been answering one question: **who decides the order?** The problems came from threads, then a queue with no limit, then memory clean-up, then a gateway, then two engines at once. Each time the answer became the same:
 
@@ -32,15 +49,6 @@ The fix is a "single door": nothing changes the engine's data except a command t
 | Latency target | engine p99 under 150 µs; game-day RTO under 2 s |
 | Monthly cost | about $9.8M (illustrative) |
 
-**You'll learn:**
-
-- why a perfect failover can still bring back the wrong data, and what "the journal is the truth" really requires;
-- how to plan a game day (a planned failure test) on the live system: normal state, stop rules, how much it can affect, and an observer;
-- how to find every route that changes data without going through the sequencer;
-- the full design of a stock and crypto exchange, from the user's side to the money records, in three diagrams;
-- twelve design principles that connect the whole season;
-- how to run a 45-minute "design an exchange" interview, from requirements to game day.
-
 > **Related tracks:** [GameDays](#sre-postmortems-chaos/h-gamedays) covers how to run one. [Contributing factors, not a root cause](#sre-postmortems-chaos/h-contributing-factors-not-a-root-cause) explains the review style used here (many causes, not one). [Determinism: why one thread beats many](#fin-matching-engine/h-determinism-why-one-thread-beats-many) is the base for every chapter of this season.
 
 ## Words you need
@@ -65,6 +73,8 @@ The fix is a "single door": nothing changes the engine's data except a command t
 
 ## Previously on Tvara
 
+Here's what was left open at the end of Chapter 5.
+
 Chapter 5 ended with two things on the table.
 
 **First:** Naveen's new config version panel showed one red row. It was shard group G3, LDOO's group. The leader ran config **v212**. The standby and witness ran **v211**. They had been different for twelve days. The ticket moved between the engine team and operations until nobody owned it.
@@ -74,6 +84,8 @@ Chapter 5 ended with two things on the table.
 Shankar booked a resort in Lonavala for a team meeting away from the office. Nobody mentioned the DRIFT row.
 
 ## 1 · The scene and the scale numbers
+
+The team meets at a rainy hill resort before the big test.
 
 **Year 4, Month 8. Friday, 10:00. A resort in Lonavala.**
 
@@ -125,6 +137,8 @@ By 11:00, the board is full.
 
 ## 2 · The architecture before it breaks
 
+This is the design that the live test will exercise.
+
 Match v5 is the Chapter 5 design:
 
 - a Raft group (copies that agree by majority) for each shard group;
@@ -174,6 +188,8 @@ The panel that Naveen built in Chapter 5 saw the result: a leader at v212 and fo
 > **Aha!** A copied log promises that every copy that replays it ends in the same state. It promises nothing about data that the log never saw. "The journal is the truth" is true only if the journal is the **only** way in.
 
 ## 3 · The mistake and the war room
+
+The test runs at 03:00 on a Sunday. Watch what an earlier emergency tool left behind.
 
 ### The mistake
 
@@ -251,6 +267,8 @@ sahana.s           03:08  And we kept a door open that the system should never h
 The brass bell sat on the table, not rung, next to a plate of biscuits that nobody touched.
 
 ## 4 · Live debugging
+
+The team first checks that the takeover did its job. Then they look for what differs.
 
 The game day had a plan only for success. For this problem, Naveen, Hari and Kumud worked from the Lonavala meeting room until 05:30, in this order.
 
@@ -371,6 +389,11 @@ Contributing factors, in the no-blame style that the team now uses:
 | No list of all routes that change data | The old trade-cancel script from Chapter 1 days was a second door that nobody remembered |
 
 ## 5 · The two-phase fix
+
+Phase A halts trading in one item. Phase B leaves a single door for every change.
+
+> [!IMPORTANT]
+> The log is only the truth if it's the only way in. Changes made outside it are lost on replay.
 
 ### Phase A · Stop the bleeding
 
@@ -559,6 +582,8 @@ Then, without warning anyone, he ran the second test the officer had asked for: 
 
 ## 6 · Wait, why this? Rapid-fire questions
 
+These questions cover emergency tools, replay and testing.
+
 ### Q1. Why delete a tool that saved us in Chapter 4?
 
 *Asked by Shankar, who has good memories of the Laddoo night, except for the laddoos.*
@@ -615,6 +640,8 @@ She would also add limits on queues on day one, before the first WebSocket. If y
 
 ## 7 · The cliffhanger
 
+The season closes over lunch in Mumbai.
+
 **Two weeks later. A Wednesday, 13:30. A restaurant in Fort, Mumbai.**
 
 The second game day passed. Tvara Global's application to offer shares went in with the officer's note attached. Kumud's Why Book volume two is on page 19. The last entry says: *"Who decides that the money arrived?"*
@@ -641,6 +668,8 @@ Season 5 goes back to Kosh's first day.
 **→ Next season: [Season 5, Chapter 1](#sc-s5-c1)**
 
 ## The maths, step by step
+
+This section works out the season's growth, the test's reach and the closed time.
 
 This section works out every number in this chapter. The money figures belong to this story and are illustrative.
 
@@ -692,6 +721,8 @@ This section works out every number in this chapter. The money figures belong to
 
 ## In plain English
 
+The same lesson is told as a temple kitchen with a recipe register.
+
 Think of a temple kitchen that makes prasad (the sweet offered to God and then shared). The recipe is kept in a register by the door, and every change is written there: "Month 7: less sugar, finer semolina." Any cook who takes over the kitchen reads the register and makes it exactly as written. So the prasad tastes the same, whoever is cooking.
 
 One night the head cook was in a hurry. He reduced the sugar from memory and told the priest, who told the devotees about the new recipe. He never wrote it in the register.
@@ -704,6 +735,8 @@ Where the comparison stops working: a cook can taste the difference. An engine c
 
 ## Edge cases and exceptions
 
+These are the gaps that replay and tests can still miss.
+
 (Edge cases are unusual situations that can still happen.)
 
 - **The single door does not make a setting correct.** A sequenced `CONFIG` with a wrong band replays faithfully and wrongly. Approval, and checks against the published rules, still matter.
@@ -715,6 +748,8 @@ Where the comparison stops working: a cook can taste the difference. An engine c
 - **Cancelling trades is now a command too.** So a wrong `BUST` also replays. Trade cancels need the same two-person approval as settings.
 
 ## How to use this in an interview
+
+Use this section to turn the season into an exchange design answer.
 
 "Design a stock or crypto exchange" is a well-known 45-minute question. This season is the long answer. Here is the short one, with timings. [The time-boxed framework](#sd-interview-framework/h-the-time-boxed-framework) shows the general plan.
 
@@ -757,6 +792,8 @@ Aeron's cluster guide names these exact traps. It says to send settings in as me
 To catch it: take a hash of the data and outputs regularly, and compare across copies and against a fresh replay. Refuse to lead if they differ. And run deterministic simulation with "write directly to data" as a fault, so the check itself is tested.
 
 ## Mini-challenges
+
+Try these problems to check what you've learnt from the season.
 
 > **Mini-challenge:** Work out Tvara's cost per account per month at the end of each chapter: $2,400 for 3,200 accounts, $38,000 for 180,000, $210,000 for 1.05M, $1.6M for 10.4M, and $9.8M for 104M (all illustrative). By what factor did cost per account fall from Chapter 1 to Chapter 5? Between which two chapters did it barely move, and why might that be?
 

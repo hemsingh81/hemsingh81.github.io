@@ -5,7 +5,24 @@ date: 2026-12-15
 summary: Kosh's first wallet keeps each balance in one column that is overwritten, and moves money with two UPDATEs saved separately. One slow SMS company destroys ₹1.89 lakh. A fix script meant to help then creates ₹18,400. The cure is a double-entry journal that is never edited, plus idempotency keys.
 ---
 
+Kosh is a young wallet app in Mumbai for delivery riders and drivers. This chapter shows how money can go missing when one transfer is saved in two separate steps.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why two safe statements don't make a safe transfer.
+- Describe how a timeout and a retry can lose or double money.
+- Record money movements as balanced entries.
+- Use idempotency keys to make retries harmless.
+- Fix mistakes with reversals instead of edits.
+
 ## In short
+
+Here's the whole chapter in brief. A **transaction** is a group of database steps that all succeed or all fail.
+
+> [!TIP]
+> Want to solve the mystery yourself? Jump to section 1 and come back here later.
 
 Kosh is a three-month-old wallet app in Mumbai for delivery riders and drivers.
 
@@ -37,14 +54,6 @@ The fix:
 | Latency target (latency means response time) | Balance p99 400 ms. Transfer p99 4 s. That slow transfer is itself a warning sign. |
 | Monthly cost | ₹42,000, about $500 (illustrative) |
 
-**You'll learn:**
-
-- why two atomic (all-or-nothing) statements do not make an atomic transfer, and what Django's autocommit really does;
-- how a forced worker timeout plus an app retry turns one slow service into lost and doubled money;
-- why reconciliation (matching your records with the bank) by totals can see destroyed money but can never see duplicates;
-- how a balanced journal, a deferred constraint trigger (a database check that runs at commit) and an idempotency key saved in the same commit remove both kinds of failure;
-- why corrections must be reversals with maker-checker (one person does it, a second approves), never `UPDATE balance`.
-
 > **Related tracks:** [Every money movement as balanced entries](#fin-ledger/h-every-money-movement-as-balanced-entries) · [Idempotent transfers](#fin-ledger/h-idempotent-transfers) · [ACID, from the inside](#db-concurrency/h-acid-from-the-inside) · [How an idempotency key works](#services-resilience/h-how-an-idempotency-key-works)
 
 ## Words you need
@@ -69,6 +78,8 @@ The fix:
 
 ## Meet the cast
 
+These are the people you'll follow in the Kosh season.
+
 | Name | Role | What they are like |
 |---|---|---|
 | **Padma Chatterjee** | CEO and co-founder | Used to run the money department (treasury) of a bank, from Kolkata. Speaks calmly and asks very hard questions. Taps a brass *tijori* (strongbox) paperweight when worried. "Whose money is it, and where is it right now?" |
@@ -82,6 +93,8 @@ The fix:
 Other people are named by their role only: the sponsor bank's relationship manager, an angry rider, and the SMS gateway's support desk.
 
 ## 1 · The scene and the scale numbers
+
+It's a Saturday morning in a small shared office. Note how tiny Kosh still is.
 
 **Saturday, 08:30. A small corner with three desks in a shared office in Mumbai.**
 
@@ -124,6 +137,8 @@ Read the table the way Vimala does. The hard part is not the 11.4 reads a second
 **The business goal.** In a few weeks Padma hopes to sign Kosh's first payroll (salary payment) client. Its HR head will ask one question while checking Kosh: "Can you prove your books balance every day?" On Saturday morning, the honest answer is no.
 
 ## 2 · The architecture before it breaks
+
+This is the first design. Follow how money moves from one user to another.
 
 Arvind built Kosh over two weekends. For 0.15 transfers a second, it is a sensible and simple design.
 
@@ -200,6 +215,8 @@ In her first week, Vimala drew this on the back of an auto-rickshaw receipt.
 ```
 
 ## 3 · The mistake and the war room
+
+Something went wrong on Friday evening. You'll see the choices, the timeline and the war room.
 
 ### The mistake
 
@@ -278,6 +295,10 @@ vimala.ranganathan Sun 08:35  Thirty minutes, and the output of Arvind's script.
 ```
 
 ## 4 · Live debugging
+
+The team follows a rule of no theory without a graph. They start by checking the totals.
+
+**Reconciliation** means matching your records with the bank's records.
 
 **Saturday 11:20, on a video call.** Vimala shares her screen. Mallika watches the timer. Her rule: *"No theory without a graph, no fix without a proof."*
 
@@ -447,6 +468,11 @@ Here are all 405 requests:
 Vimala's Sunday rebuild confirmed the 6 accounts credited too much. It also found older errors. The `validate` step checked first and acted later: it read the balance in Python, then ran `UPDATE` with no lower limit. So when two phones tapped at once, some accounts went below zero. Some receivers had also already taken out money that is now being reversed. In total, **212 accounts** would start on the new ledger below zero. That becomes ticket `KOSH-212`, and the ticket becomes Chapter 2.
 
 ## 5 · The two-phase fix
+
+Phase A limits the harm. Phase B makes the database itself protect the money.
+
+> [!IMPORTANT]
+> Use one transaction for each money movement, so a crash can't leave it half done.
 
 ### Phase A · Stop the bleeding
 
@@ -682,6 +708,8 @@ sequenceDiagram
 
 ## 6 · Wait, why this? Rapid-fire questions
 
+The team asks about direct edits, lock order and event sourcing.
+
 ### Q1. Why can't we just fix the numbers with an UPDATE, like on Saturday?
 
 *Asked by Padma Chatterjee.*
@@ -732,6 +760,8 @@ sequenceDiagram
 
 ## 7 · The cliffhanger
 
+A month of clean matching follows. Then the next risk appears.
+
 **A month later. A Tuesday, 18:20.**
 
 The nightly recon has matched to the paisa for 28 nights. Padma reads Jaya's 08:30 report before the news every morning. Subhash's Why Book has 12 pages. Mallika has started a whiteboard of "mystery alerts". She has already removed the first one, `kosh-api heartbeat (legacy)`, which nobody could explain.
@@ -757,6 +787,8 @@ Vimala looks at the replica panel, then at KOSH-212 in the to-do list. She write
 **→ Next: [Chapter 2 · The replica said yes](#sc-s5-c2)**
 
 ## The maths, step by step
+
+This section works out traffic, the slow period and the money involved.
 
 This section shows how every number in the chapter is worked out. The story numbers are invented but agree with each other. Costs are illustrative.
 
@@ -825,6 +857,8 @@ This section shows how every number in the chapter is worked out. The story numb
 
 ## In plain English
 
+The same problem is told as a railway booking clerk who faints.
+
 Think of a railway booking clerk.
 
 - You hand over your form and ₹4,500.
@@ -841,6 +875,8 @@ Where the comparison fails: you can see a clerk faint. A killed worker makes no 
 
 ## Edge cases and exceptions
 
+These are the cases the new ledger still has to handle with care.
+
 - **The key is only as good as the app.** A new key for every tap, instead of one per intended transfer, turns an accidental double tap into two transfers. Kosh ties the key to one visit to the send screen.
 - **A key reused with a different body** returns 422. A faulty app version that reuses keys will show errors instead of moving money. Loud errors are right, but the support team needs written steps.
 - **Keys are not kept for ever everywhere.** Kosh keeps journal keys permanently, because they are part of the record. Many APIs delete old keys. Stripe removes them once they are at least 24 hours old. A retry after that counts as a new request.
@@ -849,6 +885,8 @@ Where the comparison fails: you can see a clerk faint. A killed worker makes no 
 - **Totals still cannot see duplicates.** The duplicate report is a best guess. An honest rider who sends a friend ₹500 twice in 30 seconds will appear in it.
 
 ## How to use this in an interview
+
+Here's how to explain safe money transfers in an interview.
 
 Most "design a wallet or ledger" questions start like this for the first ten minutes. They test whether you think about rules that must always be true, or only about API endpoints.
 
@@ -875,6 +913,8 @@ Most "design a wallet or ledger" questions start like this for the first ten min
 - To avoid holding a connection while waiting, return 409 for a key that is still in progress, as the IETF draft recommends. The client then retries shortly.
 
 ## Mini-challenges
+
+Practise with these problems before you open the answers.
 
 > **Mini-challenge:** In Friday's slow period, 405 transfer requests arrived over 8,100 seconds. gunicorn killed 45 in the middle, and 19 more were completed twice. What share of requests caused a money error? There were three error types: 39 half-done transfers, 6 killed after the credit, and 19 duplicates. Which could Saturday morning's totals-only recon see, and why?
 

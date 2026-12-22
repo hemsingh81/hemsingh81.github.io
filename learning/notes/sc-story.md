@@ -5,7 +5,20 @@ date: 2026-12-15
 summary: Five made-up companies and thirty chapters. Each company grows from a small first version at 10 requests a second to millions of requests a second. The stories are told through live incidents, wrong clues and two-step fixes.
 ---
 
+This page is your map to The Scale Chronicles, a series that teaches system design through stories of failure. Use it to choose where to start and to find the chapter for an idea.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Describe what each of the five seasons builds.
+- Explain how the six chapters of a season grow in size.
+- Find your way around the sections of a chapter page.
+- Choose a reading path that matches your goal.
+
 ## In short
+
+**System design** is planning how the parts of a system work together. This section gives you the whole series at a glance.
 
 **The Scale Chronicles** teaches system design the way people really learn it: through outages (times when a system fails). There are five seasons. Each follows one made-up company. It starts as one simple app on Day 0 and grows to a very large global system. Every chapter breaks something real:
 
@@ -31,6 +44,8 @@ You do not need to read the seasons in order. Each one stands alone. Each chapte
 
 ## Why tell it as a story?
 
+Here you see why each idea is taught inside an incident, and the five steps every story follows.
+
 Reference chapters teach you *what* a read replica (a read-only copy of the database) is. They rarely show the real moment. It is 19:04 on a sale day. The replica is 1.8 seconds behind. 600 people think their order failed and buy again.
 
 Work on live systems is mostly like that. A sensible choice at one size becomes a danger at the next size.
@@ -46,6 +61,8 @@ So every chapter is built like a real incident:
 The incident reviews are **blameless** (they blame no person). When one person's click causes an outage, the story always asks why the system let one click do that.
 
 ## The five seasons
+
+This table shows the five companies, what each one builds and the trouble ahead for each.
 
 | Season | Company (fictional) | What it builds | The disaster it's heading for |
 |---|---|---|---|
@@ -69,6 +86,10 @@ flowchart LR
 The order goes roughly from "a wrong answer costs you a refund" to "a wrong answer costs you your licence". A shop can forgive a little. A money ledger forgives nothing.
 
 ## The ladder: six chapters, six orders of magnitude
+
+Every season grows through the same six steps. This lets you compare how different businesses react to the same pressure.
+
+**Think of it like this:** it's like climbing five different staircases that all have six steps of a similar height.
 
 Six orders of magnitude means the numbers grow about a million times. Every season climbs the same six steps. The numbers are similar across seasons on purpose. So you can compare how a video platform and a bank react to the same pressure.
 
@@ -95,6 +116,11 @@ timeline
 > **Aha!** "Users" and "RPS" hide very different things. For Haat, 98% of requests are page views and only a very small part are checkouts. For Tvara Exchange, RPS splits into orders per second and price messages per second, which can differ by 100×. For Kosh, money records per second are a very small part of the traffic. But they are the only part that must never be wrong. Every chapter splits its traffic so you can see which part is hard.
 
 ## How every chapter works
+
+All chapter pages share the same headings. Once you learn them, you can jump straight to what you need.
+
+> [!TIP]
+> Before you read a chapter's debugging section, write down your own three guesses. Then compare them with the real cause.
 
 Every chapter page uses the same headings, so you always know where to look.
 
@@ -129,6 +155,8 @@ flowchart TB
 > **Try this yourself:** before you open section 4 of any chapter, stop. Write down your own top three guesses about the cause. Then see if the red herring would have fooled you. This habit is most of incident response.
 
 ## Meet the casts
+
+Each season has its own team. The same kinds of roles appear every time, so you'll know who is who.
 
 Every season has its own team, and every name has one fixed role. The roles repeat across seasons on purpose:
 
@@ -195,6 +223,11 @@ Every season has its own team, and every name has one fixed role. The roles repe
 
 ## The master table of contents
 
+Use these tables to open any of the thirty chapters. Each row names the problem in that chapter.
+
+> [!NOTE]
+> The problem column gives away each chapter's cause. Skip it if you want to solve the mystery yourself.
+
 ### Season 1 · Haat, flash-sale commerce
 
 | Ch | Episode | The disaster | Read |
@@ -252,6 +285,8 @@ Every season has its own team, and every name has one fixed role. The roles repe
 
 ## Where each idea appears
 
+Pick an idea and see every chapter that practises it.
+
 Use this table to find every chapter that practises one idea. Then read them across seasons. You remember a pattern better when you see it in a shop, a video platform and a bank.
 
 | Idea | Where it bites |
@@ -304,6 +339,8 @@ mindmap
 
 ## Reading paths
 
+You don't have to read everything. Choose the row that matches what you want to learn.
+
 | If you want… | Read this |
 |---|---|
 | **The full experience** | One season from start to end. Begin with Season 1; it is the easiest. |
@@ -314,6 +351,8 @@ mindmap
 | **Running incidents** | Section 3 and section 4 of every chapter, then [Incident command](#sre-incident-command) |
 
 ## How this track fits with the others
+
+This series shows ideas in action. The other tracks teach the basic parts in more detail.
 
 The Scale Chronicles teaches by showing what happens. So it does not teach every basic part again from the start. When a chapter needs one, it gives a short summary and links to the page that teaches it fully:
 
@@ -361,6 +400,8 @@ The Scale Chronicles teaches by showing what happens. So it does not teach every
 
 ## Before you begin
 
+These are the three promises about numbers, product claims and blame.
+
 The series keeps three promises:
 
 1. **Every number is worked out.** The story numbers are made up, but they agree with each other and are realistic. The maths section in each chapter shows the steps. Real-world numbers have a source. Costs are illustrative, so check current prices before you use them.
@@ -370,6 +411,46 @@ The series keeps three promises:
 > **Interview tip:** in a system design interview, it works well to tell how the system grows: "at this scale I'd start with X; when Y happens, I'd move to Z because…". It shows good judgement, not memorised answers. Every Chapter 6 ends with a 45-minute outline built this way.
 
 **→ Start: [Season 1, Chapter 1 · Two hundred pairs](#sc-s1-c1)**
+
+## Check your knowledge
+
+**1. How is each season organised?**
+
+<details><summary>Show answer</summary>
+
+Each season follows one made-up company through six chapters. It starts as a simple first version and grows to a very large global system.
+
+</details>
+
+**2. What is the difference between Phase A and Phase B?**
+
+<details><summary>Show answer</summary>
+
+Phase A is the quick fix that stops the damage and leaves some cleanup work. Phase B is the redesign that removes that whole type of failure.
+
+</details>
+
+**3. What is a red herring, and why do the stories include one?**
+
+<details><summary>Show answer</summary>
+
+It's a clue that looks right but is wrong. Real investigations lose time on such clues, so you learn to remove them with proof.
+
+</details>
+
+## Summary
+
+- There are five seasons: commerce, video, social, trading and banking.
+- Each season has six chapters, and traffic grows from under 50 to millions of requests a second.
+- Every chapter is told as an incident with a war room, a false clue and two fixes.
+- The seasons stand alone, so you can read them in any order.
+- The incident reviews blame no person. They ask what the system allowed.
+
+## Next steps
+
+- [Haat · Ch 1 · Two hundred pairs](#sc-s1-c1)
+- [Numbers every engineer should know](#sd-numbers)
+- [The PulseStream story](#sd-story)
 
 ## Sources
 

@@ -5,7 +5,24 @@ date: 2026-12-15
 summary: On festival night a 20-minute queue visibility timeout gives every 55-minute 4K film to three workers and a broken file to sixty-one, while a premiere's view counter makes everyone wait for one Postgres row and uses up all the database connections, and Chitra learns to make jobs safe to repeat and counters safe to add up.
 ---
 
+Chitra is running its first film festival, with a jury waiting and a big premiere. This chapter shows how a job queue and a simple counter can both cause trouble.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why a queue can give one job to two workers.
+- Stop a broken job from being retried for ever.
+- Explain why one busy database row can slow every page.
+- Use leases and fencing numbers so repeated work does no harm.
+- Add up counts before writing them to the database.
+
 ## In short
+
+Here's the whole chapter in brief. A **job queue** holds work until a worker is free to do it.
+
+> [!TIP]
+> Want to solve the mystery yourself? Jump to section 1 and come back here later.
 
 Chitra is running its first film festival. Two separate problems happen on the same evening.
 
@@ -39,15 +56,6 @@ The fix:
 | Speed target | API p99 400 ms; start p95 2.5 s; transcode ready p95 under 2 h |
 | Monthly cost | $210,000, plus $18,000 festival compute (illustrative) |
 
-**You'll learn:**
-
-- why a visibility timeout shorter than a job always causes repeated work;
-- how a poison message (one that always fails) retries for ever, and why every retry needs a limit and a dead-letter queue;
-- why `views = views + 1` is correct and still takes the site down, and how lock time limits one row;
-- how one very busy row uses up shared database connections for every page;
-- leases with heartbeats, fencing numbers and safe-to-repeat outputs for chunked video converting;
-- how to add up counters before writing them, and when to split one big app into services.
-
 > **Related tracks:** [Dead-letter queues: the lost-property office](#messaging-failures/h-dead-letter-queues-the-lost-property-office) · [Idempotency: making repeats harmless](#messaging-delivery/h-idempotency-making-repeats-harmless) · [Viral clip counters bloat one PostgreSQL row](#perf-m01/h-q25-viral-clip-counters-bloat-one-postgresql-row) · [Sizing the pool](#db-postgres-scale/h-sizing-the-pool)
 
 ## Words you need
@@ -72,6 +80,8 @@ The fix:
 
 ## Previously on Chitra
 
+A short recap of the Onam video problem comes first.
+
 In [Chapter 2](#sc-s2-c2), a per-user token in the CDN cache key gave an Onam video a 3.2% hit ratio. Checking tokens at the edge plus a shield took it to 97.8%, and it has stayed there since.
 
 Since then:
@@ -83,6 +93,8 @@ Since then:
 - Pavitra's notebook is on page 97.
 
 ## 1 · The scene and the scale numbers
+
+It's festival day one. A countdown is running to the premiere.
 
 **Friday, 17:40 IST. Chitra's new office in HSR Layout. Year 2, October. Chitra Utsav, day one.**
 
@@ -120,6 +132,8 @@ Murali looks at server CPU: 99% since 09:00. "We are doing as much work as we ca
 **The business goal.** With Utsav, Gokul wants to show that Chitra is a place for film-makers. A national newspaper is covering the premiere, three film studios are watching, and the jury cannot judge films it cannot watch.
 
 ## 2 · The architecture before it breaks
+
+Follow a film from upload to conversion, step by step.
 
 ```mermaid
 flowchart LR
@@ -189,6 +203,8 @@ W3                  |=====================|  95
 ```
 
 ## 3 · The mistake and the war room
+
+Two problems grow on the same evening. See which earlier choices are behind them.
 
 ### The mistake
 
@@ -275,6 +291,8 @@ gokul.sharma     19:13  Amma has Kaveri. Starting the speech.
 ```
 
 ## 4 · Live debugging
+
+The team handles two incidents at once. One grows slowly and one hits suddenly.
 
 Two incidents in one evening. One grows slowly from 17:40. The other hits suddenly at 19:00. Graphs first, opinions later.
 
@@ -437,6 +455,11 @@ Check:
 - So the servers did **2.75 times** the real work.
 
 ## 5 · The two-phase fix
+
+Phase A keeps the festival going. Phase B rebuilds how long jobs and view counts work.
+
+> [!IMPORTANT]
+> A queue can deliver a job more than once. Design each worker so a repeat does no harm.
 
 ### Phase A · Stop the bleeding
 
@@ -692,6 +715,8 @@ sequenceDiagram
 
 ## 6 · Wait, why this? Rapid-fire questions
 
+The team asks why they chose these fixes over simpler ones.
+
 ### Q1. Why a dead-letter queue instead of retrying until it works?
 
 *Murali asked this. He has heard "it will work in the end" before.*
@@ -733,6 +758,8 @@ One big app is still better while one team can understand it all, when the parts
 
 ## 7 · The cliffhanger
 
+The festival ends. Listen for what comes next.
+
 **Sunday, 22:00. The last night of Chitra Utsav. A rooftop in Koramangala.**
 
 The jury had watched all 2,600 films by Saturday night. "Kaveri" won the audience award with 1.4 million views, counted ten seconds late and exactly right. The film student saved the file again and came third. Murali has asked for a signed poster.
@@ -762,6 +789,8 @@ Pavitra opens her notebook to page 131 and writes: *Cosmos DB. One logical parti
 **→ Next: [Chapter 4 · The partition that went viral](#sc-s2-c4)**
 
 ## The maths, step by step
+
+This section works out job copies, server time and the busy row.
 
 **1. Peak traffic.**
 
@@ -823,6 +852,8 @@ Pavitra opens her notebook to page 131 and writes: *Cosmos DB. One logical parti
 
 ## In plain English
 
+The same two problems are retold at a temple food counter.
+
 Imagine the prasad (temple food) counter on a festival day. Orders go on a token board. There is one rule: a ticket that has been up for 20 minutes goes back up for the next free cook, "in case the cook forgot".
 
 - Most orders take 10 minutes, so the rule never mattered.
@@ -844,6 +875,8 @@ Where this example does not fit: cooks can see each other and would notice two p
 
 ## Edge cases and exceptions
 
+These are the harder cases for queues, leases and counters.
+
 - **A database failover can end every lease at once.** (A failover means the database switches to a backup server.) `lease_until` uses the database clock, so differences between worker clocks do not matter. But every task is claimed again. Fencing keeps this safe, not cheap.
 - **A heartbeat thread can keep going while the converter is stuck.** If `ffmpeg` hangs but the heartbeat keeps renewing, the task never times out. Heartbeats must check progress (frames converted since the last beat), not only that the worker is alive.
 - **The same bug in Kafka** (a message streaming system). A long job inside the poll loop takes longer than `max.poll.interval.ms` (5 minutes by default). The consumer is marked as failed, and another one processes its records again.
@@ -853,6 +886,8 @@ Where this example does not fit: cooks can see each other and would notice two p
 - **`/videoId` as a partition key** keeps one video's comments together. That is exactly why one viral video's comments become one very busy partition. Today's 3.8% of 429 errors is a warning, not yet an incident.
 
 ## How to use this in an interview
+
+Here's how to explain job queues and busy counters in an interview.
 
 This is the deep part of a video design question: the converting pipeline and view counting. Interviewers check whether you wrongly believe in exactly-once delivery, and whether you notice that a counter is a hot key (one very busy item).
 
@@ -880,6 +915,8 @@ This is the deep part of a video design question: the converting pipeline and vi
 Its heartbeat also changes 0 rows when it wakes, so it stops converting. The general rule: a lease tells a worker when to stop. A fencing token makes sure it does not matter if it does not stop.
 
 ## Mini-challenges
+
+Test yourself with these problems, then check the answers.
 
 > **Mini-challenge:** A team learns from Chitra's festival and raises its visibility timeout from 20 to 30 minutes, without adding a heartbeat. Their 4K jobs still take 55 minutes. How many times is each 4K job delivered, and at what minutes? How much extra work does that leave for 1,800 films? Is 30 minutes better or worse than 20, and what is the real fix?
 

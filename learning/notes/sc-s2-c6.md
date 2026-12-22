@@ -5,7 +5,24 @@ date: 2026-12-15
 summary: Chitra reviews its whole season without blaming anyone. Then it tests in production by switching off one CDN for 5% of viewers, and finds a forgotten path. The chapter ends with the full design, ten design rules and a 45-minute interview plan.
 ---
 
+After the big final, the Chitra team looks back and then runs a planned failure test. You'll learn how to review incidents fairly and find paths everyone forgot.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Write a review that lists system causes and blames no one.
+- Plan a failure test with limits and a way to undo it.
+- Find forgotten paths from real data.
+- Explain why shared storage can spread a problem.
+- Present the full design in an interview.
+
 ## In short
+
+Here's the whole chapter in brief. A **post-mortem** is a written review of what failed and why.
+
+> [!TIP]
+> Want to solve the mystery yourself? Jump to section 1 and come back here later.
 
 Three days after the kabaddi final, Chitra's team meets in a rented hall in Coorg. They write a blameless post-mortem (a review of a failure that blames no one). They do not ask who broke what. They ask which parts of the system allowed it.
 
@@ -31,15 +48,6 @@ The chapter then shows the full design, ten design rules, and how to use the who
 | Latency target | video start p95 2.5 s; start success 99.5% |
 | Cost | $11M a month (illustrative); the game day itself adds almost nothing |
 
-**You'll learn:**
-
-- how to write a post-mortem as a list of system causes, not a guilty person;
-- how to design a chaos experiment: what should stay normal, how many users can be affected, when to stop and how to undo;
-- why forgotten paths are the most dangerous part of any design, and how to find them from data, not memory;
-- why shared storage turns one noisy path into an outage for everyone;
-- the full Chitra design, from upload to live chat, and the ten rules behind it;
-- how to turn a season of incidents into a clear 45-minute system design answer.
-
 > **Related tracks:** [GameDays](#sre-postmortems-chaos/h-gamedays) · [Contributing factors, not a root cause](#sre-postmortems-chaos/h-contributing-factors-not-a-root-cause) · [Global traffic routing](#sd-multi-region/h-global-traffic-routing-getting-users-to-a-healthy-region) · [The interview framework](#sd-interview-framework)
 
 ## Words you need
@@ -63,6 +71,8 @@ The chapter then shows the full design, ten design rules, and how to use the who
 
 ## Previously on Chitra
 
+Here's what happened on the night of the final.
+
 The Rashtriya Kabaddi League final handled 26.8 million viewers at once and 32.2 Tbit/s, but not cleanly.
 
 - A 9.8-second memory-cleaning pause in one chat server started a reconnect storm. 720,000 chat connections were lost for up to 15 minutes.
@@ -74,6 +84,8 @@ On the last graph of the night, one line had no owner: `dl.chitra.app`. It was s
 Gokul promised the league three more seasons, every match live. Damini sent one line to the team: "Post-mortem on Wednesday. Bring the graphs."
 
 ## 1 · The scene and the scale numbers
+
+The team meets in Coorg. First they review the final and the whole season.
 
 **Wednesday, 10:00. Year 4, April. A hired hall on a coffee estate in Coorg.**
 
@@ -146,6 +158,8 @@ The business goal: a clean drill report for the league's board, signed by Damini
 
 ## 2 · The architecture before it breaks
 
+This is the delivery design that the test will check.
+
 By April, most of the full design exists. The game day will test the delivery side.
 
 ```mermaid
@@ -187,6 +201,8 @@ player.on('error', () => {
 Step 5 is not in the service list, because it is not a service. It is a DNS record, a storage setting and twelve lines of JavaScript that a web team released two years ago.
 
 ## 3 · The mistake and the war room
+
+You'll see the plan for the test, the timeline and what the team notices.
 
 ### The mistake
 
@@ -277,6 +293,8 @@ raghunath.s       19:16  Tell them it's the most successful drill we've ever run
 ```
 
 ## 4 · Live debugging
+
+A planned test is debugged like a real incident. The team follows the data one step at a time.
 
 A game day is an incident that you plan. The debugging is the same, only faster, because everyone is already watching the right graphs. Or most of the right graphs.
 
@@ -406,6 +424,11 @@ The contributing factors, written the post-mortem way:
 No single one would have caused an incident. Together they did.
 
 ## 5 · The two-phase fix
+
+Phase A ends the test safely. Phase B makes every path known and owned.
+
+> [!IMPORTANT]
+> Every path that sends files needs an owner and a target. Build the list from data, not memory.
 
 ### Phase A · Stop the bleeding
 
@@ -628,6 +651,8 @@ Pavitra copied these onto pages 212 and 213 of her notebook, each with the chapt
 
 ## 6 · Wait, why this? Rapid-fire questions
 
+The team asks about blame, storage and when to run tests.
+
 ### Q1. Why blameless? Somebody did write that fallback.
 
 *Asked by Gokul, who has run marketing teams where "who" was always the first question.*
@@ -691,6 +716,8 @@ The costs: combining data from three CDNs and several log formats is real work. 
 
 ## 7 · The cliffhanger
 
+Two weeks later, they test again. The season comes to a close.
+
 **Two weeks later. Sunday, 19:00. Game day 2.**
 
 The cohort is 25% this time. Gokul insisted on one change: Amma's phone in Hubballi is in it. The league's observer is on the call. Murali turns on the rule, and the room watches the graphs:
@@ -720,6 +747,8 @@ Murali reads it aloud. Raghunath, in the passenger seat, smiles.
 **→ Next: [Season 3 · Sangam, Chapter 1](#sc-s3-c1)** · [The series map](#sc-story)
 
 ## The maths, step by step
+
+Here the season's key numbers are worked out again, along with the test numbers.
 
 **The season in one table.**
 
@@ -808,6 +837,8 @@ Murali reads it aloud. Raghunath, in the passenger seat, smiles.
 
 ## In plain English
 
+The same lesson is told as a house with three fire exits.
+
 Think of a house with three fire exits. All are clearly marked on the floor plan in the hallway. The family practises a fire drill every year, and everyone leaves through the three exits in good order.
 
 This year, during the drill, the smoke machine sends people down a back corridor that nobody remembers. There is a door there that the builder added years ago and never drew on the plan. It opens straight into the neighbour's kitchen, which is full of people cooking dinner.
@@ -818,6 +849,8 @@ Where this example stops working: houses do not add doors by themselves, but sys
 
 ## Edge cases and exceptions
 
+These are the limits of testing and path lists to remember.
+
 - **The inventory only sees paths with traffic.** A disaster backup path that is never used is invisible until the day it is needed. Such paths need test traffic, a very small number of checks, so they appear and stay tested.
 - **Stop rules must not depend on the system being tested.** If the game-day graphs had read from the same storage account that was throttling, the stop signal could have gone dark. Keep the stop switch and its signals on separate systems.
 - **Cohorts chosen by hash can miss whole client types.** The embeds were in the test only because the edge rule returned errors; they ignored steering completely. Check that every kind of client is included before you trust the result.
@@ -827,6 +860,8 @@ Where this example stops working: houses do not add doors by themselves, but sys
 - **A game day spends real error budget.** If the month's budget is almost gone (as after the final), wait, or make the blast radius even smaller.
 
 ## How to use this in an interview
+
+Use this section to turn the season into a clear interview answer.
 
 Chapter 6 shows how to finish any system design interview: trade-offs, how it can fail, and how you would prove the design works. The whole season is one full answer to "design a creator video platform with live events". Here is how to spend 45 minutes on it.
 
@@ -864,6 +899,8 @@ Chapter 6 shows how to finish any system design interview: trade-offs, how it ca
 - Put "new server names this week" in the weekly operations meeting, because systems add doors by themselves.
 
 ## Mini-challenges
+
+Try these problems to check what you've learnt from the season.
 
 > **Mini-challenge:** During game day 1, 12,400 embed viewers on the old SDK switch to MP4 files straight from object storage, each at about 2.5 Mbit/s. The shared storage account was already at 70 Gbit/s of a 100 Gbit/s scale target. How much traffic does the fallback add, and where does that leave the account?
 

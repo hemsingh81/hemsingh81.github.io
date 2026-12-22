@@ -5,7 +5,24 @@ date: 2026-12-15
 summary: On a busy festival Saturday, with 11.6M accounts, Kosh pays 1,906 money transfers from the Gulf twice, because it checks for repeats using the wrong ID. It also lets 3,317 joint accounts spend past their shared overdraft limit, because a database setting (REPEATABLE READ) cannot see this kind of clash (write skew).
 ---
 
+On a big festival Saturday, Kosh faces two money problems at once. This chapter shows how repeated requests and shared limits can go wrong.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain write skew and two ways to stop it.
+- Detect repeats using a business reference.
+- Run a payment to another country as a saga.
+- Say why many small logical shards are useful.
+- Check records one by one, not only by totals.
+
 ## In short
+
+Here's the whole chapter in brief. A **saga** is a chain of steps where each step has an undo.
+
+> [!TIP]
+> Want to solve the mystery yourself? Jump to section 1 and come back here later.
 
 Kosh is a banking system that has grown to 11.6 million accounts. Most requests only read data: 261,000 a second. The hard part is the much smaller stream of money writes: 4,200 journals (money records) a second.
 
@@ -40,14 +57,6 @@ On Dhanteras Saturday (a big shopping festival), two old decisions cause problem
 | Latency target | Payment p50 80 ms, p95 160 ms, p99 300 ms |
 | Monthly cost | ₹4.2 crore (about $500,000) (illustrative) |
 
-**You'll learn:**
-
-- why REPEATABLE READ stops lost updates but not write skew, and the two honest fixes;
-- how to de-duplicate partner retries on the business reference, not a transport ID;
-- how to run a payment to another country as a saga, with a point of no return, status checks and undo steps that are safe to repeat;
-- why 64 small logical shards (data parts) on 8 clusters are better than 8 shards;
-- why fraud data should come from a live stream, and how a three-way match finds errors that totals cannot show.
-
 > **Related tracks:** [Isolation levels and the anomalies they allow](#db-concurrency/h-isolation-levels-and-the-anomalies-they-allow) · [Saga transaction types and isolation countermeasures](#dp-saga/h-pattern-transaction-types-and-isolation-countermeasures) · [The rules for idempotency keys](#messaging-delivery/h-the-rules-for-idempotency-keys) · [Reconciliation: proving the money actually moved](#fin-payments/h-reconciliation-proving-the-money-actually-moved)
 
 ## Words you need
@@ -72,6 +81,8 @@ On Dhanteras Saturday (a big shopping festival), two old decisions cause problem
 
 ## Previously on Kosh
 
+Here's a short recap of the fee problem.
+
 In [Chapter 3](#sc-s5-c3), on salary day, one ₹2 fee stopped the company.
 
 - Every payout locked the fee-income row `900001`. P-0042's payroll locked employer row `700042`.
@@ -95,6 +106,8 @@ Then Padma announced two new products:
 The target was 10 million accounts in twelve months. They reached it in thirteen.
 
 ## 1 · The scene and the scale numbers
+
+It's a festival morning and a countdown is on screen. Note the size Kosh has reached.
 
 **Dhanteras Saturday, Year 3, month 2. 09:58:40. The Kosh floor in BKC, Mumbai.**
 
@@ -155,6 +168,8 @@ Today, systems outside Kosh start some of these writes:
 The business goal: if Dhanteras goes well, Kosh Gold, Kosh Together and Kosh Global will be the big success of the quarter.
 
 ## 2 · The architecture before it breaks
+
+Kosh now has separate services. This shows the design before the rush.
 
 Kosh now has separate services. But the ledger is still **one** PostgreSQL cluster (database server group). It has 96 vCPU (processor cores), and it reached 78% CPU at last Diwali's busiest time.
 
@@ -221,6 +236,8 @@ func DebitJointMember(ctx context.Context, tx pgx.Tx, j JointDebit) error {
 The code is clean and tested. It is also wrong, and no unit test (a test of one small piece of code) can show it.
 
 ## 3 · The mistake and the war room
+
+Two decisions that made sense cause two separate problems today.
 
 ### The mistake
 
@@ -334,6 +351,8 @@ oldest similar finding: 3 accounts, ₹1,240, ack'd "rounding?" (Kosh Together b
 Mallika types: *"Second SEV. Nobody change joint accounts by hand. Vimala, Subhash: war room, now."*
 
 ## 4 · Live debugging
+
+The team puts both problems side by side and checks them one at a time.
 
 Mallika puts both problems on the glass wall: repeat payments on the left, joint accounts on the right. Vimala's T-account (a two-column money sketch) is in the middle.
 
@@ -521,6 +540,11 @@ These are two different kinds of loss.
 - ₹1.47 crore is credit (lending) Kosh never meant to give. It is money at risk. Jaya's recon could never see it, because every journal was balanced.
 
 ## 5 · The two-phase fix
+
+Phase A limits the harm. Phase B changes how shared limits and repeats are handled.
+
+> [!IMPORTANT]
+> Partners will retry. Spot repeats with the business reference, never with a message ID.
 
 ### Phase A · Stop the bleeding
 
@@ -768,6 +792,8 @@ stateDiagram-v2
 
 ## 6 · Wait, why this? Rapid-fire questions
 
+The team asks about retries, sagas, fraud data and shards.
+
 ### Q1. Why can't the partner just not retry?
 
 *Asked by Padma, on the Monday review call.*
@@ -826,6 +852,8 @@ The cost: 64 databases to back up, watch and upgrade.
 
 ## 7 · The cliffhanger
 
+Weeks later the review is done. A larger risk comes next.
+
 **Thursday, three weeks later. 11:15. The BKC war room, now permanently booked.**
 
 The post-mortem (incident review) is finished and blameless (it blames no person). The partner's CTO sent a kind note and a new integration guide. Families have their Gold instructions back. Mallika is checking the disaster recovery (DR) screen for the quarterly audit:
@@ -856,6 +884,8 @@ Padma picks up the paperweight. "Zero. Not 'about zero'."
 **→ Next: [Chapter 5 · Three seconds of money](#sc-s5-c5)**
 
 ## The maths, step by step
+
+This section works out traffic, the repeat payments, write skew and storage.
 
 **1. Peak RPS.**
 - Balance polls: 645,000 sessions × 0.1 a second = 64,500. App total: 64,500 + 56,500 = 121,000.
@@ -908,6 +938,8 @@ Padma picks up the paperweight. "Zero. Not 'about zero'."
 
 ## In plain English
 
+The same idea is told as two cooks sharing one drum of rice.
+
 A joint family keeps its rice in one big steel drum. Two people cook tonight. Each comes in through a different door, looks inside, sees enough rice for their own pot, and takes it. Each was right about what they saw. Together they took more than the drum had.
 
 Looking more carefully does not fix this. The fix is one spoon that stays in the drum. The second cook must wait for the first to hand over the spoon. Then the second cook sees what is really left. That spoon is `joint_pool`.
@@ -918,6 +950,8 @@ Where the comparison stops working: real cooks can see each other. Transactions 
 
 ## Edge cases and exceptions
 
+These cases show where repeats and shared limits still need care.
+
 - **A rule nobody wrote down.** `joint_pool` fixes the one cross-row rule the team found. Any other rule (such as a merchant's daily refund limit) has the same gap until it gets its own row or runs as SERIALIZABLE.
 - **Partners without a fixed reference.** Build a key from the content (sender, receiver, amount, value date) within a short time window. Send near-repeats to a person to check, because two honest, identical remittances are possible.
 - **References used again later.** The key includes `ref_year`. A partner that reuses them every month needs a smaller time range. You must keep the records longer than any partner may keep retrying.
@@ -927,6 +961,8 @@ Where the comparison stops working: real cooks can see each other. Transactions 
 - **`202 Accepted` credits** can show money as "arriving" that later fails screening. The words on the screen and the support scripts matter as much as the code.
 
 ## How to use this in an interview
+
+Use this section to practise explaining isolation and retries in an interview.
 
 Questions like "design a wallet with joint accounts" or "connect a partner bank" set exactly this trap.
 
@@ -955,6 +991,8 @@ Questions like "design a wallet with joint accounts" or "connect a partner bank"
 The trade-off: a card can be refused while another small pool still has spare limit. So before refusing, the system may borrow from another pool, using a lock.
 
 ## Mini-challenges
+
+Try these problems to check what you've learnt about both faults.
 
 > **Mini-challenge:** A joint account has wallets of ₹2,000 and ₹1,000 and a shared overdraft limit of ₹50,000. Under REPEATABLE READ, both members start a ₹30,000 payment in the same millisecond. Each payment writes only the payer's wallet. What is the final total balance, and how far past the limit is the family? Then: with `joint_pool`, what happens to the second payment?
 

@@ -5,7 +5,24 @@ date: 2026-12-15
 summary: On the opening night of a festival for 38 colleges, Sangam's database copies fall 12 seconds behind. Students cannot see their own posts, so they post again. The team learns that "you can see what you just wrote" must be guaranteed, not guessed.
 ---
 
+Sangam has grown, and it now reads from copies of its database. This chapter shows why a user can post something and then not see it.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain how a slow replica makes a new post seem to disappear.
+- Make sure users always see their own changes.
+- Use idempotency keys to stop duplicate posts.
+- Describe how posts are copied into followers' timelines.
+- Choose what a CDN should and shouldn't cache.
+
 ## In short
+
+Here's the whole chapter in brief. **Replication lag** means a database copy is running behind the main one.
+
+> [!TIP]
+> Want to solve the mystery yourself? Jump to section 1 and come back here later.
 
 Five months after the Aalo contest, Sangam has:
 
@@ -37,15 +54,6 @@ The fix:
 | Latency target | feed p50 80 ms, p95 300 ms, p99 800 ms |
 | Monthly cost | about $46,000 (illustrative) before the CDN, about $24,000 (illustrative) after |
 
-**You'll learn:**
-
-- how replication lag (a copy running behind) causes "my post disappeared", and how to measure it with `pg_stat_replication`;
-- how to guarantee read-your-writes with an LSN token, not a time-based guess;
-- why every "create" request needs an idempotency key, even after you fix the cause you saw;
-- how fan-out on write works with a Redis sorted set, and how big the cache really is;
-- why a CDN key must depend on the content, not the user, and what a 96% hit ratio does to egress (data sent out);
-- why "a replica is not a discount primary".
-
 > **Related tracks:** [Replication lag: three anomalies and how to fix them](#sd-replication-sharding/h-replication-lag-three-anomalies-and-how-to-fix-them) covers the theory behind tonight. [Idempotency: making repeats harmless](#messaging-delivery/h-idempotency-making-repeats-harmless) covers the general pattern. [Timeline storage in Redis](#sd-case-news-feed/h-deep-dive-3-timeline-storage-in-redis-and-rebuilding-it) covers the cache Sangam just built.
 
 ## Words you need
@@ -70,6 +78,8 @@ The fix:
 
 ## Previously on Sangam
 
+Start with a short reminder of the slow feed.
+
 Aalo nearly broke Sangam.
 
 - A feed query read every post. It filled the four-core database at 20 requests per second.
@@ -87,6 +97,8 @@ In the five months since, the team has added:
 Ramesh has been humming again.
 
 ## 1 · The scene and the scale numbers
+
+A festival is about to open in a college hall. Note how much Sangam has grown.
 
 **Wednesday, February, 19:30. Two places at once.**
 
@@ -118,6 +130,8 @@ The whiteboard still says *"Days since last fan-out incident"*. Keerthi has set 
 **The traffic jump.** A normal Wednesday evening peaks at about 900 RPS and 12 posts per second. Tonight, one announcement on stage will make 1,800 people in one room, and their friends watching the live stream, all post at the same moment.
 
 ## 2 · The architecture before it breaks
+
+Follow what happens when someone creates a post, then reads it.
 
 ```mermaid
 flowchart TD
@@ -174,6 +188,8 @@ Every `GET` (read request) goes to a replica. This includes the one an author ma
 > **War story:** A public talk described Twitter's 2013 timeline service. It worked the same way at a much bigger scale. It used fan-out on write into a Redis cluster. Each home timeline held at most 800 entries. Only users active in about the last 30 days had a timeline in memory. Sangam copied the design, with a limit of 500 and the same 30-day rule.
 
 ## 3 · The mistake and the war room
+
+Posting jumps and something odd happens to authors. Look at where each read is sent.
 
 ### The mistake
 
@@ -255,6 +271,8 @@ keerthi.shetty    20:55  5-min duplicate rate 0.3%. Harm stopped. Dedupe job at 
 Ramesh stopped humming at 20:08, when he remembered the resize ticket. He started again at 20:41, a little off tune.
 
 ## 4 · Live debugging
+
+The team starts from a product signal, not a server graph. Then they rule suspects in or out.
 
 ### Step 1 · The product metric
 
@@ -431,6 +449,11 @@ This table shows which read made each author think the post had gone (duplicate 
 Nothing failed. Every part did what it was told.
 
 ## 5 · The two-phase fix
+
+Phase A is a quick guard. Phase B proves a copy is fresh enough before reading from it.
+
+> [!IMPORTANT]
+> Replicas are always a little behind. For each read, decide if that matters.
 
 ### Phase A · Stop the bleeding
 
@@ -624,6 +647,8 @@ sequenceDiagram
 
 ## 6 · Wait, why this? Rapid-fire questions
 
+These questions test the design choices, such as when to remove a slow replica.
+
 ### Q1. Why add idempotency keys on posts when read-your-writes already fixes the disappearing?
 
 *Asked by Lalita, to the room.*
@@ -664,6 +689,8 @@ A slow replica is still fine for analytics and reports, where minutes of delay d
 
 ## 7 · The cliffhanger
 
+The festival ends with a great night. The next risk is already there.
+
 **Six weeks later. The last night of Utsav Bangla. 23:50.**
 
 The festival ended with a dance competition that ran past midnight. Sangam had its best night ever: 4,100 RPS at the peak, zero duplicate posts, feed p99 380 ms. The organisers have signed for next year. Kalyani bought the team biryani. She showed the vice-chancellor's single post, which did not disappear, on the office TV.
@@ -693,6 +720,8 @@ Without a word, Keerthi changes the whiteboard: *"Days since last fan-out incide
 **→ Next: [Chapter 3 · Five Million Doorbells](#sc-s3-c3)**
 
 ## The maths, step by step
+
+This section works out traffic, cache size, replication lag and cost.
 
 Money figures belong to the story and are illustrative.
 
@@ -756,6 +785,8 @@ Money figures belong to the story and are illustrative.
 
 ## In plain English
 
+The same idea is told with a newspaper office and two printing shops.
+
 Think of a newspaper with one head office (the primary) and two printing shops across town (the replicas). Every story is prepared at head office, then sent to the shops to be printed for local readers. You send a letter to the newspaper. Then you walk to the nearest shop to see it in print, and it is not there yet. The shop is still printing the last edition. So you go back and send it again. Tomorrow there are two copies of your letter.
 
 The LSN token is a receipt with the edition number that has your letter. The shop checks the receipt: "We are on edition 341. Your letter is in 342. Please read it at head office." Strangers who do not care about your letter can happily read the shop copy, a few minutes old.
@@ -763,6 +794,8 @@ The LSN token is a receipt with the edition number that has your letter. The sho
 Where this comparison fails: printing shops and replicas both work strictly in order, only at different speeds. A replica is never *wrong* about the past, only late about the present. And unlike a newspaper, you can measure exactly how late each one is, to the byte.
 
 ## Edge cases and exceptions
+
+These cases show where reading your own writes can still be tricky.
 
 - **The token only covers your own writes.** If you comment and your friend replies, the reply is not in your token. You might not see it for a second. That is fine for social reading. It is not fine for a chat, which needs cause-and-effect order across users.
 - **A different device.** You post from your phone and check on your laptop. The laptop has no token. If this matters, link the token to the account (a short-lived Redis key per user).
@@ -774,6 +807,8 @@ Where this comparison fails: printing shops and replicas both work strictly in o
 - **Fan-out cost per author still has no limit.** Nothing here limits how many timelines one post writes. That is the next chapter.
 
 ## How to use this in an interview
+
+Use this section to practise explaining replica lag in an interview.
 
 "I posted and it's gone" is a classic replication lag question. An interviewer often brings it up just after you proudly add read replicas.
 
@@ -801,6 +836,8 @@ Where this comparison fails: printing shops and replicas both work strictly in o
 The same idea tells you when it is safe to notify someone in another region about a new post. Also say that lag between regions is from hundreds of milliseconds to seconds. So the backup path is used much more often than inside one region, and must be big enough.
 
 ## Mini-challenges
+
+Try these problems to check you understand lag and duplicates.
 
 > **Mini-challenge:** Replica-1 is 165 MB of log behind the primary. When healthy, it replays 14 MB/s. If all writes stopped now, how long until it catches up? Now say writes continue at 14 MB/s, but replica-1 is short of IOPS and replays only 12 MB/s. What happens to the lag over the next five minutes?
 

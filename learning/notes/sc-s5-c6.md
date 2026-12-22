@@ -5,7 +5,24 @@ date: 2026-12-15
 summary: During a midnight practice test watched by the regulator, Kosh kills its main region and its ledger loses no saved data (RPO 0). But a forgotten end-of-day job timer wakes after a 22-second pause and adds interest twice to 9,200 fixed deposits. The fix is a fencing token (a number that blocks old writers). The series ends with Kosh's full design and a look back at all five seasons.
 ---
 
+In the last chapter of the season, Kosh shuts down a whole region on purpose with inspectors watching. You'll learn why every writer needs a way to be blocked.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Plan a failure test and see why its list must come from evidence.
+- Explain why a time-limited lease isn't a lock.
+- Use a fencing token to make a paused writer harmless.
+- Give every business action a fixed ID, including batch jobs.
+- Present the full ledger design in an interview.
+
 ## In short
+
+Here's the whole chapter in brief. A **fencing token** is a number that lets storage refuse an old writer.
+
+> [!TIP]
+> Want to solve the mystery yourself? Jump to section 1 and come back here later.
 
 Five years ago, Kosh was a first simple version built in two weekends. Now it runs the ledger (the book of all money records) for 118 million accounts.
 
@@ -33,14 +50,6 @@ Five years ago, Kosh was a first simple version built in two weekends. Now it ru
 | Latency target | Ledger commit p99 38 ms, 61 ms degraded; card-auth success at least 99% during failover |
 | Monthly cost | ₹37 crore (about $4.4M) (illustrative) |
 
-**You'll learn:**
-
-- how to run a chaos game day (a planned practice where you break things): a clear "normal state", stop conditions and a list of what can be hit, and what happens when that list is written from memory;
-- why a lease with a time limit is not a lock, and how a fencing token checked by the storage makes a paused writer harmless;
-- why every business action needs a fixed, predictable ID, including batch jobs that nobody calls "the API";
-- the complete Kosh design, in three diagrams, with the twelve principles the season taught;
-- how to answer "design a core-banking ledger" in 45 minutes.
-
 > **Related tracks:** [Game days](#sre-postmortems-chaos/h-gamedays) · [Distributed locks and fencing tokens](#sd-interview-tier2/h-q34-how-do-distributed-locks-work-and-what-are-fencing-tokens) · [Leader election with a lease plus an epoch for fencing](#sd-coordination/h-leader-election-with-a-blob-lease-plus-an-epoch-for-fencing) · [The system design interview framework](#sd-interview-framework)
 
 ## Words you need
@@ -65,6 +74,8 @@ Five years ago, Kosh was a first simple version built in two weekends. Now it ru
 
 ## Previously on Kosh
 
+Here's what happened when a region went dark.
+
 In [Chapter 5](#sc-s5-c5), Central India went dark on festival-sale night.
 
 - Every ledger cluster had a synchronous standby (a copy updated before each save finishes), but it was in the same region.
@@ -81,6 +92,8 @@ Vimala rebuilt the ledger as `kosh-ledger-v2`:
 The region-kill practice lost nothing. But a screen from the shared services team showed an `eod-scheduler` with a 30-second lease and a 34-second garbage collection pause. Mallika marked it P3 (low priority), "next quarter". Then Padma announced that the regulator would watch a live region failover practice at midnight on the 1st.
 
 ## 1 · The scene and the scale numbers
+
+It's salary day again, five years on, and the inspectors are about to arrive.
 
 **Year 5, month 1, the 1st. Salary day again. 23:41. The Kosh operations centre, BKC.**
 
@@ -133,6 +146,8 @@ Vimala reads the plan aloud, so it is on record.
 As always, the money is the hard part. During the test there are 9,000 journals a second, plus 4,000 interest journals a second from the end-of-day job. Every one must survive the death of the region where it started. Tonight's business goal is easy to say and hard to do: show a regulator, live, that Kosh can lose its main region at midnight on salary day and lose no money. Then close the books (finish the day's accounts).
 
 ## 2 · The architecture before it breaks
+
+This shows the one path that the ledger doesn't control, the end-of-day run.
 
 Since Chapter 5 the ledger is `kosh-ledger-v2`. Tonight the important part is one the ledger does not control: the **end-of-day (EOD) path**. At midnight it adds interest, collects fees and changes the business date.
 
@@ -194,6 +209,8 @@ def accrue(fd, business_date):
 The ledger itself has been made stronger for five years. The two code pieces above are where money can still be created by mistake.
 
 ## 3 · The mistake and the war room
+
+The test starts. You'll see three ordinary decisions, the timeline and the war room.
 
 ### The mistake
 
@@ -289,6 +306,8 @@ padma.c     00:52  (to the inspectors) You have seen us fail. Now watch us fix i
 ```
 
 ## 4 · Live debugging
+
+The inspectors watch as the team reads the panels and logs.
 
 The inspectors ask to watch the debugging too. Vimala says yes before anyone can say no.
 
@@ -410,6 +429,11 @@ sequenceDiagram
 What worked: the ledger had RPO 0 (every journal clients were told about was there), leader elections took p99 2.4 s, and card approval was 99.3%. `recon-svc` found the problem 38 minutes after it happened. The alert that could have found it in two minutes only made a ticket; it did not page (call) anyone.
 
 ## 5 · The two-phase fix
+
+Phase A deals with the harm. Phase B adds a fence and a fixed ID everywhere.
+
+> [!IMPORTANT]
+> Every writer must carry a fence. A lease on its own won't stop a paused program.
 
 ### Phase A · Stop the bleeding
 
@@ -610,6 +634,8 @@ flowchart TB
 
 ## 6 · Wait, why this? Rapid-fire questions
 
+The team asks about testing in public, old modules and event sourcing.
+
 ### Q1. Why run chaos in front of a regulator at all?
 
 *Asked by Padma, half rhetorically, at the offsite.*
@@ -641,6 +667,8 @@ The cost is real: you fail in public, on record. *When the alternative wins:* do
 **Reasoning and trade-offs:** No. It is the same problem with different names. In an event-sourced ledger, the paused scheduler would have added "interest accrued" events instead of journals. A random event ID would have doubled interest in the same way. The writer still needs a fence, and the event still needs a fixed ID. Event sourcing changes how you store and replay history ([event-sourced versus relational ledgers](#fin-ledger/h-event-sourced-vs-relational-acid-ledgers)). It does not change who is allowed to write. *When the alternative wins:* event sourcing is better when the history of a process is itself the product, not when the question is whether an old writer can add data.
 
 ## 7 · The cliffhanger
+
+The season closes at a resort, with the final review.
 
 **Days 3 and 4. A resort in Lonavala, green from the rains, with mist on the hills. The blameless post-mortem meeting, away from the office.**
 
@@ -680,6 +708,8 @@ Somewhere, a city is about to ask for a million rides at once. A game is about t
 **→ [Back to the series map](#sc-story)**
 
 ## The maths, step by step
+
+This section works out the test load, the repeats and the season's growth.
 
 **1. Game-day load.**
 - Total: 3.4M × 0.6 = **2.04M** RPS.
@@ -728,6 +758,8 @@ Somewhere, a city is about to ask for a million rides at once. A game is about t
 
 ## In plain English
 
+The same lesson is told as a temple bell with one rope.
+
 Picture an old temple with one large bell and a rope in a dark courtyard. Only one ringer is allowed at a time. The rule is "whoever holds the rope rings at midnight".
 
 - One ringer takes the rope, checks it is his turn, and then falls asleep standing up.
@@ -740,6 +772,8 @@ Where the comparison stops working: a bell cannot check tokens, but a ledger can
 
 ## Edge cases and exceptions
 
+These are the gaps to keep watching in your own systems.
+
 - **Writers that skip `ledger-svc`.** The fence protects only writes that go through the ledger. An old scheduler that sends SMS messages or calls a partner directly can still do it twice. Those actions must come from the outbox after a fenced save, or be safe to repeat using fixed IDs.
 - **Fence state is data.** `job_fence` must be backed up, copied and moved with the ledger. If you restore an old copy, you could accept a token the system had already retired.
 - **The token source must really only go up.** A lease store that restarts its counter after a rebuild breaks the promise. Take tokens from the consensus store's own revision number, which always grows.
@@ -749,6 +783,8 @@ Where the comparison stops working: a bell cannot check tokens, but a ledger can
 - **Reversals can be seen.** Customers who saw interest twice and then once will ask why. The reversal must carry a clear description, not just a journal ID.
 
 ## How to use this in an interview
+
+Use this section to turn the season into a ledger design answer.
 
 This is the final big question: "design a core-banking ledger" at senior or principal level. Here is the 45-minute plan that the whole season builds.
 
@@ -785,6 +821,8 @@ This is the final big question: "design a core-banking ledger" at senior or prin
 - A coordinator records which shards have finished for the business date, so the date changes only after all 64 are done.
 
 ## Mini-challenges
+
+Try these problems to check what you've learnt from the season.
 
 > **Mini-challenge:** Kosh adds interest to 2.3M accounts each night. After a repeated run, 0.4% of them (the ones using random IDs) got interest twice, at an average of ₹191 each. How many accounts and how much money? Suppose the FD share grew to 2% of accounts next year and nothing was fixed: what would the same incident cost? And how much did the fixed IDs protect?
 

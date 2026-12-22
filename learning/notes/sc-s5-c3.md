@@ -5,7 +5,24 @@ date: 2026-12-15
 summary: On a salary morning with 1.14 million accounts, every payout locks the same company rows, and every salary credit of Kosh's biggest client locks the same employer row. One row can commit only 312.5 transactions a second. Waiting requests use up all 2,000 database connections in 1.2 seconds, and the whole company goes down while CPU is at 23%. The fix stops locking rows nobody checks, batches salary journals, adds PgBouncer and splits the app so that one service writes the ledger.
 ---
 
+It's salary day, and a tiny new fee has just been added to payouts. This chapter shows how one busy database row can stop a whole company.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Work out how many transactions one locked row can serve.
+- Explain how waiting requests use up all connections.
+- Say why a bigger database doesn't fix a hot row.
+- Size a connection pool with Little's law.
+- Choose where to split the first service.
+
 ## In short
+
+Here's the whole chapter in brief. A **row lock** lets only one transaction change a row at a time.
+
+> [!TIP]
+> Want to solve the mystery yourself? Jump to section 1 and come back here later.
 
 Kosh now pays the salaries of twelve payroll clients: 920,000 employees on the 1st. A new ₹2 fee for instant payouts started the same morning. It was added as one more posting (one journal line) on every payout journal.
 
@@ -37,14 +54,6 @@ The fix:
 | Latency target (latency means response time) | Balance p99 250 ms; transfer p99 400 ms |
 | Monthly cost | ₹48 lakh, about $57,000 (illustrative) |
 
-**You'll learn:**
-
-- why one row can limit a whole company, and how to work out that limit from the lock-hold time;
-- how requests waiting for a lock use up the connection pool and cause a full outage;
-- why a bigger database hardly helps, and what does: append-only house accounts, batch journals, and sub-accounts only where a balance controls a decision;
-- how to size PgBouncer with Little's law, and what transaction pooling breaks;
-- where to draw the first service boundaries around a ledger.
-
 > **Related tracks:** [Shared fee and suspense accounts cap the ledger](#perf-m01/h-q21-shared-fee-and-suspense-accounts-cap-the-ledger) · [PgBouncer pool modes](#db-postgres-scale/h-pgbouncer-pool-modes-and-how-transaction-pooling-works) · [Sizing the pool](#db-postgres-scale/h-sizing-the-pool) · [Blocking vs deadlock](#db-concurrency/h-blocking-vs-deadlock)
 
 ## Words you need
@@ -69,6 +78,8 @@ The fix:
 
 ## Previously on Kosh
 
+Start with a short reminder of the last salary day.
+
 In [Chapter 2](#sc-s5-c2), the payout code checked money on a replica that was 29.6 seconds behind. 1,140 accounts went overdrawn (below zero) by ₹38.6 lakh on an instant payment system with no undo. Kosh fixed it properly:
 
 - money decisions only on the primary;
@@ -81,6 +92,8 @@ The second salary day had no problems. Then Subhash load-tested the new ₹2 pay
 Padma walked in with twelve signed payroll clients: 1.14 million accounts on one salary morning, with the fee starting the same day. Arvind said, "It's one more INSERT."
 
 ## 1 · The scene and the scale numbers
+
+It's salary morning again, in a new war room. Look at the new numbers.
 
 **The 1st, 08:58. A meeting room with glass walls in Lower Parel.**
 
@@ -111,6 +124,8 @@ As always, the reads are not the hard part. They go to the replicas that Chapter
 **The business goal.** Twelve HR heads have told 920,000 employees that their salary arrives at 09:00. One bad morning, and Kosh Salary is a trial that failed.
 
 ## 2 · The architecture before it breaks
+
+This shows the single app and database as they stand today.
 
 The app is still one Django monolith (one single app), `kosh-api`. It now runs on 80 pods (copies of the app), each with a pool of 25 connections. That is up to 2,000 connections to a primary set to `max_connections = 2000`. PgBouncer was set up for testing last month and never switched on: "we've never come close".
 
@@ -156,6 +171,8 @@ def post_journal(client_id, idem_key, req, postings):
 A customer's balance must be locked, because the money check depends on it. But nobody checks `900001 H-FEES-INCOME`. It is still locked on every payout, for 3.2 ms.
 
 ## 3 · The mistake and the war room
+
+Salary credits begin. A three-line change turns out to matter a lot.
 
 ### The mistake
 
@@ -233,6 +250,8 @@ mallika.deshpande  09:29  removing the "pg_conn_high_warn" alert from the wall. 
 Padma taps the *tijori* twice and starts calling HR heads.
 
 ## 4 · Live debugging
+
+The team looks at what each connection is waiting for. Then they follow the chain.
 
 **09:05 to 10:15, the glass room.** Mallika's timer is on the screen. Vimala's T-account from the load test is still on the glass. She taps it with the marker every time someone says "database".
 
@@ -383,6 +402,11 @@ There were two kinds of hot rows. They got 1,600 and 650 requests a second, but 
 The blocking tree shows the split: 1,288 waiters on the fees row, 604 on the employer row and 20 elsewhere, 1,912 in total. The fees row was hot because every payout locked it. Without the fee, the clearing row would have been the hot one. The employer row was hot because each salary credit was its own journal.
 
 ## 5 · The two-phase fix
+
+Phase A pauses work to recover. Phase B removes the busy rows.
+
+> [!IMPORTANT]
+> One row can pass only about one divided by its lock time. Bigger hardware won't change that.
 
 ### Phase A · Stop the bleeding
 
@@ -622,6 +646,8 @@ sequenceDiagram
 
 ## 6 · Wait, why this? Rapid-fire questions
 
+These questions cover batch runs, pooling and splitting services.
+
 ### Q1. Why not run payroll overnight in a batch, like banks do?
 
 *Asked by Padma Chatterjee.*
@@ -676,6 +702,8 @@ The costs are real: network calls (a few milliseconds each), API versions, traci
 
 ## 7 · The cliffhanger
 
+The next salary day is calm. Then a new festival comes into view.
+
 **Six weeks later. A Wednesday, 17:45.**
 
 The next salary day ran with 1.3 million accounts, a 3 ms hot-row p99 and no incident. Padma sent all twelve HR heads the practice-test numbers before they asked. Mallika's wall of mystery alerts has one fewer: `pg_conn_high_warn` is gone, replaced by a real alert on how long clients wait in PgBouncer. Subhash's Why Book has 95 pages. Jaya has rebuilt the house-accounts tab of `RECON_FINAL_v7_REALFINAL.xlsx` using the rollups. She says it now balances "faster than I can drink tea".
@@ -702,6 +730,8 @@ Vimala adds one line under the T-account on the glass: *"Two wallets. One limit.
 **→ Next: [Chapter 4 · Two wallets, one limit](#sc-s5-c4)**
 
 ## The maths, step by step
+
+This section works out the row limit, connections and allowed downtime.
 
 **1. Accounts and DAU.** 920,000 + 220,000 = **1.14M**. Salary-day DAU 690,000 ÷ 1.14M = 61%.
 
@@ -760,6 +790,8 @@ Vimala adds one line under the T-account on the glass: *"Two wallets. One limit.
 
 ## In plain English
 
+The same problem is told as a single fee counter at a busy station.
+
 It is the evening before Diwali at a big railway station. Every passenger, on any train, is told they need one stamp from a single "fee counter" before boarding. The clerk at that counter is fast: about 3 seconds for each stamp. But there is only one clerk, and two thousand people want a stamp every minute.
 
 - Opening more platforms does not help. Everyone still queues for the same stamp.
@@ -772,6 +804,8 @@ Where the comparison fails: you can see a crowded station, and people complain l
 
 ## Edge cases and exceptions
 
+These are the limits of the new design to remember.
+
 - **Append-only house accounts need a closing procedure.** The balance is the rollup plus the newer rows. Month-end closing must work it out inside one snapshot. Otherwise a posting committed during closing may be counted in one report and not in another.
 - **The rollup watermark depends on short transactions.** If a transaction could stay open for minutes, a posting with a lower id could be committed after the watermark passed it. Keep `idle_in_transaction_session_timeout` and `statement_timeout` short on ledger roles.
 - **Batch journals lock 1,000 employee rows for about 45 ms.** An employee's own payout can wait that long during the salary run. Lock order prevents deadlocks. It does not prevent waiting.
@@ -780,6 +814,8 @@ Where the comparison fails: you can see a crowded station, and people complain l
 - **PgBouncer is now a single point of failure.** Run several copies behind the services. Alert on client wait time, not just on server connections.
 
 ## How to use this in an interview
+
+Here's how to explain hot rows and pooling in an interview.
 
 Hot rows appear in almost every design question about ledgers, stock or counters: "a flash sale on one product", "one merchant gets most of the payments", "a celebrity's like counter". The interviewer wants to see you find the row before you buy hardware.
 
@@ -808,6 +844,8 @@ Hot rows appear in almost every design question about ledgers, stock or counters
 - Anything committed after it belongs to the next period.
 
 ## Mini-challenges
+
+Practise the sums on row limits before reading the answers.
 
 > **Mini-challenge:** Every payout locks one shared house row. The lock is held from `SELECT … FOR UPDATE` to commit, about 3.2 ms, including the WAL write. What is the most payouts a second that one row can pass? A seller promises a database with a faster disk that cuts the hold time to 2.8 ms. What is the new limit, and would it have saved salary morning?
 

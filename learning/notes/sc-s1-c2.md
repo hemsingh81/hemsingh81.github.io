@@ -5,7 +5,23 @@ date: 2026-12-15
 summary: A cricketer's signature drop brings 4,200 requests a second to Haat. Images from one server fill its network card, and a slow database copy tells buyers they have not ordered, so they order again and make 304 extra orders.
 ---
 
+Haat is ready for a much bigger sale, with a read copy of its database and more servers. This chapter shows how good scaling ideas can still give users wrong answers.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why reading from a replica can return old data.
+- Choose which reads must go to the primary database.
+- Protect a business limit with a database rule.
+- Explain how CDN addresses and cache keys protect your own servers.
+
 ## In short
+
+Here's the whole chapter in brief. A **replica** is a copy of the database used only for reading.
+
+> [!TIP]
+> Want to solve the mystery yourself? Jump to section 1 and come back here later.
 
 Six weeks after its first oversell (selling more than it had), Haat prepares well for a cricketer's drop of 2,000 pairs. The team makes each page ask the database fewer questions. They add an index (a lookup list that makes searches fast), a bigger database, a read replica (a copy of the database used only for reading), four app servers and a CDN (servers around the world that keep copies of files). At noon on drop day, 42,000 people arrive. Two things break at the same time.
 
@@ -27,14 +43,6 @@ Six weeks after its first oversell (selling more than it had), Haat prepares wel
 | Data | 6.2 GB PostgreSQL; 41 GB of media |
 | Speed target | 95% of product pages under 600 ms; 95% of checkout reserves under 800 ms |
 | Monthly cost | about $3,900 before, about $6,400 after (illustrative) |
-
-**You'll learn:**
-
-- why "send reads to the replica" can give wrong answers, not only save capacity;
-- how to prove that a user could not read what they just wrote, using logs, LSNs (positions in the database change log) and replay times;
-- how to send each read to a server that is up to date, and remove a replica that is too far behind;
-- why business limits belong in a database rule, not in a "does it exist?" check in code;
-- how CDN cache keys, files that never change and image web addresses decide if your network card survives.
 
 > **Related tracks:** [Replication lag: three anomalies and how to fix them](#sd-replication-sharding/h-replication-lag-three-anomalies-and-how-to-fix-them) · [CDNs and the edge](#sd-networking/h-cdns-and-the-edge-bringing-the-far-end-closer) · [The five caching patterns](#sd-caching/h-3-the-five-caching-patterns) · [Vertical vs horizontal scaling](#sd-scaling/h-vertical-vs-horizontal-scaling-a-bigger-truck-or-more-trucks)
 
@@ -60,6 +68,8 @@ Six weeks after its first oversell (selling more than it had), Haat prepares wel
 
 ## Previously on Haat
 
+Start with a short reminder of what broke last time.
+
 Drop #1 sold 263 pairs of Kanchana's ikat sneakers when only 200 existed. Three bugs caused it:
 
 - Two requests overwrote each other's stock number (a lost update).
@@ -79,6 +89,8 @@ Drop #2 sold 150 of 150.
 Then Shyam rushed in with Yuvan Malhotra, a cricketer with 9 million followers, and a shoe made with him: 2,000 pairs. Ajay worked out 4,000 requests a second, 1,700% of what the database could take, and 6.4 Gbit/s of images through one network card. Janaki pointed out that the product page ran forty-three queries on mobile, not forty-one. Bhavani added a calendar entry: "Yuvan Drop: Capacity Review, Day 1 of 42."
 
 ## 1 · The scene and the scale numbers
+
+It's minutes before the second big drop. Note how much traffic the team expects this time.
 
 **Sunday 24 May 2026, 11:58. The co-working space in Bengaluru. The team now rents a whole corner of one floor.**
 
@@ -118,6 +130,8 @@ This time Shyam is not walking up and down. He is sitting very still, and Janaki
 **The business goal:** 2,000 pairs to 2,000 different fans, with no oversell and no mess. Yuvan's manager has said, twice, that Yuvan "reads his mentions" (he sees what people post about him).
 
 ## 2 · The architecture before it breaks
+
+The team has spent six weeks making Haat faster. This section shows each change they made.
 
 The team had six weeks and did the obvious things.
 
@@ -220,6 +234,8 @@ What "replica 11 s behind" means for one buyer
 
 ## 3 · The mistake and the war room
 
+The sale opens and things go wrong. Watch which sensible choices are involved.
+
 A war room is the emergency meeting where the team solves a live problem.
 
 ### The mistake
@@ -294,6 +310,10 @@ bhavani.menon   12:06  We know, Shyam. That is problem #2. We are working on it.
 ```
 
 ## 4 · Live debugging
+
+The team follows each clue and tests it. Some ideas turn out to be false leads.
+
+**Read-after-write** means reading something just after you saved it.
 
 **12:10. The urgent fixes are in, and the damage is slowing.** Bhavani is on her fourth cup of coffee. Prabhu stands at the whiteboard. "Rule one: no theories without a graph. Two problems. Network first."
 
@@ -493,6 +513,11 @@ Two separate faults happened at the same time.
 
 ## 5 · The two-phase fix
 
+Phase A is the quick patch. Phase B is the lasting design.
+
+> [!IMPORTANT]
+> A replica is a copy of the past. Any read that must be correct needs another plan.
+
 ### Phase A · Stop the bleeding
 
 Phase A means quick actions to stop the damage.
@@ -685,6 +710,8 @@ flowchart LR
 
 ## 6 · Wait, why this? Rapid-fire questions
 
+These questions challenge the design choices. Try your own answer first.
+
 ### Q1. Why a CDN instead of a bigger NIC and more app VMs?
 
 *Asked by Bhavani.*
@@ -729,6 +756,8 @@ Ignoring a label in the *cache key* does not remove it from the address. Trackin
 
 ## 7 · The cliffhanger
 
+Weeks pass quietly. Then you get a first look at the next danger.
+
 **Wednesday 15 July 2026, 16:10.**
 
 Seven weeks of calm. Yuvan's second-chance waiting list cleared in a day. His thank-you video helped Haat more than any advert. The new office is rented. Ajay is reading page 4 of *Things That Will Bite Us*, the page he named "Things that happen every 300 seconds". He is looking at the cache panel:
@@ -757,6 +786,8 @@ The room is quiet. Bhavani reaches for her coffee and finds the cup empty.
 **→ Next: [Chapter 3 · Midnight Diyas](#sc-s1-c3)**
 
 ## The maths, step by step
+
+Here the chapter's numbers are worked out, from image traffic to replica lag.
 
 **1. Image traffic wanted from origin.**
 
@@ -830,6 +861,8 @@ The room is quiet. Bhavani reaches for her coffee and finds the cup empty.
 
 ## In plain English
 
+The same ideas are told here using a wedding guest register.
+
 Think of a wedding. A helper at the gate checks a photocopy of the guest register. The copy is 11 seconds old. A runner keeps bringing newer copies.
 
 You ask, "Has my aunt arrived?" The helper checks the copy and says "No." But your aunt walked in 8 seconds ago. So she is written down twice and gets two welcome sweets.
@@ -846,6 +879,8 @@ Where this example does not fit: a photocopy can show its time, but a replica do
 
 ## Edge cases and exceptions
 
+These are the unusual cases the design still has to handle.
+
 - **Read-your-writes works per session.** A buyer pays on their phone and checks My orders on their laptop. The laptop has no `last_write_lsn`, so it may read from a slow replica. Two ways to cover this: route by user ID, or keep a short "wrote recently" note in Redis.
 - **Removing slow replicas moves load to the primary.** If both replicas are slow at once, every read goes to the primary, which may then become slow too. So set a limit: drop the less important reads before you drop replicas.
 - **`max-age=30` on logged-out pages can show "in stock" for 30 s after a sell-out.** Checkout, not the page, decides the truth. The worst case is a disappointed click, not an oversell.
@@ -855,6 +890,8 @@ Where this example does not fit: a photocopy can show its time, but a replica do
 - **A cache with fixed TTLs and a timed reload** makes popular keys expire together. The jitter in the code does nothing if another writer replaces it.
 
 ## How to use this in an interview
+
+Use this section to practise explaining replicas and caching in an interview.
 
 This topic comes up as soon as you say "and we'll add read replicas". A good interviewer will ask what happens when a user reads right after writing. They will also ask if your business limits still work when the replica is behind.
 
@@ -882,6 +919,8 @@ This topic comes up as soon as you say "and we'll add read replicas". A good int
 - Most reads have no recent write, so they skip the check.
 
 ## Mini-challenges
+
+Test yourself with these short problems before you read the answers.
 
 > **Mini-challenge:** A smaller creator drop brings 25,000 first loads in 60 seconds. Each load pulls 4 hero images of 550 KB. The origin network card can send 2 Gbit/s (illustrative). How much image bandwidth is wanted? What CDN hit ratio keeps the origin's share under the limit?
 
