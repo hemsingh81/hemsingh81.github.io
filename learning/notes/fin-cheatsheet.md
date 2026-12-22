@@ -7,11 +7,16 @@ summary: One page to keep open in design reviews and interviews, with a 160-term
 
 ## In short
 
-This is the page ApexWealth's engineers keep pinned. It doesn't teach; the chapters do. It **looks things up**: a term, a rounding mode, the side of an entry, a FIX code, a settlement date. Every section links to the chapter that explains why.
+ApexWealth's engineers keep this page open all the time. It does not teach. The chapters teach. This page helps you **look things up**: a term, a rounding mode (rounding rule), the side of an entry, a FIX code, a settlement date. Every section links to the chapter that explains why.
 
-Four things settle most arguments: the **money rules** (integers or `decimal`, never `double`; round once); the **double-entry table** (a customer's wallet is ApexWealth's *liability*); the **formulas with worked numbers** (NAV, TWR, MWR, VaR, Sharpe); and the **FIX and settlement tables**, verified against primary sources as of December 2026.
+Four things answer most questions:
 
-> **Watch out!** This page isn't investment, tax or legal advice. Amounts, securities and companies are illustrative. Tax rules such as wash sales and lot relief vary by country and change, so treat them as examples. Regulations move: check the current rules before you rely on a date or threshold. Every company, fund, ticker and identifier in this track is invented for teaching; any resemblance to a real one is coincidental.
+- The **money rules**: use integers (whole numbers) or `decimal`, never `double`. Round only once.
+- The **double-entry table**: a customer's wallet is ApexWealth's *liability* (money it owes).
+- The **formulas with worked numbers**: NAV, TWR, MWR, VaR, Sharpe.
+- The **FIX and settlement tables**. They were checked against primary (official) sources as of December 2026.
+
+> **Watch out!** This page is not investment, tax or legal advice. Amounts, securities and companies are illustrative. Tax rules such as wash sales and lot relief (which shares count as sold) differ by country and change. So treat them as examples. Rules change: check the current rules before you rely on a date or limit. Every company, fund, ticker and identifier in this track is invented for teaching. Any match with a real one is by chance.
 
 ## How to use this page
 
@@ -19,23 +24,23 @@ Four things settle most arguments: the **money rules** (integers or `decimal`, n
 |---|---|
 | "What does this word mean?" | [Glossary](#fin-cheatsheet/h-glossary) |
 | "How should I store and round money?" | [Money rules](#fin-cheatsheet/h-money-rules) |
-| "Where's this payment, and has the money moved yet?" | [The payment lifecycle](#fin-cheatsheet/h-the-payment-lifecycle) |
+| "Where is this payment, and has the money moved yet?" | [The payment lifecycle](#fin-cheatsheet/h-the-payment-lifecycle) |
 | "Is this a debit or a credit?" | [Double-entry cheat table](#fin-cheatsheet/h-double-entry-cheat-table) |
 | "What happens when a customer signs up?" | [The KYC and AML flow](#fin-cheatsheet/h-the-kyc-and-aml-flow) |
 | "What's an ISIN made of?" | [Identifier formats](#fin-cheatsheet/h-identifier-formats) |
 | "How do I apply a split or a dividend?" | [Corporate action adjustments](#fin-cheatsheet/h-corporate-action-adjustments) |
-| "How is a NAV struck, and why do two returns differ?" | [NAV, TWR and MWR](#fin-cheatsheet/h-nav-twr-and-mwr) |
+| "How is a NAV calculated, and why are two returns different?" | [NAV, TWR and MWR](#fin-cheatsheet/h-nav-twr-and-mwr) |
 | "What does VaR or Sharpe mean in dollars?" | [Risk metric formulas](#fin-cheatsheet/h-risk-metric-formulas) |
 | "Which order type and time-in-force?" | [Order types and time-in-force](#fin-cheatsheet/h-order-types-and-time-in-force) |
 | "What's 35=8 with 150=F?" | [FIX MsgType, ExecType and OrdStatus](#fin-cheatsheet/h-fix-msgtype-exectype-and-ordstatus) |
-| "Which order transitions are legal?" | [The order state machine](#fin-cheatsheet/h-the-order-state-machine) |
+| "Which order state changes are allowed?" | [The order state machine](#fin-cheatsheet/h-the-order-state-machine) |
 | "When does this trade settle?" | [Settlement timeline by market](#fin-cheatsheet/h-settlement-timeline-by-market) |
-| "What stops a runaway market?" | [Market protections at a glance](#fin-cheatsheet/h-market-protections-at-a-glance) |
+| "What stops a market that moves out of control?" | [Market protections at a glance](#fin-cheatsheet/h-market-protections-at-a-glance) |
 | "What's the one-line rule?" | [Rules of thumb](#fin-cheatsheet/h-rules-of-thumb) |
 
 ## Glossary
 
-About 160 terms in eight groups, one plain-English line each. Each group names the chapter that teaches it.
+About 160 terms in eight groups. Each term has one short line in plain English. Each group names the chapter that teaches it.
 
 ```mermaid
 mindmap
@@ -59,30 +64,30 @@ Taught in [Chapter 1](#fin-payments).
 
 | Term | Meaning |
 |---|---|
-| **Payment rail** | A network plus a rulebook for moving money: cards, ACH, Fedwire, FedNow, UPI, SWIFT. |
-| **Card network** | The scheme that connects issuers and acquirers, sets rules and fees, and runs clearing. |
-| **Issuer** | The cardholder's bank. It approves authorisations and bills the cardholder. |
+| **Payment rail** | A network and its rules for moving money: cards, ACH, Fedwire, FedNow, UPI, SWIFT. |
+| **Card network** | The company system that connects card banks. It sets rules and fees, and runs clearing. |
+| **Issuer** | The cardholder's bank. It approves authorisations and sends the bill to the cardholder. |
 | **Acquirer** | The merchant's bank for card acceptance. It receives the money and pays the merchant. |
-| **Payment processor** | The company that connects a merchant to acquirers and networks, often with its own API. |
-| **Authorisation** | The issuer says "yes" and reserves the amount. No money has moved. |
-| **Capture** | The merchant claims authorised money. Two captures mean two charges. |
-| **Void** | Cancelling an authorisation before capture, so the reservation is released. |
-| **Refund** | A new payment back to the customer after capture. It never "undoes" the original. |
-| **Clearing** | Exchanging transaction details and calculating who owes whom. |
+| **Payment processor** | The company that connects a merchant (seller) to acquirers and networks. It often has its own API. |
+| **Authorisation** | The issuer says "yes" and reserves the amount. No money has moved yet. |
+| **Capture** | The merchant takes the approved money. Two captures mean two charges. |
+| **Void** | Cancelling an authorisation before capture, so the reserved money is freed. |
+| **Refund** | A new payment back to the customer after capture. It never "undoes" the first payment. |
+| **Clearing** | Exchanging payment details and calculating who owes whom. |
 | **Settlement** | The final movement of funds between banks or accounts. |
 | **Interchange** | The fee the acquirer pays the issuer per card transaction, set by the network. |
-| **MDR** | Merchant discount rate: the total a merchant pays per card payment, including interchange. |
-| **Chargeback** | The issuer reverses a payment after a cardholder dispute; the merchant can contest it. |
-| **3-D Secure** | The card industry's online authentication protocol; EMV 3DS v2.3.1 is the latest published version. |
+| **MDR** | Merchant discount rate: the total fee a merchant pays on each card payment. It includes interchange. |
+| **Chargeback** | The issuer reverses a payment after the cardholder complains. The merchant can argue against it. |
+| **3-D Secure** | The card industry's method to check the buyer's identity online. EMV 3DS v2.3.1 is the latest published version. |
 | **ACH** | The US batch network for bank transfers, used for top-ups, payroll and bill payments. |
-| **ACH return** | An ACH payment sent back, for example for insufficient funds; windows are set by Nacha rules. |
-| **Fedwire Funds** | The Federal Reserve's real-time gross settlement system for large US payments, on ISO 20022 since 14 July 2025. |
-| **FedNow** | The Federal Reserve's instant payment service, launched 20 July 2023, with a $10 million network limit since 12 November 2025. |
-| **RTGS** | Real-time gross settlement: each payment settles individually and with finality as it's processed. |
+| **ACH return** | An ACH payment sent back, for example because there is not enough money. Nacha rules set the time limits. |
+| **Fedwire Funds** | The Federal Reserve's system for large US payments. Each payment settles at once. It uses ISO 20022 since 14 July 2025. |
+| **FedNow** | The Federal Reserve's instant payment service. It started on 20 July 2023. The network limit is $10 million since 12 November 2025. |
+| **RTGS** | Real-time gross settlement: each payment settles alone and finally, at the time it is processed. |
 | **UPI** | India's Unified Payments Interface, run by NPCI, for real-time account-to-account payments. |
-| **ISO 20022** | The XML financial messaging standard; SWIFT's MT/MX coexistence for cross-border payments ended on 22 November 2025. |
+| **ISO 20022** | The XML message standard for finance. SWIFT stopped running old (MT) and new (MX) formats together for cross-border payments on 22 November 2025. |
 | **SWIFT** | The messaging network banks use for cross-border payment instructions. It sends messages, not money. |
-| **Push and pull payments** | Push: the payer sends (UPI, wires). Pull: the payee collects (cards, ACH debits). Pull payments can be disputed. |
+| **Push and pull payments** | Push: the payer sends the money (UPI, wires). Pull: the receiver takes it (cards, ACH debits). Customers can dispute pull payments. |
 
 ### Ledgers and accounting
 
@@ -90,24 +95,24 @@ Taught in [Chapter 2](#fin-ledger).
 
 | Term | Meaning |
 |---|---|
-| **Double-entry** | Every transaction is recorded as equal debits and credits, so the books always balance. |
-| **Debit and credit** | The two sides of every entry. Debits increase assets and expenses; credits increase liabilities, equity and revenue. |
+| **Double-entry** | Every transaction is recorded as equal debits and credits. So the books always balance. |
+| **Debit and credit** | The two sides of every entry. Debits increase assets (what you own) and expenses. Credits increase liabilities (what you owe), equity (owners' share) and revenue. |
 | **Normal balance** | The side on which an account usually grows. |
-| **Chart of accounts** | The list of every account the firm posts to, with its type and normal balance. |
-| **General ledger** | Every account and every entry: the firm's books. |
-| **Sub-ledger** | A detailed ledger, such as one account per customer wallet, that rolls up to one control account. |
+| **Chart of accounts** | The list of every account the company records to, with its type and normal balance. |
+| **General ledger** | Every account and every entry: the company's books. |
+| **Sub-ledger** | A detailed ledger, such as one account per customer wallet. Its total goes into one control account. |
 | **Control account** | A general-ledger account whose balance must equal the total of its sub-ledger. |
 | **Journal entry** | One balanced transaction of two or more lines. |
-| **Trial balance** | A list of every account's balance. Total debits must equal total credits. |
-| **Ledger and available balance** | Ledger balance counts everything posted; available balance subtracts holds. |
+| **Trial balance** | A list of every account's balance. Total debits must be equal to total credits. |
+| **Ledger and available balance** | Ledger balance counts everything recorded. Available balance is the ledger balance minus holds. |
 | **Hold** | Money reserved for a pending payment or order, so it can't be spent twice. |
-| **Reversal** | A new entry that cancels an earlier one, line for line. The original stays. |
-| **Suspense account** | A temporary account for money you can't yet attribute. It must be cleared, not left to grow. |
-| **Accrual** | Recording income or expense when it's earned or incurred, not when cash moves. |
-| **Effective and booking dates** | When the money economically moved, and when you recorded it. Ledgers need both. |
+| **Reversal** | A new entry that cancels an earlier one, line by line. The first entry stays. |
+| **Suspense account** | A temporary account for money when you do not yet know the owner. You must empty it, not let it grow. |
+| **Accrual** | Recording income or cost when you earn or owe it, not when cash moves. |
+| **Effective and booking dates** | When the money really moved, and when you recorded it. Ledgers need both. |
 | **Minor units** | A currency's smallest unit: cents for USD, paise for INR. |
-| **Banker's rounding** | Round half to even, so halves don't bias totals upwards. |
-| **Idempotency key** | A unique key per intended operation; a retry with the same key has no second effect. |
+| **Banker's rounding** | Round a half to the nearest even digit, so halves do not push totals upwards. |
+| **Idempotency key** | A unique key for each planned action. A retry with the same key has no second effect. |
 
 ### Compliance, fraud and security
 
@@ -115,24 +120,24 @@ Taught in [Chapter 3](#fin-compliance).
 
 | Term | Meaning |
 |---|---|
-| **KYC** | Know Your Customer: verifying identity before and during the relationship. |
-| **CDD and EDD** | Customer due diligence: knowing who the customer is and what activity to expect. Enhanced due diligence goes deeper for higher-risk customers. |
+| **KYC** | Know Your Customer: checking identity before and during the time they are a customer. |
+| **CDD and EDD** | Customer due diligence (checking): knowing who the customer is and what activity to expect. Enhanced due diligence checks high-risk customers more deeply. |
 | **KYB** | Know Your Business: KYC for companies, including who owns and controls them. |
 | **UBO** | Ultimate beneficial owner: the person who ultimately owns or controls a company. |
-| **PEP** | Politically exposed person: someone in a prominent public role, who needs extra scrutiny. |
-| **Sanctions screening** | Checking names and payments against government sanctions lists, usually with fuzzy matching. |
+| **PEP** | Politically exposed person: someone with an important public job, who needs extra checks. |
+| **Sanctions screening** | Checking names and payments against government lists of banned parties. It usually uses fuzzy matching (close spellings also match). |
 | **AML** | Anti-money laundering: detecting, investigating and reporting suspicious funds. |
-| **Transaction monitoring** | Rules and models that flag unusual patterns, such as rapid in-and-out flows. |
-| **Alert and case** | An alert is a flag; a case is the investigation that decides what it means. |
-| **SAR and STR** | Suspicious activity report (US) and suspicious transaction report (India and elsewhere), filed with the financial intelligence unit. |
-| **Structuring** | Splitting amounts to stay under reporting thresholds. It's a red flag in itself. |
+| **Transaction monitoring** | Rules and models that mark unusual patterns, such as money coming in and going out very fast. |
+| **Alert and case** | An alert is a warning mark. A case is the investigation that decides what it means. |
+| **SAR and STR** | Suspicious activity report (US) and suspicious transaction report (India and other places). They are sent to the financial intelligence unit (government agency). |
+| **Structuring** | Splitting amounts to stay under reporting limits. This is itself a warning sign. |
 | **PCI DSS** | The card industry's data security standard; v4.0.1 is the only active version. |
 | **CDE** | Cardholder data environment: every system that stores, processes or transmits card data. |
-| **Tokenisation** | Replacing sensitive data with a token that's useless elsewhere. |
-| **Network token** | A token issued by the card network's token service in place of the PAN, restricted to one merchant or channel. |
-| **CoFT** | Card-on-file tokenisation in India: since 30 September 2022, only issuers and networks may store card-on-file data. |
-| **APP fraud** | Authorised push payment fraud: the victim is tricked into sending money themselves. |
-| **WORM** | Write once, read many: storage that can't be changed or deleted during retention. |
+| **Tokenisation** | Replacing sensitive data with a token (a stand-in value) that is useless anywhere else. |
+| **Network token** | A token from the card network's token service, used in place of the PAN (card number). It works with only one merchant or channel. |
+| **CoFT** | Card-on-file (saved card) tokenisation in India. Since 30 September 2022, only issuers and networks may store saved card data. |
+| **APP fraud** | Authorised push payment fraud: a criminal tricks the victim into sending the money. |
+| **WORM** | Write once, read many: storage that cannot be changed or deleted during a fixed period. |
 | **Four-eyes principle** | A second person must approve a sensitive action, such as a manual ledger adjustment. |
 
 ### Instruments and reference data
@@ -141,31 +146,31 @@ Taught in [Chapter 4](#fin-security-master).
 
 | Term | Meaning |
 |---|---|
-| **Asset class** | A family of instruments that behave alike: equities, bonds, cash, funds, derivatives. |
-| **Bond** | A loan to an issuer that pays periodic interest (coupons) and repays the face value, or par, at maturity. |
-| **Yield to maturity** | The single annual rate that makes a bond's future payments equal its price today. |
-| **Accrued interest** | Interest earned since the last coupon, which the buyer pays the seller. |
-| **Clean and dirty price** | A bond's quoted price without accrued interest, and the price actually paid with it. |
+| **Asset class** | A group of instruments that behave in a similar way: equities (shares), bonds, cash, funds, derivatives. |
+| **Bond** | A loan to an issuer. It pays regular interest (coupons). At the end date (maturity), it repays the face value, or par. |
+| **Yield to maturity** | The one yearly rate that makes the bond's future payments equal to its price today. |
+| **Accrued interest** | Interest earned since the last coupon. The buyer pays it to the seller. |
+| **Clean and dirty price** | Clean: the shown bond price without accrued interest. Dirty: the price you actually pay, with it. |
 | **Day count convention** | The rule for counting days in an accrual period, such as 30/360 or Actual/365. |
 | **Mutual fund** | A pooled fund priced once a day at its NAV. |
 | **ETF** | An exchange-traded fund: a fund whose units trade on an exchange all day. |
-| **Derivative** | A contract whose value depends on another asset, such as an option or a future. |
-| **Security master** | The firm's single authoritative record of every instrument, its identifiers and terms. |
+| **Derivative** | A contract whose value depends on another asset, such as an option or a future (deals about a later trade). |
+| **Security master** | The company's one trusted record of every instrument, its identifiers and terms. |
 | **ISIN** | 12-character international securities identifier (ISO 6166). |
 | **CUSIP** | 9-character identifier for US and Canadian securities. |
 | **FIGI** | 12-character open instrument identifier, looked up through OpenFIGI. |
 | **LEI** | 20-character legal entity identifier (ISO 17442) for companies and funds. |
 | **MIC** | 4-character market identifier code (ISO 10383) for a venue or segment. |
 | **CFI** | 6-letter classification code (ISO 10962) describing what kind of instrument it is. |
-| **Ticker** | A short trading symbol. It isn't unique across venues and it changes, so it's never a key. |
-| **Corporate action** | An issuer event that changes a security: split, dividend, merger, rename. |
-| **Ex-date** | The first day a buyer no longer gets the dividend or entitlement. |
-| **Record date** | The date the issuer checks its register to see who's entitled. |
+| **Ticker** | A short trading code. Different venues (markets) can reuse it, and it changes. So never use it as a key. |
+| **Corporate action** | An event by the issuer that changes a security: split, dividend, merger, rename. |
+| **Ex-date** | The first day a new buyer no longer gets the dividend or other right. |
+| **Record date** | The date the issuer checks its owner list to see who gets it. |
 | **Pay date** | The date cash or new shares are actually delivered. |
-| **Stock split** | Each share becomes several; quantity rises and price falls in proportion. |
-| **Bonus issue** | India's term for free extra shares in a fixed ratio, economically like a split. |
-| **Rights issue** | Existing holders may buy new shares at a discount, in proportion to what they hold. |
-| **Bitemporal data** | Data that records both when a fact was true and when you learned it. |
+| **Stock split** | Each share becomes several. The quantity goes up and the price goes down to match. |
+| **Bonus issue** | India's name for free extra shares in a fixed ratio. In money terms, it is like a split. |
+| **Rights issue** | Current owners may buy new shares at a lower price, based on how many they hold. |
+| **Bitemporal data** | Data that records two times: when a fact was true, and when you learned it. |
 
 ### Portfolios, NAV and performance
 
@@ -175,24 +180,24 @@ Taught in [Chapter 5](#fin-portfolio-nav).
 |---|---|
 | **Position** | How much of an instrument an account holds right now. |
 | **Tax lot** | One purchase, with its own date, quantity and cost. |
-| **Cost basis** | What you paid for a holding, used to calculate the gain when you sell. |
-| **Realised P&L** | Profit or loss locked in by a sale. |
+| **Cost basis** | What you paid for a holding. It is used to calculate the gain when you sell. |
+| **Realised P&L** | Profit or loss fixed by a sale. P&L means profit and loss. |
 | **Unrealised P&L** | Profit or loss on paper, at today's price. |
 | **NAV** | Net asset value: a fund's assets minus its liabilities. |
 | **NAV per unit** | NAV divided by units outstanding: the fund's daily price. |
 | **Valuation point** | The moment at which prices and FX rates are taken for the NAV. |
 | **Cut-off** | The deadline for an order to receive today's NAV. |
-| **Forward pricing** | Orders get the next NAV calculated after they arrive, never a past one. |
+| **Forward pricing** | An order gets the next NAV calculated after it arrives, never an old one. |
 | **Subscription and redemption** | Buying units from a fund, and selling them back to it. |
 | **SIP** | Systematic investment plan: a fixed amount invested at regular intervals, common in India. |
-| **Expense ratio** | The fund's annual running costs as a percentage of assets, accrued daily into the NAV. |
-| **Custodian** | The bank that holds a fund's securities and cash. |
-| **Fund administrator** | The firm that independently calculates or checks the NAV. |
-| **TWR** | Time-weighted return: the manager's performance, with cash-flow timing removed. |
-| **MWR** | Money-weighted return: the investor's return, an internal rate of return on their cash flows. |
+| **Expense ratio** | The fund's yearly running costs as a percentage of assets. A small part is added to the NAV costs each day. |
+| **Custodian** | The bank that keeps a fund's securities and cash safe. |
+| **Fund administrator** | A separate company that calculates or checks the NAV. |
+| **TWR** | Time-weighted return: the fund manager's results, with the timing of money in and out removed. |
+| **MWR** | Money-weighted return: the investor's own return. It is the internal rate of return on their cash flows (money in and out). |
 | **GIPS** | Global Investment Performance Standards from the CFA Institute; TWR is the default. |
-| **FIFO** | First in, first out: the oldest lot is sold first. The US default when lots aren't identified. |
-| **Specific identification** | Choosing which lots to sell, if they're adequately identified to the broker. |
+| **FIFO** | First in, first out: the oldest lot (purchase) is sold first. This is the US default when you do not choose lots. |
+| **Specific identification** | You choose which lots to sell, if you name them clearly enough to the broker. |
 
 ### Construction and risk
 
@@ -201,21 +206,21 @@ Taught in [Chapter 6](#fin-rebalancing-risk).
 | Term | Meaning |
 |---|---|
 | **Model portfolio** | A target mix, such as 60% equities and 40% bonds, followed by many accounts. |
-| **Drift** | How far actual weights have moved from target as prices change. |
-| **Drift band** | The tolerance, such as ±5 percentage points, before rebalancing is triggered. |
+| **Drift** | How far the real weights have moved from the target as prices change. |
+| **Drift band** | The allowed gap, such as ±5 percentage points, before rebalancing starts. |
 | **Rebalancing** | Trading back towards target weights. |
-| **Netting** | Offsetting buys and sells across accounts so fewer shares go to market. |
-| **Market impact** | The price move your own order causes. |
-| **VWAP and TWAP** | Execution that tracks the volume-weighted or time-weighted average price over a period. |
-| **Tax-loss harvesting** | Selling at a loss to offset gains while staying invested in something similar. |
-| **Wash sale** | US rule: a loss is disallowed if substantially identical securities are bought within 30 days before or after. |
-| **Concentration limit** | A cap on how much of a portfolio one issuer or sector may be. |
+| **Netting** | Cancelling buys against sells across accounts, so fewer shares go to the market. |
+| **Market impact** | The price move that your own order causes. |
+| **VWAP and TWAP** | Ways to trade so your price stays close to the average price over a period. VWAP weights by volume. TWAP weights by time. |
+| **Tax-loss harvesting** | Selling at a loss to reduce tax on gains, while staying invested in something similar. |
+| **Wash sale** | A US rule: you cannot claim a loss if you buy substantially identical (nearly the same) securities within 30 days before or after. |
+| **Concentration limit** | A maximum share of a portfolio for one issuer or sector (industry group). |
 | **Pre-trade compliance** | Checking an order against limits and restrictions before it's sent. |
 | **VaR** | Value at risk: a loss that should be exceeded only on a stated share of days. |
 | **Backtesting** | Comparing a model's predictions with what actually happened. |
-| **Sharpe ratio** | Excess return over the risk-free rate, divided by volatility. |
+| **Sharpe ratio** | Return above the risk-free rate, divided by volatility (how much the value moves). |
 | **Beta** | How much a portfolio moves when the market moves 1%. |
-| **Maximum drawdown** | The largest fall from a peak to a later trough. |
+| **Maximum drawdown** | The largest fall from a high point to a later low point. |
 
 ### Orders, venues and FIX
 
@@ -224,25 +229,25 @@ Taught in [Chapter 7](#fin-trading-anatomy) and [Chapter 8](#fin-matching-engine
 | Term | Meaning |
 |---|---|
 | **OMS** | Order management system: owns the order, its state, allocations and compliance. |
-| **EMS** | Execution management system: decides how, when and where to work an order. |
-| **Smart order router** | Software that splits and sends orders to the venues most likely to fill them well. |
-| **Crossing engine** | An internal matcher that pairs a firm's own customers' orders before routing out. |
-| **Bid, ask and spread** | The best price to sell to, the best price to buy from, and the gap between them. |
+| **EMS** | Execution management system: decides how, when and where to fill an order. |
+| **Smart order router** | Software that splits an order and sends it to the venues most likely to fill it well. |
+| **Crossing engine** | Internal software that matches orders from the company's own customers before sending them outside. |
+| **Bid, ask and spread** | Bid: the best price you can sell at. Ask: the best price you can buy at. Spread: the gap between them. |
 | **NBBO** | National best bid and offer: the best US quote across all exchanges. |
 | **SIP** | Securities information processor: the US consolidated feed that publishes the NBBO and trades. |
-| **Tick size** | The minimum price increment, such as $0.01. |
-| **Round lot and odd lot** | A standard trading unit, and anything smaller. |
-| **Fractional share** | Part of one share, held on the broker's books rather than traded on an exchange as a fraction. |
+| **Tick size** | The smallest allowed price step, such as $0.01. |
+| **Round lot and odd lot** | A standard trading amount, and anything smaller than it. |
+| **Fractional share** | Part of one share. The broker records it in its own books. The exchange does not trade the fraction. |
 | **FIX** | Financial Information eXchange: the standard protocol for orders and executions. |
-| **FIX session** | A logged-on connection with sequence numbers in each direction and gap recovery. |
-| **MsgSeqNum** | The per-session sequence number that detects gaps and duplicates. |
+| **FIX session** | A logged-in connection. It numbers messages in each direction and can recover missing ones. |
+| **MsgSeqNum** | The message number inside a session. It shows missing and repeated messages. |
 | **PossDup** | A flag on a resent message meaning "you may already have this". |
-| **ClOrdID** | The client's unique ID for an order request (tag 11), the idempotency key of trading. |
+| **ClOrdID** | The client's unique ID for an order request (tag 11). It works as the idempotency key of trading. |
 | **OrderID and ExecID** | The broker's ID for the order (tag 37) and for each execution event (tag 17). |
-| **Drop copy** | A copy of every execution sent to a second system for risk and reconciliation. |
-| **Limit order book** | Resting buy and sell orders for one instrument, sorted by price then time. |
+| **Drop copy** | A copy of every execution (completed trade) sent to a second system for risk checks and reconciliation. |
+| **Limit order book** | Waiting buy and sell orders for one instrument, sorted by price, then time. |
 | **Price-time priority** | Best price first; at the same price, earliest first. |
-| **Maker and taker** | The resting order that provides liquidity, and the incoming order that removes it. |
+| **Maker and taker** | Maker: the waiting order that offers liquidity (something to trade with). Taker: the new order that uses it. |
 | **Slippage** | The difference between the expected price and the price you got. |
 
 ### Risk, clearing and settlement
@@ -252,38 +257,44 @@ Taught in [Chapter 9](#fin-risk-settlement).
 | Term | Meaning |
 |---|---|
 | **Pre-trade risk check** | Size, price, buying-power and limit checks on every order before it reaches the market. |
-| **Fat-finger check** | A sanity limit on quantity, notional or price that blocks obvious keying errors. |
+| **Fat-finger check** | A simple limit on quantity, total value or price that blocks clear typing mistakes. |
 | **Buying power** | How much a customer can spend on new positions now. |
-| **Price collar** | A worst-case price assumed for a market order, used to size the hold and cap execution. |
-| **Margin** | Borrowing from the broker against holdings, with collateral requirements. |
-| **LULD** | Limit Up-Limit Down: US price bands around a reference price that trigger a pause when breached. |
+| **Price collar** | A worst-case price assumed for a market order. It sets the hold amount and limits the execution price. |
+| **Margin** | Borrowing from the broker using your holdings. You must keep enough collateral (security for the loan). |
+| **LULD** | Limit Up-Limit Down: US price limits around a reference price. Crossing them causes a pause. |
 | **MWCB** | Market-wide circuit breakers: US halts at 7%, 13% and 20% falls in the S&P 500. |
-| **Best execution** | The duty to seek the most favourable terms reasonably available for a customer's order. |
-| **Trade date and settlement date** | T is the day the trade executes; the settlement date is when securities and cash change hands, T+1 for US equities. |
-| **Allocation** | Splitting a block trade across the client accounts it was for. |
+| **Best execution** | The duty to try to get the best terms reasonably possible for a customer's order. |
+| **Trade date and settlement date** | T is the day the trade happens. The settlement date is when securities and cash change owners: T+1 for US equities. |
+| **Allocation** | Splitting one large trade across the client accounts it was for. |
 | **Confirmation and affirmation** | The broker sends trade details; the institutional client agrees them. |
-| **CCP** | Central counterparty: becomes buyer to every seller and seller to every buyer. |
-| **Netting** | Offsetting many trades into one net obligation per participant and security. |
-| **NSCC and DTC** | The US equity clearing house and the central securities depository (CSD), both part of DTCC. |
-| **DvP** | Delivery versus payment: securities move only if cash moves, and vice versa. |
-| **Settlement fail** | A trade that doesn't settle on its intended date. |
-| **Buy-in** | Buying securities in the market to complete a failed delivery, at the failing party's cost. |
-| **Cover 1 and Cover 2** | CCP resource standards: survive the default of the largest one, or largest two, participants. |
+| **CCP** | Central counterparty: becomes the buyer for every seller and the seller for every buyer. |
+| **Netting** | Combining many trades into one final amount owed, per member and security. |
+| **NSCC and DTC** | The US share clearing house and the central securities depository (CSD, the main record keeper). Both are part of DTCC. |
+| **DvP** | Delivery versus payment: securities move only if cash moves, and cash only if securities move. |
+| **Settlement fail** | A trade that does not settle on its planned date. |
+| **Buy-in** | Buying the securities in the market to finish a failed delivery. The side that failed pays the cost. |
+| **Cover 1 and Cover 2** | Money standards for a CCP: it must survive the failure of its largest member, or its largest two members. |
 | **Clearing broker** | The firm that clears and settles trades on behalf of another broker. |
 
 ## Money rules
 
-Taught in [Chapter 2](#fin-ledger). These are the rules that would have prevented Padmini's **$14,000**.
+Taught in [Chapter 2](#fin-ledger). These rules would have stopped Padmini's **$14,000** gap.
 
 ### Never float
 
-`double` stores numbers in binary, and most decimal fractions have no exact binary form. `0.1 + 0.2` in `double` is `0.30000000000000004`. One posting off by a fraction of a cent doesn't matter. Millions do. Padmini's $14,000.00 came from 8,110,000 operations: 410,000 fees truncated by a cent ($4,100), 6,600,000 cashback amounts rounded at every step, about a tenth of a cent each ($6,600), and 1,100,000 USD-to-INR legs computed in `double`, about 0.3 cent each ($3,300).
+`double` stores numbers in binary (only 0s and 1s). Most decimal fractions cannot be stored exactly in binary. In `double`, `0.1 + 0.2` gives `0.30000000000000004`. One record that is wrong by part of a cent does not matter. Millions of them do.
+
+Padmini's $14,000.00 came from 8,110,000 operations:
+
+- 410,000 fees were cut short by a cent ($4,100).
+- 6,600,000 cashback amounts were rounded at every step, about a tenth of a cent each ($6,600).
+- 1,100,000 USD-to-INR transfer halves were calculated in `double`, about 0.3 cent each ($3,300).
 
 | Type | Use it for | Why |
 |---|---|---|
-| **`long` minor units** | Stored amounts, ledger lines, balances, API payloads | Exact, fast, and sums can't drift. $12.34 is `1234`; ₹1,240.50 is `124050` paise. |
-| **`decimal`** | Calculations with rates: fees, interest, FX, NAV, prices | Base-10, so 0.1 is exact. 16 bytes, 28–29 significant digits, no NaN or Infinity. |
-| **`double`** | Risk models and statistics where tiny errors are acceptable | Fast maths for VaR and volatility, never for amounts that post to a ledger. |
+| **`long` minor units** | Stored amounts, ledger lines, balances, API data | Exact and fast, and totals cannot slowly go wrong. $12.34 is `1234`. ₹1,240.50 is `124050` paise. |
+| **`decimal`** | Calculations with rates: fees, interest, FX, NAV, prices | Base-10, so 0.1 is exact. 16 bytes, 28–29 significant digits, no NaN (not a number) or Infinity. |
+| **`double`** | Risk models and statistics where tiny errors are acceptable | Fast maths for VaR and volatility. Never for amounts recorded in a ledger. |
 
 ```csharp
 // Minimal money type: an amount in minor units plus an ISO 4217 currency.
@@ -302,7 +313,7 @@ public readonly record struct Money(long Minor, string Currency)
 
 ### ISO 4217 minor units
 
-The exponent says how many decimal places a currency has. Never assume two.
+The exponent is the number of decimal places a currency has. Never assume it is two.
 
 | Exponent | Currencies (examples) | $ or ₹ style example |
 |---|---|---|
@@ -311,19 +322,19 @@ The exponent says how many decimal places a currency has. Never assume two.
 | 3 | KWD, BHD, OMR, TND, JOD, IQD, LYD | KWD 1.250 is `1250` fils |
 | 4 | CLF | CLF 1.0000 is `10000` |
 
-The list changes. Bulgaria moved to the euro on 1 January 2026, so BGN is now historic. Load exponents from the current ISO 4217 list, not a hard-coded table.
+The list changes. Bulgaria moved to the euro on 1 January 2026, so BGN is now an old, unused code. Load exponents from the current ISO 4217 list, not from a table written in your code.
 
 ### Rounding modes
 
 | Mode (.NET `MidpointRounding`) | 2.345 | 2.355 | −2.345 | Typical use |
 |---|---|---|---|---|
-| **ToEven** (banker's rounding) | 2.34 | 2.36 | −2.34 | Default for interest and fee accruals; no upward bias over many roundings |
-| **AwayFromZero** (half up) | 2.35 | 2.36 | −2.35 | What most people expect on a receipt; often required for customer-facing tax amounts |
-| **ToZero** (truncate) | 2.34 | 2.35 | −2.34 | Fund units issued to a subscriber, so the fund never issues more than was paid for |
-| **ToNegativeInfinity** (floor) | 2.34 | 2.35 | −2.35 | Conservative valuations of what you owe the customer |
-| **ToPositiveInfinity** (ceiling) | 2.35 | 2.36 | −2.34 | Conservative fees and margin requirements |
+| **ToEven** (banker's rounding) | 2.34 | 2.36 | −2.34 | Default for adding up interest and fees. Many roundings do not push the total up |
+| **AwayFromZero** (half up) | 2.35 | 2.36 | −2.35 | What most people expect on a receipt. Often required for tax amounts shown to customers |
+| **ToZero** (truncate, cut off) | 2.34 | 2.35 | −2.34 | Fund units given to a buyer, so the fund never gives more than was paid for |
+| **ToNegativeInfinity** (floor) | 2.34 | 2.35 | −2.35 | Careful values for what you owe the customer |
+| **ToPositiveInfinity** (ceiling) | 2.35 | 2.36 | −2.34 | Careful values for fees and margin requirements |
 
-`Math.Round(decimal)` defaults to `ToEven`. If a contract, regulator or scheme names a rule, use that rule and write it in code with its name.
+`Math.Round(decimal)` uses `ToEven` by default. If a contract, regulator or payment scheme names a rule, use that rule. Write it in code with its name.
 
 ```mermaid
 flowchart LR
@@ -345,23 +356,23 @@ flowchart LR
 
 ### Splitting money without losing a cent
 
-Dividing ₹100.00 three ways gives ₹33.333… each. Round each share and you get ₹99.99; a paisa vanishes. Allocate in minor units instead:
+Split ₹100.00 into three parts. Each part is ₹33.333… If you round each part, the total is ₹99.99. One paisa is lost. Split in minor units (paise) instead:
 
-1. 10,000 paise ÷ 3 = 3,333 each, remainder 1.
-2. Give the remainder to the share with the largest fractional part (ties by a fixed order, such as account ID).
+1. 10,000 paise ÷ 3 = 3,333 each, with 1 left over.
+2. Give the leftover to the share with the largest fraction part. If equal, use a fixed order, such as account ID.
 3. Result: ₹33.34, ₹33.33, ₹33.33. Total ₹100.00.
 
-The same rule splits a $0.10 rebate three ways as 4, 3 and 3 cents. Always assert that the parts add up to the whole before posting.
+The same rule splits a $0.10 rebate (money back) three ways as 4, 3 and 3 cents. Before recording, always check that the parts add up to the whole.
 
 ### FX conversion and formatting
 
 | Rule | Example |
 |---|---|
-| Store the rate with its source, direction and timestamp | `USD/INR 84.0000, vendor X, 15:30:00 IST` |
+| Store the rate with its source, direction and time | `USD/INR 84.0000, vendor X, 15:30:00 IST` |
 | Convert in `decimal`, round once in the target currency | $250.00 at the 83.16 customer rate: $250.00 × 83.16 = ₹20,790.00 |
-| Show the customer rate and the mid rate separately; the difference is revenue | ApexWealth's year-1 customer rate is 83.16 when mid is 84.00: on $100.00 that's ₹8,316.00 instead of ₹8,400.00, an ₹84.00 margin |
-| Format at the edge, never in storage | Store `2079000` paise; show ₹20,790.00 |
-| Use the locale's grouping for display | India groups in lakhs and crores: ₹8,40,00,000 is ₹8.4 crore; US-style grouping shows the same amount as ₹84,000,000.00 |
+| Show the customer rate and the mid (middle market) rate separately. The difference is your income | ApexWealth's year-1 customer rate is 83.16 when mid is 84.00. On $100.00 that is ₹8,316.00 instead of ₹8,400.00, so ApexWealth keeps ₹84.00 |
+| Format only when you show it, never when you store it | Store `2079000` paise. Show ₹20,790.00 |
+| Group digits the local way on screen | India groups in lakhs and crores: ₹8,40,00,000 is ₹8.4 crore. US-style grouping shows the same amount as ₹84,000,000.00 |
 
 ## The payment lifecycle
 
@@ -372,14 +383,14 @@ Taught in [Chapter 1](#fin-payments).
 | Stage | Cards (US) | ACH (US) | UPI (India) | What ApexWealth's ledger does |
 |---|---|---|---|---|
 | **Initiate** | Customer enters card or uses a network token | Customer authorises a debit from their bank | Customer approves in their UPI app with a PIN | Create a payment record in `Initiated`, with an idempotency key |
-| **Authorise** | Issuer approves and reserves the amount | No real-time approval; the debit is just submitted | Payer's bank debits immediately | Nothing posted yet for cards; record the auth code |
-| **Capture or submit** | Merchant captures the authorised amount | Batch file sent to the bank | Not a separate step | Post: Dr receivable from processor, Cr customer wallet |
-| **Clear** | Network exchanges details and calculates net positions | ACH operator sorts and forwards batches | NPCI switches and records the transaction | Await the settlement file |
-| **Settle** | Acquirer pays the merchant, net of fees, per its contract | Funds move between banks in settlement windows; same-day ACH exists | Interbank settlement through NPCI cycles; customer sees the credit in seconds | Post: Dr cash at bank, Dr fees, Cr receivable |
-| **Disputes and returns** | Chargebacks, commonly up to 120 days but varying by reason and network | Returns, with windows set by Nacha rules | Complaints and reversals under NPCI rules | Post a new entry; never edit the original |
-| **Reconcile** | Processor file vs ledger vs bank | Bank statement vs ledger | NPCI and bank reports vs ledger | Every break gets an owner and a due date |
+| **Authorise** | Issuer approves and reserves the amount | No instant approval. The debit is only sent in | Payer's bank takes the money at once | For cards, nothing recorded yet. Save the auth code |
+| **Capture or submit** | Merchant captures the approved amount | A batch (group) file is sent to the bank | Not a separate step | Record: Dr (debit) receivable from processor, Cr (credit) customer wallet |
+| **Clear** | Network exchanges details and calculates net (final) amounts | ACH operator sorts and forwards batches | NPCI passes on and records the payment | Wait for the settlement file |
+| **Settle** | Acquirer pays the merchant, minus fees, as its contract says | Money moves between banks at set times. Same-day ACH exists | Banks settle with each other in NPCI rounds. The customer sees the money in seconds | Record: Dr cash at bank, Dr fees, Cr receivable |
+| **Disputes and returns** | Chargebacks, often up to 120 days, but it differs by reason and network | Returns, with time limits set by Nacha rules | Complaints and reversals under NPCI rules | Record a new entry. Never edit the old one |
+| **Reconcile** | Compare processor file, ledger and bank | Compare bank statement and ledger | Compare NPCI and bank reports with ledger | Every break (difference) gets an owner and a due date |
 
-Treat every chargeback, return and dispute window as "per current network or scheme rules": they change often.
+For every chargeback, return and dispute time limit, write "per current network or scheme rules". These limits change often.
 
 ### A card top-up, end to end
 
@@ -430,11 +441,11 @@ stateDiagram-v2
   Lost --> [*]
 ```
 
-> **Watch out!** `Unknown` is a real state, not an error. A timeout means you don't know whether the money moved. Retrying a capture without the same idempotency key is how ApexWealth charged customers twice; marking it "failed" is how UPI top-ups went missing. Resolve `Unknown` with a status check, never with a guess.
+> **Watch out!** `Unknown` is a real state, not an error. A timeout (no answer in time) means you do not know if the money moved. ApexWealth charged customers twice because it retried a capture without the same idempotency key. UPI top-ups went missing because the app marked them "failed". To fix an `Unknown`, check the status. Never guess.
 
 ### Where the fees go on a $100.00 card top-up
 
-ApexWealth is the merchant for a card top-up, so it pays the fees. These amounts are illustrative; real rates depend on card type, region, network and contract.
+In a card top-up, ApexWealth is the merchant, so it pays the fees. These amounts are illustrative. Real rates depend on card type, region, network and contract.
 
 ```mermaid
 pie title Fees on a 100.00 USD card top-up, illustrative, total 2.70 USD
@@ -443,20 +454,26 @@ pie title Fees on a 100.00 USD card top-up, illustrative, total 2.70 USD
   "Acquirer and gateway margin 0.66" : 0.66
 ```
 
-Interchange is 1.80% + $0.10, network fees 0.14% and the acquirer and gateway margin 0.36% + $0.30, so ApexWealth nets **$97.30** from a $100.00 top-up.
+The fees are:
 
-In India, UPI person-to-merchant payments have mostly carried no merchant fee as a matter of policy. Check the current rules before modelling UPI costs.
+- Interchange: 1.80% + $0.10.
+- Network fees: 0.14%.
+- Acquirer and gateway margin (their share): 0.36% + $0.30.
+
+So ApexWealth receives **$97.30** from a $100.00 top-up.
+
+In India, government policy has mostly kept UPI payments from a person to a shop free of merchant fees. Check the current rules before you estimate UPI costs.
 
 ### Rails at a glance
 
 | Rail | Speed | Reversible? | Key fact as of December 2026 |
 |---|---|---|---|
-| **Cards** | Authorised in seconds; settled in days | Yes, by chargeback | PCI DSS v4.0.1 governs card data; chargeback windows per current network rules |
-| **ACH** | Batches, same day or next day | Returns within Nacha windows | Pull payments can come back after you've credited the wallet |
+| **Cards** | Approved in seconds. Settled in days | Yes, by chargeback | PCI DSS v4.0.1 sets the rules for card data. Chargeback time limits follow current network rules |
+| **ACH** | In batches, same day or next day | Returns within Nacha time limits | Pull payments can come back after you have added the money to the wallet |
 | **Fedwire Funds** | Real-time gross settlement | No | ISO 20022 since 14 July 2025 |
 | **FedNow** | Instant | No | $10 million network limit since 12 November 2025; banks may set lower limits |
-| **UPI** | Seconds | No, except by dispute | P2P collect requests stopped from 1 October 2025 per press reports of an NPCI circular; check NPCI's current rules |
-| **SWIFT cross-border** | Hours to days | Recall by request only | MT/MX coexistence for payment instructions ended 22 November 2025 |
+| **UPI** | Seconds | No, except by dispute | P2P (person to person) collect requests stopped from 1 October 2025, per press reports of an NPCI circular. Check NPCI's current rules |
+| **SWIFT cross-border** | Hours to days | You can only request the money back | Old (MT) and new (MX) formats stopped running together for payment instructions on 22 November 2025 |
 
 ## Double-entry cheat table
 
@@ -472,13 +489,13 @@ Taught in [Chapter 2](#fin-ledger).
 | **Equity** | Credit | Credit | Share capital, retained earnings |
 | **Revenue** | Credit | Credit | FX margin, fund management fees, trading commissions |
 
-Memory aid: **DEA-LER**. Dividends, Expenses and Assets are debit-normal; Liabilities, Equity and Revenue are credit-normal.
+Memory tip: **DEA-LER**. Dividends, Expenses and Assets grow by debit. Liabilities, Equity and Revenue grow by credit.
 
-> **Aha!** A customer's wallet is money ApexWealth *owes* the customer, so it's a liability. Topping up a wallet *credits* it. That feels backwards until you remember the books are ApexWealth's, not the customer's. Your bank statement shows your deposits as credits for exactly the same reason.
+> **Aha!** A customer's wallet is money ApexWealth *owes* the customer. So it is a liability. Adding money to a wallet *credits* it. This feels backwards. But remember: the books belong to ApexWealth, not the customer. Your bank statement shows your deposits as credits for the same reason.
 
 ### Worked entries
 
-Every entry balances per currency: total debits equal total credits in dollars, and separately in rupees.
+Every entry balances in each currency. Total debits equal total credits in dollars, and separately in rupees.
 
 | # | Event | Debit | Credit |
 |---|---|---|---|
@@ -494,7 +511,11 @@ Every entry balances per currency: total debits equal total credits in dollars, 
 | 10 | Chargeback of $100.00 lost, $15.00 dispute fee, wallet already spent | Chargeback losses $100.00; Dispute fees $15.00 | Cash at bank $115.00 |
 | 11 | Entry 4 was a mistake and is reversed | Wallet B $400.00 | Wallet A $400.00 |
 
-Entry 8 is two balanced pairs: one in USD and one in INR. The ₹84.00 margin ($1.00 at the mid rate) is realised when ApexWealth's treasury closes the FX position at the mid rate. Entry 11 doesn't delete entry 4; both stay, and their net effect is zero.
+Notes on the table:
+
+- Entry 8 is two balanced pairs: one in USD and one in INR.
+- The ₹84.00 margin ($1.00 at the mid rate) becomes real profit later. This happens when ApexWealth's treasury (money team) closes the FX position at the mid rate.
+- Entry 11 does not delete entry 4. Both stay, and together they add up to zero.
 
 ### The ledger tables
 
@@ -534,15 +555,15 @@ erDiagram
 
 ### The double-spend rule
 
-The $500.00 double spend happened because two $400.00 requests, 6 ms apart, each read the balance, checked it and wrote it back. Three fixes, from simplest to most scalable:
+Two $400.00 requests arrived 6 ms apart. Each read the balance, checked it and wrote it back. This caused the $500.00 double spend. Here are three fixes, from the simplest to the one that handles the most load:
 
 | Fix | How it works | Trade-off |
 |---|---|---|
-| **Guarded debit** | `UPDATE … SET available = available - 400 WHERE account_id = @a AND available >= 400`; zero rows means "insufficient funds" | One statement, atomic; the account row becomes a hot spot under heavy load |
-| **Single writer per account** | All postings for an account go through one ordered queue, such as a Service Bus session per account | No lock contention; adds latency and a queue to operate |
-| **Optimistic concurrency** | Read with a version; write only if the version hasn't changed; retry on conflict | Good when conflicts are rare; retries under contention |
+| **Guarded debit** (check and subtract together) | `UPDATE … SET available = available - 400 WHERE account_id = @a AND available >= 400`. Zero rows changed means "not enough money" | One statement that fully happens or not at all. Under heavy load, many requests wait on that one row |
+| **Single writer per account** | All records for one account go through one ordered queue, such as a Service Bus session per account | No waiting for locks. It adds delay and a queue to look after |
+| **Optimistic concurrency** | Read with a version number. Write only if the version is the same. If not, try again | Good when clashes are rare. With many clashes, many retries |
 
-> 🔗 **Deep dive:** Isolation levels, locking and why `SELECT` then `UPDATE` races are covered in the Databases track's [Concurrency, locking and deadlocks](#db-concurrency). The conditional-decrement pattern is in [System Design Ch 7 · A strongly consistent conditional decrement in Azure SQL](#sd-consistency/h-drop-stock-a-strongly-consistent-conditional-decrement-in-azure-sql).
+> 🔗 **Deep dive:** The Databases track's [Concurrency, locking and deadlocks](#db-concurrency) explains isolation levels, locking, and why `SELECT` then `UPDATE` can clash. The conditional decrement (subtract only if enough) pattern is in [System Design Ch 7 · A strongly consistent conditional decrement in Azure SQL](#sd-consistency/h-drop-stock-a-strongly-consistent-conditional-decrement-in-azure-sql).
 
 ## The KYC and AML flow
 
@@ -577,13 +598,13 @@ flowchart TB
 
 | Control | US (illustrative outline) | India (illustrative outline) | What the partner bank's auditor asks |
 |---|---|---|---|
-| Identity at onboarding | A Customer Identification Program under the Bank Secrecy Act | KYC under the PMLA and RBI's KYC directions, including video-based KYC | Show me every account opened without completed KYC. ApexWealth had 12,000 of 400,000, or 3%. |
-| Ongoing due diligence | Risk-rate customers; beneficial ownership for companies | Periodic KYC updates by risk category | When was this high-risk customer last reviewed? |
-| Sanctions | Screen against US government lists at onboarding and on every update | Screen against UN and Indian government lists | Prove the latest list was loaded, and when. ApexWealth's loader had failed silently for 23 days. |
+| Identity check at sign-up | A Customer Identification Program under the Bank Secrecy Act | KYC under the PMLA and RBI's KYC directions, including video-based KYC | Show me every account opened without completed KYC. ApexWealth had 12,000 of 400,000, or 3%. |
+| Continuing checks | Give each customer a risk level. Find the real owners of companies | Update KYC regularly, based on risk level | When was this high-risk customer last reviewed? |
+| Sanctions | Check against US government lists at sign-up and at every list update | Check against UN and Indian government lists | Prove the latest list was loaded, and when. ApexWealth's loader had failed for 23 days and nobody was told. |
 | Monitoring and reporting | File SARs with FinCEN | File STRs with FIU-IND | How long do alerts wait? ApexWealth had 6,400 open, waiting weeks. |
-| Evidence | Records kept for the required period | Records kept for the required period | Can an admin edit the audit trail? At ApexWealth, they could. |
+| Evidence | Keep records for the required period | Keep records for the required period | Can an admin edit the audit trail (history of actions)? At ApexWealth, they could. |
 
-Thresholds, filing deadlines and retention periods differ by country and change. Check the current rules with your compliance team rather than hard-coding a number from a blog.
+Limits, filing deadlines and record-keeping periods differ by country and change. Check the current rules with your compliance team. Do not write a number from a blog into your code.
 
 ## Identifier formats
 
@@ -594,34 +615,48 @@ Taught in [Chapter 4](#fin-security-master).
 | **ISIN** | ISO 6166 | 12 | 2-letter country code + 9-character national number + 1 check digit | National numbering agencies; ANNA is the registration authority |
 | **CUSIP** | — | 9 | 6-character issuer + 2-character issue + 1 check digit | CUSIP Global Services |
 | **CINS** | — | 9 | Like CUSIP, but the first character is a letter for the country or region | CUSIP Global Services |
-| **FIGI** | OMG standard; ANSI X9.145-2021 | 12 | Alphanumeric, no embedded meaning | Bloomberg as registration authority; open lookup via OpenFIGI |
+| **FIGI** | OMG standard; ANSI X9.145-2021 | 12 | Letters and numbers, with no hidden meaning | Bloomberg is the registration authority. Free lookup through OpenFIGI |
 | **LEI** | ISO 17442 | 20 | 4-character LOU prefix + entity part + 2 numeric check digits | GLEIF and its LOUs |
 | **CFI** | ISO 10962 | 6 letters | First letter is the category, such as E for equities; X means not applicable | SIX maintains the list |
 | **MIC** | ISO 10383 | 4 | Operating MIC for the venue, segment MIC for a part of it, such as XNAS | ISO 10383 registration authority |
 | **Ticker** | None | Varies | Venue-specific symbol | The listing venue; changes over time |
 
-A US ISIN contains the CUSIP in positions 3 to 11. That's why one instrument has many identifiers, and why the security master keys on its own internal ID.
+A US ISIN contains the CUSIP in positions 3 to 11. So one instrument has many identifiers. That is why the security master uses its own internal ID as the key.
 
-**Worked check digit.** Take NorthPeak Industries' fictional CUSIP base `98NPK110`, as in Chapter 4. The CUSIP check digit comes out as **9**, giving `98NPK1109`. For the ISIN, prefix `US`, convert letters to numbers (A = 10 … Z = 35, so U = 30, S = 28, N = 23, P = 25, K = 20), giving `3028982325201109`. Double every second digit from the right, add the digits of all the results and the undoubled digits (they sum to 53), and take (10 − 53 mod 10) mod 10 = **7**. The ISIN is `US98NPK11097`. Validate check digits on every inbound identifier; a typo should fail at the door.
+**Worked check digit** (the last digit, used to catch typing errors). Take NorthPeak Industries' invented CUSIP base `98NPK110`, as in Chapter 4.
+
+1. The CUSIP check digit is **9**, giving `98NPK1109`.
+2. For the ISIN, add `US` in front.
+3. Change letters to numbers (A = 10 … Z = 35, so U = 30, S = 28, N = 23, P = 25, K = 20). This gives `3028982325201109`.
+4. Double every second digit from the right.
+5. Add the digits of all the results and the digits you did not double. The sum is 53.
+6. Calculate (10 − 53 mod 10) mod 10 = **7**.
+
+The ISIN is `US98NPK11097`. Check the check digit of every identifier that comes in. A typing error should be rejected at once.
 
 ## Corporate action adjustments
 
-Taught in [Chapter 4](#fin-security-master). The rule for every action: **quantity, price and cost basis move together, on the right date, or not at all.**
+Taught in [Chapter 4](#fin-security-master). The rule for every action: **change quantity, price and cost basis together, on the right date, or change nothing.**
 
 | Action | Quantity factor | Price factor | Cost basis | Worked example |
 |---|---|---|---|---|
 | **Forward split, N-for-1** | × N | ÷ N | Total unchanged; per-share cost ÷ N | NPKIND 10-for-1: 12 shares at $482.00 ($5,784.00), cost $4,800.00 ($400.00 each) → 120 shares at $48.20 ($5,784.00), cost $4,800.00 ($40.00 each) |
-| **Reverse split, 1-for-N** | ÷ N | × N | Total unchanged; fractions usually paid as cash in lieu | 1-for-10: 1,005 shares → 100 shares plus cash for 0.5 of a share |
+| **Reverse split, 1-for-N** | ÷ N | × N | Total unchanged. Leftover fractions are usually paid in cash | 1-for-10: 1,005 shares → 100 shares plus cash for 0.5 of a share |
 | **Bonus issue (India), 1:1** | × 2 | ÷ 2 | Total unchanged, spread over more shares | 50 shares at ₹1,240.50 → 100 shares at ₹620.25 |
 | **Stock dividend, 5%** | × 1.05 | ÷ 1.05 | Total unchanged, under typical rules | 200 shares → 210 shares |
 | **Cash dividend** | Unchanged | Price usually falls by about the dividend on the ex-date | Unchanged | $0.50 per share on 1,000 shares → $500.00 receivable on ex-date, cash on pay date |
 | **Rights issue, 1-for-4 at $40** | New shares only if taken up | Theoretical ex-rights price (TERP) | New shares at subscription price | Cum price $50: TERP = (4 × $50 + 1 × $40) ÷ 5 = $48.00 |
-| **Spin-off** | New position in the spun-off company | Parent price falls | Original basis split between parent and new shares, per the issuer's or tax authority's allocation | Check the current tax guidance for the ratio |
+| **Spin-off** (part becomes a new company) | New position in the new company | Parent price falls | The first cost is split between parent and new shares, as the issuer or tax authority says | Check the current tax guidance for the ratio |
 | **Stock merger, 0.75 new per old** | × 0.75, into the new instrument | Set by the acquirer's price | Carried over to the new shares | 400 old shares → 300 new shares |
 | **Cash merger** | Position closed | — | Realised gain or loss | 400 shares × $30.00 cash → $12,000.00 proceeds |
 | **Ticker or name change** | Unchanged | Unchanged | Unchanged | No economic change. If your key is the ticker, your history just broke. |
 
-For history and performance, apply the same factor to **past prices** too. Without it, NPKIND's chart shows a 90% crash on the split date. Adjust quantity and price on different days and you get both of Chapter 4's errors: 38,000 of the 50,000 ApexWealth portfolios holding NPKIND valued the custodian's new 120 shares at the old $482.00 price, $57,840.00 instead of $5,784.00 (+900%), and 12,000 kept their old fractional quantity at the new $48.20 price (−90%).
+For history and performance, change **past prices** by the same factor too. If you do not, NPKIND's chart shows a 90% crash on the split date.
+
+If you change quantity and price on different days, you get both of Chapter 4's errors. 50,000 ApexWealth portfolios held NPKIND:
+
+- 38,000 of them valued the custodian's new 120 shares at the old $482.00 price. That gave $57,840.00 instead of $5,784.00 (+900%).
+- 12,000 kept their old fractional quantity at the new $48.20 price (−90%).
 
 ```mermaid
 flowchart LR
@@ -636,7 +671,13 @@ flowchart LR
   ann --> val --> four --> ex --> rec --> pos --> pay --> recon
 ```
 
-Key dates: the **ex-date** is the first day a buyer doesn't get the entitlement; the **record date** fixes who's entitled; the **pay date** delivers it. With T+1 settlement, the ex-date and record date for most US cash dividends fall on the same business day; check the exchange's current rules for each action type.
+Key dates:
+
+- **Ex-date:** the first day a new buyer does not get the right.
+- **Record date:** fixes who gets it.
+- **Pay date:** delivers it.
+
+With T+1 settlement, the ex-date and record date of most US cash dividends are the same business day. Check the exchange's current rules for each action type.
 
 ## NAV, TWR and MWR
 
@@ -644,9 +685,9 @@ Taught in [Chapter 5](#fin-portfolio-nav).
 
 ### NAV per unit
 
-**NAV per unit = (market value of assets − liabilities, including accrued fees) ÷ units outstanding**, struck at the valuation point.
+**NAV per unit = (market value of assets − liabilities, including accrued fees) ÷ units outstanding**. It is calculated at the valuation point (the fixed pricing time). "Accrued fees" are fees owed but not yet paid. "Units outstanding" are units that investors hold now.
 
-The Apex Balanced Growth Fund on day 120, as Chapter 5 strikes it:
+This is the Apex Balanced Growth Fund on day 120, as Chapter 5 calculates it:
 
 | Line | Amount |
 |---|---|
@@ -669,31 +710,38 @@ Three things that went wrong in Chapter 5, in numbers:
 
 | Mistake | Effect |
 |---|---|
-| **A missed daily fee accrual.** 0.75% a year on $42,800,000 is $42,800,000 × 0.0075 ÷ 365 = $879.45 a day. The accrual job stopped silently on day 90, so on day 120 the $26,750.00 fee liability was missing. | Net assets overstated by $26,750.00, about $0.0067 per unit. Redeeming customers are overpaid at everyone else's expense. |
-| **FX at the wrong moment.** ₹1,218,000,000 of Indian equities converted at Friday 09:00's 85.70 instead of the 16:00 ET fix of 87.00. | $14,212,368.73 instead of $14,000,000.00: assets overstated by $212,368.73, about $0.0531 per unit. |
-| **Cut-off ignored.** The trade date was computed in UTC, so orders placed between 16:00 and 20:00 ET still got Thursday's NAV: $1,500,000 of subscriptions arrived after Lumora Health's 16:20 earnings. | A customer could trade on information the price doesn't yet reflect. Forward pricing exists to stop exactly that. |
+| **One daily fee was not added.** 0.75% a year on $42,800,000 is $42,800,000 × 0.0075 ÷ 365 = $879.45 a day. The fee job stopped on day 90 without any error. So on day 120, the $26,750.00 fee debt was missing. | Net assets were too high by $26,750.00, about $0.0067 per unit. Customers who sell get too much, and the others pay for it. |
+| **Exchange rate taken at the wrong time.** ₹1,218,000,000 of Indian shares was converted at Friday 09:00's 85.70. It should use the 16:00 ET fixed rate of 87.00. | $14,212,368.73 instead of $14,000,000.00. Assets were too high by $212,368.73, about $0.0531 per unit. |
+| **Cut-off ignored.** The trade date was calculated in UTC time. So orders placed between 16:00 and 20:00 ET still got Thursday's NAV. $1,500,000 of purchases arrived after Lumora Health's 16:20 company results. | A customer could trade on news that the price did not yet include. Forward pricing exists to stop exactly this. |
 
-Together, the first two put net assets at $43,039,118.73 and the published NAV at **$10.7598** instead of $10.7000: $239,118.73, or +0.56%, above the fund's 0.50% error threshold. The NAV is struck at 16:00 ET, published by 18:00 and shown to 4 decimal places.
+The first two mistakes together gave net assets of $43,039,118.73. The published NAV was **$10.7598** instead of $10.7000. The error was $239,118.73, or +0.56%. This is above the fund's 0.50% error limit. The NAV is calculated at 16:00 ET, published by 18:00 and shown with 4 decimal places.
 
-Subscriptions use the NAV with units rounded down: $500.00 ÷ $10.7000 = 46.728971…, issued as **46.7289** units. In India, a ₹5,000 SIP at a NAV of ₹42.1873 buys 118.518 units, to three decimal places.
+Subscriptions (purchases) use the NAV, and units are rounded down. $500.00 ÷ $10.7000 = 46.728971…, so the customer gets **46.7289** units. In India, a ₹5,000 SIP at a NAV of ₹42.1873 buys 118.518 units, with three decimal places.
 
-**Cut-off rules, as examples to check.** In India, SEBI's rules apply the NAV of the day on which money is *realised* in the scheme before the cut-off: 1:30 p.m. for liquid and overnight funds, 3:00 p.m. for other schemes and for redemptions. The SEBI (Mutual Funds) Regulations, 2026 replaced the 1996 Regulations from 1 April 2026, so check whether cut-offs changed. UCITS funds in the EU must publish prices at least twice a month. US funds price forward to the next NAV; check the current rules for the exact cut-off your fund documents set.
+**Cut-off rules, as examples to check.**
+
+- **India:** SEBI's rules give the NAV of the day when the money *actually arrives* (is realised) in the fund before the cut-off. The cut-off is 1:30 p.m. for liquid and overnight funds. It is 3:00 p.m. for other funds and for redemptions (selling back).
+- The SEBI (Mutual Funds) Regulations, 2026 replaced the 1996 Regulations from 1 April 2026. So check if cut-offs changed.
+- **EU:** UCITS funds must publish prices at least twice a month.
+- **US:** funds use the next NAV. Check the current rules for the exact cut-off in your fund documents.
 
 ### Time-weighted return (TWR)
 
-TWR measures the manager. Split the period at every external cash flow, compute each sub-period's return, and chain them:
+TWR measures the fund manager. Cut the period at every time money goes in or out. Calculate the return of each part. Then multiply them together:
 
 **TWR = (1 + r₁) × (1 + r₂) × … × (1 + rₙ) − 1**
 
 ### Money-weighted return (MWR)
 
-MWR measures the investor's experience. It's the internal rate of return (IRR) that makes the starting value plus every cash flow, grown at that rate, equal the ending value. A quick approximation is **Modified Dietz**:
+MWR measures what the investor actually got. It is the internal rate of return (IRR). This is the growth rate that makes the start value plus every cash flow equal to the end value. A quick estimate is **Modified Dietz**:
 
-**MWR ≈ (end value − start value − net flows) ÷ (start value + Σ weightᵢ × flowᵢ)**, where weightᵢ is the fraction of the period each flow was invested.
+**MWR ≈ (end value − start value − net flows) ÷ (start value + Σ weightᵢ × flowᵢ)**
+
+Here weightᵢ is the part of the period for which each flow was invested.
 
 ### One customer, two honest numbers
 
-Chapter 5's top-up customer in the Apex Balanced Growth Fund:
+This is Chapter 5's customer who added more money to the Apex Balanced Growth Fund:
 
 | Day | Event | Units | NAV | Value |
 |---|---|---|---|---|
@@ -706,9 +754,14 @@ Chapter 5's top-up customer in the Apex Balanced Growth Fund:
 - **Modified Dietz** = ($19,260 − $10,000 − $7,600) ÷ ($10,000 + 0.5 × $7,600) = $1,660 ÷ $13,800 = **+12.03%**.
 - **IRR over the period**: solve 10,000 × (1 + r) + 7,600 × (1 + r)^0.5 = 19,260, giving r = **+12.12%**. That's the app.
 
-Both numbers are right. The customer added money at the low, just before the good half of the period, so her own return beat the fund's. The fix in Chapter 5 is labelling, not maths: show "Fund return (time-weighted)" and "Your return (money-weighted)" side by side. Don't annualise the 120-day figure: 12.12% compounded over a year would read as 41.6%.
+Both numbers are right. The customer added money when the price was low, just before the good half of the period. So her own return was better than the fund's. The fix in Chapter 5 is clear labels, not different maths. Show "Fund return (time-weighted)" and "Your return (money-weighted)" next to each other. Do not turn the 120-day figure into a yearly figure: 12.12% compounded over a year would look like 41.6%.
 
-**GIPS 2020** requires firms to present time-weighted returns for composites and pooled funds. A firm may present money-weighted returns only if it controls the external cash flows and the fund is closed-end, fixed-life, fixed-commitment or holds significant illiquid investments. Annualise with (1 + R)^(365 ÷ days) − 1 only for periods of a year or more; check the standard for the presentation rules.
+**GIPS 2020** (performance reporting standards) requires time-weighted returns for composites (grouped accounts) and pooled funds. A firm may show money-weighted returns only if:
+
+- it controls when outside money goes in or out, and
+- the fund is closed-end, fixed-life or fixed-commitment, or holds many investments that are hard to sell.
+
+Turn a return into a yearly one with (1 + R)^(365 ÷ days) − 1 only for periods of a year or more. Check the standard for the rules on showing results.
 
 ### Tax lots on a partial sell
 
@@ -720,7 +773,7 @@ Buy 10 shares at $100, then 10 at $120. Sell 15 at $130, for proceeds of $1,950.
 | **Specific identification**, highest cost first | 10 × $120 + 5 × $100 | $1,700 | **$250** |
 | **Average cost** (US only for fund and DRIP shares; UK section 104 pools work this way) | 15 × $110 | $1,650 | **$300** |
 
-The remaining 5 shares keep their own lot's cost under FIFO ($120) and specific ID ($100), or $110 under average cost. Lot relief rules differ by country and by account type. These are examples, not tax advice.
+The 5 shares left keep their own lot's cost: $120 under FIFO and $100 under specific ID. Under average cost, it is $110. Rules on which lot is sold differ by country and account type. These are examples, not tax advice.
 
 ## Risk metric formulas
 
@@ -728,22 +781,28 @@ Taught in [Chapter 6](#fin-rebalancing-risk). All numbers are illustrative.
 
 | Metric | Formula | Worked example | What it tells you |
 |---|---|---|---|
-| **Parametric VaR** | Value × σ(daily) × z | $1,000,000 × 1.2% × 2.326 = **$27,912** at 99%, 1 day | On 99 days in 100, the loss should be smaller than this |
+| **Parametric VaR** (from a formula) | Value × σ(daily) × z | $1,000,000 × 1.2% × 2.326 = **$27,912** at 99%, 1 day | On 99 days in 100, the loss should be smaller than this |
 | **VaR at 95%** | Same, z = 1.645 | $1,000,000 × 1.2% × 1.645 = **$19,740** | A lower confidence level gives a smaller number, not a safer portfolio |
-| **Scaling to 10 days** | VaR(1 day) × √10 | $27,912 × 3.162 = **$88,265** | Assumes independent days, which markets often break |
+| **Scaling to 10 days** | VaR(1 day) × √10 | $27,912 × 3.162 = **$88,265** | It assumes each day is separate from the others. In markets this is often not true |
 | **The same in rupees** | ₹8,80,00,000 × 1.2% × 2.326 | **₹24,56,256** at 99%, 1 day | Currency doesn't change the maths |
-| **Historical VaR** | The loss at the chosen percentile of real past daily P&L | With 500 days at 99%, about the 5th-worst day | No normality assumption; only as good as the history |
+| **Historical VaR** | The loss at the chosen percentile of real past daily P&L | With 500 days at 99%, about the 5th-worst day | No assumption of a normal (bell) curve. It is only as good as the past data |
 | **Expected shortfall** | Average loss on days worse than VaR | Mean of the worst 5 days out of 500 | Tells you how bad the bad days are |
 | **Sharpe ratio** | (Return − risk-free rate) ÷ σ | (9% − 4%) ÷ 12% = **0.42** | Reward per unit of total volatility |
-| **Sortino ratio** | (Return − risk-free rate) ÷ downside σ | (9% − 4%) ÷ 8% = **0.63** | Ignores upside swings |
+| **Sortino ratio** | (Return − risk-free rate) ÷ downside σ | (9% − 4%) ÷ 8% = **0.63** | Counts only downward movement, not upward |
 | **Beta** | ρ × σ(portfolio) ÷ σ(market) | 0.8 × 15% ÷ 18% = **0.67** | The portfolio moves about 0.67% when the market moves 1% |
 | **Maximum drawdown** | (Trough − peak) ÷ peak | ($90 − $120) ÷ $120 = **−25%** | Recovering needs +33.3%, not +25% |
 | **Tracking error** | σ(portfolio return − benchmark return) | 2.0% a year | How closely a portfolio follows its benchmark |
 | **Information ratio** | Active return ÷ tracking error | 1.5% ÷ 2.0% = **0.75** | Reward per unit of active risk |
 
-**Backtesting VaR.** At 99% over 250 trading days, expect about 2.5 days worse than VaR. The traditional Basel traffic-light approach treats 0–4 exceptions as green, 5–9 as amber and 10 or more as red; check the current rules that apply to you. Ambika's model in Chapter 6 had never been counted. When Damodar asked, her one-day 99% VaR of $988,550 had been exceeded on **11** days in 250: red.
+**Backtesting VaR** (testing it against real results). At 99% over 250 trading days, expect about 2.5 days with a loss bigger than VaR. The traditional Basel traffic-light method says 0–4 such days is green, 5–9 is amber and 10 or more is red. Check the current rules that apply to you.
 
-**Drift and rebalancing.** A 60/40 model with a ±5 percentage point band. A $10,000 portfolio grows to $6,900 in equities and $3,800 in bonds, a total of $10,700. Equities are now 64.5%, inside the band, so nothing trades. If equities reach $7,100 and bonds $3,700 (total $10,800), equities are 65.7%, outside the band. Target equities are 60% × $10,800 = $6,480, so sell **$620** of equities and buy $620 of bonds.
+Ambika's model in Chapter 6 had never been counted. Then Damodar asked. Her one-day 99% VaR of $988,550 had been passed on **11** days in 250. That is red.
+
+**Drift and rebalancing.** A 60/40 model allows a band of ±5 percentage points.
+
+- A $10,000 portfolio grows to $6,900 in shares and $3,800 in bonds. The total is $10,700. Shares are now 64.5%, inside the band, so nothing is traded.
+- If shares reach $7,100 and bonds $3,700 (total $10,800), shares are 65.7%. This is outside the band.
+- The target for shares is 60% × $10,800 = $6,480. So sell **$620** of shares and buy $620 of bonds.
 
 ```mermaid
 quadrantChart
@@ -763,33 +822,33 @@ quadrantChart
 
 ## Order types and time-in-force
 
-Taught in [Chapter 8](#fin-matching-engine). FIX codes are from the FIX Latest Orchestra repository; where a row has no code, check the current FIX spec and your broker's rules of engagement.
+Taught in [Chapter 8](#fin-matching-engine). The FIX codes come from the FIX Latest Orchestra repository (official code list). If a row has no code, check the current FIX spec and your broker's rules of engagement (connection rules).
 
 | Order type | FIX OrdType (40) | What it does | The risk |
 |---|---|---|---|
-| **Market** | 1 | Execute now at the best available prices | No price protection: LUMORA's +18% gap fills at whatever is there |
-| **Limit** | 2 | Execute at the limit price or better | May never fill |
-| **Stop** | 3 | Becomes a market order when the trigger price trades | Triggers on a bad or stale print and then has no price protection |
-| **Stop limit** | 4 | Becomes a limit order when triggered | Can trigger and still not fill |
-| **Pegged** | P | Price follows a reference, such as the midpoint or the best bid | Behaviour depends on the venue's peg rules |
-| **Trailing stop** | Via peg instructions | The stop price follows the market by a set offset | Implementation varies by broker and venue |
-| **Iceberg or reserve** | Limit with a display quantity | Shows only part of the order in the book | Hidden part may lose time priority when refreshed |
-| **Notional or fractional** | ApexWealth internal | "Buy $25 of LUMORA": converted to a quantity at execution | Exchanges trade whole shares; fractions live on the broker's books and in the crossing engine |
+| **Market** | 1 | Buy or sell now at the best prices available | No price protection. After LUMORA's +18% jump, it fills at whatever price is there |
+| **Limit** | 2 | Trade at the limit price or better | It may never fill |
+| **Stop** | 3 | Becomes a market order when the trigger price is traded | A wrong or old price can trigger it, and then there is no price protection |
+| **Stop limit** | 4 | Becomes a limit order when triggered | It can trigger and still not fill |
+| **Pegged** | P | The price follows a reference, such as the midpoint or the best bid | It behaves as the venue's peg rules say |
+| **Trailing stop** | Via peg instructions | The stop price follows the market at a fixed gap | Brokers and venues do it in different ways |
+| **Iceberg or reserve** | Limit with a display quantity | Shows only part of the order in the book | The hidden part may lose its place in the queue when it is shown again |
+| **Notional or fractional** | ApexWealth internal | "Buy $25 of LUMORA": changed to a quantity at execution | Exchanges trade only whole shares. Fractions are kept in the broker's books and in the crossing engine |
 
 | Time-in-force | FIX TimeInForce (59) | Lives until | Typical use |
 |---|---|---|---|
 | **Day** | 0 | The end of the trading day | Default for retail orders |
 | **Good till cancel (GTC)** | 1 | Cancelled, or a broker-set maximum age | Long-lived limit orders |
-| **Immediate or cancel (IOC)** | 3 | Fills what it can immediately; cancels the rest | Routing to several venues; sweeping liquidity |
-| **Fill or kill (FOK)** | 4 | Fills entirely and immediately, or not at all | All-or-nothing executions |
+| **Immediate or cancel (IOC)** | 3 | Fills what it can at once. Cancels the rest | Sending to several venues. Taking all available offers |
+| **Fill or kill (FOK)** | 4 | Fills fully and at once, or not at all | All-or-nothing trades |
 | **Good till date (GTD)** | 6 | A stated date or time | Orders tied to an event |
-| **At the open or close** | Check the spec | The opening or closing auction | Index tracking; end-of-day NAV-aligned trades |
+| **At the open or close** | Check the spec | The opening or closing auction | Following an index. Trades that match the end-of-day NAV |
 
 **Side (54):** 1 = Buy, 2 = Sell, 5 = SellShort.
 
 ## FIX MsgType, ExecType and OrdStatus
 
-Taught in [Chapter 7](#fin-trading-anatomy). **FIX Latest** (FIX 5.0 SP2 plus extension packs) is the only evolving version, and no new numbered versions are planned. FIX 4.4 is still widely used in production. FIX Latest can run over FIXT.1.1 or the FIX.4.4 session profile. In .NET, QuickFIX/n is at v1.14.1 (NuGet `QuickFIXn.Core`).
+Taught in [Chapter 7](#fin-trading-anatomy). **FIX Latest** (FIX 5.0 SP2 plus extension packs) is the only version that is still changing. No new numbered versions are planned. FIX 4.4 is still widely used in real systems. FIX Latest can run over FIXT.1.1 or the FIX.4.4 session profile (connection rules). In .NET, QuickFIX/n is at v1.14.1 (NuGet `QuickFIXn.Core`).
 
 ### MsgType (35)
 
@@ -821,11 +880,11 @@ Taught in [Chapter 7](#fin-trading-anatomy). **FIX Latest** (FIX 5.0 SP2 plus ex
 | 14 | CumQty | 151 | LeavesQty |
 | 6 | AvgPx | | |
 
-Other tags you'll meet daily, from the FIX 4.4 dictionary (check the current repository): 34 MsgSeqNum, 43 PossDupFlag, 97 PossResend, 41 OrigClOrdID, 31 LastPx, 32 LastQty, 55 Symbol, 48 SecurityID, 60 TransactTime.
+Other tags you will see every day, from the FIX 4.4 dictionary (check the current repository): 34 MsgSeqNum, 43 PossDupFlag, 97 PossResend, 41 OrigClOrdID, 31 LastPx, 32 LastQty, 55 Symbol, 48 SecurityID, 60 TransactTime.
 
 ### ExecType (150) and OrdStatus (39)
 
-ExecType says **what just happened**. OrdStatus says **where the order now stands**. A partial fill is ExecType F (Trade) with OrdStatus 1 (PartiallyFilled).
+ExecType says **what just happened**. OrdStatus says **where the order is now**. A partial fill (only part is traded) is ExecType F (Trade) with OrdStatus 1 (PartiallyFilled).
 
 | Code | ExecType (150) | OrdStatus (39) |
 |---|---|---|
@@ -850,7 +909,7 @@ ExecType says **what just happened**. OrdStatus says **where the order now stand
 | I | OrderStatus | — |
 | J–N | TradeInAClearingHold, TradeHasBeenReleasedToClearing, TriggeredOrActivatedBySystem, Locked, Released | — |
 
-> **Watch out!** ExecType has no 1 or 2. Code written against FIX 4.2 examples that looks for ExecType 1 or 2 to detect fills will silently miss every fill from a FIX 4.4 or FIX Latest counterparty. After a successful replace, ExecType is 5 and OrdStatus shows the order's current state, such as New or PartiallyFilled, not the deprecated 5.
+> **Watch out!** ExecType has no 1 or 2. Some code was written from FIX 4.2 examples and looks for ExecType 1 or 2 to find fills. With a FIX 4.4 or FIX Latest partner, it misses every fill and shows no error. After a successful replace (order change), ExecType is 5. OrdStatus shows the order's current state, such as New or PartiallyFilled, not the old value 5.
 
 ### An order on the wire
 
@@ -871,11 +930,11 @@ sequenceDiagram
   G-->>O: Filled 1,000 at average 49.98
 ```
 
-ExecID is the idempotency key for fills; ClOrdID is the idempotency key for order requests. Chapter 7's duplicate orders came from treating a PossDup NewOrderSingle as new: 46 resent orders became new orders, and 31 of them executed again.
+ExecID is the idempotency key for fills. ClOrdID is the idempotency key for order requests. In Chapter 7, a NewOrderSingle marked PossDup was treated as new. So 46 resent orders became new orders, and 31 of them executed again.
 
 ## The order state machine
 
-Taught in [Chapter 7](#fin-trading-anatomy) and [Chapter 8](#fin-matching-engine). One table of legal transitions, enforced in code, prevents lost partial fills and impossible states.
+Taught in [Chapter 7](#fin-trading-anatomy) and [Chapter 8](#fin-matching-engine). Keep one table of allowed state changes and enforce it in code. This stops lost partial fills and impossible states.
 
 ```mermaid
 stateDiagram-v2
@@ -902,11 +961,11 @@ stateDiagram-v2
 
 | Invariant | Why |
 |---|---|
-| CumQty + LeavesQty = OrderQty while the order is live | A mismatch means a lost or duplicated fill |
-| CumQty never decreases, except by an explicit TradeCancel or TradeCorrect | Fills are facts; corrections are new events |
-| A fill can arrive while a cancel is pending | Race with the venue: the fill wins, and the cancel applies only to what's left |
-| Terminal states never change | Filled, Canceled, Rejected and Expired are final |
-| Every transition is driven by an event with a unique ID | Replays and resends become no-ops |
+| CumQty + LeavesQty = OrderQty while the order is active | If not equal, a fill was lost or counted twice |
+| CumQty never goes down, except by a clear TradeCancel or TradeCorrect | Fills are facts. Corrections are new events |
+| A fill can arrive while a cancel is waiting | The venue may trade first. The fill counts, and the cancel applies only to what is left |
+| Terminal (final) states never change | Filled, Canceled, Rejected and Expired are final |
+| Every state change comes from an event with a unique ID | Replayed and resent messages then do nothing |
 
 ## Settlement timeline by market
 
@@ -915,14 +974,14 @@ Taught in [Chapter 9](#fin-risk-settlement).
 | Market | Equities settle | Since or from | Notes |
 |---|---|---|---|
 | **US** | T+1 | 28 May 2024 | SEC Rule 15c6-1(a). Rule 15c6-2 requires same-day allocation, confirmation and affirmation |
-| **Canada** | T+1 | 27 May 2024 | One day before the US because of Memorial Day |
+| **Canada** | T+1 | 27 May 2024 | One day before the US, because of the US Memorial Day holiday |
 | **Mexico** | T+1 | 27 May 2024 | |
-| **India** | T+1 | All scrips from 27 January 2023, phased in from February 2022 | Dates from exchange and press sources |
-| **India, optional** | T+0 | Beta from 28 March 2024; widened to the top 500 scrips from 31 January 2025 | Runs alongside T+1, not instead of it |
+| **India** | T+1 | All scrips (shares) from 27 January 2023, added in steps from February 2022 | Dates from exchange and press sources |
+| **India, optional** | T+0 | Beta (trial) from 28 March 2024. Widened to the top 500 scrips from 31 January 2025 | Runs next to T+1, not in place of it |
 | **EU** | T+1 | 11 October 2027 | Regulation (EU) 2025/2075, amending CSDR |
-| **UK** | T+1 | Target 11 October 2027 | Draft instrument published; the final instrument hadn't been laid as of December 2026 |
+| **UK** | T+1 | Target 11 October 2027 | A draft law is published. The final law had not been presented to Parliament as of December 2026 |
 
-No major market had made T+0 mandatory for cash equities as of December 2026, as far as the sources checked show.
+As of December 2026, the checked sources show that no major market had made T+0 compulsory for normal share trades.
 
 ```mermaid
 timeline
@@ -936,7 +995,7 @@ timeline
 
 ### A US T+1 trade day
 
-Times are illustrative and in US Eastern Time; check DTCC's current processing schedules.
+Times are illustrative and in US Eastern Time. Check DTCC's current processing schedules.
 
 ```mermaid
 gantt
@@ -953,7 +1012,7 @@ gantt
   Fails identified and chased :s3, after s2, 120m
 ```
 
-DTCC's data shows affirmation by 9 p.m. ET on trade date rising from 88.39% before T+1 (May 2024) to 94.80% (April 2026 snapshot). The remaining few percent is where ApexWealth's Chapter 9 fails came from.
+DTCC's data is about affirmation by 9 p.m. ET on the trade date. It rose from 88.39% before T+1 (May 2024) to 94.80% (April 2026 snapshot). ApexWealth's Chapter 9 fails came from the few percent that remain.
 
 ## Market protections at a glance
 
@@ -961,65 +1020,65 @@ Taught in [Chapter 9](#fin-risk-settlement). US rules unless stated.
 
 | Protection | What it does | Key numbers, as of December 2026 |
 |---|---|---|
-| **Market Access Rule (15c3-5)** | Pre-trade credit, capital and erroneous-order controls for broker-dealers with market access | In force since 2011. Knight Capital's 2012 loss of more than $460 million led to the SEC's first case under it in 2013 |
-| **LULD** | Price bands around a 5-minute reference price; a Limit State that doesn't clear in 15 seconds leads to a 5-minute pause | Tier 1: 5% above $3.00; Tier 2: 10%; 20% for $0.75–$3.00; bands double in the last 25 minutes for some securities |
-| **Market-wide circuit breakers** | Halts on S&P 500 falls from the prior close | Level 1 at 7% and Level 2 at 13%: 15-minute halt if before 3:25 p.m. ET. Level 3 at 20%: halt for the rest of the day |
-| **Best execution (FINRA 5310)** | Reasonable diligence to get the most favourable price under prevailing conditions | Five factors, from the market's character to the order's terms |
-| **Pattern day trader rule** | Replaced by intraday margin standards in FINRA Rule 4210 | The $25,000 minimum is gone: effective 4 June 2026, with compliance by 20 October 2027 |
-| **Tick sizes and access fees** | Half-penny ticks for some stocks and lower access-fee caps (Rules 612 and 610(c)) | Not yet in force: compliance due the first business day of November 2027 |
-| **Order Protection Rule (611)** | Prevents trade-throughs of better protected quotes | Still in force; the SEC proposed rescinding it on 11 June 2026 |
-| **23/5 trading** | Overnight US equity sessions | Live since Sunday 6 December 2026 (SIPs 9:00 p.m. ET Sunday to 8:00 p.m. ET Friday, one-hour nightly gap); each exchange needs its own approval, so check which venues trade overnight |
-| **India** | Stock price bands and index-based market-wide circuit breakers | Set by SEBI and the exchanges; check the current rules |
+| **Market Access Rule (15c3-5)** | Broker-dealers with market access must check credit, capital and wrong orders before trading | In force since 2011. Knight Capital lost more than $460 million in 2012. This led to the SEC's first case under the rule, in 2013 |
+| **LULD** | Price limits around a 5-minute reference price. A Limit State (price stuck at the limit) that does not clear in 15 seconds leads to a 5-minute pause | Tier 1: 5% above $3.00. Tier 2: 10%. 20% for $0.75–$3.00. Limits double in the last 25 minutes for some securities |
+| **Market-wide circuit breakers** | Trading stops when the S&P 500 falls a lot from the last close | Level 1 at 7% and Level 2 at 13%: 15-minute stop if before 3:25 p.m. ET. Level 3 at 20%: stop for the rest of the day |
+| **Best execution (FINRA 5310)** | Make a reasonable effort to get the best price in current conditions | Five factors, from the type of market to the terms of the order |
+| **Pattern day trader rule** | Replaced by margin rules during the day (intraday) in FINRA Rule 4210 | The $25,000 minimum is gone: effective 4 June 2026, and firms must comply by 20 October 2027 |
+| **Tick sizes and access fees** | Half-cent price steps for some shares, and lower limits on access fees (Rules 612 and 610(c)) | Not yet active: firms must comply from the first business day of November 2027 |
+| **Order Protection Rule (611)** | Stops a trade at a worse price when a better protected price exists | Still active. The SEC proposed removing it on 11 June 2026 |
+| **23/5 trading** | US share trading also at night | Live since Sunday 6 December 2026. SIPs run from 9:00 p.m. ET Sunday to 8:00 p.m. ET Friday, with a one-hour break each night. Each exchange needs its own approval, so check which venues trade at night |
+| **India** | Price limits for shares, and market-wide circuit breakers based on the index | Set by SEBI and the exchanges. Check the current rules |
 
 ## Rules of thumb
 
 **Money and ledgers**
 
 1. Money is an integer in minor units with a currency, or a `decimal` while calculating. Never `float` or `double`.
-2. Round once, at a named point, with a named rule. Write the rule in code.
-3. When you split an amount, allocate the remainder explicitly and assert the parts sum to the whole.
-4. A customer's wallet is your liability. Top-ups credit it.
-5. Every journal entry balances, per currency, or it doesn't post.
-6. Never update or delete a posted entry. Reverse it with a new one.
-7. A balance is derived from entries. A cached balance is a convenience, never the truth.
+2. Round once, at a known step, with a named rule. Write the rule in code.
+3. When you split an amount, decide clearly who gets the leftover. Check that the parts add up to the whole.
+4. A customer's wallet is your liability (money you owe). Top-ups credit it.
+5. Every journal entry must balance in each currency, or it is not recorded.
+6. Never change or delete a recorded entry. Reverse it with a new one.
+7. A balance is calculated from entries. A cached (saved copy) balance is only for speed, never the truth.
 8. Available balance = ledger balance − holds. Spend checks use available.
-9. Guard every debit atomically, or give each account a single writer.
+9. Check and subtract money in one step, or give each account only one writer.
 
 **Payments and compliance**
 
-10. A timeout is "unknown", not "failed". Resolve it with a status check.
+10. A timeout means "unknown", not "failed". Find the answer with a status check.
 11. Every money-moving request carries an idempotency key that covers amount, currency and account.
 12. A refund is a new payment. A chargeback is a new entry.
-13. Reconcile every rail, every day, against someone else's records. A break without an owner is a loss waiting to be found.
-14. Never let a PAN reach a log, a queue or an analytics table. Tokenise at the edge.
-15. KYC isn't a sign-up step. Rescreen when the lists change and when the customer does.
-16. An alert that waits weeks is a finding. Measure alert age.
-17. Audit trails go to WORM storage with a locked policy. Admins don't get delete.
+13. Every day, compare every rail with someone else's records. A difference with no owner is a loss that nobody has found yet.
+14. Never let a PAN (card number) reach a log, a queue or a reporting table. Replace it with a token as soon as it enters.
+15. KYC is not only a sign-up step. Check again when the lists change and when the customer changes.
+16. An auditor will report alerts that wait for weeks. Measure how old each alert is.
+17. Store audit trails in WORM storage with a locked policy. Admins cannot delete them.
 
 **Asset management**
 
-18. Instruments are keyed by an internal ID. Tickers, ISINs and FIGIs are dated attributes.
-19. A corporate action adjusts quantity, price and cost basis together, and history too, or it isn't applied.
+18. Identify instruments by an internal ID. Tickers, ISINs and FIGIs are extra fields with dates.
+19. A corporate action changes quantity, price and cost basis together, and history too. If not, do not apply it.
 20. Bonds are valued at the dirty price: clean price plus accrued interest.
-21. A NAV uses one valuation point for every price and FX rate. Mixed timestamps make a wrong NAV.
-22. Accrue fees and income daily. A missed accrual shifts value between investors.
-23. Enforce cut-offs on when money arrives or is realised, not when the button was pressed.
+21. A NAV uses one pricing time for every price and FX rate. Mixed times give a wrong NAV.
+22. Add fees and income every day. A missed day moves value from some investors to others.
+23. Apply cut-offs to the time the money arrives, not the time the button was pressed.
 24. Label returns: time-weighted for the fund, money-weighted for the customer.
-25. Never rebalance every portfolio at the open. Net first, then spread execution.
+25. Never rebalance every portfolio at market opening. First cancel buys against sells, then spread the trades over time.
 26. Check wash-sale windows and concentration limits before trading, not after.
-27. A VaR that's never been backtested is a guess with a confidence level.
+27. A VaR that was never tested against real results is only a guess.
 
 **Trading**
 
-28. The OMS owns the order's state. The EMS owns how it's worked. Don't blur them.
-29. ClOrdID and ExecID are idempotency keys. PossDup means "check before acting".
+28. The OMS owns the order's state. The EMS owns how the order is filled. Do not mix them.
+29. ClOrdID and ExecID are idempotency keys. PossDup means "check before you act".
 30. Fills are ExecType F. Code that looks for ExecType 1 or 2 is broken.
-31. Every displayed price carries its age. Stale prices are hidden, not shown.
-32. One thread per order book, fed by a sequenced log. Time priority is the sequence number, not a wall clock.
+31. Every price on screen has an age. Hide old prices.
+32. Use one thread per order book, fed by a numbered log. Time priority comes from the sequence number, not from the clock.
 33. Market orders get a price collar and a buying-power hold at the collar.
-34. Fat-finger limits on quantity, notional and price distance run before anything leaves.
-35. Check halt and LULD state before routing, and handle a halt mid-order.
-36. Allocate and affirm on trade date. Under T+1, tomorrow is too late.
+34. Before any order leaves, check fat-finger limits on quantity, total value and distance from the current price.
+35. Check halt (trading stop) and LULD state before sending an order. Also handle a halt that happens during an order.
+36. Allocate and affirm on the trade date. With T+1, the next day is too late.
 
 ## Sources
 
